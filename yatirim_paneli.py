@@ -1732,6 +1732,9 @@ def ana_trend_oku(d, haf):
     if haf:
         yon, metin = haf["haftalik"]
         parcalar.append((yon, metin))
+    eg = sma200_egimi(d)
+    if eg and pd.notna(s["SMA200"]):
+        parcalar.append((eg["yon"], f"200 günlük ortalama {'yukarı eğimli' if eg['yon'] > 0 else 'aşağı eğimli' if eg['yon'] < 0 else 'yatay'} (son 1 ayda %{eg['pct']:+.1f})"))
     if len(parcalar) < 2:
         return {"yon": 0, "ad": "BELİRSİZ", "puan": 0, "parcalar": parcalar, "zayif": False, "yeterli": False}
     puan = sum(p for p, _ in parcalar)
@@ -1978,7 +1981,7 @@ def gecersiz_kilma(d, an, ana, lv, plan, flags, haberler, para=""):
     return r
 
 
-def net_anlati_goster(d, an, plan, haf, flags, haberler, para):
+def net_anlati_goster(d, an, plan, haf, flags, haberler, para, gor=None):
     """'Net Anlatı' sekmesinin içeriği: tek hikaye + koşullu senaryolar + geçersiz kılma çerçevesi."""
     ana = ana_trend_oku(d, haf)
     kisa = kisa_vade_oku(d)
@@ -1991,6 +1994,8 @@ def net_anlati_goster(d, an, plan, haf, flags, haberler, para):
     st.subheader("1) Tek cümlelik anlatı")
     kutu = st.success if ana["yon"] > 0 else st.error if ana["yon"] < 0 else st.info
     kutu(f"**{baslik}**  \n{aciklama}")
+    _ev, _mv = weinstein_evresi(d), minervini_listesi(d, gor)
+    st.caption((f"Evre: {_ev['ad']} · " if _ev else "") + f"Minervini trend şablonu: {_mv['gecen']}/{_mv['toplam']} · Ayrıntı için 'Analist Kontrolü' sekmesi.")
     if celisiyor:
         st.caption("Büyük resim ile kısa vadeli sinyal ters yönde görünüyor. Bu bir çelişki hatası değildir: iki katman farklı zaman ölçeğini anlatır, "
                    "bu yüzden aşağıda ayrı ayrı gösterilir. Karar verirken önce ana yöne, sonra zamanlamaya bakılır.")
@@ -2116,6 +2121,9 @@ def sade_anlatim_goster(d, an, plan, haf, flags, haberler, para):
         yon_c = "Uzun vadeli yön için yeterli geçmiş veri yok."
     st.write(f"Güncel fiyat **{fp(f)}{p}**. {yon_c} {kisa_c}")
     st.info(f"**Özet:** {baslik}")
+    _ev = weinstein_evresi(d)
+    if _ev:
+        st.write(f"Büyük resimde evre: **{_ev['ad']}**. {_ev['ac']}")
     st.caption("Benzetme: ana yön nehrin akış yönü, kısa vadeli hareket dalgadır. Dalga bir süre ters gidebilir ama nehrin yönünü tek başına değiştirmez.")
 
     # ---------- 2. ALIM BÖLGESİ ----------
@@ -2195,6 +2203,306 @@ def sade_anlatim_goster(d, an, plan, haf, flags, haberler, para):
                "hiçbir seviyenin tutacağı garanti değildir. Karar sana aittir. Yatırım tavsiyesi değildir (YTD).")
 
 
+# ======================= ANALİST KONTROLÜ: TREND KALİTESİ, EVRE, ÇABA/SONUÇ, DEĞERLEME =======================
+def sma200_egimi(d, gun=20):
+    """200 günlük ortalamanın eğimi. Fiyatın ortalamanın üstünde olması yetmez; ortalamanın kendisi de yukarı gitmeli."""
+    s = d["SMA200"].dropna()
+    if len(s) <= gun:
+        return None
+    simdi, once = float(s.iloc[-1]), float(s.iloc[-1 - gun])
+    pct = (simdi / once - 1) * 100 if once else 0.0
+    uzun = None
+    if len(s) > 100 and float(s.iloc[-101]) != 0:
+        uzun = (simdi / float(s.iloc[-101]) - 1) * 100
+    return {"pct": pct, "yon": 1 if pct > 0.3 else -1 if pct < -0.3 else 0, "uzun_pct": uzun}
+
+
+def minervini_listesi(d, gor=None):
+    """Minervini trend şablonu: hisse yükseliş evresindeyse sağlanması beklenen 8 koşul. (ok: True / False / None=ölçülemedi)"""
+    s = d.iloc[-1]
+    c = float(s["Close"])
+    s150 = d["Close"].rolling(150).mean().iloc[-1]
+    s200, s50 = s["SMA200"], s["SMA50"]
+    yil = d.tail(252)
+    hi, lo = float(yil["High"].max()), float(yil["Low"].min())
+    eg = sma200_egimi(d)
+    var = pd.notna(s150) and pd.notna(s200)
+    m = []
+
+    def ekle(sart, iyi, kotu):
+        m.append((None if sart is None else bool(sart), iyi if sart else kotu))
+
+    ekle((c > s150 and c > s200) if var else None, "Fiyat 150 ve 200 günlük ortalamaların üstünde", "Fiyat 150 ya da 200 günlük ortalamanın altında (ya da veri yetersiz)")
+    ekle((s150 > s200) if var else None, "150 günlük ortalama 200 günlüğün üstünde", "150 günlük ortalama 200 günlüğün altında")
+    ekle((eg["yon"] > 0) if eg else None, f"200 günlük ortalama yukarı eğimli (son 1 ay %{eg['pct']:+.1f})" if eg else "", f"200 günlük ortalama yukarı eğimli değil (son 1 ay %{eg['pct']:+.1f})" if eg else "200 günlük ortalamanın eğimi için veri yetersiz")
+    ekle((s50 > s150 and s50 > s200) if var and pd.notna(s50) else None, "50 günlük ortalama, 150 ve 200 günlüğün üstünde", "50 günlük ortalama, 150 ve 200 günlüğün üstünde değil")
+    ekle((c > s50) if pd.notna(s50) else None, "Fiyat 50 günlük ortalamanın üstünde", "Fiyat 50 günlük ortalamanın altında")
+    ekle(c >= lo * 1.25, f"Fiyat 52 haftalık dibin %{(c / lo - 1) * 100:.0f} üstünde (en az %25 aranır)", f"Fiyat 52 haftalık dibin yalnızca %{(c / lo - 1) * 100:.0f} üstünde (en az %25 aranır)")
+    ekle(c >= hi * 0.75, f"Fiyat 52 haftalık zirvenin %{(1 - c / hi) * 100:.0f} altında (%25 içinde aranır)", f"Fiyat 52 haftalık zirvenin %{(1 - c / hi) * 100:.0f} altında (zirveye uzak)")
+    g = gor.get("guc") if gor else None
+    ekle(g, "Göreceli güç: hisse/endeks oranı 50 günlük ortalamasının üstünde", "Göreceli güç zayıf: hisse endeksin gerisinde" if g is not None else "Göreceli güç için endeks verisi yok")
+    olc = [x for x, _ in m if x is not None]
+    return {"maddeler": m, "gecen": sum(olc), "toplam": len(olc), "hi": hi, "lo": lo,
+            "konum": (c - lo) / (hi - lo) * 100 if hi > lo else None, "kisa_veri": len(yil) < 250}
+
+
+def weinstein_evresi(d):
+    """Weinstein'ın 4 evresi: haftalık kapanış ile 30 haftalık ortalamanın konumu ve eğimi."""
+    try:
+        w = d["Close"].resample("W").last().dropna()
+    except Exception:
+        return None
+    if len(w) < 40:
+        return None
+    ma = w.rolling(30).mean().dropna()
+    if len(ma) < 6:
+        return None
+    f, m_ = float(w.iloc[-1]), float(ma.iloc[-1])
+    egim = (m_ / float(ma.iloc[-5]) - 1) * 100
+    onceki = (m_ / float(ma.iloc[-27]) - 1) * 100 if len(ma) > 26 else None
+    yuk, dus = egim > 1.0, egim < -1.0
+    ust = f > m_
+    if yuk and ust:
+        no, ad, ac = 2, "Evre 2: yükseliş", "30 haftalık ortalama yükseliyor ve fiyat üstünde. Trend takipçilerinin alım için aradığı evre bu."
+    elif yuk and not ust:
+        no, ad, ac = 2, "Evre 2 içinde derin geri çekilme", "Ortalama hâlâ yukarı ama fiyat altına inmiş. Ya sağlıklı bir düzeltme ya da evre 3'e geçiş; ortalamanın üstüne dönüş izlenmeli."
+    elif dus and not ust:
+        no, ad, ac = 4, "Evre 4: düşüş", "30 haftalık ortalama düşüyor ve fiyat altında. Yeni alım için uygun evre sayılmaz."
+    elif dus and ust:
+        no, ad, ac = 4, "Evre 4 içinde tepki yükselişi", "Ortalama hâlâ düşüyor ama fiyat üstüne çıkmış. Genelde geçici tepki; ortalama yatay-yukarı dönene kadar güven verici değil."
+    else:
+        if onceki is not None and onceki > 5:
+            no, ad, ac = 3, "Evre 3: tepe / dağıtım" if not ust else "Evre 3: tepe bölgesi", "Büyük yükselişten sonra ortalama düzleşti. Yükseliş yoruluyor olabilir; risk artıyor, kâr koruma düşünülür."
+        elif onceki is not None and onceki < -5:
+            no, ad, ac = 1, "Evre 1: taban / biriktirme" if not ust else "Evre 1 sonu: 2'ye geçiş adayı", \
+                ("Uzun düşüşten sonra ortalama düzleşti. Henüz yükseliş trendi yok; hacimli bir kırılım aranır." if not ust else
+                 "Ortalama düzleşti ve fiyat üstüne çıktı. Hacimli kırılım gelirse evre 2'ye geçiş olabilir.")
+        else:
+            no, ad, ac = 0, "Evre 1 ya da 3 (yatay, ayırt edilemiyor)", "Ortalama düz ve önceki trend belirgin değil; bu yüzden taban mı tepe mi olduğu söylenemez."
+    return {"no": no, "ad": ad, "ac": ac, "ma": m_, "fiyat": f, "egim": egim, "onceki": onceki}
+
+
+def caba_sonuc(d, gun=5):
+    """Wyckoff'un çaba/sonuç kuralı: hacim (çaba) ile fiyat hareketi (sonuç) uyumlu mu?"""
+    if d["Volume"].tail(60).sum() <= 0:
+        return None
+    x20 = d.tail(20)
+    y20, d20 = x20["High"].max(), x20["Low"].min()
+    olaylar = []
+    for t, b in d.tail(gun).iterrows():
+        ort, a = b["HACIM_ORT"], b["ATR"]
+        if pd.isna(ort) or ort <= 0 or pd.isna(a) or a <= 0:
+            continue
+        hr, sp = b["Volume"] / ort, (b["High"] - b["Low"]) / a
+        konum = (b["Close"] - d20) / (y20 - d20) if y20 > d20 else 0.5
+        yon = 1 if b["Close"] >= b["Open"] else -1
+        if hr >= 1.5 and sp < 0.8:
+            if konum >= 0.7:
+                m_ = "Yüksek çaba, düşük sonuç (zirve bölgesi): yoğun hacme rağmen fiyat ilerlemiyor. Alıcıların malı satıcılar emiyor olabilir (dağıtım şüphesi)."
+            elif konum <= 0.3:
+                m_ = "Yüksek çaba, düşük sonuç (dip bölgesi): yoğun hacme rağmen fiyat düşmüyor. Satışlar emiliyor olabilir (birikim şüphesi)."
+            else:
+                m_ = "Yüksek çaba, düşük sonuç: yoğun hacme rağmen fiyat ilerlemiyor; duraklama ya da dönüş işareti olabilir."
+            olaylar.append((t, m_, 0))
+        elif hr < 0.7 and sp >= 1.3:
+            olaylar.append((t, "Düşük çaba, geniş hareket: hacimsiz bir sıçrama. Hareketin kalıcılığı şüpheli.", yon))
+        elif hr >= 1.5 and sp >= 1.3:
+            olaylar.append((t, f"Yüksek çaba, yüksek sonuç: {'yukarı' if yon > 0 else 'aşağı'} hareket hacimle onaylı, güçlü.", yon))
+    ch = x20["Close"].diff()
+    up, dn = x20.loc[ch > 0, "Volume"].mean(), x20.loc[ch < 0, "Volume"].mean()
+    oran = float(up / dn) if pd.notna(up) and pd.notna(dn) and dn > 0 else None
+    if oran is None:
+        ud = None
+    elif oran >= 1.2:
+        ud = f"Son 20 günde yükselen günlerin ortalama hacmi, düşen günlerin {oran:.1f} katı: alıcılar daha istekli (birikim işareti)."
+    elif oran <= 0.8:
+        ud = f"Son 20 günde yükselen günlerin ortalama hacmi, düşen günlerin yalnızca {oran:.1f} katı: satış hacmi baskın (dağıtım işareti)."
+    else:
+        ud = f"Yükselen ve düşen günlerin hacmi dengeli ({oran:.1f}x): belirgin birikim ya da dağıtım yok."
+    return {"olay": olaylar[-1] if olaylar else None, "oran": oran, "ud": ud}
+
+
+def tms29_notu(sembol, para):
+    """BIST şirketlerinin bilançosu için enflasyon muhasebesi (TMS 29) uyarısı."""
+    if not (sembol.endswith(".IS") or para == "TRY"):
+        return None
+    return ("**BIST uyarısı (TMS 29):** Borsa İstanbul şirketleri 2023 yıl sonu finansallarından itibaren enflasyon muhasebesine (TMS 29) göre rapor veriyor. "
+            "Aracı kurum raporları FAVÖK ve net kârı genelde hem TMS 29 dahil hem hariç ayrı veriyor ve aradaki fark çok büyük olabiliyor. "
+            "Yahoo Finance verisinin hangi versiyonu taşıdığı belli olmayabilir ve eski yıllarla yeni yıllar aynı bazda olmayabilir. "
+            "Bu yüzden yıllar arası büyüme, marj ve F/K karşılaştırmalarını resmi kaynaktan (KAP finansal raporu, şirket sunumundaki 'TMS 29 hariç' rakamlar) doğrula.")
+
+
+def analist_kontrol_goster(d, an, gor, sembol, para):
+    """'Analist Kontrolü' sekmesi: evre, trend kalitesi, 52 hafta konumu, çaba/sonuç."""
+    ev = weinstein_evresi(d)
+    mv = minervini_listesi(d, gor)
+    eg = sma200_egimi(d)
+    cs = caba_sonuc(d)
+
+    st.subheader("Analistlerin kullandığı kontrol listesi")
+    st.caption("Weinstein (evre analizi), Minervini (trend şablonu) ve Wyckoff (çaba/sonuç) yaklaşımlarının kural tabanlı karşılığı.")
+
+    # ---- 1. Evre ----
+    st.markdown("### 1) Hisse hangi evrede? (Weinstein)")
+    if ev:
+        kutu = st.success if ev["no"] == 2 and "geri çekilme" not in ev["ad"] else st.error if ev["no"] == 4 else st.warning if ev["no"] in (3, 0) or "geri çekilme" in ev["ad"] else st.info
+        kutu(f"**{ev['ad']}**  \n{ev['ac']}")
+        st.caption(f"Haftalık kapanış {fp(ev['fiyat'])}, 30 haftalık ortalama {fp(ev['ma'])} (son 4 haftada %{ev['egim']:+.1f}"
+                   + (f", son 6 ayda %{ev['onceki']:+.1f}" if ev["onceki"] is not None else "") + ").")
+    else:
+        st.info("Evre analizi için en az ~40 haftalık veri gerekir.")
+
+    # ---- 2. SMA200 eğimi ----
+    st.markdown("### 2) 200 günlük ortalama yükseliyor mu?")
+    if eg:
+        ad_ = {1: "yukarı eğimli", 0: "yatay", -1: "aşağı eğimli"}[eg["yon"]]
+        st.write(f"200 günlük ortalama son 1 ayda **%{eg['pct']:+.1f}**, yani **{ad_}**."
+                 + (f" Son ~5 ayda %{eg['uzun_pct']:+.1f}." if eg["uzun_pct"] is not None else ""))
+        st.caption("Fiyatın ortalamanın üstünde olması tek başına yetmez: ortalamanın kendisi aşağı gidiyorsa trend henüz oturmamıştır. Uzun süredir yükselen ortalama daha güvenilir sayılır.")
+    else:
+        st.info("200 günlük ortalamanın eğimi için yeterli veri yok.")
+
+    # ---- 3. Minervini ----
+    st.markdown("### 3) Minervini trend şablonu")
+    for ok_, metin in mv["maddeler"]:
+        st.write(("✅ " if ok_ else "⚪ " if ok_ is None else "❌ ") + metin)
+    sonuc = ("Şablon **tam sağlanıyor**: klasik trend takipçisinin aradığı profil." if mv["gecen"] == mv["toplam"] and mv["toplam"] >= 7 else
+             "Şablon **büyük ölçüde sağlanıyor**, eksik maddeler izlenmeli." if mv["gecen"] >= mv["toplam"] - 2 else
+             "Şablon **sağlanmıyor**: bu hisse yükseliş evresinde değil.")
+    st.write(f"**Sonuç: {mv['gecen']}/{mv['toplam']} koşul sağlandı.** {sonuc}")
+    if mv["kisa_veri"]:
+        st.caption("Uyarı: 52 haftalık maddeler için 1 yıldan kısa veri var, bu satırlar yanıltıcı olabilir.")
+    st.caption("Göreceli güç maddesi, panelin hisse/endeks oranından türetilir; IBD'nin RS sıralaması gibi tüm piyasa içindeki yüzdelik sıra değildir.")
+
+    # ---- 4. 52 hafta konumu ----
+    st.markdown("### 4) 52 haftalık aralıkta nerede?")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("52 hafta zirve", fp(mv["hi"]))
+    c2.metric("52 hafta dip", fp(mv["lo"]))
+    c3.metric("Aralıktaki konum", f"%{mv['konum']:.0f}" if mv["konum"] is not None else "—")
+    if mv["konum"] is not None:
+        st.write("Fiyat yıllık aralığın " + ("**üst bölgesinde**: güç var ama kovalamak risklidir, onay ve stop şart." if mv["konum"] >= 75 else
+                 "**alt bölgesinde**: ucuz görünebilir ama trend dönmeden bunu tek başına neden saymak yanıltıcıdır." if mv["konum"] <= 25 else
+                 "**orta bölgesinde**."))
+
+    # ---- 5. Çaba / sonuç ----
+    st.markdown("### 5) Hacim fiyatı doğruluyor mu? (Wyckoff çaba/sonuç)")
+    if cs is None:
+        st.info("Hacim verisi yok (ör. bazı endeks ya da kripto verileri).")
+    else:
+        if cs["olay"]:
+            t, metin, _ = cs["olay"]
+            st.write(f"**{t:%d.%m.%Y}:** {metin}")
+        else:
+            st.write("Son 5 günde belirgin bir çaba/sonuç ayrışması yok.")
+        if cs["ud"]:
+            st.write(cs["ud"])
+        lik = (an or {}).get("likidite")
+        if lik:
+            yakin = [o for o in lik["olaylar"] if o["bar_once"] <= 10]
+            if yakin:
+                o = yakin[-1]
+                st.write(f"Son 10 mumda **{'üst süpürme (upthrust benzeri)' if o['tip'] == 'üst' else 'alt süpürme (spring benzeri)'}** görüldü ({o['t']:%d.%m.%Y}): "
+                         "seviye aşılıp kapanış geri çekildi. Wyckoff okumasında bu, stop emirlerinin süpürüldüğü bir dönüş işareti olabilir; tek başına garanti değildir.")
+        st.caption("Çaba = hacim, sonuç = mumun genişliği (ATR'ye göre). İkisi uyumluysa hareket güvenilir; ayrışırsa karşı taraf emiyor olabilir.")
+
+    st.warning("Bu listeler farklı ekollerin kurallarının mekanik karşılığıdır. Geçmişte bu koşulları sağlayan hisselerin gelecekte de kazandıracağına dair garanti yoktur; "
+               "akademik çalışmalar da basit kural tabanlı yöntemlerin gücünün zamanla azaldığını gösteriyor. Haber ve bilanço gibi olayları görmez. Yatırım tavsiyesi değildir (YTD).")
+
+
+def basit_dcf(fcf0, net_borc, hisse, r, g, gt, yil=5):
+    """5 yıl açık FCF + Gordon terminal değer. Tüm hesap Decimal. r > gt şart. Dönüş: dict ya da None."""
+    if r <= gt or hisse <= 0:
+        return None
+    pv, f = Dc(0), fcf0
+    for t in range(1, yil + 1):
+        f = f * (1 + g)
+        pv += f / ((1 + r) ** t)
+    pv_tv = f * (1 + gt) / (r - gt) / ((1 + r) ** yil)
+    ev = pv + pv_tv
+    ozk = ev - net_borc
+    return {"ev": ev, "ozk": ozk, "hisse_basi": ozk / hisse, "tv_payi": (pv_tv / ev * 100) if ev > 0 else None}
+
+
+def degerleme_goster(v, m, info, fiyat, para, sembol):
+    """Basit DCF + çarpan yöntemi: iki bağımsız değerleme ve uyumları."""
+    st.subheader("Değerleme: iki yöntem (basit DCF + çarpan)")
+    _, ham = yil_tablosu(v)
+    if not ham:
+        st.info("Değerleme için yıllık nakit akışı verisi bulunamadı.")
+        return
+    tl = para == "TRY" or sembol.endswith(".IS")
+    f = dc(fiyat)
+    fcf = [x for x in ham.get("Serbest nakit akışı", []) if ha.ok(x)]
+    gel = [x for x in ham.get("Gelir", []) if ha.ok(x)]
+    hisse = info.get("sharesOutstanding") if info else None
+    degerler = []        # (yöntem, hisse başı değer)
+
+    if tl:
+        st.warning("TL cinsinden değerlemede iskonto ve büyüme oranları enflasyonla birlikte nominal olmalıdır; aşağıdaki varsayılanlar kabadır. "
+                   "Kendi faiz/enflasyon görüşüne göre değiştir. Ayrıca TMS 29 etkisi nakit akışını bozabilir.")
+    st.markdown("**Yöntem 1: Basit DCF (5 yıl açık tahmin + terminal değer)**")
+    if not fcf or not (isinstance(hisse, (int, float)) and hisse > 0):
+        st.info("DCF için serbest nakit akışı ve hisse sayısı verisi gerekir; bu sembolde eksik.")
+    else:
+        base = fcf[0] if fcf[0] > 0 else (sum(fcf[:3]) / len(fcf[:3]) if sum(fcf[:3]) > 0 else None)
+        if base is None:
+            st.info("Son yıllarda serbest nakit akışı negatif: DCF güvenilir sonuç vermez. Bu şirket için çarpan yöntemine bakmak daha anlamlı.")
+        else:
+            cagr = ((gel[0] / gel[-1]) ** (1 / (len(gel) - 1)) - 1) if len(gel) >= 2 and gel[0] > 0 and gel[-1] > 0 else 0.05
+            tavan = 0.45 if tl else 0.12
+            g0 = max(0.0, min(cagr, tavan)) * 100
+            r_ = st.slider("İskonto oranı (%)", 5.0, 60.0, 32.0 if tl else 10.0, 0.5, key=f"dcf_r_{sembol}")
+            g_ = st.slider("İlk 5 yıl FCF büyümesi (%)", -10.0, 60.0, float(round(g0 * 2) / 2), 0.5, key=f"dcf_g_{sembol}")
+            gt_ = st.slider("Sonsuz büyüme (%)", 0.0, 40.0, 20.0 if tl else 2.5, 0.5, key=f"dcf_gt_{sembol}")
+            b, nk = (ham.get("Toplam borç") or [None])[0], (ham.get("Nakit") or [None])[0]
+            nb = dc(b) - dc(nk) if ha.ok(b) and ha.ok(nk) else Dc(0)
+            if not (ha.ok(b) and ha.ok(nk)):
+                st.caption("Borç ya da nakit verisi eksik: net borç 0 varsayıldı.")
+            senaryo = [("Kötü", Dc(str(g_ - 5)) / 100, Dc(str(r_ + 2)) / 100), ("Baz", Dc(str(g_)) / 100, Dc(str(r_)) / 100),
+                       ("İyi", Dc(str(g_ + 5)) / 100, Dc(str(r_ - 1)) / 100)]
+            gt = Dc(str(gt_)) / 100
+            satir, baz_deger = [], None
+            for ad, gg, rr in senaryo:
+                s_ = basit_dcf(dc(base), nb, dc(hisse), rr, gg, gt)
+                if s_ is None:
+                    satir.append((ad, f"%{fp(rr * 100)}", f"%{fp(gg * 100)}", "iskonto ≤ sonsuz büyüme: hesaplanamaz", "—", "—"))
+                    continue
+                fark = (s_["hisse_basi"] / f - 1) * 100
+                satir.append((ad, f"%{fp(rr * 100)}", f"%{fp(gg * 100)}", fp(s_["hisse_basi"]), f"%{fp(fark)}",
+                              f"%{fp(s_['tv_payi'])}" if s_["tv_payi"] is not None else "—"))
+                if ad == "Baz":
+                    baz_deger, baz_tv = s_["hisse_basi"], s_["tv_payi"]
+            st.dataframe(pd.DataFrame(satir, columns=["Senaryo", "İskonto", "FCF büyümesi", f"Hisse başı değer ({para})", "Fiyata göre", "Değerin terminal payı"]),
+                         hide_index=True, use_container_width=True)
+            st.caption(f"Başlangıç nakit akışı: {kisalt(base)} (son yıl; negatifse son 3 yıl ortalaması). Büyüme varsayılanı, gelir büyümesinden türetilir ve sınırlanır.")
+            if baz_deger is not None:
+                degerler.append(("DCF (baz)", baz_deger))
+                if baz_tv is not None and baz_tv > 75:
+                    st.warning("Değerin %75'inden fazlası terminal değerden geliyor: model uzak geleceğe ve varsayımlara aşırı duyarlı. Sonucu kesin sayma.")
+
+    st.markdown("**Yöntem 2: Çarpan (hedef F/K × son 12 ay EPS)**")
+    eps = info.get("trailingEps") if info else None
+    if not (isinstance(eps, (int, float)) and eps > 0):
+        st.info("Son 12 ay EPS verisi yok ya da negatif: çarpan yöntemi uygulanamaz.")
+    else:
+        hk = st.slider("Hedef F/K (sektöre ve büyümeye göre değiştir)", 3.0, 40.0, 8.0 if tl else 15.0, 0.5, key=f"dcf_pe_{sembol}")
+        deger = dc(eps) * Dc(str(hk))
+        st.write(f"EPS {fp(eps)} × hedef F/K {hk:g} = **{fp(deger)} {para}** (fiyata göre %{fp((deger / f - 1) * 100)}).")
+        st.caption("Hedef F/K'yı sektör ortalamasına ve şirketin büyümesine göre seçmek gerekir; panel sektör verisi çekmiyor. Varsayılan kabadır.")
+        degerler.append(("Çarpan", deger))
+
+    if len(degerler) == 2:
+        fark = [(d_ / f - 1) * 100 for _, d_ in degerler]
+        if all(x > 15 for x in fark):
+            st.success("İki yöntem de güncel fiyatın belirgin üstünde değer işaret ediyor (ucuz görünüyor). Ama varsayımlar senin; kaba bir tutarlılık kontrolüdür.")
+        elif all(x < -15 for x in fark):
+            st.error("İki yöntem de güncel fiyatın belirgin altında değer işaret ediyor (pahalı görünüyor).")
+        else:
+            st.info("İki yöntem birbirini doğrulamıyor ya da fiyata yakın: net bir ucuz/pahalı sinyali yok.")
+    st.caption("DCF ve çarpan, kullanılan varsayımlara çok duyarlıdır; sonuç bir 'hedef fiyat' değil, varsayımlarının sonucudur. Yatırım tavsiyesi değildir (YTD).")
+
+
 # ======================= ARAYÜZ =======================
 def main():
     st.set_page_config(page_title="Yatırım Paneli", layout="wide")
@@ -2248,8 +2556,8 @@ def main():
     if kayit_ac and plan is not None:
         yazilan = deftere_yaz(ha.guvenli(lambda: sinyal_olaylari(dtum, uyum_liste)) or [], sembol)
 
-    t_net, t_sade, t_analist, t_ozet, t_yorum, t_yapi, t_grafik, t_temel, t_haber, t_test, t_poz, t_defter = st.tabs(
-        ["Net Anlatı", "Sade Anlatım", "Analist Yorumu", "Özet", "Teknik Detay", "Seviye & Yapı", "Grafik", "Bilanço & Büyüme", "Haberler",
+    t_net, t_sade, t_kontrol, t_analist, t_ozet, t_yorum, t_yapi, t_grafik, t_temel, t_haber, t_test, t_poz, t_defter = st.tabs(
+        ["Net Anlatı", "Sade Anlatım", "Analist Kontrolü", "Analist Yorumu", "Özet", "Teknik Detay", "Seviye & Yapı", "Grafik", "Bilanço & Büyüme", "Haberler",
          "Geriye Dönük Test", "Pozisyon Hesabı", "Sinyal Defteri"])
 
     # ---- Net anlatı: tek hikaye + koşullu senaryolar + geçersiz kılma ----
@@ -2258,7 +2566,7 @@ def main():
             st.info("Net anlatı için en az ~60 günlük veri gerekir." + (f" (Hata: {an_hata})" if an_hata else ""))
         else:
             try:
-                net_anlati_goster(dtum, an, plan, haf, flags, haberler, para)
+                net_anlati_goster(dtum, an, plan, haf, flags, haberler, para, gor)
             except Exception as e:
                 st.error(f"Net anlatı üretilemedi: {e}")
 
@@ -2271,6 +2579,16 @@ def main():
                 sade_anlatim_goster(dtum, an, plan, haf, flags, haberler, para)
             except Exception as e:
                 st.error(f"Sade anlatım üretilemedi: {e}")
+
+    # ---- Analist kontrolü: evre, trend şablonu, çaba/sonuç ----
+    with t_kontrol:
+        if an is None:
+            st.info("Analist kontrolü için en az ~60 günlük veri gerekir." + (f" (Hata: {an_hata})" if an_hata else ""))
+        else:
+            try:
+                analist_kontrol_goster(dtum, an, gor, sembol, para)
+            except Exception as e:
+                st.error(f"Analist kontrolü üretilemedi: {e}")
 
     # ---- Analist yorumu (sade Türkçe) ----
     with t_analist:
@@ -2299,6 +2617,9 @@ def main():
             st.markdown("**Temel risk bayrakları**")
             for s_, x in flags:
                 {"KRİTİK": st.error, "ORTA": st.warning}.get(s_, st.info)(f"[{s_}] {x}")
+        _tms = tms29_notu(sembol, para)
+        if _tms:
+            st.info(_tms)
         st.warning("Skorlar mekanik kurallardan çıkar. Haber, sektör, yönetim kalitesi ve makro ortamı görmez. "
                    "Yatırım tavsiyesi değildir.")
         if len(dtest) < 250:
@@ -2589,6 +2910,9 @@ def main():
 
     # ---- Temel & Risk ----
     with t_temel:
+        _tms = tms29_notu(sembol, para)
+        if _tms:
+            st.warning(_tms)
         if v:
             tablo, ham = yil_tablosu(v)
             if tablo is not None:
@@ -2627,6 +2951,13 @@ def main():
                      ("1 yıllık getiri", ha.pct(egri.iloc[-1] - 1))]
             st.dataframe(pd.DataFrame(satir, columns=["Ölçü", "Değer"]), hide_index=True, use_container_width=True)
             st.caption("VaR %95: günlerin %95'inde zarar bu oranı aşmadı. Geri kalan %5'te aşabilir.")
+
+        if v:
+            st.markdown("---")
+            try:
+                degerleme_goster(v, m, info, son, para, sembol)
+            except Exception as e:
+                st.error(f"Değerleme üretilemedi: {e}")
 
     # ---- Pozisyon hesabı ----
     with t_poz:
