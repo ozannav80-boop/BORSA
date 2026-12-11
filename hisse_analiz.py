@@ -224,6 +224,28 @@ def motor_karari(sembol, hist, flags):
         return None
 
 
+def fiyat_plani_satirlari(sembol):
+    """Panelin Karar sekmesiyle aynı net karar ve fiyat planı (plan.py + anlatim.py)."""
+    try:
+        import anlatim
+        import plan
+        from gostergeler import gostergeler
+        h = yf.Ticker(sembol).history(period="max", auto_adjust=True)
+        h = h[h["Close"].notna()]
+        p = plan.islem_plani(h, sembol)
+        karne_cumle, karne_iyi = anlatim.karne_yorumu(plan.plan_karnesi(h), sembol)
+        nk = anlatim.net_karar(p, karne_iyi, anlatim.trend_durumu(gostergeler(h))[0])
+    except Exception as e:
+        return [f"* Fiyat planı üretilemedi: {e}"]
+    L = [f"* NET KARAR: {nk['etiket']} · {nk['cumle']}"]
+    if p and p.get("alim_ust") is not None:
+        L.append(f"* Alım bölgesi {f(p['alim_alt'])}–{f(p['alim_ust'])} · zarar kes {f(p['stop'])} · hedef 1 {f(p['hedef1'])} · "
+                 f"hedef 2 {f(p['hedef2'])} · risk/ödül 1:{p['risk_odul']:.1f}")
+    L.append(f"* {nk['elinde']}")
+    L.append(f"* Geçmiş karnesi: {karne_cumle}")
+    return L
+
+
 def _vade_satiri(ad, k):
     s = f"* {ad}: {k['sinyal']}"
     if k["sinyal"] in ("AL", "SAT"):
@@ -271,6 +293,7 @@ def rapor(sembol, v):
     L.append(f"* Güncel Fiyat: {f(fiyat)} {para}")
     kapsam = f"{sum(x[2] for x in bilesen)}/100 puanlık veri kapsamı" if bilesen else "veri yok"
     L.append(f"* Yatırım Kalite Skoru: {skor if skor is not None else YOK} / 100  ({kapsam})")
+    L += fiyat_plani_satirlari(sembol)
     if mk:
         L.append(_vade_satiri("Kısa vade (1–2 gün)", mk["kisa"]))
         L.append(_vade_satiri("Uzun vade (yaklaşık 1 ay)", mk["uzun"]))

@@ -8,6 +8,12 @@
       "port": 8501
     },
     {
+      "name": "panel-deneme",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "streamlit", "run", "yatirim_paneli.py", "--server.port", "8510", "--server.headless", "true"],
+      "port": 8510
+    },
+    {
       "name": "panel-eski",
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "streamlit", "run", "eski/yatirim_paneli.py", "--server.port", "8502", "--server.headless", "true"],
