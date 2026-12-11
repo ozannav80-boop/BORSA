@@ -42,6 +42,15 @@ def benchmark_yukle(sembol):
         return None
 
 
+@st.cache_data(ttl=900, show_spinner=False)
+def saatlik_yukle(sembol):
+    """Son günlerin 60 dakikalık verisi (motorun 60 dk onayı için)."""
+    try:
+        return yf.Ticker(sembol).history(period="5d", interval="60m", auto_adjust=True)
+    except Exception:
+        return None
+
+
 def varlik_turu(sembol):
     if sembol in SENTETIK or sembol.endswith("=F"):
         return "emtia"

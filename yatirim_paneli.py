@@ -7421,6 +7421,63 @@ def karar_ozet_hesapla(d, an, plan, haf, flags, haberler, para):
     return {"ana": ana, "kisa": kisa, "lv": lv, "gk": gk, "ns": ns}
 
 
+# ======================= MOTOR (Aşama 3): TEK KARAR KAYNAĞI =======================
+import defter as _defter  # noqa: E402
+import motor as _motor  # noqa: E402
+from veri import saatlik_yukle  # noqa: E402
+
+MOTOR_ENDEKS = {True: "XU100.IS", False: "^GSPC"}   # motor bu endekslerle eğitildi
+
+
+@st.cache_data(ttl=900, show_spinner="Motor kararı hesaplanıyor...")
+def motor_karari_onbellek(sembol, son_gun, hist, kritik):
+    endeks = benchmark_yukle(MOTOR_ENDEKS[sembol.endswith(".IS")])
+    return _motor.karar(hist, endeks, {"kritik": kritik}, saatlik_yukle(sembol), sembol=sembol)
+
+
+def ui_motor_karti(baslik, k, para=""):
+    renk = {"AL": "poz", "SAT": "neg"}.get(k["sinyal"], "ai")
+    satir = []
+    if k["sinyal"] in ("AL", "SAT"):
+        satir.append(f"Güven <b class='mono'>%{k['guven']}</b> · Giriş <span class='mono'>{k['giris']}</span> · "
+                     f"Stop <span class='mono'>{k['stop']}</span> · Hedef <span class='mono'>{k['hedef']}</span>")
+        satir.append(f"Gün sonu <span class='mono'>{k['gecersiz']}</span> {'altında' if k['sinyal'] == 'AL' else 'üstünde'} "
+                     "kapanırsa bu analiz geçersizdir.")
+    seviye = []
+    if k.get("seviye_destek"):
+        seviye.append(f"destek <span class='mono'>{k['seviye_destek']}</span>")
+    if k.get("seviye_direnc"):
+        seviye.append(f"direnç <span class='mono'>{k['seviye_direnc']}</span>")
+    satir.append(f"Rejim: {_e(k.get('rejim', '—'))}" + (" · En yakın güçlü " + ", ".join(seviye) if seviye else ""))
+    nedenler = "".join(f"<li>{_e(n)}</li>" for n in k.get("nedenler", []))
+    st.markdown(
+        f"<div class='ui-kart karar {renk}'><div class='ui-etiket'>{_e(baslik)}</div>"
+        f"<div class='baslik'>{_e(k['sinyal'])}</div>"
+        + "".join(f"<div class='metin'>{s}</div>" for s in satir)
+        + f"<ul class='madde'>{nedenler}</ul><div class='alt'>{_e(k.get('kanit', ''))}</div></div>",
+        unsafe_allow_html=True)
+
+
+def motor_goster(mk, sembol, hist, para=""):
+    st.markdown("##### Motor kararı (tek karar kaynağı)")
+    c1, c2 = st.columns(2, gap="medium")
+    with c1:
+        ui_motor_karti(_motor.VADE_AD["kisa"], mk["kisa"], para)
+    with c2:
+        ui_motor_karti(_motor.VADE_AD["uzun"], mk["uzun"], para)
+    if mk.get("celiski"):
+        st.warning(mk["celiski"])
+    if mk.get("veri_uyarisi"):
+        st.caption("Veri uyarısı: " + mk["veri_uyarisi"])
+    try:
+        p = _defter.puanla({sembol: hist["Close"]}, sembol=sembol)
+        st.caption(f"Kısa vade · {_defter.karne_satiri(p, 'kisa')}  Uzun vade · {_defter.karne_satiri(p, 'uzun')}")
+    except Exception:
+        pass
+    st.caption("Motor eşikleri sabittir; kenar çubuğundaki ayarlar bu kararı değiştirmez. Aşağıdaki eski bölümler bilgi amaçlıdır "
+               "ve Aşama 4'te sadeleştirilecek. Ayrıntılı test sonuçları: olcum/RAPOR_3.md")
+
+
 def main():
     st.set_page_config(page_title="Yatırım Paneli", page_icon="📊", layout="wide")
     tema_uygula()
@@ -7526,7 +7583,17 @@ def main():
     # Sade düzen: 7 ana sekme. Ayrıntılar alt sekmelerde; her bilgi tek yerde.
     T_karar, T_tek, T_tem, T_test, T_islem, t_tara, T_pf = st.tabs(
         ["🎯 Karar", "📈 Teknik", "🏢 Temel", "🧪 Test & Olasılık", "⚖️ İşlem & VİOP", "🔍 Tarayıcı", "💼 Portföy & Rapor"])
+    mk = None
     with T_karar:
+        if vturu == "hisse":
+            try:
+                kritik = sum(1 for s_, _ in (flags or []) if s_ == "KRİTİK")
+                mk = motor_karari_onbellek(sembol, f"{hist.index[-1]:%Y-%m-%d}", hist, kritik)
+                motor_goster(mk, sembol, hist, para)
+            except Exception as e:
+                st.error(f"Motor kararı üretilemedi: {e}")
+        else:
+            st.info("Motor sadece hisseler için eğitildi ve test edildi; bu varlık türü için motor kararı yok.")
         sol_k, sag_k = st.columns([3, 2], gap="large")
         with sol_k:
             t_ozet = st.container()
@@ -8072,6 +8139,8 @@ def main():
             st.error(f"Yedek bölümü üretilemedi: {e}")
     if kayit_ac and BAGLAM.get("son_ns"):
         tahmin_deftere_yaz(sembol, dtum, BAGLAM["son_ns"], BAGLAM.get("son_sonuc"))
+    if kayit_ac and mk:
+        _defter.deftere_yaz(sembol, mk, son)
 
     st.markdown("---")
     st.caption("**Yatırım tavsiyesi değildir.** Bu panel geçmiş fiyat verisinden kural tabanlı hesaplamalar yapar; haber, bilanço ve "

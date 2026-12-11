@@ -20,6 +20,19 @@ def supheli_gunler(x, sembol):
     return (r > esik).to_numpy()
 
 
+def ileri_getiri(x, ufuk, supheli=None, maliyet=GIDIS_DONUS):
+    """Her gün için: t+1 açılışta al, t+ufuk kapanışta sat, maliyet sonrası getiri (stop yok)."""
+    o, c = x["Open"].to_numpy(float), x["Close"].to_numpy(float)
+    N = len(c)
+    r = np.full(N, np.nan)
+    if N > ufuk + 1:
+        r[:N - ufuk] = c[ufuk:] / o[1:N - ufuk + 1] - 1 - maliyet
+    if supheli is not None:
+        kotu = pd.Series(supheli).rolling(ufuk + 1).max().shift(-ufuk).fillna(1).astype(bool).to_numpy()
+        r[kotu] = np.nan
+    return r
+
+
 def simule(x, giris_gunleri, yon, stop, hedef, ufuk, supheli=None, maliyet=GIDIS_DONUS):
     """giris_gunleri: sinyal günlerinin konumları (t). yon/stop/hedef: aynı uzunlukta diziler (stop/hedef NaN olabilir).
     Dönüş: DataFrame(t, yon, giris, cikis, sonuc, gun, getiri, R)."""
