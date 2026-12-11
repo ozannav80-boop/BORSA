@@ -9,6 +9,14 @@ Tema: aynı klasördeki .streamlit/config.toml koyu temayı açar.
 
 Yatırım tavsiyesi değildir. Geçmiş performans gelecek garantisi değildir.
 """
+if __name__ == "__main__":
+    # "python yatirim_paneli.py" ile açıldıysa paneli "streamlit run" ile başlat.
+    from streamlit import runtime as _rt
+    if not _rt.exists():
+        import subprocess
+        import sys
+        sys.exit(subprocess.call([sys.executable, "-m", "streamlit", "run", __file__, *sys.argv[1:]]))
+
 import re
 from datetime import datetime
 from decimal import Decimal as Dc
