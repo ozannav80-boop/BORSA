@@ -14,6 +14,8 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
+import gostergeler
+
 YOK = "Güncel veri doğrulanamadı"
 
 
@@ -76,16 +78,15 @@ def veri_topla(sembol):
 def teknik(hist):
     c, h, l = hist["Close"], hist["High"], hist["Low"]
     fiyat = float(c.iloc[-1])
-    d = c.diff()
-    rs = d.clip(lower=0).rolling(14).mean() / (-d.clip(upper=0)).rolling(14).mean()
-    rsi = float((100 - 100 / (1 + rs)).iloc[-1])
-    tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
+    # Göstergeler gostergeler.py'den gelir. RSI burada basit ortalamalı (sma) sürümdür: Aşama 0'da davranış korunuyor.
+    rsi = float(gostergeler.rsi(c, 14, yontem="sma").iloc[-1])
+    atr14 = gostergeler.atr(hist, 14)
     return {
         "fiyat": fiyat,
         "sma50": float(c.rolling(50).mean().iloc[-1]) if len(c) >= 50 else None,
         "sma200": float(c.rolling(200).mean().iloc[-1]) if len(c) >= 200 else None,
         "rsi": rsi if ok(rsi) else None,
-        "atr": float(tr.rolling(14).mean().iloc[-1]),
+        "atr": float(atr14.iloc[-1]),
         "low20": float(l.tail(20).min()), "high20": float(h.tail(20).max()),
         "low60": float(l.tail(60).min()), "high60": float(h.tail(60).max()),
         "low52": float(l.min()), "high52": float(h.max()),

@@ -1,0 +1,86 @@
+"""veri.py testleri (ağ yok: yfinance taklit edilir)."""
+import pandas as pd
+import pytest
+
+import veri
+from yardimci import sabit_ohlcv
+
+
+class SahteTicker:
+    def __init__(self, sembol):
+        self.sembol = sembol
+
+    def history(self, period=None, auto_adjust=None, **_):
+        assert period == "max" and auto_adjust is True
+        if self.sembol == "YOK":
+            raise RuntimeError("bağlantı yok")
+        return sabit_ohlcv(seed=len(self.sembol))
+
+
+@pytest.fixture
+def sahte_yf(monkeypatch):
+    monkeypatch.setattr(veri.yf, "Ticker", SahteTicker)
+    monkeypatch.setattr(veri.ha, "veri_topla", lambda s: {"info": {"currency": "USD"}, "hist": None,
+                                                         "fin": "F", "bs": "B", "cf": "C"})
+    for fn in (veri.yukle, veri.yukle_varlik, veri.benchmark_yukle):
+        fn.clear()
+    yield
+    for fn in (veri.yukle, veri.yukle_varlik, veri.benchmark_yukle):
+        fn.clear()
+
+
+def test_yukle_bicimi(sahte_yf):
+    hist, v = veri.yukle("AAPL")
+    assert list(hist.columns) == ["Open", "High", "Low", "Close", "Volume"]
+    assert v["fin"] == "F"
+
+
+def test_yukle_hata_yutulur(sahte_yf):
+    hist, _ = veri.yukle("YOK")
+    assert hist is None
+    assert veri.benchmark_yukle("YOK") is None
+
+
+def test_yukle_varlik_hisse_disi_bilanco_yok(sahte_yf):
+    _, v = veri.yukle_varlik("BTC-USD")
+    assert v == {"info": {"currency": "USD"}, "fin": None, "bs": None, "cf": None}
+    _, v = veri.yukle_varlik("AAPL")
+    assert v["fin"] == "F"
+
+
+def test_yukle_varlik_sentetik_gram(sahte_yf):
+    hist, v = veri.yukle_varlik("GRAM-ALTIN")
+    assert v["info"]["currency"] == "TRY"
+    assert (hist["Volume"] == 0).all() and not hist.isna().any().any()
+
+
+def test_sentetik_gram_hesabi():
+    idx = pd.to_datetime(["2024-01-02", "2024-01-03", "2024-01-04"])
+    ons = pd.DataFrame({"Open": [2000.0] * 3, "High": [2000.0] * 3, "Low": [2000.0] * 3,
+                        "Close": [2000.0, 2100.0, 2200.0]}, index=idx)
+    kur = pd.DataFrame({"Close": [30.0, 31.0]}, index=idx[:2])   # 3. gün kur eksik → önceki kur
+    g = veri.sentetik_gram(ons, kur)
+    assert g["Close"].tolist() == pytest.approx([2000 * 30 / 31.1035, 2100 * 31 / 31.1035, 2200 * 31 / 31.1035])
+
+
+def test_varlik_turu():
+    assert veri.varlik_turu("GRAM-ALTIN") == "emtia"
+    assert veri.varlik_turu("EURTRY=X") == "doviz"
+    assert veri.varlik_turu("XU100.IS") == "endeks"
+    assert veri.varlik_turu("ETH-USD") == "kripto"
+    assert veri.varlik_turu("THYAO.IS") == "hisse"
+
+
+def test_veri_kontrol_bist_sicrama_ve_cift_tarih():
+    d = sabit_ohlcv(n=300)
+    d.iloc[200, d.columns.get_loc("Close")] *= 1.15
+    d = pd.concat([d, d.iloc[[-1]]])
+    mesajlar = veri.veri_kontrol(d, "THYAO.IS")
+    metin = " ".join(m for _, m in mesajlar)
+    assert "olağan dışı fiyat sıçraması" in metin
+    assert "çift kayıt" in metin
+    assert "bayat" in metin   # sabit veri 2023'te bitiyor
+
+
+def test_veri_kontrol_bos():
+    assert veri.veri_kontrol(sabit_ohlcv().iloc[:0], "AAPL") == [("KRİTİK", "Veri yok.")]

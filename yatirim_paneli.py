@@ -23,76 +23,12 @@ from plotly.subplots import make_subplots
 
 import hisse_analiz as ha
 
+# ======================= GÖSTERGELER (gostergeler.py) =======================
+from gostergeler import _tr, adx, atr, gostergeler, macd, obv, rsi, stoch  # noqa: E402,F401
 
-# ======================= GÖSTERGELER =======================
-def rsi(c, n=14):
-    d = c.diff()
-    up = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean()
-    dn = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
-    return 100 - 100 / (1 + up / dn)
-
-
-def macd(c):
-    line = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean()
-    sig = line.ewm(span=9, adjust=False).mean()
-    return line, sig, line - sig
-
-
-def atr(d, n=14):
-    c = d["Close"]
-    tr = pd.concat([d["High"] - d["Low"], (d["High"] - c.shift()).abs(),
-                    (d["Low"] - c.shift()).abs()], axis=1).max(axis=1)
-    return tr.rolling(n).mean()
-
-
-def _tr(d):
-    c = d["Close"]
-    return pd.concat([d["High"] - d["Low"], (d["High"] - c.shift()).abs(),
-                      (d["Low"] - c.shift()).abs()], axis=1).max(axis=1)
-
-
-def stoch(d, n=14):
-    alt, ust = d["Low"].rolling(n).min(), d["High"].rolling(n).max()
-    k = ((d["Close"] - alt) / (ust - alt).replace(0, np.nan) * 100).rolling(3).mean()
-    return k, k.rolling(3).mean()
-
-
-def adx(d, n=14):
-    yukari, asagi = d["High"].diff(), -d["Low"].diff()
-    pdm = pd.Series(np.where((yukari > asagi) & (yukari > 0), yukari, 0.0), index=d.index)
-    mdm = pd.Series(np.where((asagi > yukari) & (asagi > 0), asagi, 0.0), index=d.index)
-    a = _tr(d).ewm(alpha=1 / n, adjust=False).mean()
-    pdi = 100 * pdm.ewm(alpha=1 / n, adjust=False).mean() / a
-    mdi = 100 * mdm.ewm(alpha=1 / n, adjust=False).mean() / a
-    dx = 100 * (pdi - mdi).abs() / (pdi + mdi).replace(0, np.nan)
-    return dx.ewm(alpha=1 / n, adjust=False).mean(), pdi, mdi
-
-
-def obv(d):
-    return (np.sign(d["Close"].diff()).fillna(0) * d["Volume"]).cumsum()
-
-
-def gostergeler(df):
-    d = df.copy()
-    c = d["Close"]
-    for n in (20, 50, 100, 200):
-        d[f"SMA{n}"] = c.rolling(n).mean()
-    std = c.rolling(20).std()
-    d["BBu"], d["BBl"] = d["SMA20"] + 2 * std, d["SMA20"] - 2 * std
-    d["RSI"] = rsi(c)
-    d["MACD"], d["MACDs"], d["MACDh"] = macd(c)
-    d["ATR"] = atr(d)
-    d["STK"], d["STD"] = stoch(d)
-    d["ADX"], d["PDI"], d["MDI"] = adx(d)
-    d["OBV"] = obv(d)
-    v_ = d["Volume"]
-    d["HACIM_ORT"] = v_.rolling(20).mean()
-    ust = c > d["High"].shift(1).rolling(20).max()
-    alt = c < d["Low"].shift(1).rolling(20).min()
-    d["KUST"] = ust & ~ust.shift(1, fill_value=False)      # 20 günlük zirve üstü ilk kapanış
-    d["KALT"] = alt & ~alt.shift(1, fill_value=False)      # 20 günlük dip altı ilk kapanış
-    d["KTEYIT"] = (v_ > 1.5 * d["HACIM_ORT"].shift(1)) & (v_ > 0)   # hacim teyidi
-    return d
+# ======================= VERİ (veri.py) =======================
+from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, sentetik_gram, varlik_turu,  # noqa: E402,F401
+                  veri_kontrol, yukle, yukle_varlik)
 
 
 def teknik_skor(d):
@@ -984,14 +920,6 @@ def atr_plani(d, k_stop=2.0, k_hedef=3.0):
             "adx": float(s["ADX"]), "pdi": float(s["PDI"]), "mdi": float(s["MDI"])}
 
 
-@st.cache_data(ttl=900, show_spinner="Endeks verisi çekiliyor...")
-def benchmark_yukle(sembol):
-    try:
-        return yf.Ticker(sembol).history(period="max", auto_adjust=True)
-    except Exception:
-        return None
-
-
 def goreceli_performans(hist, bench):
     if bench is None or len(bench) == 0:
         return None
@@ -1714,21 +1642,7 @@ def grafik(d, gun, seviyeler=None, uyumsuz=None, kanal=None):
 
 
 # ======================= VERİ =======================
-@st.cache_data(ttl=900, show_spinner="Veri çekiliyor...")
-def yukle(sembol):
-    try:
-        hist = yf.Ticker(sembol).history(period="max", auto_adjust=True)  # bölünme/temettüye göre düzeltilmiş
-    except Exception:
-        hist = None
-    try:
-        v = ha.veri_topla(sembol)
-    except SystemExit:
-        v = None
-    except Exception:
-        v = None
-    return hist, v
-
-
+# yukle() veri.py'ye taşındı.
 def temel_ozet(v, hist):
     """Temel skor (teknik hariç, 100 üzerinden), kapsam %, metrikler, bayraklar, bileşenler."""
     if not v:
@@ -2565,10 +2479,7 @@ def a1_D(x, nd=4):
 
 
 def _a1_rsi(close, n=14):
-    d = close.diff()
-    up = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean()
-    dn = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
-    return 100 - 100 / (1 + up / dn.replace(0, np.nan))
+    return rsi(close, n, kayip_sifirsa_nan=True)
 
 
 def a1_sig_sma(close, hizli=50, yavas=200):
@@ -2584,8 +2495,8 @@ def a1_sig_rsi(close, n=14, alt=30, ust=70):
 
 
 def a1_sig_macd(close, hizli=12, yavas=26, sinyal=9):
-    m = close.ewm(span=hizli, adjust=False).mean() - close.ewm(span=yavas, adjust=False).mean()
-    return (m > m.ewm(span=sinyal, adjust=False).mean()).astype(int)
+    m, s, _ = macd(close, hizli, yavas, sinyal)
+    return (m > s).astype(int)
 
 
 A1_STRATEJILER = {
@@ -2675,17 +2586,7 @@ def a1_rapor(close, maliyet=0.001, yil=252, egitim=504, test=126):
 
 
 def a1_adx(df, n=14):
-    h, l, c = df["High"], df["Low"], df["Close"]
-    up, dn = h.diff(), -l.diff()
-    pdm = pd.Series(np.where((up > dn) & (up > 0), up, 0.0), index=df.index)
-    mdm = pd.Series(np.where((dn > up) & (dn > 0), dn, 0.0), index=df.index)
-    tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
-    a = 1 / n
-    atr_ = tr.ewm(alpha=a, adjust=False).mean()
-    pdi = 100 * pdm.ewm(alpha=a, adjust=False).mean() / atr_
-    mdi = 100 * mdm.ewm(alpha=a, adjust=False).mean() / atr_
-    dx = 100 * (pdi - mdi).abs() / (pdi + mdi).replace(0, np.nan)
-    return dx.ewm(alpha=a, adjust=False).mean()
+    return adx(df, n)[0]
 
 
 def a1_rejim(df):
@@ -5721,48 +5622,7 @@ def reel_goster(hist, sembol, para):
 
 
 # ======================= VERİ KONTROLÜ =======================
-def veri_kontrol(hist, sembol):
-    """Verideki olası hataları işaretler: (seviye, mesaj). BIST'te günlük fiyat limiti genelde ±%10'dur."""
-    out = []
-    h = hist.tail(756)
-    if h.empty:
-        return [("KRİTİK", "Veri yok.")]
-    c = h["Close"]
-    r = c.pct_change()
-    bist = sembol.endswith(".IS")
-    kripto = sembol.endswith(("-USD", "-EUR", "-TRY", "-USDT"))
-    esik = 0.105 if bist else 0.5 if kripto else 0.35
-    sic = r[r.abs() > esik]
-    if len(sic):
-        orn = ", ".join(f"{t:%d.%m.%Y} (%{v * 100:+.0f})" for t, v in sic.tail(3).items())
-        out.append(("ORTA", f"{len(sic)} günde olağan dışı fiyat sıçraması: {orn}. "
-                    + ("BIST'te günlük fiyat limiti genelde ±%10 olduğu için bu büyük ihtimalle veriye işlenmemiş bir bedelsiz/bölünme ya da veri hatası. "
-                       if bist else "Bölünme/veri hatası olabilir. ")
-                    + "O tarihleri kapsayan göstergeler, seviyeler ve geriye dönük test bozulabilir; KAP'tan kontrol et."))
-    bozuk = int(((h["High"] < h["Low"]) | (c > h["High"] * 1.001) | (c < h["Low"] * 0.999)).sum())
-    if bozuk:
-        out.append(("ORTA", f"{bozuk} günde kapanış, gün içi yüksek-düşük aralığının dışında: veri tutarsız."))
-    if h.index.duplicated().any():
-        out.append(("ORTA", "Aynı tarih birden çok kez var (çift kayıt)."))
-    if not kripto and h["Volume"].tail(250).sum() > 0:
-        sifir = int((h["Volume"].tail(250) == 0).sum())
-        if sifir > 10:
-            out.append(("BİLGİ", f"Son 250 günün {sifir} gününde hacim sıfır: hacim tabanlı analizler (VWAP, hacim profili, kırılım teyidi) zayıflar."))
-    ayni = (c.diff() == 0).astype(int)
-    seri = int(ayni.groupby((ayni == 0).cumsum()).sum().max()) if len(ayni) else 0
-    if seri >= 5:
-        out.append(("BİLGİ", f"Fiyat {seri} gün üst üste hiç değişmemiş: işlem durdurma ya da bayat veri olabilir."))
-    idx = pd.to_datetime(h.index).tz_localize(None)
-    bosluk = pd.Series(idx[1:] - idx[:-1])
-    if not kripto and len(bosluk) and bosluk.max() > pd.Timedelta(days=9):
-        out.append(("BİLGİ", f"Veride {bosluk.max().days} günlük boşluk var (uzun tatil, işlem yasağı ya da eksik veri)."))
-    simdi = datetime.now(timezone.utc) + timedelta(hours=3)
-    son = idx[-1].date()
-    if not kripto and (simdi.date() - son).days > 5:
-        out.append(("ORTA", f"Son veri {son:%d.%m.%Y} tarihli: veri bayat olabilir."))
-    if bist and son == simdi.date() and (simdi.hour, simdi.minute) < (18, 10):
-        out.append(("BİLGİ", "Bugünkü mum henüz kesinleşmedi (BIST kapanış seansı 18:10'da biter). Sinyaller gün sonu kapanışla değişebilir."))
-    return out
+# veri_kontrol() veri.py'ye taşındı.
 
 
 # ======================= KANIT DÜZEYİ =======================
@@ -7269,53 +7129,7 @@ VARLIKLAR = {
                   ("S&P 500", "^GSPC"), ("Nasdaq", "^IXIC"), ("DAX", "^GDAXI")],
     "Kripto": [("Bitcoin", "BTC-USD"), ("Ethereum", "ETH-USD"), ("Solana", "SOL-USD"), ("XRP", "XRP-USD"), ("BNB", "BNB-USD")],
 }
-SENTETIK = {"GRAM-ALTIN": ("GC=F", "Gram Altın (TL, hesaplanan)"), "GRAM-GUMUS": ("SI=F", "Gram Gümüş (TL, hesaplanan)")}
-ONS_GRAM = 31.1035
-
-
-def varlik_turu(sembol):
-    if sembol in SENTETIK or sembol.endswith("=F"):
-        return "emtia"
-    if sembol.endswith("=X") or sembol == "DX-Y.NYB":
-        return "doviz"
-    if sembol.startswith("^") or sembol in ("XU100.IS", "XU030.IS", "XBANK.IS", "XUSIN.IS", "XU050.IS", "XUTUM.IS"):
-        return "endeks"
-    if sembol.endswith(("-USD", "-EUR", "-TRY", "-USDT")):
-        return "kripto"
-    return "hisse"
-
-
-def sentetik_gram(ons, kur):
-    """Ons (USD) OHLC × USD/TRY kapanışı ÷ 31,1035 → gram TL OHLC. Hacim anlamsız olduğu için 0."""
-    o = ons[["Open", "High", "Low", "Close"]].copy()
-    o.index = pd.to_datetime(o.index).tz_localize(None).normalize()
-    k = kur["Close"].copy()
-    k.index = pd.to_datetime(k.index).tz_localize(None).normalize()
-    k = k[~k.index.duplicated()].sort_index()
-    o = o[~o.index.duplicated()].sort_index()
-    k = k.reindex(o.index.union(k.index)).ffill().reindex(o.index)
-    g = o.mul(k, axis=0) / ONS_GRAM
-    g["Volume"] = 0.0
-    return g.dropna()
-
-
-@st.cache_data(ttl=900, show_spinner="Veri çekiliyor...")
-def yukle_varlik(sembol):
-    """Sentetik (gram) seriler dahil her varlık için (hist, v). Hisse olmayanlarda bilanço yoktur (v yalnızca info taşır)."""
-    if sembol in SENTETIK:
-        ana, ad = SENTETIK[sembol]
-        try:
-            ons = yf.Ticker(ana).history(period="max", auto_adjust=True)
-            kur = yf.Ticker("USDTRY=X").history(period="max", auto_adjust=True)
-            hist = sentetik_gram(ons, kur)
-        except Exception:
-            hist = None
-        return hist, {"info": {"currency": "TRY", "longName": ad}, "fin": None, "bs": None, "cf": None}
-    hist, v = yukle(sembol)
-    if varlik_turu(sembol) != "hisse":
-        info = (v or {}).get("info", {}) or {}
-        v = {"info": info, "fin": None, "bs": None, "cf": None}
-    return hist, v
+# SENTETIK, ONS_GRAM, varlik_turu, sentetik_gram, yukle_varlik veri.py'ye taşındı.
 
 
 def _ayni_gun(*seriler):

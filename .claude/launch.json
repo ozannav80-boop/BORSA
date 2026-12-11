@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "panel",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "streamlit", "run", "yatirim_paneli.py", "--server.port", "8501", "--server.headless", "true"],
+      "port": 8501
+    },
+    {
+      "name": "panel-eski",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "streamlit", "run", "eski/yatirim_paneli.py", "--server.port", "8502", "--server.headless", "true"],
+      "port": 8502
+    }
+  ]
+}
