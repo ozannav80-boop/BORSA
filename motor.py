@@ -9,7 +9,6 @@ motor_ayar.json dosyasına yazılır. Kullanıcı ayarları (kaydırıcılar, us
 Bu dosyadaki tanımlar (özellikler, kurallar, stop/hedef) hem eğitimde hem canlıda aynen kullanılır.
 """
 import json
-import math
 from pathlib import Path
 
 import numpy as np
@@ -319,4 +318,15 @@ def karar(d, endeks=None, temel=None, d60=None, ayar=None, sembol=""):
     except Exception:
         uyari = []
     return {"kisa": kisa, "uzun": uzun, "celiski": celiski, "veri_uyarisi": " ".join(uyari) or None,
-            "tarih": f"{f.index[-1]:%Y-%m-%d}", "ayar_tarihi": (ayar or {}).get("uretim")}
+            "tarih": f"{f.index[-1]:%Y-%m-%d}", "ayar_tarihi": (ayar or {}).get("uretim"), "seviyeler": _seviye_listesi(x)}
+
+
+def _seviye_listesi(x):
+    """Grafik için: en güçlü 2 destek ve 2 direnç [(rol, fiyat, kaynak metni)]."""
+    try:
+        from seviyeler import seviye_metni, seviyeler
+        s = seviyeler(x)
+        return ([("destek", _yuvarla(m["p"]), seviye_metni(m)) for m in s["destek"]]
+                + [("direnç", _yuvarla(m["p"]), seviye_metni(m)) for m in s["direnc"]])
+    except Exception:
+        return []

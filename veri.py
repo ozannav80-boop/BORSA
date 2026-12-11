@@ -19,10 +19,17 @@ ONS_GRAM = 31.1035
 
 
 # ======================= YÜKLEME =======================
+def fiyatsiz_satirlari_at(h):
+    """Yahoo bazen son günü fiyatsız (NaN) ama hacimli döndürür; o satırlar atılır."""
+    if h is None or "Close" not in getattr(h, "columns", []):
+        return h
+    return h[h["Close"].notna()]
+
+
 @st.cache_data(ttl=900, show_spinner="Veri çekiliyor...")
 def yukle(sembol):
     try:
-        hist = yf.Ticker(sembol).history(period="max", auto_adjust=True)  # bölünme/temettüye göre düzeltilmiş
+        hist = fiyatsiz_satirlari_at(yf.Ticker(sembol).history(period="max", auto_adjust=True))  # bölünme/temettüye göre düzeltilmiş
     except Exception:
         hist = None
     try:
@@ -37,7 +44,7 @@ def yukle(sembol):
 @st.cache_data(ttl=900, show_spinner="Endeks verisi çekiliyor...")
 def benchmark_yukle(sembol):
     try:
-        return yf.Ticker(sembol).history(period="max", auto_adjust=True)
+        return fiyatsiz_satirlari_at(yf.Ticker(sembol).history(period="max", auto_adjust=True))
     except Exception:
         return None
 

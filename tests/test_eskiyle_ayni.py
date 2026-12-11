@@ -54,10 +54,13 @@ def test_hisse_analiz_teknik(eski_ha, d, uzunluk):
     assert ha.teknik(h) == eski_ha.teknik(h)
 
 
-@pytest.mark.parametrize("d", VERILER)
-def test_hisse_analiz_sinyal_ayni(eski_ha, d):
-    t_yeni, t_eski = ha.teknik(d.tail(252)), eski_ha.teknik(d.tail(252))
-    assert ha.sinyal(70, [], t_yeni["rsi"]) == eski_ha.sinyal(70, [], t_eski["rsi"])
+def test_eski_karar_fonksiyonlari_kaldirildi():
+    """Aşama 4: karar tek kaynaktan (motor.karar) gelir; eski karar sistemleri yok."""
+    import yatirim_paneli as yp
+    assert not hasattr(ha, "sinyal")
+    for ad in ("basit_karar", "sonuc_karari", "usta_analiz", "kanit_dengesi", "karar_ozet_hesapla", "teknik_skor",
+               "tahmin_deftere_yaz", "karne_goster", "net_anlati_goster", "sade_anlatim_goster", "analist_yorumu"):
+        assert not hasattr(yp, ad), ad
 
 
 def test_veri_kontrol_ayni(eski_panel):

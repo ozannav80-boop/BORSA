@@ -64,6 +64,8 @@ def guvenli(fn):
 def veri_topla(sembol):
     t = yf.Ticker(sembol)
     hist = guvenli(lambda: t.history(period="1y"))
+    if hist is not None and "Close" in hist:
+        hist = hist[hist["Close"].notna()]  # Yahoo bazen son günü fiyatsız döndürür
     if hist is None or hist.empty:
         raise SystemExit(f"'{sembol}' için fiyat verisi bulunamadı. Sembolü kontrol et.")
     return {
@@ -208,19 +210,25 @@ def bayraklar(m, t):
     return r
 
 
-def sinyal(skor, flags, rsi):
-    kritik = sum(1 for s, _ in flags if s == "KRİTİK")
-    if skor is None:
-        return "İZLE / TUT"
-    if rsi and rsi > 78:
-        return "KÂR AL"
-    if skor >= 80 and kritik == 0:
-        return "GÜÇLÜ AL"
-    if skor >= 65 and kritik == 0:
-        return "KADEMELİ AL"
-    if skor >= 45:
-        return "İZLE / TUT"
-    return "UZAK DUR"
+def motor_karari(sembol, hist, flags):
+    """Karar tek kaynaktan gelir: motor.karar(). Hata olursa None."""
+    try:
+        import motor
+        endeks = yf.Ticker("XU100.IS" if sembol.endswith(".IS") else "^GSPC").history(period="10y", auto_adjust=True)
+        uzun = yf.Ticker(sembol).history(period="5y", auto_adjust=True)  # motor 1 yıldan uzun geçmiş ister
+        if uzun is not None and len(uzun):
+            hist = uzun[uzun["Close"].notna()]
+        kritik = sum(1 for s, _ in flags if s == "KRİTİK")
+        return motor.karar(hist, endeks, {"kritik": kritik}, sembol=sembol)
+    except Exception:
+        return None
+
+
+def _vade_satiri(ad, k):
+    s = f"* {ad}: {k['sinyal']}"
+    if k["sinyal"] in ("AL", "SAT"):
+        s += f" (güven %{k['guven']}) · giriş {f(k['giris'])}, stop {f(k['stop'])}, hedef {f(k['hedef'])}"
+    return s + " · " + "; ".join(k["nedenler"])
 
 
 # ---------- rapor ----------
@@ -229,10 +237,10 @@ def rapor(sembol, v):
     m = temel(v)
     skor, bilesen, maks = puanla(m, t)
     flags = bayraklar(m, t)
-    sig = sinyal(skor, flags, t["rsi"])
+    mk = motor_karari(sembol, v["hist"], flags)
     para = info.get("currency", "")
     ad = info.get("longName") or info.get("shortName") or sembol
-    fiyat, atr = t["fiyat"], t["atr"]
+    fiyat = t["fiyat"]
 
     boga, ayi = [], []
     if (m["rev_g"] or 0) > .10:
@@ -255,13 +263,6 @@ def rapor(sembol, v):
     if m["rev_g"] is not None and m["rev_g"] < 0:
         ayi.append(f"Gelir daralıyor (%{m['rev_g'] * 100:.1f})")
 
-    z1 = (t["low20"], t["low20"] + atr)
-    z2 = (t["low60"], t["low60"] + atr)
-    stop = t["low60"] - 1.5 * atr
-    destek = sorted({round(x, 2) for x in [t["sma200"], t["sma50"], t["low20"], t["low60"], t["low52"]]
-                     if x and x < fiyat}, reverse=True)
-    direnc = sorted({round(x, 2) for x in [t["high20"], t["high60"], t["high52"]] if x > fiyat * 1.001})
-
     L = []
     L.append(f"RAPOR TARİHİ: {datetime.now():%d.%m.%Y %H:%M}  |  Veri: yfinance (gecikmeli olabilir)")
     L.append("")
@@ -270,8 +271,14 @@ def rapor(sembol, v):
     L.append(f"* Güncel Fiyat: {f(fiyat)} {para}")
     kapsam = f"{sum(x[2] for x in bilesen)}/100 puanlık veri kapsamı" if bilesen else "veri yok"
     L.append(f"* Yatırım Kalite Skoru: {skor if skor is not None else YOK} / 100  ({kapsam})")
-    L.append(f"* Net Sinyal (mekanik): {sig}")
-    L.append(f"* Özet: Skor {skor}, {sum(1 for s, _ in flags if s == 'KRİTİK')} kritik / "
+    if mk:
+        L.append(_vade_satiri("Kısa vade (1–2 gün)", mk["kisa"]))
+        L.append(_vade_satiri("Uzun vade (yaklaşık 1 ay)", mk["uzun"]))
+        if not (mk["kisa"].get("guvenilir") and mk["uzun"].get("guvenilir")):
+            L.append("* Not: Motor, testlerde maliyet sonrası kazanç kanıtlanamayan vadede AL/SAT önermez (ayrıntı: olcum/RAPOR_3.md).")
+    else:
+        L.append("* Motor kararı üretilemedi (en az ~1 yıllık veri gerekir).")
+    L.append(f"* Özet: Kalite skoru {skor}, {sum(1 for s, _ in flags if s == 'KRİTİK')} kritik / "
              f"{sum(1 for s, _ in flags if s == 'ORTA')} orta bayrak. Yalnızca otomatik kurallara dayanır.")
     L.append("")
     L.append(f"#### 2. TEMEL METRİKLER & BİLANÇO CHECK-UP  (son yıllık dönem: {m['donem'] or YOK})")
@@ -291,13 +298,12 @@ def rapor(sembol, v):
     L.append("* En Güçlü Boğa Tezi: " + ("; ".join(boga) if boga else "Otomatik veriden çıkarılamadı"))
     L.append("* En Güçlü Ayı Tezi: " + ("; ".join(ayi) if ayi else "Otomatik veriden çıkarılamadı"))
     L.append("")
-    L.append("#### 5. ALIM / SATIM VE RİSK YÖNETİMİ PLANI (mekanik seviyeler)")
-    L.append(f"* 1. Kademe bölgesi: {f(z1[0])} – {f(z1[1])} (20 günlük dip + 1 ATR)")
-    L.append(f"* 2. Kademe bölgesi: {f(z2[0])} – {f(z2[1])} (60 günlük dip + 1 ATR)")
-    L.append(f"* Destek seviyeleri: {', '.join(map(str, destek)) or YOK}")
-    L.append(f"* Direnç / hedef seviyeleri: {', '.join(map(str, direnc)) or 'Fiyat 52 hafta zirvesinde, üstte direnç yok'}")
-    L.append(f"* Stop-Loss / Tez İptal: {f(stop)} altında kapanış (60 günlük dip - 1.5 ATR). "
-             "Ayrıca net zarar, nakit akışı bozulması veya borç artışı haberi tezi bozar.")
+    L.append("#### 5. SEVİYELER")
+    sv = (mk or {}).get("seviyeler") or []
+    L.append(f"* Destek: {', '.join(f'{f(p)} ({k})' for r, p, k in sv if r == 'destek') or YOK}")
+    L.append(f"* Direnç: {', '.join(f'{f(p)} ({k})' for r, p, k in sv if r == 'direnç') or 'yakında güçlü direnç yok'}")
+    L.append("* Giriş, stop ve hedef yalnızca motor AL/SAT verdiğinde yukarıda yazılır. "
+             "Net zarar, nakit akışı bozulması veya borç artışı haberi her teknik planı bozar.")
     L.append("")
     L.append("UYARI: Bu çıktı kural tabanlı bir tarama aracıdır; haber, sektör ve yönetim kalitesini görmez. "
              "Yatırım tavsiyesi değildir. Karar vermeden önce şirket açıklamalarını (KAP/SEC) ve güncel haberleri kontrol et.")

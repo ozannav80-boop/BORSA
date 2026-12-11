@@ -1,6 +1,7 @@
 """Motor tahmin defteri (canlı karne).
 
-Panel her açılışta motorun o günkü kararını motor_defteri.csv'ye yazar (aynı sembol + aynı veri günü bir kez).
+Panel her açılışta motorun o günkü kararını tahmin_defteri.csv'ye yazar (aynı sembol + aynı veri günü bir kez).
+Eski biçimli (Aşama 4 öncesi) bir tahmin_defteri.csv varsa, ilk yazışta tahmin_defteri_eski.csv adıyla kenara alınır.
 Vadesi dolan kararlar gerçekleşen fiyatla puanlanır. Hem nihai karar hem de kuralın "ham" görüşü puanlanır:
 nihai karar BEKLE olsa bile ham görüşün canlı isabeti, eğitimde hiç görülmemiş yeni veride birikir.
 """
@@ -11,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-DEFTER = Path(__file__).with_name("motor_defteri.csv")
+DEFTER = Path(__file__).with_name("tahmin_defteri.csv")
 KOLON = ["kayit", "sembol", "veri_gunu", "fiyat", "kisa_sinyal", "kisa_ham", "kisa_olas", "kisa_stop", "kisa_hedef",
          "uzun_sinyal", "uzun_ham", "uzun_olas", "uzun_stop", "uzun_hedef", "ayar_tarihi"]
 VADE = {"kisa": 2, "uzun": 20}
@@ -22,6 +23,9 @@ def deftere_yaz(sembol, karar, fiyat, dosya=None):
     dosya = Path(dosya or DEFTER)
     try:
         gun = karar.get("tarih")
+        if not gun or not np.isfinite(float(fiyat)):
+            return -1
+        _eski_bicimi_kenara_al(dosya)
         if dosya.exists():
             eski = pd.read_csv(dosya, dtype=str, encoding="utf-8-sig")
             if ((eski["sembol"] == sembol) & (eski["veri_gunu"] == gun)).any():
@@ -43,14 +47,34 @@ def deftere_yaz(sembol, karar, fiyat, dosya=None):
         return -1
 
 
+def _eski_bicimi_kenara_al(dosya):
+    if not dosya.exists():
+        return
+    with open(dosya, encoding="utf-8-sig") as fh:
+        baslik = fh.readline()
+    if "kisa_sinyal" not in baslik:
+        hedef = dosya.with_name(dosya.stem + "_eski.csv")
+        if hedef.exists():
+            hedef = dosya.with_name(f"{dosya.stem}_eski_{datetime.now():%Y%m%d%H%M%S}.csv")
+        dosya.rename(hedef)
+
+
+def oku(dosya=None):
+    dosya = Path(dosya or DEFTER)
+    if not dosya.exists():
+        return None
+    df = pd.read_csv(dosya, dtype=str, encoding="utf-8-sig")
+    return df if "kisa_sinyal" in df.columns else None
+
+
 def puanla(kapanislar, dosya=None, sembol=None):
     """kapanislar: {sembol: pd.Series(kapanış, index=gün)}. Vadesi dolan kararların isabeti.
     Dönüş: {"kisa": {...}, "uzun": {...}} her biri {"n", "isabet", "ham_n", "ham_isabet", "bekleyen"}."""
     dosya = Path(dosya or DEFTER)
     bos = {hz: {"n": 0, "isabet": None, "ham_n": 0, "ham_isabet": None, "bekleyen": 0} for hz in VADE}
-    if not dosya.exists():
+    df = oku(dosya)
+    if df is None:
         return bos
-    df = pd.read_csv(dosya, dtype=str, encoding="utf-8-sig")
     if sembol:
         df = df[df["sembol"] == sembol]
     sonuc = {hz: {"kar": [], "ham": [], "bekleyen": 0} for hz in VADE}

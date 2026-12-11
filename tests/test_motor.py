@@ -150,3 +150,26 @@ def test_defter_yaz_tekrar_yok_ve_puanla(tmp_path):
     assert p["uzun"]["n"] == 1 and p["uzun"]["isabet"] == 1.0
     assert p["kisa"]["bekleyen"] == 1
     assert "ham görüşü 1 kez" in defter.karne_satiri(p, "kisa")
+
+
+def test_defter_gecersiz_fiyati_yazmaz(tmp_path):
+    f = tmp_path / "d.csv"
+    k = {"tarih": "2025-01-02", "kisa": {"sinyal": "BEKLE"}, "uzun": {"sinyal": "BEKLE"}}
+    assert defter.deftere_yaz("X", k, float("nan"), f) == -1 and not f.exists()
+
+
+def test_defter_eski_bicimi_kenara_alir(tmp_path):
+    f = tmp_path / "tahmin_defteri.csv"
+    f.write_text("kayit_zamani,sembol,tahmin\n2025-01-01,X,AL\n", encoding="utf-8-sig")
+    assert defter.oku(f) is None
+    k = {"tarih": "2025-01-02", "ayar_tarihi": "x",
+         "kisa": {"sinyal": "BEKLE", "ham_sinyal": "BEKLE"}, "uzun": {"sinyal": "BEKLE", "ham_sinyal": "AL"}}
+    assert defter.deftere_yaz("X", k, 100, f) == 1
+    assert (tmp_path / "tahmin_defteri_eski.csv").exists()
+    assert defter.oku(f)["uzun_ham"].tolist() == ["AL"]
+
+
+def test_karar_seviyeleri(veri):
+    k = M.karar(veri[0], veri[1], ayar=_ayar())
+    for rol, p, kaynak in k["seviyeler"]:
+        assert rol in ("destek", "direnç") and p > 0 and kaynak

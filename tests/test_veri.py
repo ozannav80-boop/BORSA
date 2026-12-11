@@ -35,6 +35,14 @@ def test_yukle_bicimi(sahte_yf):
     assert v["fin"] == "F"
 
 
+def test_fiyatsiz_son_satir_atilir():
+    d = sabit_ohlcv(n=50)
+    d.iloc[-1, d.columns.get_indexer(["Open", "High", "Low", "Close"])] = float("nan")
+    t = veri.fiyatsiz_satirlari_at(d)
+    assert len(t) == 49 and t["Close"].notna().all()
+    assert veri.fiyatsiz_satirlari_at(None) is None
+
+
 def test_yukle_hata_yutulur(sahte_yf):
     hist, _ = veri.yukle("YOK")
     assert hist is None
