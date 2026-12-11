@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Kişisel veri (portföy, defterler, günlük)
+portfoy*.csv
+sinyal_defteri.csv
+tahmin_defteri.csv
+islem_gunlugu.csv
+rapor_*.md
