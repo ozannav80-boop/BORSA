@@ -8,3 +8,7 @@ sinyal_defteri.csv
 tahmin_defteri.csv
 islem_gunlugu.csv
 rapor_*.md
+motor_defteri.csv
+
+# Ölçüm verisi önbelleği (yeniden indirilebilir)
+olcum/onbellek/
