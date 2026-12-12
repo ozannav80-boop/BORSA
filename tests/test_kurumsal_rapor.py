@@ -64,6 +64,18 @@ def test_rejim_kurallari():
     assert K.rejim({**taban, "ADX": 15})[0] == "Yatay / geçiş"
 
 
+def test_hipotez_olaylari_gelecegi_gormez():
+    """olcum/hipotez_testi olayları: seriyi kesince geçmiş günlerin olayları değişmez."""
+    from olcum.hipotez_testi import olay_serileri
+    x, e = gostergeler(_veri(n=700, tohum=3)), _veri(n=700, tohum=9)["Close"]
+    tam = olay_serileri(x, e)
+    kes = olay_serileri(gostergeler(_veri(n=700, tohum=3).iloc[:500]), e.iloc[:500])
+    for k in ("h1", "h1_kontrol", "h2", "h2_yukselen", "endeks_alt"):
+        assert (tam[k].iloc[:500].to_numpy() == kes[k].to_numpy()).all(), k
+    assert tam["h1_kontrol"].sum() >= tam["h1"].sum()   # H1 kontrolün alt kümesi
+    assert not (tam["h1"] & ~tam["h1_kontrol"]).any()
+
+
 def test_sayilar_turkce_bicimde():
     md = K.uret("TEST", gostergeler(_veri(tohum=5)))
     govde = re.sub(r"\d{2}\.\d{2}\.\d{4}|\(\d{2}\.\d{2}\)", "", md)   # tarihler (gg.aa.yyyy ve (gg.aa)) hariç

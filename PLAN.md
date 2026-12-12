@@ -318,6 +318,30 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     hiçbiri ölçülmedi: rapordaki `[ARAŞTIRMA GEREKLİ]` hipotezleri (sıkışma sonrası kırılım, düşen endekste göreli güç,
     likidite kabul/süpürme, FVG dolma) sıradaki ölçüm adaylarıdır. Testler: `tests/test_kurumsal_rapor.py`.
 
+11. **Kurumsal rapordaki iki hipotez ölçülüyor** (`olcum/hipotez_testi.py` → RAPOR_11). Geçme şartları ölçümden ÖNCE,
+    12.12.2026'da yazıldı. Evren 31 BIST + 10 ABD (`olcum/evren.py`); olay t kapanışında bilinir, t+1 açılışta alınır,
+    maliyet sonrası (gidiş-dönüş %0,30); endekse göre = aynı penceredeki XU100 / S&P 500 getirisi düşülmüş.
+    Fikirler Aralık 2026 THYAO verisine bakılarak doğdu, yani son 12 ay (11.12.2025 sonrası) içinden. Bu yüzden son 12 ay da
+    üçüncü dönem olarak şarttır (Aşama 6b ile aynı kural).
+    - **H1, sıkışma sonrası güçlü kırılım** (ana vade 10 gün). Olay: 5 gün önce Bollinger genişliğinin 120 günlük yüzdeliği
+      ≤ 0,15; bugün kapanış önceki 20 günün en yükseğinin üstünde; kapanış ≥ gün yükseği × 0,995; hacim ≥ 1,5 × önceki
+      20 günün ortalaması. Kontrol: aynı kırılım ve hacim şartı, sıkışma ve gün yükseğinde kapanış şartı olmadan.
+      **Geçer** ancak: (a) geliştirme, doğrulama ve son 12 ayın üçünde de olay sonrası getiri tabanı geçer ve endekse göre
+      fazla getiri > 0 (n ≥ 30 / 10 / 10); (b) geliştirme ve doğrulamada "ilk 5 günde kırılım seviyesinin altında kapanış"
+      oranı kontrolünkinden düşük.
+    - **H2, düşen endekste göreli güç** (ana vade 20 gün). Olay: hissenin 63 günlük getirisi − endeksin 63 günlük getirisi
+      ≥ 0,25 ve endeks kapanışı 200 günlük ortalamasının altında; durum bir önceki gün sağlanmıyordu (duruma giriş günü).
+      Kıyas tabanı: endeks 200 günlük ortalamanın altındayken bütün hisse-günlerin endekse göre 20 günlük fazla getirisi.
+      **Geçer** ancak üç dönemde de (n ≥ 30 / 10 / 10) olayın endekse göre fazla getirisi > 0 ve kıyas tabanından büyük.
+      Aynı giriş, endeks 200 günlük ortalamanın üstündeyken de ayrıca raporlanır (yorum için, şart değil).
+    Geçen hipotez yalnızca kurumsal raporda "testte tuttu" etiketiyle gösterilir; motor.karar()'ı değiştirmez.
+    **Sonuç (12.12.2026): ikisi de GEÇMEDİ** (`olcum/RAPOR_11_HIPOTEZ.md`).
+    - H1, 10 gün endekse göre: +%0,37 / −%1,03 / +%0,08 (n 139 / 42 / 15). Geri dönüş geliştirme ve doğrulamada
+      kontrolden az (%33'e karşı %42 ve %38), son 12 ayda fazla (%60'a karşı %49).
+    - H2, 20 gün endekse göre: +%0,31 (kıyas +%0,37) / +%1,20 / −%1,77 (n 141 / 28 / 14).
+    Kurumsal rapor bu sonuçları `olcum/sonuclar/hipotez_istatistik.json`'dan okuyup "Ölçülmüş olanlar" altında yazar.
+    Bu iki okuma tarif olarak kalır.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için

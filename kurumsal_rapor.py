@@ -9,12 +9,24 @@ testte tutmayan okumalar 'tarif' olarak etiketlenir. Buradaki rejim, likidite (e
 Keltner sıkışması okumaları bu projede ölçülmedi: '[ARAŞTIRMA GEREKLİ]' bölümü test edilecek hipotezleri listeler.
 Yatırım tavsiyesi değildir.
 """
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from seviyeler import _pivotlar
+
+HIPOTEZ_DOSYA = Path(__file__).resolve().parent / "olcum" / "sonuclar" / "hipotez_istatistik.json"
+
+
+def _hipotez_durumu():
+    """olcum/hipotez_testi.py çıktısı (yoksa None: hipotezler 'ölçülecek' diye yazılır)."""
+    try:
+        return json.loads(HIPOTEZ_DOSYA.read_text(encoding="utf-8"))
+    except Exception:
+        return None
 
 
 def _f(x, nd=2):
@@ -405,19 +417,38 @@ def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None
     if endeks is None:
         L.append("* Endeks verisi alınamadı: göreli güç ve beta hesaplanmadı.")
     L.append("**[ARAŞTIRMA GEREKLİ]** (olcum/ altyapısıyla, geliştirme 2018–2023 / doğrulama 2024+, maliyet sonrası ve endekse göre)")
-    hip = []
+    hip, olculen = [], []
+    hd = _hipotez_durumu()
     if "genişleme" in rj or "Sıkışma" in rj:
-        hip.append("Sıkışma (BB yüzdeliği ≤ %15) sonrası, gün yükseğine yakın kapanışlı ve hacmi ≥ 1,5× kırılım: mevcut bant kırılımı "
-                   "olayından daha seçici mi; ilk 5 günde banda dönüş oranı düşüyor mu?")
+        if hd and "h1" in hd:
+            z = hd["h1"]
+            olculen.append("Sıkışma sonrası gün yükseğinde, hacimli kırılım (H1): " + ("testte tuttu." if z["gecti"] else
+                           f"ölçüldü, tutmadı. 10 günde endekse göre geliştirmede {_y(z['gelistirme']['10']['fazla'])}, doğrulamada "
+                           f"{_y(z['dogrulama']['10']['fazla'])}, son 12 ayda {_y(z['son_sinav']['10']['fazla'])}; banda geri dönüşü "
+                           "azaltıyor ama getiriyi tutarlı biçimde artırmıyor (olcum/RAPOR_11_HIPOTEZ.md)."))
+        else:
+            hip.append("Sıkışma (BB yüzdeliği ≤ %15) sonrası, gün yükseğine yakın kapanışlı ve hacmi ≥ 1,5× kırılım: mevcut bant "
+                       "kırılımı olayından daha seçici mi; ilk 5 günde banda dönüş oranı düşüyor mu?")
     if m["endeks"] and m["endeks"]["rejim"] == "düşüş" and m["getiri"].get(63, 0) > m["endeks"]["getiri"][63]:
-        hip.append("Endeks 200 günlük ortalamanın altındayken 63 günlük göreli gücü ≥ +25 puan olan hisselerin 20 günlük fazla getirisi.")
+        if hd and "h2" in hd:
+            z = hd["h2"]
+            olculen.append("Düşen endekste göreli güç ≥ +25 puan (H2): " + ("testte tuttu." if z["gecti"] else
+                           f"ölçüldü, tutmadı. 20 günde endekse göre geliştirmede {_y(z['gelistirme']['20']['fazla'])}, doğrulamada "
+                           f"{_y(z['dogrulama']['20']['fazla'])}, son 12 ayda {_y(z['son_sinav']['20']['fazla'])} "
+                           "(olcum/RAPOR_11_HIPOTEZ.md). Göreli güç tek başına devam sinyali sayılmaz."))
+        else:
+            hip.append("Endeks 200 günlük ortalamanın altındayken 63 günlük göreli gücü ≥ +25 puan olan hisselerin 20 günlük fazla getirisi.")
     if lq["son_gun"]:
-        hip.append("Eşit tepe/dip likiditesi aşıldığında 'kabul' (öteye kapanış) ve 'süpürme' (geri dönüş) sonrası 10 günlük getiri farkı.")
+        olculen.append("Likidite süpürmesi (son tepe/dip ötesine iğne, geri kapanış): ölçüldü, tutmadı (olcum/RAPOR_6_TRADER.md).")
+        hip.append("Eşit tepe/dip likiditesi aşıldığında 'kabul' (öteye kapanış) sonrası 10 günlük getiri.")
     if acik:
         hip.append("Açık FVG'lerin kaç gün içinde dolduğu ve dolduktan sonraki 10 günlük getiri (41 hisse, günlük).")
     hip.append("Wyckoff fazı ve Elliott sayımı için mekanik tanım yazılması; ardından olay bazlı ölçüm.")
     for i, x in enumerate(hip, 1):
         L.append(f"{i}. {x}")
+    if olculen:
+        L.append("**Ölçülmüş olanlar**")
+        L += [f"* {x}" for x in olculen]
     L.append("")
     # 5
     L.append("#### 5. Öğrenme notu / backtest hipotezi")
@@ -425,15 +456,19 @@ def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None
     if sc["kirildi"] and len(sc["rr"]) == 2 and sc["rr"][0]["hedefler"] and sc["rr"][1]["hedefler"]:
         L.append(f"* Gözlem: kırılım gününde kovalamak R:R'yi {_f(sc['rr'][1]['hedefler'][0][1], 1)}'e indiriyor; kırılan seviyede geri "
                  f"test {_f(sc['rr'][0]['hedefler'][0][1], 1)} veriyor. Başarısız kırılım ise sistemin kanıtlı zayıflık uyarısı.")
-        L.append("* Hipotez: hacimli bant kırılımından sonra 5 gün içinde kırılan üst sınıra 0,5 ATR yaklaşıp üstünde kapanan hisseyi "
-                 "ertesi gün alıp 10 gün tutmak maliyet sonrası endeksi geçer; kırılım günü almak geçmez. Geçme kuralı: doğrulamada "
-                 "endekse göre fark > 0, %90 bootstrap alt sınırı > −0,5 puan, en az 100 olay.")
+        L.append("* Öğrenilen: kırılım sonrası tutunan geri test (yukarı) üç dönemde ölçüldü ve tutmadı (olcum/RAPOR_6_TRADER.md); "
+                 "geri testin değeri sinyal gücünde değil, yalnızca daha yakın stop ile R:R'de. Tutan taraf aşağı yönlüdür: "
+                 "kırılım sonrası banda dönüş ve aşağı geri test, sistemin kanıtlı zayıflık uyarılarıdır.")
+        L.append("* Hipotez: geri test girişinin R:R avantajı gerçek mi? Geri test tetiklendiğinde stop (destek − 0,25 ATR) ve ilk "
+                 "hedefle simülasyon; kırılım günü girişle aynı olaylarda karşılaştırma. Geçme kuralı: üç dönemde de işlem başı "
+                 "R ortalaması kovalamadan yüksek, en az 100 / 30 / 10 olay.")
     else:
         L.append(f"* Gözlem: rejim '{rj}'. Bu rejimde trend göstergelerinin sinyalleri ayrıca ölçülmeli.")
         L.append(f"* Hipotez: '{rj}' rejimindeki günlerde sistemin kanıtlı uyarıları ve aylık sıralama sinyali diğer rejimlerden "
                  "farklı sonuç veriyor mu? (rejime göre bölünmüş ölçüm)")
     L.append("")
-    L.append("_Not: Bu rapor kural tabanlıdır; likidite, FVG, VWAP, Keltner ve rejim okumaları bu projede henüz ölçülmedi. "
+    L.append("_Not: Bu rapor kural tabanlıdır; FVG, VWAP, Keltner ve rejim okumaları bu projede henüz ölçülmedi, sıkışma kırılımı, "
+             "göreli güç ve likidite süpürmesi ölçüldü ve tek başına tutmadı. "
              "Testte tutan sinyaller yalnızca kanıt özetindekilerdir. Yatırım tavsiyesi değildir._")
     # Markdown: alt başlık, tablo ve tablodan sonraki liste önceki bloktan boş satırla ayrılmalı (yoksa listeye yapışır)
     out = []
