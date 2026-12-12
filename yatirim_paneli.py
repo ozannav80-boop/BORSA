@@ -49,12 +49,7 @@ def fp(x):
     return f"{x:,.2f}"
 
 
-def swing_noktalari(d, n=5):
-    """Sağında ve solunda n mum boyunca en yüksek/en düşük olan teyitli tepe ve dipler."""
-    h, l = d["High"], d["Low"]
-    ph = h[h == h.rolling(2 * n + 1, center=True).max()].dropna()
-    pl = l[l == l.rolling(2 * n + 1, center=True).min()].dropna()
-    return ph, pl
+from seviyeler import swing_noktalari  # noqa: E402  (taşındı)
 
 
 def seviye_kumele(fiyatlar, tol):
@@ -3727,43 +3722,7 @@ def ks_kumele(adaylar, tol):
     return kume
 
 
-def trend_cizgileri(d, bakis=250, n=6):
-    """Çapraz trend çizgileri: büyük tepeleri birleştiren DÜŞEN direnç ve büyük dipleri birleştiren YÜKSELEN destek.
-    Model: tepe i ve j'den geçen doğru y(t) = y_i + (y_j − y_i)·(t − i)/(j − i). Geçerli sayılması için i'den bugüne kadar
-    hiçbir kapanış doğrunun 0,3 ATR'den fazla öbür tarafına geçmemeli (son 10 mum hariç: kırılım olabilir).
-    Puan = doğruya 0,5 ATR yakın tepe/dip sayısı (temas), eşitlikte daha uzun çizgi. Dönüş: [{ad, bugun, temas, kirildi, t0, y0, t1, y1}]"""
-    x = d.tail(bakis)
-    if len(x) < 80:
-        return []
-    a = float(x["ATR"].iloc[-1]) if pd.notna(x["ATR"].iloc[-1]) else float(x["Close"].iloc[-1]) * 0.02
-    ph, pl = swing_noktalari(x, n)
-    c = x["Close"].values.astype(float)
-    son = len(x) - 1
-    out = []
-    for seri, yon, ad in ((ph, -1, "düşen trend çizgisi (direnç)"), (pl, 1, "yükselen trend çizgisi (destek)")):
-        nok = [(x.index.get_loc(t), float(v)) for t, v in seri.items() if x.index.get_loc(t) <= son - 10]
-        en = None
-        for i in range(len(nok)):
-            for j in range(i + 1, len(nok)):
-                (xi, yi), (xj, yj) = nok[i], nok[j]
-                if xj - xi < 15 or (yon < 0 and yj >= yi) or (yon > 0 and yj <= yi):
-                    continue
-                eg = (yj - yi) / (xj - xi)
-                cizgi = yi + eg * (np.arange(xi, son + 1) - xi)
-                ara = c[xi:son + 1 - 10] - cizgi[:len(c[xi:son + 1 - 10])]
-                if (yon < 0 and (ara > 0.3 * a).any()) or (yon > 0 and (ara < -0.3 * a).any()):
-                    continue
-                temas = sum(1 for xk, yk in nok if xk >= xi and abs(yk - (yi + eg * (xk - xi))) <= 0.5 * a)
-                skor = (temas, xj - xi)
-                if en is None or skor > en[0]:
-                    en = (skor, xi, yi, eg)
-        if en and en[0][0] >= 2:
-            _, xi, yi, eg = en
-            bugun = yi + eg * (son - xi)
-            kir = (c[-1] > bugun + 0.3 * a) if yon < 0 else (c[-1] < bugun - 0.3 * a)
-            out.append({"ad": ad, "yon": yon, "bugun": float(bugun), "temas": en[0][0], "kirildi": bool(kir),
-                        "t0": x.index[xi], "y0": float(yi), "t1": x.index[son], "y1": float(bugun)})
-    return out
+from seviyeler import trend_cizgileri  # noqa: E402  (taşındı)
 
 
 def keskin_seviyeler(d, a=None, fiyat=None, kumeler=None, ufuk=None, min_olas=None, maks_atr=None):
@@ -4228,6 +4187,11 @@ def canli_karne_goster():
                      hide_index=True, width="stretch")
         st.caption("Motor iki vadede de BEKLE dediği sürece puanlanan nihai karar az olur; 'kural görüşü' motorun eşik altında kalan "
                    "ham yönüdür ve canlıda ayrıca puanlanır.")
+    st.markdown("##### 4. Grafik okuması senaryoları · ölçülmedi, yalnız canlıda puanlanıyor (PLAN.md 24)")
+    import senaryo as _sn
+    st.caption(_sn.karne_cumlesi(k.get("senaryo")))
+    st.caption("Alım kurulumu: kart 'alım düşünülebilir' dediğinde ertesi gün açılıştan giriş, zarar kes ya da satış yeri ya da "
+               "10 gün. Karar için en az 30 işlem gerekir; şart: maliyet sonrası ortalama > 0 ve endeksi geçmesi.")
     st.caption("Getiriler kapanıştan kapanışa ve maliyet öncesidir. Yatırım tavsiyesi değildir.")
 
 
@@ -5578,6 +5542,11 @@ def okuma_karti(ok):
                     f"<div style='margin-top:8px'>{sen}</div>", unsafe_allow_html=True)
         st.caption("Alım yeri: fiyatın hemen altındaki ilk sağlam çizgi. Satış yeri: hemen üstündeki ilk engel. "
                    "'Günlük kapanış' = günün son fiyatı; gün içi iğneler sayılmaz.")
+        import senaryo as _sn
+        kr = (_json_oku(Path(__file__).with_name("olcum") / "sonuclar" / "canli_karne.json") or {}).get("senaryo")
+        if ok.get("alim_sinyali") and (kr or {}).get("A", {}).get("gecti") is False:
+            st.warning("Bu 'alım' okuması canlıda ölçüldü ve tutmadı (PLAN.md 24); yalnızca seviye haritası olarak kullan.")
+        st.caption(_sn.karne_cumlesi(kr))
 
 
 def analiz_ekrani(kv, mk, sembol, dtum, vturu, haber_ak=None):

@@ -478,18 +478,23 @@ def grafik_okuma(d, trend=None, bist=True):
         sen.append(("Aşağı", f"{_f(alim['alt'])} altında günlük kapanış senaryoyu bozar; {sonra}. Zarar kes: {_f(p['stop'])}."))
     # ne yapmalı: fiyatın alım/satış yerine göre konumu
     if not alim:
+        kod = "destek_yok"
         ne = "Altta yakın destek yok: düşen bıçak tutulmaz, dip oluşmasını bekle."
     elif satis and (satis["alt"] - c) <= 0.5 * a:
+        kod = "satis_yakin"
         ne = f"Fiyat satış yerine ({_bolge_yazi(satis)}) yaklaştı: yeni alım için geç, elindekinde kâr almak için uygun yer."
     elif c - alim["ust"] <= 0.5 * a:
+        kod = "alim_yerinde"
         ne = (f"Fiyat alım yerinde ({_bolge_yazi(alim)}). " +
               ("Momentum destekliyor; zarar kes " + _f(p["stop"]) + " ile alım düşünülebilir."
                if mom_yon == "alıcı" else "Ama momentum zayıf; burada tutunduğunu gösteren yeşil bir kapanış bekle."))
     else:
+        kod = "orta"
         uz = c / alim["ust"] - 1
         ne = (f"Fiyat alım yerinin {_y(uz)} üstünde, satış yerine de varmadı: ortadasın. "
               f"Kovalamak yerine {_bolge_yazi(alim)} civarına geri çekilmeyi bekle.")
     if p["risk_odul"] is not None and p["risk_odul"] < 1.5 and alim and satis:
         ne += f" Kazanç/risk oranı zayıf (1:{_o(p['risk_odul'])})."
     return {"plan": p, "durum": ortalama_durumu(d), "momentum": mom, "mom_yon": mom_yon, "senaryolar": sen, "ne_yapmali": ne,
+            "kod": kod, "alim_sinyali": kod == "alim_yerinde" and mom_yon == "alıcı",
             "alim": alim, "satis": satis, "alim2": alim2, "satis2": satis2}

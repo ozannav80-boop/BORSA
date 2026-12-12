@@ -46,7 +46,13 @@ Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son 
    - **15.12.2026:** akşam defterinin 14.12 akşamı kendiliğinden çalışıp çalışmadığına bak.
    - **31.12.2026:** ilk canlı sıralama ayının deftere yazıldığını kontrol et.
 5. ~~Eski panel~~ (yapıldı).
-7. **Senaryo karnesi:** grafik okumasının senaryolarını akşam defterine yaz, ertesi gün/hafta tuttu mu puanla (önce geçme şartı PLAN.md'ye).
+7. ~~Senaryo karnesi~~ kuruldu (12.12.2026, PLAN.md 24, şart commit c3227fe'de önce yazıldı):
+   - `senaryo.py` + `senaryo_defteri.csv`; akşam defteri her iş günü 41 sembolün okumasını yazar ve puanlar.
+   - Karne: Özet'teki okuma kartının altında tek satır ve Araçlar → Canlı karne bölüm 4.
+   - İlk kayıt 11.12.2026 verisi: 41 okuma, 4'ünde "alım düşünülebilir". 30 alım işlemi dolunca karar verilir;
+     tutmazsa kart uyarı gösterir (kod hazır).
+   - `trend_cizgileri` ve `swing_noktalari` `seviyeler.py`'ye taşındı (akşam defteri streamlit'siz kullanabilsin diye).
+   - İsteğe bağlı: aynı alım kurulumunu geçmiş veride de ölçmek (teknik-olcum akışı), canlıyı beklemeden ön fikir verir.
 6. **İsteğe bağlı:** `karar_sekmesi` artık ekranda kullanılmıyor; ileride kaldırılabilir.
 
 ## Kurallar (değişmez)

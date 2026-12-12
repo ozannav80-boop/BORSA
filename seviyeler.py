@@ -163,3 +163,51 @@ def seviye_serisi(d, bakis=BAKIS, bas=0):
 
 def seviye_metni(m):
     return ", ".join(KAYNAK_AD.get(k, k) for k in m["kaynak"])
+
+
+# ---------------------------------------------------------------- trend çizgileri (yatirim_paneli.py'den taşındı)
+def swing_noktalari(d, n=5):
+    """Sağında ve solunda n mum boyunca en yüksek/en düşük olan teyitli tepe ve dipler."""
+    h, l = d["High"], d["Low"]
+    ph = h[h == h.rolling(2 * n + 1, center=True).max()].dropna()
+    pl = l[l == l.rolling(2 * n + 1, center=True).min()].dropna()
+    return ph, pl
+
+
+def trend_cizgileri(d, bakis=250, n=6):
+    """Çapraz trend çizgileri: büyük tepeleri birleştiren DÜŞEN direnç ve büyük dipleri birleştiren YÜKSELEN destek.
+    Model: tepe i ve j'den geçen doğru y(t) = y_i + (y_j − y_i)·(t − i)/(j − i). Geçerli sayılması için i'den bugüne kadar
+    hiçbir kapanış doğrunun 0,3 ATR'den fazla öbür tarafına geçmemeli (son 10 mum hariç: kırılım olabilir).
+    Puan = doğruya 0,5 ATR yakın tepe/dip sayısı (temas), eşitlikte daha uzun çizgi. Dönüş: [{ad, bugun, temas, kirildi, t0, y0, t1, y1}]"""
+    x = d.tail(bakis)
+    if len(x) < 80:
+        return []
+    a = float(x["ATR"].iloc[-1]) if pd.notna(x["ATR"].iloc[-1]) else float(x["Close"].iloc[-1]) * 0.02
+    ph, pl = swing_noktalari(x, n)
+    c = x["Close"].values.astype(float)
+    son = len(x) - 1
+    out = []
+    for seri, yon, ad in ((ph, -1, "düşen trend çizgisi (direnç)"), (pl, 1, "yükselen trend çizgisi (destek)")):
+        nok = [(x.index.get_loc(t), float(v)) for t, v in seri.items() if x.index.get_loc(t) <= son - 10]
+        en = None
+        for i in range(len(nok)):
+            for j in range(i + 1, len(nok)):
+                (xi, yi), (xj, yj) = nok[i], nok[j]
+                if xj - xi < 15 or (yon < 0 and yj >= yi) or (yon > 0 and yj <= yi):
+                    continue
+                eg = (yj - yi) / (xj - xi)
+                cizgi = yi + eg * (np.arange(xi, son + 1) - xi)
+                ara = c[xi:son + 1 - 10] - cizgi[:len(c[xi:son + 1 - 10])]
+                if (yon < 0 and (ara > 0.3 * a).any()) or (yon > 0 and (ara < -0.3 * a).any()):
+                    continue
+                temas = sum(1 for xk, yk in nok if xk >= xi and abs(yk - (yi + eg * (xk - xi))) <= 0.5 * a)
+                skor = (temas, xj - xi)
+                if en is None or skor > en[0]:
+                    en = (skor, xi, yi, eg)
+        if en and en[0][0] >= 2:
+            _, xi, yi, eg = en
+            bugun = yi + eg * (son - xi)
+            kir = (c[-1] > bugun + 0.3 * a) if yon < 0 else (c[-1] < bugun - 0.3 * a)
+            out.append({"ad": ad, "yon": yon, "bugun": float(bugun), "temas": en[0][0], "kirildi": bool(kir),
+                        "t0": x.index[xi], "y0": float(yi), "t1": x.index[son], "y1": float(bugun)})
+    return out
