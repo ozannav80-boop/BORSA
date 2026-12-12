@@ -407,6 +407,22 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - Açık kalan tek kurumsal rapor maddesi: rejime göre bölünmüş ölçüm (önceden yazılmış bir şart olmadan yapılırsa
       veriye uydurma riski yüksek; ancak tek bir önceden yazılmış soru ile yapılmalı).
 
+14. **Çapalı VWAP (anchored VWAP) okuması** (`olcum/vwap_testi.py` → `RAPOR_14_VWAP.md`). Şartlar ölçümden ÖNCE,
+    12.12.2026'da yazıldı (`teknik-olcum` skill'i). Evren, giriş/çıkış, maliyet ve dönemler madde 11 ile aynı; son 12 ay şart.
+    - Panelde nasıl: `trader.hacim()` son 120 günün en düşük günü (dip) ve en yüksek günü (tepe) en az 4 gün önceyse
+      oradan bugüne hacim ağırlıklı ortalama fiyatı (tipik fiyat × hacim) yazar ve yorumlar: "fiyat dipten VWAP'ın
+      altında: dipten alanlar bile zararda, zayıflık"; "fiyat tepeden VWAP'ın üstünde: zirveden alanlar bile kârda".
+      Ölçümde aynı tanım her gün yalnızca o güne kadarki veriyle hesaplanır.
+    - Durum günlerce sürdüğü için olay **duruma giriş günüdür** (kesişme):
+      - **V1, dipten VWAP'ın altına kapanış** (uyarı, −1): bugün kapanış < dip VWAP'ı, dün kapanış ≥ dünkü dip VWAP'ı.
+        Kontrol: kapanışın 20 günlük kayan VWAP'ın altına inmesi (aynı kesişme, çapasız).
+      - **V2, tepeden VWAP'ın üstüne kapanış** (+1): bugün kapanış > tepe VWAP'ı, dün ≤ dünkü. Kontrol: 20 günlük
+        kayan VWAP'ın üstüne çıkış.
+    - Ana vade 10 gün. **Geçer** ancak geliştirme, doğrulama ve son 12 ayın üçünde de n ≥ 30 / 10 / 10 ve
+      V2: getiri > taban, endekse göre > 0 ve endekse göre > kontrol; V1: getiri < taban, endekse göre < 0 ve < kontrol.
+    - Geçerse: trader analizinin hacim bölümünde ilgili cümlenin yanına "testte tuttu" ve kurumsal raporda "Ölçülmüş
+      olanlar". Geçmezse: aynı yerlerde "ölçüldü, yön tahmini olarak tutmadı; seviye olarak tarif". motor.karar() değişmez.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
