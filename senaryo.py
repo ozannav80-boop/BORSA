@@ -174,3 +174,33 @@ def karne_cumlesi(k):
         par.append(f"Alım kurulumu: {A['n']}/{A['min_n']} işlem tamamlandı"
                    + (f", şimdilik ortalama %{A['ort'] * 100:+.2f}" if A["ort"] is not None else "") + "; karar için veri birikiyor.")
     return " ".join(par)
+
+
+GECMIS = Path(__file__).with_name("olcum") / "sonuclar" / "grafik_okuma_istatistik.json"
+_GECMIS_DON = ("gelistirme", "dogrulama", "son_sinav")
+
+
+def gecmis_oku(dosya=None):
+    """Geçmiş ölçüm sonucu (PLAN.md 25, RAPOR_24) ya da None."""
+    import json
+    try:
+        return json.loads(Path(dosya or GECMIS).read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def _yz(x):
+    return "—" if x is None else f"%{x * 100:+.2f}".replace(".", ",")
+
+
+def gecmis_cumlesi(g):
+    """Panel için tek satır: alım kurulumu 2018'den beri geçmiş veride ne yaptı."""
+    if not g or "gecti" not in g:
+        return "Alım kurulumu geçmiş veride henüz ölçülmedi."
+    z = [g[d]["olay"] for d in _GECMIS_DON]
+    n = sum(x["n"] for x in z)
+    ort = " / ".join(_yz(x["ort"]) for x in z)
+    fz = " / ".join(_yz(x["fazla"]) for x in z)
+    bas = "geçmişte tuttu" if g["gecti"] else "geçmişte ölçüldü, tutmadı"
+    return (f"Alım kurulumu {bas} (2018'den beri {n} işlem, RAPOR_24): işlem başı ortalama {ort}, endekse göre {fz} "
+            f"(2018–2023 / 2024–2025 / son 12 ay; maliyet sonrası).")

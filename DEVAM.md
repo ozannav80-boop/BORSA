@@ -52,7 +52,13 @@ Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son 
    - İlk kayıt 11.12.2026 verisi: 41 okuma, 4'ünde "alım düşünülebilir". 30 alım işlemi dolunca karar verilir;
      tutmazsa kart uyarı gösterir (kod hazır).
    - `trend_cizgileri` ve `swing_noktalari` `seviyeler.py`'ye taşındı (akşam defteri streamlit'siz kullanabilsin diye).
-   - İsteğe bağlı: aynı alım kurulumunu geçmiş veride de ölçmek (teknik-olcum akışı), canlıyı beklemeden ön fikir verir.
+   - ~~Geçmiş veride ölçüm~~ yapıldı (12.12.2026 gece, PLAN.md 25, şart commit 0ed545f): **GEÇMEDİ** (RAPOR_24).
+     "Alım düşünülebilir" günlerinde endekse göre işlem başı %−0,41 / %−0,40 / %−0,70; rastgele günden (taban) farksız,
+     momentum şartı bir şey eklemiyor. Kartta alım cümlesinin altında "geçmiş veride ölçüldü ve tutmadı" uyarısı ve
+     geçmiş sonuç satırı var. Canlı karne yine sürüyor. Seviyeler harita olarak kalır; kullanıcıya "tek başına alım
+     sinyali değil" diye anlatıldı.
+   - Not: senaryo isabetinde "yukarı" gün içi yüksekle, "aşağı" kapanışla sayıldığı için yukarı oranı rastgele beklenenden
+     hep yüksek çıkar (tanımdan). Canlı karnedeki B satırını isabet gibi yorumlama.
 6. **İsteğe bağlı:** `karar_sekmesi` artık ekranda kullanılmıyor; ileride kaldırılabilir.
 
 ## Kurallar (değişmez)

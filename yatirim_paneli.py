@@ -4187,8 +4187,9 @@ def canli_karne_goster():
                      hide_index=True, width="stretch")
         st.caption("Motor iki vadede de BEKLE dediği sürece puanlanan nihai karar az olur; 'kural görüşü' motorun eşik altında kalan "
                    "ham yönüdür ve canlıda ayrıca puanlanır.")
-    st.markdown("##### 4. Grafik okuması senaryoları · ölçülmedi, yalnız canlıda puanlanıyor (PLAN.md 24)")
+    st.markdown("##### 4. Grafik okuması senaryoları · canlıda puanlanıyor (PLAN.md 24), geçmişte ölçüldü (RAPOR_24)")
     import senaryo as _sn
+    st.caption(_sn.gecmis_cumlesi(_sn.gecmis_oku()))
     st.caption(_sn.karne_cumlesi(k.get("senaryo")))
     st.caption("Alım kurulumu: kart 'alım düşünülebilir' dediğinde ertesi gün açılıştan giriş, zarar kes ya da satış yeri ya da "
                "10 gün. Karar için en az 30 işlem gerekir; şart: maliyet sonrası ortalama > 0 ve endeksi geçmesi.")
@@ -5544,8 +5545,13 @@ def okuma_karti(ok):
                    "'Günlük kapanış' = günün son fiyatı; gün içi iğneler sayılmaz.")
         import senaryo as _sn
         kr = (_json_oku(Path(__file__).with_name("olcum") / "sonuclar" / "canli_karne.json") or {}).get("senaryo")
+        gm = _sn.gecmis_oku()
         if ok.get("alim_sinyali") and (kr or {}).get("A", {}).get("gecti") is False:
             st.warning("Bu 'alım' okuması canlıda ölçüldü ve tutmadı (PLAN.md 24); yalnızca seviye haritası olarak kullan.")
+        elif ok.get("alim_sinyali") and gm and gm.get("gecti") is False:
+            st.warning("Bu 'alım' okuması geçmiş veride ölçüldü ve tutmadı (RAPOR_24); çizgileri harita olarak kullan, "
+                       "alım için tek başına yeterli sayma.")
+        st.caption(_sn.gecmis_cumlesi(gm))
         st.caption(_sn.karne_cumlesi(kr))
 
 

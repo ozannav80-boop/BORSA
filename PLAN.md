@@ -673,6 +673,13 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - Geçerse: kartın "alım düşünülebilir" cümlesine "geçmişte tuttu (üç dönem, n işlem)" eklenir. Geçmezse: aynı yerde
       "geçmişte ölçüldü, tutmadı" uyarısı çıkar; seviyeler tarif olarak kalır. Her iki durumda canlı karne sürer,
       motor.karar() değişmez.
+    - **Sonuç (12.12.2026): GEÇMEDİ.** 41 hisse, 90.051 okuma günü, 11.225 "alım düşünülebilir" günü. İşlem başı
+      ortalama (maliyet sonrası) %−0,05 / %−0,19 / %−0,55; endekse göre %−0,41 / %−0,40 / %−0,70, taban %−0,44 / %−0,43 /
+      %−0,51 (geliştirme / doğrulama / son 12 ay; n 5811 / 1987 / 846). Satış yerine ulaşma ~%50, zarar kes ~%45–54.
+      Kontrol (momentum şartsız) aynı: momentum bir şey eklemiyor. Senaryo isabetinde "yukarı" oranının rastgele
+      beklenenden yüksek çıkması tanımdan geliyor (yukarı gün içi yüksekle, aşağı kapanışla sayılıyor); isabet sayılmaz.
+      Panel: alım cümlesinin altında "geçmiş veride ölçüldü ve tutmadı" uyarısı; kartta ve Araçlar → Canlı karne 4'te
+      geçmiş sonuç satırı (senaryo.gecmis_cumlesi). Canlı karne sürüyor.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

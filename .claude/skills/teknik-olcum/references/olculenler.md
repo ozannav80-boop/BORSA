@@ -31,6 +31,7 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_21_ABD_SIRALAMA | Aynı sıralama S&P 100'de | GEÇMEDİ: endeks ve eşit ağırlık civarı |
 | RAPOR_22_SAGLAMLIK | Sıralamanın ilk 5'i, aynı evrenden rastgele 5'e karşı (5000 yol) | SAĞLAM: yüzdelik %99,6 / %98,6 / %99,3 |
 | RAPOR_23_SEKTOR_ROTASYON | ABD sektör ETF'leri, aynı beş işaret, ilk 3 | GEÇMEDİ: üç dönemde de endeksin gerisinde |
+| RAPOR_24_GRAFIK_OKUMA | Özet kartının grafik okuması: "alım düşünülebilir" (fiyat alım yerinde + momentum alıcı), zarar kes / satış yeri / 10 gün; kontrol momentumsuz | GEÇMEDİ: endekse göre %−0,4 civarı, rastgele günden farksız; momentum bir şey eklemiyor |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.
