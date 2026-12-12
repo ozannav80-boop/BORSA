@@ -352,3 +352,144 @@ def yakin_plan(d, bist=True):
         if giris > p["stop"]:
             p["risk_odul"] = round((p["hedef1"] - giris) / (giris - p["stop"]), 2)
     return p
+
+
+# ---------------------------------------------------------------- grafik okuması: nerede alınır, nerede satılır
+# Videodaki trader gibi: fiyatın hemen altındaki ilk sağlam seviye alım yeri, hemen üstündeki ilk engel satış yeri.
+# Seviyeler grafikte çizili olanlardır (renkler tv_grafik ile aynı), böylece ekrandaki çizgiyle eşleşir.
+ORT_AD = {"SMA20": "20 günlük ort. (beyaz)", "SMA50": "50 günlük ort. (sarı)", "SMA100": "100 günlük ort. (yeşil)",
+          "SMA200": "200 günlük ort. (kırmızı)", "BBu": "Bollinger üst bandı (mavi)", "BBl": "Bollinger alt bandı (mavi)"}
+OKUMA_MAKS_ATR = 4.0     # alım/satış yeri fiyattan en fazla 4 ATR uzakta aranır
+
+
+def okuma_seviyeleri(d, trend=None, n=YAKIN_PIVOT_N, bakis=YAKIN_BAKIS):
+    """Grafikteki çizgilerden aday seviyeler: tepe/dipler, ortalamalar (20/50/100/200), Bollinger bantları,
+    kırılmamış trend çizgileri. Yakınlar tek bölge. Dönüş: (destekler yakından uzağa, dirençler yakından uzağa, atr, fiyat)."""
+    from seviyeler import _pivotlar
+    x = d.tail(bakis)
+    h, l = x["High"].to_numpy(float), x["Low"].to_numpy(float)
+    c = float(x["Close"].iloc[-1])
+    a = float(d["ATR"].iloc[-1]) if "ATR" in d and np.isfinite(d["ATR"].iloc[-1]) else float((x["High"] - x["Low"]).tail(14).mean())
+    ph, pl = _pivotlar(h, l, n)
+    aday = [(h[i], f"{x.index[i]:%d.%m} tepesi") for i in ph] + [(l[i], f"{x.index[i]:%d.%m} dibi") for i in pl]
+    for k, ad in ORT_AD.items():
+        if k in d and np.isfinite(d[k].iloc[-1]):
+            aday.append((float(d[k].iloc[-1]), ad))
+    for tc in trend or []:
+        if not tc.get("kirildi") and np.isfinite(tc.get("bugun", np.nan)):
+            aday.append((float(tc["bugun"]), "düşen trend çizgisi" if tc.get("yon", -1) < 0 else "yükselen trend çizgisi"))
+    aday = sorted((p, k) for p, k in aday if np.isfinite(p) and abs(p - c) <= OKUMA_MAKS_ATR * a)
+    kume = []
+    for p, k in aday:
+        if kume and p - kume[-1]["ust"] <= YAKIN_KUME_ATR * a and p - kume[-1]["alt"] <= YAKIN_GENIS_ATR * a:
+            kume[-1]["ust"] = p
+            if k not in kume[-1]["kaynak"]:
+                kume[-1]["kaynak"].append(k)
+        else:
+            kume.append({"alt": p, "ust": p, "kaynak": [k]})
+    # fiyatın tam üstünde duran bölge (fiyat içinde) iki yönde de sayılmaz: hemen altı/üstü okunur
+    des = sorted([m for m in kume if m["ust"] < c], key=lambda m: -m["ust"])
+    dir_ = sorted([m for m in kume if m["alt"] > c], key=lambda m: m["alt"])
+    ici = [m for m in kume if m["alt"] <= c <= m["ust"]]
+    if ici:   # fiyat bir bölgenin içinde: o bölge alım yeri (üstünde tutunuyor) sayılır
+        des = ici + des
+    return des, dir_, a, c
+
+
+def _bolge_yazi(m):
+    return _f(m["alt"]) if abs(m["ust"] - m["alt"]) < 1e-9 else f"{_f(m['alt'])}–{_f(m['ust'])}"
+
+
+def _kaynak_yazi(m):
+    """En fazla iki kaynak; grafikte gözle görülen çizgiler (ortalama, bant, trend) önce."""
+    k = sorted(m["kaynak"], key=lambda x: 0 if ("ort." in x or "Bollinger" in x or "trend" in x) else 1)
+    return ", ".join(k[:2])
+
+
+def momentum(d):
+    """RSI ve MACD histogramından kısa güç okuması: (yön, cümle). yön: 'alıcı' / 'satıcı' / 'kararsız'."""
+    if "RSI" not in d or "MACDh" not in d or len(d) < 3:
+        return "kararsız", "Momentum okunamadı."
+    r = float(d["RSI"].iloc[-1])
+    h0, h1 = float(d["MACDh"].iloc[-1]), float(d["MACDh"].iloc[-2])
+    if not (np.isfinite(r) and np.isfinite(h0) and np.isfinite(h1)):
+        return "kararsız", "Momentum okunamadı."
+    artiyor = h0 > h1
+    ek = " RSI 70 üstü: kısa vadede şişkin, geri çekilme olabilir." if r >= 70 else (
+        " RSI 30 altı: aşırı satılmış, tepki gelebilir." if r <= 30 else "")
+    if r > 50 and artiyor:
+        return "alıcı", f"Alıcılar güçleniyor: RSI {r:.0f} (50 üstü), MACD çubukları büyüyor.{ek}"
+    if r < 50 and not artiyor:
+        return "satıcı", f"Satıcılar baskın: RSI {r:.0f} (50 altı), MACD çubukları aşağı gidiyor.{ek}"
+    return "kararsız", (f"Kararsız: RSI {r:.0f}, MACD çubukları {'büyüyor' if artiyor else 'küçülüyor'}; "
+                        f"iki gösterge aynı yönü göstermiyor.{ek}")
+
+
+def ortalama_durumu(d):
+    """Fiyat hangi ortalamaların üstünde/altında: tek cümle."""
+    c = float(d["Close"].iloc[-1])
+    ust, alt = [], []
+    for k in ("SMA20", "SMA50", "SMA100", "SMA200"):
+        if k in d and np.isfinite(d[k].iloc[-1]):
+            (ust if c >= d[k].iloc[-1] else alt).append(k[3:])
+    if not ust and not alt:
+        return "Ortalamalar hesaplanamadı (veri kısa)."
+    if not alt:
+        return "Fiyat bütün ortalamaların üstünde: yükseliş trendi."
+    if not ust:
+        return "Fiyat bütün ortalamaların altında: düşüş trendi; alımda acele yok."
+    ek = lambda L: f"{', '.join(L)} günlük ortalama" + ("ların" if len(L) > 1 else "nın")
+    return f"Fiyat {ek(ust)} üstünde, {ek(alt)} altında: karışık."
+
+
+def grafik_okuma(d, trend=None, bist=True):
+    """Videodaki trader gibi okuma. Dönüş: plan (yakin_plan biçiminde; bolgeler() ve grafik çizgileri için),
+    durum, momentum, senaryolar [(etiket, cümle)] ve tek satırlık 'ne yapmalı'. Yalnızca son kapanışa kadarki veri."""
+    des, dir_, a, c = okuma_seviyeleri(d, trend)
+    from plan import fiyat_adimi
+    adim = fiyat_adimi(c, bist)
+    y = lambda v: _yuvarla(v, adim)
+    p = {"fiyat": c, "atr": a, "alim_alt": None, "alim_ust": None, "stop": None, "hedef1": None, "hedef2": None,
+         "kirilim": None, "risk_odul": None, "destek_kaynak": [], "direnc_kaynak": [], "engel": None}
+    alim = des[0] if des else None
+    alim2 = des[1] if len(des) > 1 else None
+    satis = dir_[0] if dir_ else None
+    satis2 = dir_[1] if len(dir_) > 1 else None
+    if satis:
+        p["kirilim"] = y(satis["ust"])
+        p["hedef1"], p["direnc_kaynak"] = y(satis["alt"]), satis["kaynak"]
+        p["hedef2"] = y(satis2["alt"]) if satis2 else None
+    if alim:
+        p.update(alim_alt=y(alim["alt"]), alim_ust=y(min(alim["ust"], c)), destek_kaynak=alim["kaynak"],
+                 stop=y(alim["alt"] - STOP_PAY_ATR * a))
+        giris = min(c, p["alim_ust"])
+        if p["hedef1"] and giris > p["stop"]:
+            p["risk_odul"] = round((p["hedef1"] - giris) / (giris - p["stop"]), 2)
+    mom_yon, mom = momentum(d)
+    sen = []
+    if alim and satis:
+        sen.append(("Yukarı", f"{_bolge_yazi(alim)} ({_kaynak_yazi(alim)}) üstünde kaldıkça ilk hedef "
+                              f"{_bolge_yazi(satis)} ({_kaynak_yazi(satis)})."))
+    if satis:
+        sonra = f"sıradaki hedef {_bolge_yazi(satis2)} ({_kaynak_yazi(satis2)})" if satis2 else "yukarıda yakın engel kalmıyor"
+        sen.append(("Kırılım", f"{_f(satis['ust'])} üstünde günlük kapanış gelirse {sonra}."))
+    if alim:
+        sonra = f"{_bolge_yazi(alim2)} ({_kaynak_yazi(alim2)}) görülebilir" if alim2 else "yakında destek yok, düşüş hızlanabilir"
+        sen.append(("Aşağı", f"{_f(alim['alt'])} altında günlük kapanış senaryoyu bozar; {sonra}. Zarar kes: {_f(p['stop'])}."))
+    # ne yapmalı: fiyatın alım/satış yerine göre konumu
+    if not alim:
+        ne = "Altta yakın destek yok: düşen bıçak tutulmaz, dip oluşmasını bekle."
+    elif satis and (satis["alt"] - c) <= 0.5 * a:
+        ne = f"Fiyat satış yerine ({_bolge_yazi(satis)}) yaklaştı: yeni alım için geç, elindekinde kâr almak için uygun yer."
+    elif c - alim["ust"] <= 0.5 * a:
+        ne = (f"Fiyat alım yerinde ({_bolge_yazi(alim)}). " +
+              ("Momentum destekliyor; zarar kes " + _f(p["stop"]) + " ile alım düşünülebilir."
+               if mom_yon == "alıcı" else "Ama momentum zayıf; burada tutunduğunu gösteren yeşil bir kapanış bekle."))
+    else:
+        uz = c / alim["ust"] - 1
+        ne = (f"Fiyat alım yerinin {_y(uz)} üstünde, satış yerine de varmadı: ortadasın. "
+              f"Kovalamak yerine {_bolge_yazi(alim)} civarına geri çekilmeyi bekle.")
+    if p["risk_odul"] is not None and p["risk_odul"] < 1.5 and alim and satis:
+        ne += f" Kazanç/risk oranı zayıf (1:{_o(p['risk_odul'])})."
+    return {"plan": p, "durum": ortalama_durumu(d), "momentum": mom, "mom_yon": mom_yon, "senaryolar": sen, "ne_yapmali": ne,
+            "alim": alim, "satis": satis, "alim2": alim2, "satis2": satis2}

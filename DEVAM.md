@@ -25,6 +25,15 @@ Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son 
   - `tests/test_ozet.py`: bunların testleri.
   - `yatirim_paneli.py`: `ozet_ekrani`, `analiz_ekrani`, `karar_verisi`.
 
+## 12.12.2026 akşam: grafik okuması (nerede alınır, nerede satılır)
+- Kullanıcı videodaki trader gibi "alım yeri / satış yeri" okuması istedi. `ozet.grafik_okuma()` eklendi:
+  - Seviyeler grafikte çizili çizgilerden gelir: 20/50/100/200 ortalamalar (renk adıyla), Bollinger bantları, tepe/dipler, kırılmamış trend çizgisi.
+  - Alım yeri = fiyatın hemen altındaki ilk bölge; satış yeri = hemen üstündeki ilk engel; kırılırsa sıradaki hedef; zarar kes.
+  - Ortalama durumu, RSI/MACD momentumu, üç senaryo (Yukarı / Kırılım / Aşağı) ve tek satırlık "ne yapmalı".
+- Özet ekranında "Grafik okuması" kartı; grafikte ALIM, SATIŞ, KIRILIRSA HEDEF, ZARAR KES çizgileri. `kv["yp"]` artık bu plandan gelir.
+- Bu okuma ölçülmedi: yön tahmini değil, seviye haritası. 1 günlük yön tahmini testte tutmadı (TESHIS.md); kullanıcıya açıkça söylendi.
+- 8501 ve 8510 panelleri yeni kodla yeniden başlatıldı.
+
 ## Yapılacaklar
 1. **Kullanıcı geri bildirimi:**
    - Yeni Özet ve Analiz ekranını başka hisselerde de (SASA, ASELS, GARAN, AAPL) gerçek grafikle karşılaştır.
@@ -36,7 +45,8 @@ Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son 
 4. **Takvim kontrolleri:**
    - **15.12.2026:** akşam defterinin 14.12 akşamı kendiliğinden çalışıp çalışmadığına bak.
    - **31.12.2026:** ilk canlı sıralama ayının deftere yazıldığını kontrol et.
-5. **Eski panel:** 8501'deki eski panel eski kodla çalışıyor ve hata veriyor. Kapatılıp yeniden açılmalı; yeni panel 8510'da.
+5. ~~Eski panel~~ (yapıldı).
+7. **Senaryo karnesi:** grafik okumasının senaryolarını akşam defterine yaz, ertesi gün/hafta tuttu mu puanla (önce geçme şartı PLAN.md'ye).
 6. **İsteğe bağlı:** `karar_sekmesi` artık ekranda kullanılmıyor; ileride kaldırılabilir.
 
 ## Kurallar (değişmez)

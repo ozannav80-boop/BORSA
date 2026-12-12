@@ -5023,8 +5023,11 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
     p = plan or {}
     if p.get("alim_ust") is not None:
         cizgi += [{"p": r_(p["alim_ust"]), "c": "#10B981", "t": "ALIM", "s": 0}, {"p": r_(p["alim_alt"]), "c": "#10B981", "t": "", "s": 2},
-                  {"p": r_(p["stop"]), "c": "#F87171", "t": "ZARAR KES", "s": 0}, {"p": r_(p["hedef1"]), "c": "#34D399", "t": "HEDEF 1", "s": 0},
-                  {"p": r_(p["hedef2"]), "c": "#34D399", "t": "HEDEF 2", "s": 2}]
+                  {"p": r_(p["stop"]), "c": "#F87171", "t": "ZARAR KES", "s": 0}]
+        if p.get("hedef1") is not None:
+            cizgi.append({"p": r_(p["hedef1"]), "c": "#F59E0B", "t": p.get("hedef_ad", "HEDEF 1"), "s": 0})
+        if p.get("hedef2") is not None:
+            cizgi.append({"p": r_(p["hedef2"]), "c": "#34D399", "t": p.get("hedef2_ad", "HEDEF 2"), "s": 2})
     if p.get("kirilim") and not (p.get("hedef1") and abs(p["kirilim"] - p["hedef1"]) < 0.3 * p.get("atr", 0)):
         cizgi.append({"p": r_(p["kirilim"]), "c": "#F59E0B", "t": "KIRILIM", "s": 2})
     isaret = []
@@ -5466,9 +5469,12 @@ def karar_verisi(mk, sembol, hist, dtum, vturu, info=None):
     # Tek gerçek kaynak: üst etiket motor kararını aşamaz; kanıtsız ek modüller kararı değiştirmez (PLAN.md 5.4)
     nk = _anl.motorla_uzlastir(_anl.karari_ayarla(_anl.net_karar(p, karne_iyi, trend), et, py_uy, py_ist), mk, karne_iyi)
     import ozet as _oz
-    yp = ha.guvenli(lambda: _oz.yakin_plan(dtum, sembol.endswith(".IS") and vturu == "hisse")) or {}
+    # alım/satış yerleri grafikte çizili çizgilerden (ortalamalar, Bollinger, tepe/dip, trend çizgisi): grafik_okuma
+    ok = ha.guvenli(lambda: _oz.grafik_okuma(dtum, ha.guvenli(lambda: trend_cizgileri(dtum)),
+                                             sembol.endswith(".IS") and vturu == "hisse"))
+    yp = (ok or {}).get("plan") or ha.guvenli(lambda: _oz.yakin_plan(dtum, sembol.endswith(".IS") and vturu == "hisse")) or {}
     return dict(son_gun=son_gun, p=p, karne=karne, trend=trend, karne_cumle=karne_cumle, karne_iyi=karne_iyi, et=et,
-                py_ist=py_ist, py_uy=py_uy, nk=nk, yp=yp)
+                py_ist=py_ist, py_uy=py_uy, nk=nk, yp=yp, okuma=ok)
 
 
 def _not_satiri(n):
@@ -5516,7 +5522,7 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
     with sol:
         olaylar = {k: v["tarihler"] for k, v in (kv["py_ist"] or {}).items()}
         ta = ha.guvenli(lambda: trader_onbellek(sembol, kv["son_gun"], dtum))
-        cz = dict(p, hedef2=p.get("hedef2") or p.get("hedef1")) if p.get("hedef1") else {k: p.get(k) for k in ("kirilim", "atr")}
+        cz = dict(p, hedef_ad="SATIŞ", hedef2_ad="KIRILIRSA HEDEF") if p.get("alim_ust") is not None else {k: p.get(k) for k in ("kirilim", "atr")}
         tv_grafik(dtum, cz, olaylar, sembol, para, ta=(ta or {}).get("grafik"), yukseklik=330)
     with sag:
         renk = {"poz": UI["poz"], "neg": UI["neg"]}.get(c["renk"], "#A5B4FC")
@@ -5531,13 +5537,18 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
             alim = f"{_oz._f(b['alim'][0])} – {_oz._f(b['alim'][1])}" if b["alim"] else "—"
             satis = (f"{_oz._f(b['satis'][0])} – {_oz._f(b['satis'][1])}" if b["satis"] and b["satis"][0] != b["satis"][1]
                      else (_oz._f(b["satis"][0]) if b["satis"] else "—"))
-            for et_, deg_, rk in (("Alım bölgesi", alim, UI["poz"]), ("Satış bölgesi", satis, "#F59E0B"),
+            ok_ = kv.get("okuma") or {}
+            if ok_.get("alim") or ok_.get("satis"):   # grafik okumasındaki bölgeler (kırılım hedefi değil, ilk engel)
+                alim = _oz._bolge_yazi(ok_["alim"]).replace("–", " – ") if ok_.get("alim") else "—"
+                satis = _oz._bolge_yazi(ok_["satis"]).replace("–", " – ") if ok_.get("satis") else "—"
+            for et_, deg_, rk in (("Alım yeri", alim, UI["poz"]), ("Satış yeri", satis, "#F59E0B"),
                                   ("Zarar kes", _oz._f(b["stop"]), UI["neg"])):
                 st.markdown(f"<div style='display:flex;justify-content:space-between;align-items:baseline;padding:3px 0'>"
                             f"<span style='color:#9CA3AF'>{et_}</span><span class='mono' style='font-size:1.15rem;"
                             f"font-weight:600;color:{rk}'>{_e(deg_)}</span></div>", unsafe_allow_html=True)
         st.caption("Bölgeler ve trend geçmiş fiyattan çıkar; yön tahmini olarak testte tutmadı. Testte tutan: aylık sıralama "
                    "ve zayıflık uyarıları. Yatırım tavsiyesi değildir.")
+    okuma_karti(kv.get("okuma"))
     n1, n2 = st.columns([1, 1], gap="medium")
     with n1:
         with st.container(border=True):
@@ -5551,6 +5562,22 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
         with st.container(border=True):
             st.markdown("**Flaş haberler**")
             flas_haberler(haber_ak, et)
+
+
+def okuma_karti(ok):
+    """Grafik okuması: trader gibi 'nerede alınır, nerede satılır' ve üç senaryo."""
+    if not ok:
+        return
+    renk = {"Yukarı": UI["poz"], "Kırılım": "#F59E0B", "Aşağı": UI["neg"]}
+    sen = "".join(f"<div style='padding:4px 0'><span style='color:{renk.get(e, '#9CA3AF')};font-weight:600;display:inline-block;"
+                  f"min-width:80px'>{_e(e)}</span>{_e(m)}</div>" for e, m in ok["senaryolar"])
+    with st.container(border=True):
+        st.markdown(f"<div style='color:#9CA3AF;font-size:.8rem'>GRAFİK OKUMASI</div>"
+                    f"<div style='font-size:1.05rem;font-weight:600;margin:4px 0 8px'>{_e(ok['ne_yapmali'])}</div>"
+                    f"<div style='color:#D1D5DB'>• {_e(ok['durum'])}</div><div style='color:#D1D5DB'>• {_e(ok['momentum'])}</div>"
+                    f"<div style='margin-top:8px'>{sen}</div>", unsafe_allow_html=True)
+        st.caption("Alım yeri: fiyatın hemen altındaki ilk sağlam çizgi. Satış yeri: hemen üstündeki ilk engel. "
+                   "'Günlük kapanış' = günün son fiyatı; gün içi iğneler sayılmaz.")
 
 
 def analiz_ekrani(kv, mk, sembol, dtum, vturu, haber_ak=None):

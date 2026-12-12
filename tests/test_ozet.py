@@ -150,3 +150,37 @@ def test_yakin_plan_gelecegi_gormuyor():
     yol = list(np.linspace(130, 100, 30)) + list(np.linspace(100, 125, 30)) + list(np.linspace(125, 105, 30))
     d = _ohlc(yol)
     assert O.yakin_plan(d.iloc[:70], bist=False) == O.yakin_plan(_ohlc(yol[:70]), bist=False)
+
+
+def _ohlc_tam(kapanis):
+    d = _ohlc(kapanis)
+    d["SMA100"] = d["Close"].rolling(100, min_periods=1).mean()
+    std = d["Close"].rolling(20, min_periods=2).std()
+    d["BBu"], d["BBl"] = d["SMA20"] + 2 * std, d["SMA20"] - 2 * std
+    d["RSI"] = 55.0
+    d["MACDh"] = np.linspace(-1, 1, len(d))
+    return d
+
+
+def test_grafik_okuma_alim_altta_satis_ustte():
+    yol = list(np.linspace(130, 100, 20)) + list(np.linspace(100, 120, 20)) + list(np.linspace(120, 110, 10)) \
+        + list(np.linspace(110, 118, 10)) + list(np.linspace(118, 112, 6))
+    o = O.grafik_okuma(_ohlc_tam(yol), bist=False)
+    p, c = o["plan"], yol[-1]
+    assert p["alim_alt"] <= c and p["stop"] < p["alim_alt"]
+    assert p["hedef1"] > c
+    assert [e for e, _ in o["senaryolar"]] == ["Yukarı", "Kırılım", "Aşağı"]
+    assert o["mom_yon"] == "alıcı"
+
+
+def test_grafik_okuma_trend_cizgisi_direnc():
+    yol = list(np.linspace(100, 110, 60))
+    o = O.grafik_okuma(_ohlc_tam(yol), trend=[{"bugun": 113.0, "yon": -1, "kirildi": False}], bist=False)
+    assert any("trend" in k for m in [o["satis"], o["satis2"]] if m for k in m["kaynak"])
+
+
+def test_grafik_okuma_gelecegi_gormuyor():
+    yol = list(np.linspace(130, 100, 30)) + list(np.linspace(100, 125, 30)) + list(np.linspace(125, 105, 30))
+    a = O.grafik_okuma(_ohlc_tam(yol).iloc[:70], bist=False)["plan"]
+    b = O.grafik_okuma(_ohlc_tam(yol[:70]), bist=False)["plan"]
+    assert {k: a[k] for k in ("alim_alt", "alim_ust", "stop", "hedef1")} == {k: b[k] for k in ("alim_alt", "alim_ust", "stop", "hedef1")}
