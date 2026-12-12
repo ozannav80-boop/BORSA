@@ -85,29 +85,83 @@ def siralama_deftere_yaz(son_gun, liste, kapanis, dosya=SIRALAMA_DEFTER):
     return min(len(liste), S.ILK_N)
 
 
-def siralama_karnesi(kapanislar, endeks_c, dosya=SIRALAMA_DEFTER, ufuk=SIRALAMA_UFUK):
-    """Canlı sıralama kayıtlarının ufuk gün sonraki getirisi ve XU100'e göre farkı (kapanıştan kapanışa, maliyetsiz)."""
+def siralama_aylari(kapanislar, endeks_c, dosya=SIRALAMA_DEFTER, ufuk=SIRALAMA_UFUK):
+    """Her canlı sıralama kaydı (ay) için: seçilen hisseler, ufuk gün sonraki (ya da süren ayda bugüne kadarki) ortalama
+    getiri, aynı penceredeki XU100 getirisi ve fark. Kapanıştan kapanışa, maliyetsiz.
+    Dönüş: [{gun, semboller, gun_sayisi, tamam, getiri, endeks, fark, hisse: {sembol: getiri}}] (eskiden yeniye)."""
     if not dosya.exists():
-        return None
+        return []
     df = pd.read_csv(dosya, dtype={"veri_gunu": str, "sembol": str}, encoding="utf-8-sig")
-    fark = []
+    out = []
     for gun, g in df.groupby("veri_gunu"):
         t = pd.Timestamp(gun)
-        if t not in endeks_c.index or endeks_c.index.get_loc(t) + ufuk >= len(endeks_c):
+        if t not in endeks_c.index:
             continue
         i = endeks_c.index.get_loc(t)
-        er = endeks_c.iloc[i + ufuk] / endeks_c.iloc[i] - 1
-        r = []
-        for s in g.sembol:
-            c = kapanislar.get(s)
-            if c is None or t not in c.index or c.index.get_loc(t) + ufuk >= len(c):
-                continue
-            j = c.index.get_loc(t)
-            r.append(c.iloc[j + ufuk] / c.iloc[j] - 1)
-        if r:
-            fark.append(float(np.mean(r)) - float(er))
+        k = min(ufuk, len(endeks_c) - 1 - i)
+        z = {"gun": gun, "semboller": list(g.sembol), "gun_sayisi": int(k), "tamam": k >= ufuk,
+             "getiri": None, "endeks": None, "fark": None, "hisse": {}}
+        if k > 0:
+            son_t = endeks_c.index[i + k]
+            z["endeks"] = float(endeks_c.iloc[i + k] / endeks_c.iloc[i] - 1)
+            for s in g.sembol:
+                c = kapanislar.get(s)
+                if c is None or t not in c.index:
+                    continue
+                cc = c[c.index <= son_t]
+                z["hisse"][s] = float(cc.iloc[-1] / c.loc[t] - 1)
+            if z["hisse"]:
+                z["getiri"] = float(np.mean(list(z["hisse"].values())))
+                z["fark"] = z["getiri"] - z["endeks"]
+        out.append(z)
+    return out
+
+
+def siralama_karnesi(kapanislar, endeks_c, dosya=SIRALAMA_DEFTER, ufuk=SIRALAMA_UFUK):
+    """Canlı sıralama kayıtlarının ufuk gün sonraki getirisi ve XU100'e göre farkı (yalnızca tamamlanan aylar)."""
+    if not dosya.exists():
+        return None
+    fark = [z["fark"] for z in siralama_aylari(kapanislar, endeks_c, dosya, ufuk) if z["tamam"] and z["fark"] is not None]
     return {"n": len(fark), "ort_fark": float(np.mean(fark)) if fark else None,
             "kazanan": float(np.mean(np.array(fark) > 0)) if fark else None}
+
+
+CANLI_KARNE = KOK / "olcum" / "sonuclar" / "canli_karne.json"
+# Önceden yazılan karar ölçütleri (PLAN.md Aşama 6b ve 5.5). Panel ilerlemeyi bunlara göre gösterir.
+OLCUT_OLAY_N = 30          # kanıtlı uyarı: en az 30 canlı kayıt, endekse göre ortalama < 0, beklenen yönde > %50
+OLCUT_SIRALAMA_AY = 12     # sıralama: en az 12 ay; ortalama fark > 0 ve endeksi geçtiği ay oranı > %50
+
+
+def karne_ozeti(kapanislar, endeks_c_bist, endeks_by_sembol, pz=None, olay_dosya=None, siralama_dosya=SIRALAMA_DEFTER):
+    """Panelin 'Canlı karne' sekmesi için tek sözlük (JSON'a yazılabilir)."""
+    import trader as T
+    olay_dosya = olay_dosya if olay_dosya is not None else OLAY_DEFTER
+    aylar = siralama_aylari(kapanislar, endeks_c_bist, siralama_dosya)
+    tam = [z["fark"] for z in aylar if z["tamam"] and z["fark"] is not None]
+    kar = olay_karnesi(kapanislar, endeks_by_sembol, olay_dosya)
+    olay = []
+    for k, z in sorted(kar.items(), key=lambda kv: (not kv[1]["kanitli"], kv[0])):
+        tuttu = None
+        if z["kanitli"] and z["n"] >= OLCUT_OLAY_N:
+            tuttu = bool(z["yon"] * z["fazla"] > 0 and z["beklenen_yonde"] > 0.5)
+        olay.append({"anahtar": k, "ad": T.KANIT_ANAHTAR.get(k, k), **z, "olcut_n": OLCUT_OLAY_N, "canlida_tuttu": tuttu})
+    s_tuttu = None
+    if len(tam) >= OLCUT_SIRALAMA_AY:
+        s_tuttu = bool(np.mean(tam) > 0 and np.mean(np.array(tam) > 0) > 0.5)
+    return {
+        "uretim": _simdi().strftime("%Y-%m-%d %H:%M"),
+        "canli_bas": f"{OLAY_CANLI_BAS:%Y-%m-%d}",
+        "siralama": {"aylar": aylar, "n": len(tam), "ort_fark": float(np.mean(tam)) if tam else None,
+                     "kazanan": float(np.mean(np.array(tam) > 0)) if tam else None, "olcut_ay": OLCUT_SIRALAMA_AY,
+                     "canlida_tuttu": s_tuttu, "ufuk": SIRALAMA_UFUK},
+        "olay": olay, "olay_ufuk": OLAY_UFUK,
+        "tahmin": pz or {},
+    }
+
+
+def karne_json_yaz(ozet, dosya=CANLI_KARNE):
+    dosya.parent.mkdir(parents=True, exist_ok=True)
+    dosya.write_text(json.dumps(ozet, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
 
 
 OLAY_DEFTER = KOK / "olay_defteri.csv"
@@ -270,11 +324,17 @@ def main():
         print(f"Karne {motor.VADE_AD[hz]}: puanlanan nihai karar {z['n']}, kural görüşü {z['ham_n']} (isabet {ham}), "
               f"bekleyen {z['bekleyen']}.")
     endeks_c = {k: _norm(v)["Close"] for k, v in endeksler.items() if v is not None}
-    olay_karnesi_yaz(olay_karnesi(kapanislar, {s: endeks_c.get("BIST" if s in BIST else "ABD") for s in kapanislar}))
+    endeks_by_s = {s: endeks_c.get("BIST" if s in BIST else "ABD") for s in kapanislar}
+    olay_karnesi_yaz(olay_karnesi(kapanislar, endeks_by_s))
     sk = siralama_karnesi(kapanislar, _norm(endeksler["BIST"])["Close"])
     if sk and sk["n"]:
         print(f"Sıralama karnesi: {sk['n']} ay, ilk {S.ILK_N}'in XU100'e göre ortalama farkı %{sk['ort_fark'] * 100:+.2f}, "
               f"endeksi geçtiği ay oranı %{sk['kazanan'] * 100:.0f}.")
+    try:   # panelin 'Canlı karne' sekmesi bu dosyayı okur (ağ gerektirmez)
+        karne_json_yaz(karne_ozeti(kapanislar, _norm(endeksler["BIST"])["Close"], endeks_by_s, pz))
+        print(f"Canlı karne yazıldı: {CANLI_KARNE.relative_to(KOK)}")
+    except Exception as ex:
+        print("Canlı karne yazılamadı:", ex)
     print("Yatırım tavsiyesi değildir.")
 
 

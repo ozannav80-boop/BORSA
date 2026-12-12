@@ -297,6 +297,12 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
    `hisse_analiz.py` raporunun başında ("#### 0. KANIT ÖZETİ"). Testler: `tests/test_kanit.py`.
 7. **Panel bütün bölümleriyle çalıştırıldı** (THYAO.IS, AAPL, GC=F; Karar, Detay'ın dört bölümü, Araçlar'ın tamamı,
    PDF): hata veren bölüm yok.
+8. **Araçlar → Canlı karne sekmesi.** Akşam defteri (`olcum/gunluk_defter.py`) her çalışmada
+   `olcum/sonuclar/canli_karne.json` yazar (`karne_ozeti`); panel yalnızca bu dosyayı okur, ağ kullanmaz. Sekmede:
+   aylık sıralamanın her kaydı (süren ay dahil, bugüne kadarki getiri ve XU100 farkı), kanıtlı uyarıların kayıt
+   sayısı ve önceden yazılan ölçüte ilerleme (30 kayıt), motorun canlı isabeti. Karar ölçütleri kodda sabit
+   (`OLCUT_OLAY_N = 30`, `OLCUT_SIRALAMA_AY = 12`); ölçüt dolunca sekme "canlıda tuttu / tutmadı" yazar.
+   Testler: `tests/test_olay_defteri.py` (sıralama aylarının süren/tamamlanan ayrımı, özet ve JSON).
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

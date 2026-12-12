@@ -4092,6 +4092,89 @@ def siralama_goster():
                "Yatırım tavsiyesi değildir.")
 
 
+def _yz(x, nd=2):
+    return "—" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f"%{x * 100:+.{nd}f}".replace(".", ",")
+
+
+def canli_karne_goster():
+    """'Canlı karne' aracı: akşam defterinin (olcum/gunluk_defter.py) yazdığı canli_karne.json'u okur; ağ kullanmaz.
+    Kurallar 11.12.2026'ya kadarki veriyle ölçüldü; sonrası tek temiz sınavdır."""
+    k = _json_oku(Path(__file__).with_name("olcum") / "sonuclar" / "canli_karne.json")
+    st.markdown("**Canlı karne** · testlerde seçilen kuralların, ölçüm bittikten sonraki gerçek sonucu")
+    st.caption("Kurallar 11.12.2026'ya kadarki veriyle ölçüldü. Bundan sonraki her gün kuralların görmediği veridir: "
+               "geçmiş testin aksine burada uydurma yapılamaz. Akşam görevi (her iş günü 19:00) bu sayfayı günceller.")
+    if not k:
+        st.info("Canlı karne henüz oluşmadı. İlk akşam çalışmasından sonra burada görünür (elle: python -m olcum.gunluk_defter).")
+        return
+    st.caption(f"Son güncelleme: {pd.Timestamp(k['uretim']):%d.%m.%Y %H:%M}")
+
+    # 1) aylık sıralama
+    s = k.get("siralama") or {}
+    st.markdown("##### 1. Aylık sıralama (en güçlü 5 hisse) · geçmiş testte tuttu")
+    aylar = s.get("aylar") or []
+    if not aylar:
+        ilk = (pd.Timestamp.today().normalize() + pd.offsets.BMonthEnd(0))
+        st.info(f"Henüz canlı kayıt yok. İlk kayıt ayın son işlem günü ({ilk:%d.%m.%Y}) kapanışında yazılır; "
+                f"sonuç {s.get('ufuk', 21)} işlem günü sonra belli olur.")
+    else:
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Tamamlanan ay", f"{s['n']} / {s['olcut_ay']}")
+        c2.metric("XU100'e göre ortalama fark", _yz(s.get("ort_fark")))
+        c3.metric("Endeksi geçtiği ay", "—" if s.get("kazanan") is None else f"%{s['kazanan'] * 100:.0f}")
+        st.dataframe(pd.DataFrame([{
+            "Kayıt günü": f"{pd.Timestamp(z['gun']):%d.%m.%Y}", "Hisseler": ", ".join(x.replace(".IS", "") for x in z["semboller"]),
+            "Gün": f"{z['gun_sayisi']}/{s.get('ufuk', 21)}", "İlk 5 getiri": _yz(z["getiri"]), "XU100": _yz(z["endeks"]),
+            "Fark": _yz(z["fark"]), "Durum": "tamamlandı" if z["tamam"] else "sürüyor"} for z in reversed(aylar)]),
+            hide_index=True, use_container_width=True)
+    if s.get("canlida_tuttu") is None:
+        st.caption(f"Karar ölçütü (önceden yazıldı): en az {s.get('olcut_ay', 12)} tamamlanan ay; ortalama fark > 0 ve endeksi geçtiği "
+                   "ay oranı > %50. Ölçüt dolana kadar sonuç 'henüz belli değil'.")
+    elif s["canlida_tuttu"]:
+        st.success("Sıralama kuralı canlıda da tuttu (önceden yazılan ölçüte göre).")
+    else:
+        st.error("Sıralama kuralı canlıda tutmadı (önceden yazılan ölçüte göre). Kuralın panelde gösterilme biçimi yeniden düşünülmeli.")
+
+    # 2) kanıtlı uyarılar
+    st.markdown("##### 2. Zayıflık uyarıları · geçmiş testte tuttu")
+    olay = k.get("olay") or []
+    kan = [z for z in olay if z["kanitli"]]
+    if not kan:
+        st.info("Henüz canlı kayıt yok. Kanıtlı uyarılar (aşağı kırılım sonrası geri test, başarısız yukarı kırılım) görüldükçe yazılır.")
+    for z in kan:
+        n, hedef = z["n"], z.get("olcut_n", 30)
+        st.markdown(f"**{z['ad']}** · vadesi dolan {n}, bekleyen {z['bekleyen']}")
+        st.progress(min(n / hedef, 1.0), text=f"Karar için {hedef} kayıt gerekir: {n}/{hedef}")
+        if n:
+            st.caption(f"{k.get('olay_ufuk', 10)} gün sonra endekse göre ortalama {_yz(z['fazla'])}, evrenin aynı gün ortalamasına göre "
+                       f"{_yz(z['evrene_gore'])}; beklenen yönde (endeksin gerisinde) %{(z['beklenen_yonde'] or 0) * 100:.0f}.")
+        if z.get("canlida_tuttu") is True:
+            st.success("Bu uyarı canlıda da tuttu.")
+        elif z.get("canlida_tuttu") is False:
+            st.error("Bu uyarı canlıda tutmadı; panelde 'testte tuttu' rozeti yeniden değerlendirilmeli.")
+    st.caption("Karar ölçütü (önceden yazıldı): en az 30 canlı kayıt; endekse göre ortalama < 0 ve beklenen yönde oranı > %50.")
+    diger = [z for z in olay if not z["kanitli"]]
+    if diger:
+        with st.expander(f"Kanıtsız olaylar da kaydediliyor ({len(diger)} tür) · bilgi"):
+            st.dataframe(pd.DataFrame([{"Olay": z["ad"], "Vadesi dolan": z["n"], "Bekleyen": z["bekleyen"],
+                                        "Endekse göre": _yz(z["fazla"]),
+                                        "Beklenen yönde": "—" if z["beklenen_yonde"] is None else f"%{z['beklenen_yonde'] * 100:.0f}"}
+                                       for z in diger]), hide_index=True, use_container_width=True)
+
+    # 3) motor
+    st.markdown("##### 3. İstatistik motoru · geçmiş testte tutmadı (bilgi)")
+    t = k.get("tahmin") or {}
+    if t:
+        st.dataframe(pd.DataFrame([{"Vade": _motor.VADE_AD.get(hz, hz), "Puanlanan nihai karar": z.get("n", 0),
+                                    "İsabet": "—" if z.get("isabet") is None else f"%{z['isabet'] * 100:.0f}",
+                                    "Kural görüşü (ham)": z.get("ham_n", 0),
+                                    "Ham isabet": "—" if z.get("ham_isabet") is None else f"%{z['ham_isabet'] * 100:.0f}",
+                                    "Bekleyen": z.get("bekleyen", 0)} for hz, z in t.items()]),
+                     hide_index=True, use_container_width=True)
+        st.caption("Motor iki vadede de BEKLE dediği sürece puanlanan nihai karar az olur; 'kural görüşü' motorun eşik altında kalan "
+                   "ham yönüdür ve canlıda ayrıca puanlanır.")
+    st.caption("Getiriler kapanıştan kapanışa ve maliyet öncesidir. Yatırım tavsiyesi değildir.")
+
+
 def tarayici_goster():
     """'Tarayıcı' aracı: hisse evrenini motorla tarar + piyasa genişliği."""
     st.markdown("Birden çok hisseyi tarar ve her biri için **net karar, alım bölgesi, zarar kes ve hedefi** listeler. Fiyatı alım bölgesinde "
@@ -5646,9 +5729,11 @@ def main():
                 _guvenli(lambda: detay_test(sembol, hist, dtum, gun_yil), "Test sonuçları")
 
     with T_arac:
-        t_sira, t_pf, t_tara, t_viop, t_diger = st.tabs(["Sıralama", "Portföy", "Tarayıcı", "VİOP", "Diğer"])
+        t_sira, t_karne, t_pf, t_tara, t_viop, t_diger = st.tabs(["Sıralama", "Canlı karne", "Portföy", "Tarayıcı", "VİOP", "Diğer"])
         with t_sira:
             _guvenli(siralama_goster, "Sıralama")
+        with t_karne:
+            _guvenli(canli_karne_goster, "Canlı karne")
         with t_pf:
             _guvenli(a3_portfoy_goster, "Portföy")
         with t_tara:

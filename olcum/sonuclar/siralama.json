@@ -14,35 +14,35 @@
   "fazla_ew": 0.016721004225750794
  },
  "son": {
-  "tarih": "2026-12-10",
+  "tarih": "2026-12-11",
   "liste": [
    {
     "sembol": "KCHOL.IS",
-    "puan": 82.6
+    "puan": 81.9
    },
    {
     "sembol": "THYAO.IS",
-    "puan": 77.4
+    "puan": 80.0
    },
    {
     "sembol": "BIMAS.IS",
-    "puan": 76.1
+    "puan": 75.5
    },
    {
     "sembol": "TUPRS.IS",
-    "puan": 74.8
-   },
-   {
-    "sembol": "GARAN.IS",
-    "puan": 70.3
+    "puan": 72.3
    },
    {
     "sembol": "ASELS.IS",
-    "puan": 67.7
+    "puan": 69.7
+   },
+   {
+    "sembol": "GARAN.IS",
+    "puan": 69.7
    },
    {
     "sembol": "KRDMD.IS",
-    "puan": 63.9
+    "puan": 67.1
    },
    {
     "sembol": "ENKAI.IS",
@@ -50,67 +50,67 @@
    },
    {
     "sembol": "SAHOL.IS",
-    "puan": 59.4
+    "puan": 61.9
+   },
+   {
+    "sembol": "ISCTR.IS",
+    "puan": 60.6
    },
    {
     "sembol": "YKBNK.IS",
     "puan": 59.4
    },
    {
-    "sembol": "ISCTR.IS",
-    "puan": 58.7
-   },
-   {
     "sembol": "AKBNK.IS",
-    "puan": 57.4
+    "puan": 58.1
    },
    {
     "sembol": "TCELL.IS",
-    "puan": 57.4
-   },
-   {
-    "sembol": "EREGL.IS",
-    "puan": 54.8
-   },
-   {
-    "sembol": "TAVHL.IS",
-    "puan": 54.8
+    "puan": 56.1
    },
    {
     "sembol": "ALARK.IS",
+    "puan": 54.8
+   },
+   {
+    "sembol": "EREGL.IS",
     "puan": 53.5
    },
    {
-    "sembol": "PETKM.IS",
-    "puan": 52.9
+    "sembol": "PGSUS.IS",
+    "puan": 51.6
    },
    {
-    "sembol": "SISE.IS",
+    "sembol": "PETKM.IS",
+    "puan": 51.6
+   },
+   {
+    "sembol": "TAVHL.IS",
     "puan": 51.0
    },
    {
-    "sembol": "PGSUS.IS",
+    "sembol": "SISE.IS",
     "puan": 50.3
    },
    {
     "sembol": "MGROS.IS",
-    "puan": 49.0
+    "puan": 49.7
    },
    {
     "sembol": "EKGYO.IS",
-    "puan": 47.1
-   },
-   {
-    "sembol": "DOAS.IS",
-    "puan": 46.5
+    "puan": 47.7
    },
    {
     "sembol": "TOASO.IS",
-    "puan": 44.5
+    "puan": 45.8
    },
    {
     "sembol": "OYAKC.IS",
-    "puan": 43.9
+    "puan": 44.5
+   },
+   {
+    "sembol": "DOAS.IS",
+    "puan": 41.9
    },
    {
     "sembol": "ASTOR.IS",
@@ -121,12 +121,12 @@
     "puan": 36.8
    },
    {
-    "sembol": "FROTO.IS",
+    "sembol": "GUBRF.IS",
     "puan": 27.7
    },
    {
-    "sembol": "GUBRF.IS",
-    "puan": 27.7
+    "sembol": "FROTO.IS",
+    "puan": 27.1
    },
    {
     "sembol": "SASA.IS",
@@ -134,11 +134,11 @@
    },
    {
     "sembol": "HEKTS.IS",
-    "puan": 16.1
+    "puan": 14.8
    },
    {
     "sembol": "KONTR.IS",
-    "puan": 13.5
+    "puan": 14.2
    }
   ]
  }

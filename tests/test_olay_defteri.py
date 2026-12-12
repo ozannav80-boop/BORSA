@@ -57,3 +57,35 @@ def test_olay_karnesi(tmp_path, monkeypatch):
     z = kar["geritest_asagi"]
     assert z["n"] == 1 and z["bekleyen"] == 1 and z["kanitli"]
     assert z["fazla"] < 0 and z["evrene_gore"] < 0 and z["beklenen_yonde"] == 1.0
+
+
+def test_siralama_aylari_suren_ve_tamamlanan(tmp_path):
+    f = tmp_path / "sira.csv"
+    idx = pd.bdate_range("2026-01-01", periods=40)
+    yuk = pd.Series(np.linspace(100, 120, 40), index=idx)            # seçilen hisse yükseldi
+    endeks = pd.Series(np.full(40, 1000.0), index=idx)              # endeks yatay
+    assert G.siralama_deftere_yaz(idx[5], [("AAA.IS", 80.0)], {"AAA.IS": yuk.iloc[5]}, f) == 1
+    assert G.siralama_deftere_yaz(idx[5], [("AAA.IS", 80.0)], {"AAA.IS": yuk.iloc[5]}, f) == 0   # aynı gün iki kez yazılmaz
+    G.siralama_deftere_yaz(idx[30], [("AAA.IS", 80.0)], {"AAA.IS": yuk.iloc[30]}, f)
+    aylar = G.siralama_aylari({"AAA.IS": yuk}, endeks, f, ufuk=21)
+    assert [z["tamam"] for z in aylar] == [True, False]               # ilki 21 gün doldu, ikincisi sürüyor
+    assert aylar[0]["gun_sayisi"] == 21 and aylar[0]["fark"] > 0 and aylar[0]["endeks"] == 0
+    assert aylar[1]["gun_sayisi"] == 9 and aylar[1]["getiri"] > 0     # süren ayda bugüne kadarki getiri
+    sk = G.siralama_karnesi({"AAA.IS": yuk}, endeks, f, ufuk=21)
+    assert sk["n"] == 1 and sk["kazanan"] == 1.0                     # yalnızca tamamlanan ay sayılır
+
+
+def test_karne_ozeti_ve_json(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(G, "OLAY_CANLI_BAS", BAS)
+    fo, fs, fj = tmp_path / "olay.csv", tmp_path / "sira.csv", tmp_path / "karne.json"
+    idx = pd.bdate_range("2026-01-01", periods=30)
+    dus = pd.Series(np.linspace(100, 90, 30), index=idx)
+    endeks = pd.Series(np.full(30, 1000.0), index=idx)
+    G.olay_deftere_yaz("AAA.IS", _ol(idx[[0]], {0: ["geritest_asagi"]}), dus, {"geritest_asagi": {"kanitli": True}}, fo, BAS)
+    oz = G.karne_ozeti({"AAA.IS": dus}, endeks, {"AAA.IS": endeks}, {"kisa": {"n": 0}}, fo, fs)
+    assert oz["siralama"]["aylar"] == [] and oz["siralama"]["canlida_tuttu"] is None
+    o = oz["olay"][0]
+    assert o["anahtar"] == "geritest_asagi" and o["n"] == 1 and o["canlida_tuttu"] is None   # 30 kayıt dolmadan karar yok
+    G.karne_json_yaz(oz, fj)
+    assert json.loads(fj.read_text(encoding="utf-8"))["olay"][0]["olcut_n"] == G.OLCUT_OLAY_N

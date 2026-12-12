@@ -1,0 +1,282 @@
+"""Aşama 5.5: canlı karneyi her iş günü otomatik biriktirir.
+
+Kullanım: python -m olcum.gunluk_defter            (iş günü akşamı, BIST kapanışından sonra; ~2-4 dakika)
+
+Ne yapar:
+  1. Evrendeki her sembol için güncel veriyi indirir, motor.karar()'ı çalıştırır ve tahmin_defteri.csv'ye yazar
+     (aynı sembol + aynı veri günü bir kez; defter.deftere_yaz). Böylece canlı karne yalnızca panelde açılan
+     hisselerle değil, bütün evrenle ve seçim yanlılığı olmadan birikir.
+  2. Hisseler arası sıralamayı (siralama.py) günceller, olcum/sonuclar/siralama.json'daki "son" bölümünü yeniler ve
+     her ayın son işlem gününde ilk 5'i siralama_defteri.csv'ye yazar.
+  3. Trader analizi olaylarını (trader.olay_serileri: tuzak, geri test, kırılım, ...) son veri günü görüldüyse
+     olay_defteri.csv'ye yazar; kanıtlı uyarıların canlıda tutup tutmadığı böyle izlenir (PLAN.md Aşama 6b).
+  4. Vadesi dolan kayıtları puanlar ve kısa bir karne yazdırır.
+Bugünün mumu henüz kesinleşmediyse (BIST 18:30 öncesi, ABD seansı sürerken) o gün atılır.
+
+Windows Görev Zamanlayıcı ile her iş günü 19:00'da çalıştırmak için (proje klasöründe, bir kez):
+  schtasks /Create /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 19:00 /TN "YatirimPaneliDefter" ^
+    /TR "cmd /c cd /d \"<proje klasörü>\" && python -m olcum.gunluk_defter >> olcum\\gunluk_defter.log 2>&1"
+"""
+import csv
+import json
+import warnings
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import yfinance as yf
+
+import defter
+import motor
+import siralama as S
+from olcum.evren import BIST, ENDEKS, EVREN, endeks_of
+from ozellikler import hazirla
+
+warnings.filterwarnings("ignore")
+KOK = Path(__file__).resolve().parent.parent
+SIRALAMA_DEFTER = KOK / "siralama_defteri.csv"
+SIRALAMA_UFUK = 21     # yaklaşık bir ay (işlem günü)
+
+
+def _simdi():
+    return datetime.now(timezone.utc) + timedelta(hours=3)
+
+
+def _indir(sembol, period="5y", interval="1d"):
+    for _ in range(3):
+        try:
+            h = yf.Ticker(sembol).history(period=period, interval=interval, auto_adjust=True)
+            h = h[h["Close"].notna()]
+            if len(h):
+                return h
+        except Exception:
+            pass
+    return None
+
+
+def _kesinlesmemisi_at(h, sembol, simdi):
+    """Bugünün mumu henüz kapanmadıysa atar."""
+    if h is None or not len(h):
+        return h
+    son = pd.Timestamp(h.index[-1]).date()
+    if son == simdi.date():
+        kapandi = (simdi.hour, simdi.minute) >= (18, 30) if sembol.endswith(".IS") else False
+        if not kapandi:
+            return h.iloc[:-1]
+    return h
+
+
+def siralama_deftere_yaz(son_gun, liste, kapanis, dosya=SIRALAMA_DEFTER):
+    """Ayın son işlem günü ise ilk ILK_N'i yazar (aynı gün iki kez yazılmaz). Dönüş: yazılan satır sayısı."""
+    gun = f"{son_gun:%Y-%m-%d}"
+    if dosya.exists():
+        eski = pd.read_csv(dosya, dtype=str, encoding="utf-8-sig")
+        if (eski["veri_gunu"] == gun).any():
+            return 0
+    yeni = not dosya.exists()
+    with open(dosya, "a", newline="", encoding="utf-8-sig") as fh:
+        w = csv.DictWriter(fh, fieldnames=["veri_gunu", "sira", "sembol", "puan", "fiyat"])
+        if yeni:
+            w.writeheader()
+        for i, (s, puan) in enumerate(liste[:S.ILK_N]):
+            w.writerow({"veri_gunu": gun, "sira": i + 1, "sembol": s, "puan": round(puan, 1),
+                        "fiyat": round(float(kapanis[s]), 4)})
+    return min(len(liste), S.ILK_N)
+
+
+def siralama_karnesi(kapanislar, endeks_c, dosya=SIRALAMA_DEFTER, ufuk=SIRALAMA_UFUK):
+    """Canlı sıralama kayıtlarının ufuk gün sonraki getirisi ve XU100'e göre farkı (kapanıştan kapanışa, maliyetsiz)."""
+    if not dosya.exists():
+        return None
+    df = pd.read_csv(dosya, dtype={"veri_gunu": str, "sembol": str}, encoding="utf-8-sig")
+    fark = []
+    for gun, g in df.groupby("veri_gunu"):
+        t = pd.Timestamp(gun)
+        if t not in endeks_c.index or endeks_c.index.get_loc(t) + ufuk >= len(endeks_c):
+            continue
+        i = endeks_c.index.get_loc(t)
+        er = endeks_c.iloc[i + ufuk] / endeks_c.iloc[i] - 1
+        r = []
+        for s in g.sembol:
+            c = kapanislar.get(s)
+            if c is None or t not in c.index or c.index.get_loc(t) + ufuk >= len(c):
+                continue
+            j = c.index.get_loc(t)
+            r.append(c.iloc[j + ufuk] / c.iloc[j] - 1)
+        if r:
+            fark.append(float(np.mean(r)) - float(er))
+    return {"n": len(fark), "ort_fark": float(np.mean(fark)) if fark else None,
+            "kazanan": float(np.mean(np.array(fark) > 0)) if fark else None}
+
+
+OLAY_DEFTER = KOK / "olay_defteri.csv"
+OLAY_UFUK = 10         # trader_testi.py'deki ana vade
+OLAY_ALAN = ["veri_gunu", "sembol", "olay", "yon", "kanitli", "kapanis"]
+OLAY_GERIYE = 5        # veri kaynağı bir günü geç verirse olay kaçmasın: son 5 veri günü taranır (tekrar yazılmaz)
+# Canlı sınavın başlangıcı: kurallar 12.12.2026'da 11.12.2026'ya kadarki veriyle ölçüldü; öncesi örneklem içidir.
+OLAY_CANLI_BAS = pd.Timestamp("2026-12-12")
+
+
+def olay_deftere_yaz(sembol, ol, kapanis, ist, dosya=OLAY_DEFTER, bas=OLAY_CANLI_BAS):
+    """Son günlerde görülen trader olaylarını yazar (aynı gün + sembol + olay bir kez; `bas` öncesi yazılmaz).
+    ol: trader.olay_serileri(...).tail(OLAY_GERIYE) (tarih indeksli bool tablo); kapanis: tarih indeksli kapanış serisi.
+    Olay t günü kapanışında yalnızca t'ye kadarki veriyle bulunur; geç yazılması sonucu değiştirmez (puanlama t kapanışından).
+    Dönüş: yazılan satır sayısı."""
+    import trader as T
+    ol = ol[ol.index >= bas]
+    kayit = [(t, k) for t, r in ol.iterrows() for k in T.OLAY_YON if k in r.index and bool(r[k])]
+    if not kayit:
+        return 0
+    var = set()
+    if dosya.exists():
+        eski = pd.read_csv(dosya, dtype=str, encoding="utf-8-sig")
+        var = set(zip(eski.veri_gunu, eski.sembol, eski.olay))
+    yeni_dosya = not dosya.exists()
+    n = 0
+    with open(dosya, "a", newline="", encoding="utf-8-sig") as fh:
+        w = csv.DictWriter(fh, fieldnames=OLAY_ALAN)
+        if yeni_dosya:
+            w.writeheader()
+        for t, k in kayit:
+            gun = f"{pd.Timestamp(t):%Y-%m-%d}"
+            if (gun, sembol, k) in var:
+                continue
+            w.writerow({"veri_gunu": gun, "sembol": sembol, "olay": k, "yon": T.OLAY_YON[k],
+                        "kanitli": int(bool((ist.get(k) or {}).get("kanitli"))), "kapanis": round(float(kapanis.loc[t]), 4)})
+            n += 1
+    return n
+
+
+def olay_karnesi(kapanislar, endeks_by_sembol, dosya=OLAY_DEFTER, ufuk=OLAY_UFUK):
+    """Vadesi dolan olay kayıtları: ufuk gün sonraki getiri (kapanıştan kapanışa, maliyet öncesi), aynı penceredeki endekse
+    ve aynı gün evrenin ortalamasına göre fark. 'Beklenen yönde' = yön × endekse göre fark > 0.
+    Dönüş: {olay: {n, kanitli, yon, fazla, evrene_gore, beklenen_yonde, bekleyen}}"""
+    if not dosya.exists():
+        return {}
+    df = pd.read_csv(dosya, dtype={"veri_gunu": str, "sembol": str, "olay": str}, encoding="utf-8-sig")
+    df = df[pd.to_datetime(df.veri_gunu) >= OLAY_CANLI_BAS]
+
+    def getiri(c, t):
+        if c is None or t not in c.index:
+            return None
+        j = c.index.get_loc(t)
+        return float(c.iloc[j + ufuk] / c.iloc[j] - 1) if j + ufuk < len(c) else None
+
+    evren_ort = {}
+    out = {}
+    for _, r in df.iterrows():
+        t = pd.Timestamp(r.veri_gunu)
+        z = out.setdefault(r.olay, {"n": 0, "kanitli": bool(int(r.kanitli)), "yon": int(r.yon), "_f": [], "_e": [], "bekleyen": 0})
+        g = getiri(kapanislar.get(r.sembol), t)
+        eg = getiri(endeks_by_sembol.get(r.sembol), t)
+        if g is None or eg is None:
+            z["bekleyen"] += 1
+            continue
+        if t not in evren_ort:
+            rr = [x for x in (getiri(c, t) for c in kapanislar.values()) if x is not None]
+            evren_ort[t] = float(np.mean(rr)) if rr else np.nan
+        z["n"] += 1
+        z["_f"].append(g - eg)
+        z["_e"].append(g - evren_ort[t])
+    for z in out.values():
+        f, e = np.array(z.pop("_f")), np.array(z.pop("_e"))
+        z["fazla"] = float(f.mean()) if len(f) else None
+        z["evrene_gore"] = float(np.nanmean(e)) if len(e) else None
+        z["beklenen_yonde"] = float((z["yon"] * f > 0).mean()) if len(f) else None
+    return out
+
+
+def olay_karnesi_yaz(kar):
+    import trader as T
+    if not kar:
+        print("Olay defteri: henüz kayıt yok.")
+        return
+    for k in sorted(kar, key=lambda k: (not kar[k]["kanitli"], k)):
+        z = kar[k]
+        bas = "KANITLI UYARI" if z["kanitli"] and z["yon"] < 0 else "KANITLI" if z["kanitli"] else "kanıtsız"
+        if z["n"]:
+            print(f"Olay karnesi [{bas}] {T.KANIT_ANAHTAR.get(k, k)}: {z['n']} kayıt, {OLAY_UFUK} gün sonra endekse göre "
+                  f"%{z['fazla'] * 100:+.2f}, evrene göre %{z['evrene_gore'] * 100:+.2f}, beklenen yönde %{z['beklenen_yonde'] * 100:.0f} "
+                  f"(bekleyen {z['bekleyen']}).")
+        else:
+            print(f"Olay karnesi [{bas}] {T.KANIT_ANAHTAR.get(k, k)}: vadesi dolan kayıt yok (bekleyen {z['bekleyen']}).")
+
+
+def _norm(h):
+    x = h.copy()
+    idx = pd.DatetimeIndex(x.index)
+    x.index = (idx.tz_localize(None) if idx.tz is not None else idx).normalize()
+    return x[~x.index.duplicated(keep="last")]
+
+
+def main():
+    simdi = _simdi()
+    endeksler = {k: _kesinlesmemisi_at(_indir(v, "10y"), v, simdi) for k, v in ENDEKS.items()}
+    endeks_by = {v: endeksler[k] for k, v in ENDEKS.items()}
+    import trader as T
+    from gostergeler import gostergeler
+    ist = T.istatistik_oku()
+    yazilan, olay_n, hata, kapanislar, ozellik = 0, 0, [], {}, {}
+    for s in EVREN:
+        h = _kesinlesmemisi_at(_indir(s), s, simdi)
+        if h is None or len(h) < 300:
+            hata.append(s)
+            continue
+        e = endeks_by[endeks_of(s)]
+        d60 = _indir(s, "5d", "60m")
+        try:
+            k = motor.karar(h, e, None, d60, sembol=s)
+            r = defter.deftere_yaz(s, k, float(h["Close"].iloc[-1]))
+            yazilan += r == 1
+        except Exception as ex:
+            hata.append(f"{s} ({ex})")
+            continue
+        hn = _norm(h)
+        kapanislar[s] = hn["Close"]
+        try:
+            olay_n += olay_deftere_yaz(s, T.olay_serileri(gostergeler(hn)).tail(OLAY_GERIYE), hn["Close"], ist)
+        except Exception as ex:
+            hata.append(f"{s} olay ({ex})")
+        if s in BIST:
+            try:
+                ozellik[s] = hazirla(h, e, seviye=False)
+            except Exception as ex:
+                hata.append(f"{s} sıralama ({ex})")
+    print(f"Tahmin defteri: {yazilan} yeni kayıt ({len(EVREN) - len(hata)} sembol işlendi).")
+    print(f"Olay defteri: {olay_n} yeni olay kaydı.")
+    if hata:
+        print("Atlananlar:", ", ".join(hata))
+
+    # sıralama
+    if ozellik:
+        son_gun = max(x.index[-1] for x in ozellik.values())
+        p = S.puan_tablosu(S.gun_tablosu(ozellik, son_gun)).dropna(subset=["puan"])
+        kayit = S.son_siralama_oku() or {"gecti": False, "ilk_n": S.ILK_N}
+        kayit["son"] = {"tarih": f"{son_gun:%Y-%m-%d}",
+                        "liste": [{"sembol": s, "puan": round(float(r.puan), 1)} for s, r in p.iterrows()]}
+        S.SONUC_DOSYA.parent.mkdir(parents=True, exist_ok=True)
+        S.SONUC_DOSYA.write_text(json.dumps(kayit, ensure_ascii=False, indent=1), encoding="utf-8")
+        ay_sonu = son_gun.month != (son_gun + pd.offsets.BDay(1)).month   # ayın son iş günü (tatiller hariç)
+        print(f"Sıralama ({son_gun:%d.%m.%Y}) ilk {S.ILK_N}: " + ", ".join(x.replace(".IS", "") for x in p.index[:S.ILK_N]))
+        if ay_sonu:
+            n = siralama_deftere_yaz(son_gun, list(zip(p.index, p.puan)), {s: kapanislar[s].iloc[-1] for s in p.index})
+            print(f"Ay sonu: sıralama defterine {n} satır yazıldı.")
+
+    # karne
+    pz = defter.puanla({s: c for s, c in kapanislar.items()})
+    for hz, z in pz.items():
+        ham = f"%{z['ham_isabet'] * 100:.0f}" if z["ham_isabet"] is not None else "—"
+        print(f"Karne {motor.VADE_AD[hz]}: puanlanan nihai karar {z['n']}, kural görüşü {z['ham_n']} (isabet {ham}), "
+              f"bekleyen {z['bekleyen']}.")
+    endeks_c = {k: _norm(v)["Close"] for k, v in endeksler.items() if v is not None}
+    olay_karnesi_yaz(olay_karnesi(kapanislar, {s: endeks_c.get("BIST" if s in BIST else "ABD") for s in kapanislar}))
+    sk = siralama_karnesi(kapanislar, _norm(endeksler["BIST"])["Close"])
+    if sk and sk["n"]:
+        print(f"Sıralama karnesi: {sk['n']} ay, ilk {S.ILK_N}'in XU100'e göre ortalama farkı %{sk['ort_fark'] * 100:+.2f}, "
+              f"endeksi geçtiği ay oranı %{sk['kazanan'] * 100:.0f}.")
+    print("Yatırım tavsiyesi değildir.")
+
+
+if __name__ == "__main__":
+    main()
