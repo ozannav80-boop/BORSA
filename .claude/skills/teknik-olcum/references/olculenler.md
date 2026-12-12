@@ -26,6 +26,7 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_16_REJIM | Kanıtlı iki uyarı hisse rejimine (4 grup) ve piyasa rejimine (3 grup) göre; aylık sıralama piyasa rejimine göre | Hisse rejiminde fark yok; geri test piyasa yükselişteyken daha güçlü (son 12 ayda fark yok denecek kadar küçük); tuzak karışık piyasada güçlü / düşüşte tutmuyor (ikisi de zayıf); sıralama yükselişte daha iyi (küçük örnek) |
 | RAPOR_17_USTA_PORTFOY | Sıralamaya oynaklık yönetimi (Barroso & Santa-Clara) ve Minervini trend şablonu filtresi, Evren A + B | İkisi de GEÇMEDİ; oynaklık yönetimi düşüşü her yerde azalttı ama Sharpe geliştirmede düştü |
 | RAPOR_18_TURTLE | 55 gün kırılım, 2N stop, 20 gün dibinde çıkış; kontrol kırılımsız giriş | GEÇMEDİ: geliştirmede güçlü, doğrulamada sıfır |
+| RAPOR_19_SIRA | Aylık sıralamada sıra grupları (1–5 … 26+), sonraki ay XU100'e göre; Spearman | GEÇTİ, zayıf: ilk 5 ve en alt grup belirgin, orta gruplar düzensiz |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.

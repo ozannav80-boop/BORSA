@@ -5292,7 +5292,7 @@ def plan_karti(p, nk, karne_cumle, para):
     cumle = nk["cumle"].split(" Plan şunu söylüyor:")[0] if ayri else nk["cumle"]
     st.markdown(
         f"<div class='ui-kart karar {nk['renk']}' lang='tr'>"
-        f"<div class='ui-etiket'>Net karar · fiyat {fp(p['fiyat']) if p else '—'} {_e(para)}</div>"
+        f"<div class='ui-etiket'>Grafik planı ve istatistik motoru · testte tutmadı (RAPOR_3, RAPOR_4) · fiyat {fp(p['fiyat']) if p else '—'} {_e(para)}</div>"
         f"<div class='baslik buyuk'>{_e(nk['etiket'])}</div>"
         f"<div class='metin'>{_e(cumle)}</div>" + ("" if ayri else kutular)
         + (f"<div class='metin'>{alt_satir}</div>" if alt_satir and not ayri else "")
@@ -5306,6 +5306,32 @@ def plan_karti(p, nk, karne_cumle, para):
                         + (f"<div class='metin'>{_e(plan_cumle[1])}</div>" if len(plan_cumle) > 1 else "")
                         + kutular + (f"<div class='metin'>{alt_satir}</div>" if alt_satir else "")
                         + f"<div class='kanit'>{_e(karne_cumle)}</div></div>", unsafe_allow_html=True)
+
+
+def portfoy_karti_goster(sembol):
+    """Karar sekmesinin en üstü: testte tutan tek alım kuralı, aylık sıralama portföyü (RAPOR_5, RAPOR_19, TESHIS.md)."""
+    o = ha.guvenli(lambda: _kanit.portfoy_ozeti(sembol))
+    if not o:
+        return
+    kod = sembol.replace(".IS", "")
+    with st.container(border=True):
+        with st.container(horizontal=True, vertical_alignment="center"):
+            st.markdown(f"**Bu ayın portföyü** · {o['tarih']} kapanışına göre")
+            if o["gecti"]:
+                st.badge("testte tuttu", icon=":material/verified:", color="green")
+            else:
+                st.badge("son testte şartı sağlamadı", color="orange")
+        with st.container(horizontal=True, gap="small"):
+            for i, s in enumerate(o["ilk"]):
+                st.badge(f"{i + 1}. {s}", color="green" if s == kod else "gray")
+        renk = {"poz": "green", "neg": "red", "ai": "gray"}[o["renk"]]
+        st.markdown(f":{renk}[{o['cumle']}]" if o["renk"] != "ai" else o["cumle"])
+        st.caption(f"Kural: her ayın son iş günü kapanışında 31 büyük BIST hissesi beş işarete göre sıralanır (12 aylık momentum, "
+                   f"6 aylık endekse göre güç, 200 gün ortalama eğimi, trend gücü, düşük oynaklık); ilk {o['ilk_n']} ertesi gün "
+                   f"açılışta eşit ağırlıkla alınır, bir ay tutulur. Sonraki değişim {o['degisim']} kapanışından sonra. "
+                   "Test görmemiş dönemde (2024 – 10.12.2025) maliyet sonrası XU100'ün ayda ortalama %1,81 üstünde (RAPOR_5); "
+                   "evren bugünün büyük hisseleri olduğu için iyimser olabilir. Neden ana karar bu: TESHIS.md. "
+                   "Liste ve ayrıntı: Araçlar → Sıralama. Yatırım tavsiyesi değildir.")
 
 
 def kanit_seridi_goster(satirlar):
@@ -5419,8 +5445,11 @@ def karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info=
     # Tek gerçek kaynak: üst etiket motor kararını aşamaz; kanıtsız ek modüller kararı değiştirmez (PLAN.md 5.4)
     nk = _anl.motorla_uzlastir(_anl.karari_ayarla(_anl.net_karar(p, karne_iyi, trend), et, py_uy, py_ist), mk, karne_iyi)
     # 1) kanıt özeti: testte tutanlar en üstte (Aşama 7 sadeleştirme)
+    # 0) testte tutan tek alım kuralı: bu ayın sıralama portföyü (TESHIS.md, RAPOR_19)
     if vturu == "hisse":
-        kanit_seridi_goster(ha.guvenli(lambda: _kanit.kanit_seridi(sembol, dtum, mk, nk["etiket"] not in ("AL", "LİMİT EMİRLE AL"))))
+        portfoy_karti_goster(sembol)
+        ks = ha.guvenli(lambda: _kanit.kanit_seridi(sembol, dtum, mk, nk["etiket"] not in ("AL", "LİMİT EMİRLE AL"))) or []
+        kanit_seridi_goster([s for s in ks if s["ad"] != "Aylık sıralama"])   # sıralama yukarıdaki kartta
     # 2) net karar (motordan); kanıtsız plan sayıları kapalı bölümde
     plan_karti(p, nk, karne_cumle, para)
     if mk:   # deftere yalnızca hisse planları yazılır

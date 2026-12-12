@@ -83,3 +83,69 @@ def kanit_seridi(sembol, d, mk=None, plan_kosullu=True, kayit=None, ist=None):
     satir = [s for s in satir if s]
     sira = {"tuttu": 0, "tutmadi": 1, "olculmedi": 2}
     return sorted(satir, key=lambda s: sira[s["kanit"]])
+
+
+SIRA_DOSYA = S.SONUC_DOSYA.with_name("sira.json")   # RAPOR_19: sıra grupları
+
+
+def _yz(x):
+    return f"%{x * 100:+.2f}".replace(".", ",")
+
+
+def _json(dosya):
+    try:
+        import json
+        from pathlib import Path
+        return json.loads(Path(dosya).read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def portfoy_ozeti(sembol, kayit=None, sira_kayit=None):
+    """Karar sekmesinin en üstü: bu ayın sıralama portföyü ve bakılan hissenin yeri (RAPOR_5, RAPOR_19).
+    Dönüş: None (sıralama yok) ya da {tarih, degisim, ilk, liste_n, gecti, sira, grup, cumle, renk, grup_gecti, grup_zayif}.
+    renk: "poz" (ilk grupta), "neg" (son grupta), "ai" (ortada / BIST dışı)."""
+    import pandas as pd
+    kayit = kayit if kayit is not None else S.son_siralama_oku()
+    if not kayit or not kayit.get("son") or not kayit["son"].get("liste"):
+        return None
+    sira_kayit = sira_kayit if sira_kayit is not None else _json(SIRA_DOSYA)
+    liste = [x["sembol"] for x in kayit["son"]["liste"]]
+    ilk_n = kayit.get("ilk_n", S.ILK_N)
+    t = pd.Timestamp(kayit["son"]["tarih"])
+    out = {"tarih": _tarih(kayit["son"]["tarih"]),
+           "degisim": f"{(t + pd.offsets.BMonthEnd(0)).normalize():%d.%m.%Y}",
+           "ilk": [s.replace(".IS", "") for s in liste[:ilk_n]], "liste_n": len(liste), "ilk_n": ilk_n,
+           "gecti": bool(kayit.get("gecti")), "sira": None, "grup": None, "renk": "ai",
+           "grup_gecti": bool(sira_kayit and sira_kayit.get("gecti")), "grup_zayif": bool(sira_kayit and sira_kayit.get("zayif"))}
+    kod = sembol.replace(".IS", "")
+    if not sembol.upper().endswith(".IS"):
+        out["cumle"] = (f"{kod} bu sıralamada yok: sıralama yalnızca BIST'in büyük hisseleri için ölçüldü. "
+                        "Bu hisse için panelde testte tutan bir alım kuralı yok.")
+        return out
+    if sembol not in liste:
+        out["cumle"] = (f"{kod} sıralama listesinde yok (liste BIST30 civarı {len(liste)} büyük hisse). "
+                        "Bu hisse için panelde testte tutan bir alım kuralı yok.")
+        return out
+    sira = liste.index(sembol) + 1
+    out["sira"] = sira
+    gruplar = (sira_kayit or {}).get("gruplar")
+    boy = (sira_kayit or {}).get("grup_boy", 5)
+    dg = ((sira_kayit or {}).get("donem") or {}).get("dogrulama") or {}
+    grup = gruplar[min((sira - 1) // boy, len(gruplar) - 1)] if gruplar else None
+    out["grup"] = grup
+    gecmis = dg.get("grup", {}).get(grup) if grup else None
+    gecmis_txt = f" Geçmişte bu sıradaki hisseler sonraki ay XU100'e göre ortalama {_yz(gecmis)} gitti (2024–2025, maliyetsiz)." \
+        if gecmis is not None else ""
+    if sira <= ilk_n:
+        out["renk"] = "poz"
+        out["cumle"] = (f"{kod} bu ayın ilk {ilk_n}'inde: {len(liste)} hisse içinde {sira}." + gecmis_txt
+                        + " Bu bir aylık göreli güçtür; fiyatın yükseleceğini söylemez.")
+    elif gruplar and grup == gruplar[-1]:
+        out["renk"] = "neg"
+        out["cumle"] = (f"{kod} sıralamanın en altında: {len(liste)} hisse içinde {sira}." + gecmis_txt
+                        + " Göreli olarak zayıf; bu grup geçmişte endeksin gerisinde kaldı.")
+    else:
+        out["cumle"] = (f"{kod} sıralamanın ortasında: {len(liste)} hisse içinde {sira}." + gecmis_txt
+                        + " Ortadaki gruplar geçmişte endekse yakın ve düzensiz gitti; sıralama bu hisse için belirgin bir şey söylemiyor.")
+    return out

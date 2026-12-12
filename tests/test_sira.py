@@ -1,0 +1,71 @@
+"""RAPOR_19 (sıra grupları) ve Karar sekmesinin üstündeki portföy kartı."""
+import numpy as np
+import pandas as pd
+
+import kanit as K
+from olcum import sira_testi as T
+
+
+def test_grup_adi_sinirlari():
+    assert T.grup_adi(1) == "1–5" and T.grup_adi(5) == "1–5"
+    assert T.grup_adi(6) == "6–10" and T.grup_adi(25) == "21–25"
+    assert T.grup_adi(26) == "26+" and T.grup_adi(31) == "26+" and T.grup_adi(40) == "26+"
+
+
+def test_grup_getirileri_ve_spearman():
+    ay = pd.DatetimeIndex(["2024-01-31", "2024-02-29"])
+    semboller = [f"H{i}" for i in range(12)]
+    # sıra i+1 olan hissenin getirisi -i/100: iyi sıra = yüksek getiri → Spearman -1
+    G = pd.DataFrame([[-i / 100 for i in range(12)]] * 2, index=ay, columns=semboller)
+    siralar = {a: {s: i + 1 for i, s in enumerate(semboller)} for a in ay}
+    xu = pd.Series([0.01, 0.01], index=ay)
+    F, rho = T.grup_getirileri(siralar, G, xu)
+    assert np.allclose(rho.values, -1.0)
+    assert np.isclose(F.loc[ay[0], "1–5"], np.mean([0, -0.01, -0.02, -0.03, -0.04]) - 0.01)
+    assert np.isclose(F.loc[ay[0], "11–15"], np.mean([-0.10, -0.11]) - 0.01)
+    assert F["26+"].isna().all()
+
+
+def test_gecer_mi_ucuncu_donem_sart():
+    iyi = {"grup": {g: 0.0 for g in T.GRUPLAR}, "rho": -0.1}
+    iyi["grup"]["1–5"], iyi["grup"]["26+"] = 0.02, -0.01
+    o = {d: dict(iyi) for d in T.DONEMLER}
+    assert T.gecer_mi(o)
+    kotu = dict(iyi, rho=0.05)
+    assert not T.gecer_mi(dict(o, son_sinav=kotu))
+    assert not T.gecer_mi({d: o[d] for d in ("gelistirme", "dogrulama")})
+
+
+def _kayit():
+    liste = [{"sembol": f"H{i}.IS", "puan": 100 - i} for i in range(31)]
+    return {"gecti": True, "ilk_n": 5, "son": {"tarih": "2026-12-11", "liste": liste}}
+
+
+def _sira():
+    return {"gecti": True, "zayif": True, "gruplar": T.GRUPLAR, "grup_boy": 5,
+            "donem": {"dogrulama": {"grup": {"1–5": 0.0193, "6–10": 0.0004, "11–15": -0.0052, "16–20": 0.0077,
+                                             "21–25": -0.0059, "26+": -0.0063}}}}
+
+
+def test_portfoy_ozeti_hisse_yeri():
+    k, s = _kayit(), _sira()
+    o = K.portfoy_ozeti("H0.IS", k, s)
+    assert o["ilk"] == ["H0", "H1", "H2", "H3", "H4"] and o["degisim"] == "31.12.2026" and o["tarih"] == "11.12.2026"
+    assert o["sira"] == 1 and o["renk"] == "poz" and "ilk 5'inde" in o["cumle"] and "%+1,93" in o["cumle"]
+    o = K.portfoy_ozeti("H12.IS", k, s)
+    assert o["sira"] == 13 and o["grup"] == "11–15" and o["renk"] == "ai" and "ortasında" in o["cumle"]
+    o = K.portfoy_ozeti("H30.IS", k, s)
+    assert o["grup"] == "26+" and o["renk"] == "neg" and "en altında" in o["cumle"]
+
+
+def test_portfoy_ozeti_liste_disi_ve_abd():
+    k, s = _kayit(), _sira()
+    assert "listesinde yok" in K.portfoy_ozeti("ZZZ.IS", k, s)["cumle"]
+    o = K.portfoy_ozeti("AAPL", k, s)
+    assert o["sira"] is None and "yalnızca BIST" in o["cumle"]
+    assert K.portfoy_ozeti("H0.IS", {"gecti": True}, s) is None
+
+
+def test_portfoy_ozeti_sira_dosyasi_yoksa():
+    o = K.portfoy_ozeti("H0.IS", _kayit(), {})
+    assert o["sira"] == 1 and o["grup"] is None and "Geçmişte" not in o["cumle"]

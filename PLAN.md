@@ -558,6 +558,12 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - Geçerse: Karar sekmesinin en üstüne "Bu ayın portföyü" kartı ve her BIST hissesi için sıra grubu, ana karar olarak;
       eski "Net karar" "grafik planı (testte tutmadı)" diye adlandırılır. Geçmezse: kart yalnızca ilk 5 portföyünü
       gösterir (RAPOR_5 zaten geçti), sıra grubu gösterilmez. Her iki durumda motor.karar() değişmez.
+    - **Sonuç (12.12.2026): GEÇTİ, zayıf.** Sıra 1–5 grubu XU100'e göre aylık %+2,47 / %+1,93 / %+3,23 (maliyetsiz);
+      son grup (26+) %+0,07 / %−0,63 / %−3,68; Spearman −0,068 / −0,104 / −0,151. Doğrulamada ilk−son farkının %90 aralığı
+      %−0,11 … %+5,18 (sıfırı az farkla içeriyor). Ara gruplar düzenli sıralanmıyor: belirgin olan ilk 5 ve en alt grup.
+      Panel: Karar sekmesinin en üstünde "Bu ayın portföyü" kartı (kanit.portfoy_ozeti); hissenin sırası ve grubunun
+      doğrulama sonucu yazılır, orta gruplar için "belirgin bir şey söylemiyor" denir. Eski "Net karar" kartının başlığı
+      "Grafik planı ve istatistik motoru · testte tutmadı". Teşhis: TESHIS.md. motor.karar() değişmedi.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
