@@ -1,0 +1,29 @@
+# Daha önce ölçülenler (aynı fikri yeniden ölçme)
+
+Yeni bir fikir gelince önce burada ara. Aynısı ya da çok yakını ölçüldüyse yeniden ölçmek yerine sonucu söyle; küçük bir
+değişiklikle (eşik, vade) yeniden ölçmek "sonuç beğenilmeyince tekrar deneme"dir ve çoklu test sorununu büyütür. Gerçekten
+farklı bir soruysa (yeni evren, yeni tanım, yeni çıkış kuralı) ölç ve farkı şartta açıkça yaz.
+
+Güncel liste her zaman PLAN.md Aşama 5–7'de ve `olcum/RAPOR_*.md` dosyalarındadır; bu tablo 12.12.2026 itibarıyla özettir.
+Yeni bir ölçümden sonra bu tabloya bir satır ekle.
+
+| Rapor | Ne ölçüldü | Sonuç |
+|---|---|---|
+| RAPOR_2_TEKNIK | Aşama 2 kurulumları (trendde geri çekilme, RSI(2) dönüşü, VCP/sıkışma kırılımı, destek/direnç reddi, başarısız kırılım, gap, uyumsuzluk, holy grail, pocket pivot, TD, Elder, Wyckoff), göstergelerin dilimleri | Kurulumlar kümelenmiş aralık ve BH ile şanstan ayırt edilemedi. Göstergeler arasında 12-1 momentum, SMA200 eğimi, ADX, 6 ay göreli güç dilimleri düzenli → sıralamaya gitti |
+| RAPOR_3 | İstatistik motoru (kısa 1–2 gün, uzun ~1 ay), walk-forward, son 12 ay sınavı | İki vade de güvenilir değil; motor "güvenilir sinyal yok" diyor |
+| RAPOR_4_EKLER | Plan (alım bölgesi) kuralı, dış etkenler, büyük oyuncu izi, kurulumlar endekse göre + BH + maliyet | Hiçbiri kanıtlanamadı |
+| RAPOR_5_SIRALAMA | Aylık hisseler arası sıralama (5 işaret, eşit ağırlık, ilk 5) | GEÇTİ (BIST30). Testte tutan tek kural |
+| RAPOR_6_TRADER | Yatay bant kırılımı (hacimli/hacimsiz), BOS/CHoCH, sıkışma kırılımı, RSI uyumsuzluğu; 6b: tuzak (başarısız kırılım), geri test, süpürme | Yalnızca iki UYARI kanıtlı: aşağı kırılım sonrası geri test (en sağlam), başarısız yukarı kırılım (küçük). Yukarı olayların hiçbiri |
+| RAPOR_7_GENIS_EVREN | Sıralama, her ay en likit 100 BIST (bugün endeks dışı olanlar dahil) | Geçti ama spekülatif hisse seçiyor, düşüş %−53 / tek ay %−57 |
+| RAPOR_8_GORUNUM | Trader görünüm puanı / "tercih" satırı | GEÇMEDİ (olumsuz günler olumludan iyi gitti) |
+| RAPOR_9_FORMASYON | İkili dip/tepe, TOBO/OBO, üçgenler; oluşum ve onay ayrı | Hiçbiri kanıtlı değil; TOBO/OBO ters yönde (kurala çevrilmedi) |
+| RAPOR_10_STOP | Haftalık dibe göre stop vs destek − 1 ATR | GEÇMEDİ (R aynı, kuyruk riski 2 kat) |
+| RAPOR_11_HIPOTEZ | H1 sıkışma sonrası gün yükseğinde hacimli kırılım; H2 düşen endekste göreli güç ≥ 25 puan | İkisi de GEÇMEDİ |
+| RAPOR_12_ERKEN_SATIS | Sıralama hissesinde ay içi kanıtlı uyarıyla erken satış (BIST30 + geniş evren) | GEÇMEDİ: düşüşü azaltıyor, getiriyi ~%1/ay düşürüyor |
+| RAPOR_13_HIPOTEZ2 | H3 eşit tepe/dip "kabul"; H4 FVG dolması (≥ 0,25 ATR); H5 geri test limit emri vs kovalama (R) | H3 ve H5 GEÇMEDİ; boğa FVG geçmedi; ayı FVG dolması (uyarı) şartı geçti ama zayıf |
+
+Ölçülmeyen / ölçülemeyen:
+- Anchored VWAP, Keltner squeeze, kurumsal rapordaki rejim etiketi, rejime göre bölünmüş ölçüm: ölçülmedi (aday).
+- Wyckoff fazı, Elliott sayımı: mekanik tanım serbest parametre çok → ölçülemez kabul edildi.
+- Temel analiz filtresi: geçmiş bilanço verisi yok (yfinance son 4–5 dönem) → test edilemez.
+- Gün içi (15 dk / 1 saat) olaylar: 60 dakikalık veri yalnızca son ~730 gün; geliştirme dönemi yok, üç dönem şartı kurulamaz.
