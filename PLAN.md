@@ -632,6 +632,24 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Sonuç (12.12.2026): GEÇMEDİ.** 11 ETF. Aylık fazla getiri ^GSPC'ye göre %−0,09 / %−0,41 / %−0,52, eşit ağırlığa
       göre %−0,10 / %−0,11 / %−1,00. ABD için panelde hâlâ testte tutan bir alım kuralı yok; kart bunu söyler.
 
+24. **Grafik okuması senaryo karnesi (canlı)** (`senaryo.py`, akşam defteri → `senaryo_defteri.csv`). Şartlar ölçümden
+    ÖNCE, 12.12.2026'da yazıldı. Özet ekranındaki `ozet.grafik_okuma()` (alım yeri, satış yeri, zarar kes, üç senaryo)
+    geçmişte ölçülmedi; burada yalnızca canlı veriyle puanlanır.
+    - Kayıt: akşam defteri her iş günü evrendeki her sembol için o günün okumasını yazar (veri günü ≥ 11.12.2026; aynı
+      sembol + gün bir kez). Okuma yalnızca o günün kapanışına kadarki veriyle yapılır.
+    - **Ölçüm A, alım kurulumu (karar ölçütü):** kart "alım düşünülebilir" dediğinde (fiyat alım yerinde, momentum alıcı).
+      Giriş ertesi gün açılış; zarar kes ya da satış yeri (hedef1) önce gelirse oradan, gelmezse 10. işlem günü kapanışı
+      (`olcum.altyapi.simule` kuralları; aynı gün ikisi birden → zarar kes). Maliyet gidiş-dönüş %0,2. Endeks farkı: aynı
+      giriş-çıkış penceresinde XU100 (ABD için ^GSPC).
+      **Geçer ancak** en az 30 tamamlanmış işlemde maliyet sonrası ortalama getiri > 0 **ve** endekse göre ortalama fark
+      > 0. 30'a kadar "veri birikiyor" denir, sonuç söylenmez.
+      Geçmezse: kart "alım düşünülebilir" demez, "canlıda ölçüldü, tutmadı" der. Geçerse cümle kalır ve "canlıda tuttu
+      (n işlem)" eklenir. Kural yine motor.karar()'ı değiştirmez.
+    - **Ölçüm B, senaryo isabeti (bilgi, karar ölçütü değil):** her kayıtta 5 işlem günü içinde önce hangisi oldu:
+      "Yukarı" (gün içi yüksek ≥ satış yeri), "Aşağı" (alım yerinin altında kapanış), ikisi de değilse "Yatay".
+      Rastgele yürüyüşte beklenen yukarı oranı = (fiyat − alım alt) / (satış − alım alt); gerçekleşen oranla yan yana
+      gösterilir. Fark kural yapılmaz.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
