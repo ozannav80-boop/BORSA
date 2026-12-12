@@ -141,5 +141,293 @@
     "puan": 14.2
    }
   ]
- }
+ },
+ "aylar": [
+  {
+   "secim_gunu": "2025-11-28",
+   "secim": [
+    "ENKAI",
+    "ASELS",
+    "TOASO",
+    "EREGL",
+    "EKGYO"
+   ],
+   "hisse": {
+    "ENKAI": -0.00693,
+    "ASELS": 0.26499,
+    "TOASO": 0.08235,
+    "EREGL": 0.00084,
+    "EKGYO": -0.02933
+   },
+   "getiri": 0.06238605753420499,
+   "endeks": 0.03655686816096626,
+   "fark": 0.025829189373238727,
+   "tamam": true,
+   "son_gun": "2026-01-02"
+  },
+  {
+   "secim_gunu": "2025-12-31",
+   "secim": [
+    "ENKAI",
+    "TUPRS",
+    "ASELS",
+    "TOASO",
+    "YKBNK"
+   ],
+   "hisse": {
+    "ENKAI": 0.22248,
+    "TUPRS": 0.30027,
+    "ASELS": 0.2931,
+    "TOASO": 0.30032,
+    "YKBNK": 0.09786
+   },
+   "getiri": 0.24280588716965484,
+   "endeks": 0.2037711141172045,
+   "fark": 0.039034773052450344,
+   "tamam": true,
+   "son_gun": "2026-02-02"
+  },
+  {
+   "secim_gunu": "2026-01-30",
+   "secim": [
+    "TOASO",
+    "ASELS",
+    "GUBRF",
+    "TUPRS",
+    "ENKAI"
+   ],
+   "hisse": {
+    "TOASO": -0.08978,
+    "ASELS": 0.08,
+    "GUBRF": 0.12613,
+    "TUPRS": -0.0892,
+    "ENKAI": 0.00629
+   },
+   "getiri": 0.006685667311790456,
+   "endeks": -0.04493175538655525,
+   "fark": 0.051617422698345704,
+   "tamam": true,
+   "son_gun": "2026-03-02"
+  },
+  {
+   "secim_gunu": "2026-02-27",
+   "secim": [
+    "ASELS",
+    "ENKAI",
+    "TOASO",
+    "GUBRF",
+    "ASTOR"
+   ],
+   "hisse": {
+    "ASELS": -0.00772,
+    "ENKAI": -0.0026,
+    "TOASO": 0.01346,
+    "GUBRF": -0.0275,
+    "ASTOR": 0.11273
+   },
+   "getiri": 0.017674444325717697,
+   "endeks": 0.0006775647491281678,
+   "fark": 0.01699687957658953,
+   "tamam": true,
+   "son_gun": "2026-04-01"
+  },
+  {
+   "secim_gunu": "2026-03-31",
+   "secim": [
+    "ASELS",
+    "ASTOR",
+    "GUBRF",
+    "TUPRS",
+    "EKGYO"
+   ],
+   "hisse": {
+    "ASELS": 0.3126,
+    "ASTOR": 0.44279,
+    "GUBRF": 0.0982,
+    "TUPRS": 0.0691,
+    "EKGYO": 0.04141
+   },
+   "getiri": 0.19282118559701758,
+   "endeks": 0.11623394428164069,
+   "fark": 0.07658724131537689,
+   "tamam": true,
+   "son_gun": "2026-05-04"
+  },
+  {
+   "secim_gunu": "2026-04-30",
+   "secim": [
+    "ASELS",
+    "BIMAS",
+    "TUPRS",
+    "ASTOR",
+    "ENKAI"
+   ],
+   "hisse": {
+    "ASELS": -0.08768,
+    "BIMAS": 0.0047,
+    "TUPRS": -0.12761,
+    "ASTOR": 0.10306,
+    "ENKAI": -0.04468
+   },
+   "getiri": -0.030440403008257944,
+   "endeks": -0.05406428814396913,
+   "fark": 0.023623885135711186,
+   "tamam": true,
+   "son_gun": "2026-06-01"
+  },
+  {
+   "secim_gunu": "2026-05-26",
+   "secim": [
+    "ASELS",
+    "ASTOR",
+    "ENKAI",
+    "GUBRF",
+    "BIMAS"
+   ],
+   "hisse": {
+    "ASELS": -0.1039,
+    "ASTOR": -0.11956,
+    "ENKAI": -0.0995,
+    "GUBRF": -0.20512,
+    "BIMAS": -0.01832
+   },
+   "getiri": -0.10927936312454678,
+   "endeks": 0.028274731280743204,
+   "fark": -0.13755409440528998,
+   "tamam": true,
+   "son_gun": "2026-07-01"
+  },
+  {
+   "secim_gunu": "2026-06-30",
+   "secim": [
+    "EREGL",
+    "TUPRS",
+    "ENKAI",
+    "GUBRF",
+    "ASELS"
+   ],
+   "hisse": {
+    "EREGL": 0.05786,
+    "TUPRS": 0.28791,
+    "ENKAI": -0.02762,
+    "GUBRF": -0.09091,
+    "ASELS": -0.0029
+   },
+   "getiri": 0.04486872121192389,
+   "endeks": -0.040126161036993735,
+   "fark": 0.08499488224891763,
+   "tamam": true,
+   "son_gun": "2026-08-03"
+  },
+  {
+   "secim_gunu": "2026-07-31",
+   "secim": [
+    "TUPRS",
+    "EREGL",
+    "ENKAI",
+    "BIMAS",
+    "MGROS"
+   ],
+   "hisse": {
+    "TUPRS": 0.37884,
+    "EREGL": -0.09257,
+    "ENKAI": -0.00398,
+    "BIMAS": 0.03181,
+    "MGROS": -0.14865
+   },
+   "getiri": 0.033090770495317744,
+   "endeks": 0.0576257179223012,
+   "fark": -0.024534947426983457,
+   "tamam": true,
+   "son_gun": "2026-09-01"
+  },
+  {
+   "secim_gunu": "2026-08-31",
+   "secim": [
+    "TUPRS",
+    "BIMAS",
+    "KCHOL",
+    "EREGL",
+    "KRDMD"
+   ],
+   "hisse": {
+    "TUPRS": -0.052,
+    "BIMAS": 0.04699,
+    "KCHOL": -0.02456,
+    "EREGL": -0.06904,
+    "KRDMD": -0.06414
+   },
+   "getiri": -0.03254882533746271,
+   "endeks": -0.16045599459252913,
+   "fark": 0.12790716925506643,
+   "tamam": true,
+   "son_gun": "2026-10-01"
+  },
+  {
+   "secim_gunu": "2026-09-30",
+   "secim": [
+    "TUPRS",
+    "BIMAS",
+    "KCHOL",
+    "ASELS",
+    "ASTOR"
+   ],
+   "hisse": {
+    "TUPRS": -0.09568,
+    "BIMAS": -0.17299,
+    "KCHOL": -0.08409,
+    "ASELS": 0.01389,
+    "ASTOR": -0.07677
+   },
+   "getiri": -0.08312759285394297,
+   "endeks": -0.10487017751053573,
+   "fark": 0.02174258465659276,
+   "tamam": true,
+   "son_gun": "2026-11-02"
+  },
+  {
+   "secim_gunu": "2026-10-30",
+   "secim": [
+    "KCHOL",
+    "TUPRS",
+    "BIMAS",
+    "ALARK",
+    "THYAO"
+   ],
+   "hisse": {
+    "KCHOL": -0.00778,
+    "TUPRS": -0.01396,
+    "BIMAS": 0.06375,
+    "ALARK": 0.1346,
+    "THYAO": 0.30037
+   },
+   "getiri": 0.09539762912281546,
+   "endeks": 0.02040856130315505,
+   "fark": 0.07498906781966042,
+   "tamam": true,
+   "son_gun": "2026-12-01"
+  },
+  {
+   "secim_gunu": "2026-11-30",
+   "secim": [
+    "KCHOL",
+    "TUPRS",
+    "THYAO",
+    "BIMAS",
+    "GARAN"
+   ],
+   "hisse": {
+    "KCHOL": -0.06639,
+    "TUPRS": -0.05365,
+    "THYAO": 0.05613,
+    "BIMAS": 0.01212,
+    "GARAN": -0.0156
+   },
+   "getiri": -0.013478848621395234,
+   "endeks": -0.019012600419525016,
+   "fark": 0.005533751798129783,
+   "tamam": false,
+   "son_gun": "2026-12-11"
+  }
+ ]
 }

@@ -58,3 +58,17 @@ def test_uyari_var_pencere():
     assert T.uyari_var(s, g[14], gun=5)        # 10. gün son 5 gün içinde (10–14)
     assert not T.uyari_var(s, g[15], gun=5)
     assert not T.uyari_var(s, g[9], gun=5)     # gelecekteki uyarı görülmez
+
+
+def test_siralama_aylar_ay_sonu_ve_getiri():
+    from olcum import siralama_aylar as SA
+    assert SA.ay_sonu_mu("2026-11-30") and not SA.ay_sonu_mu("2026-12-11")
+    g = pd.bdate_range("2026-10-01", "2026-12-11")
+    takvim = pd.DatetimeIndex(g)
+    ay = SA.tamamlanan_ay_sonlari(takvim)
+    assert list(ay.strftime("%Y-%m-%d")) == ["2026-10-30", "2026-11-30"]
+    x = pd.DataFrame({"Open": np.arange(len(g)) + 100.0, "Close": np.arange(len(g)) + 100.5}, index=g)
+    r, son = SA._getiri(x, pd.Timestamp("2026-10-30"), pd.Timestamp("2026-11-30"))
+    assert np.isclose(r, x.loc["2026-12-01", "Open"] / x.loc["2026-11-02", "Open"] - 1) and son == pd.Timestamp("2026-12-01")
+    r, son = SA._getiri(x, pd.Timestamp("2026-11-30"), None)
+    assert np.isclose(r, x["Close"].iloc[-1] / x.loc["2026-12-01", "Open"] - 1) and son == g[-1]

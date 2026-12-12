@@ -108,3 +108,25 @@ def test_denemeler_notu_sektor():
     sek = {"gecti": False, "donem": {d: {"fazla_idx": -0.001} for d in ("gelistirme", "dogrulama", "son_sinav")}}
     n = K.siralama_denemeleri_notu({}, {}, sek)
     assert "RAPOR_23" in n and "tutmadı" in n and "%-0,10" in n
+
+
+def _aylar():
+    return {"aylar": [
+        {"secim_gunu": "2026-10-30", "secim": ["A", "B"], "getiri": 0.05, "endeks": 0.01, "fark": 0.04, "tamam": True, "son_gun": "2026-12-01"},
+        {"secim_gunu": "2026-05-26", "secim": ["C"], "getiri": -0.10, "endeks": 0.03, "fark": -0.13, "tamam": True, "son_gun": "2026-07-01"},
+        {"secim_gunu": "2026-11-30", "secim": ["K", "T"], "getiri": 0.012, "endeks": 0.004, "fark": 0.008, "tamam": False, "son_gun": "2026-12-11"}]}
+
+
+def test_tutma_ayi():
+    assert K.tutma_ayi("2026-11-30") == "Aralık 2026"
+    assert K.tutma_ayi("2026-12-31") == "Ocak 2027"
+    assert K.tutma_ayi("2026-05-26") == "Haziran 2026"
+
+
+def test_aylar_satirlari_ve_suren_ay():
+    satir, ozet = K.aylar_satirlari(_aylar())
+    assert satir[0]["Ay"].startswith("Aralık 2026 (sürüyor") and satir[-1]["Ay"] == "Kasım 2026"
+    assert "2 tamamlanan ayda" in ozet and "1 ayda geçti" in ozet and "%-13,00" in ozet and "%-4,50" in ozet
+    c = K.suren_ay_cumlesi(_aylar())
+    assert "30.11.2026" in c and "K, T" in c and "%+1,20" in c and "11.12.2026" in c
+    assert K.aylar_satirlari({}) == ([], "") and K.suren_ay_cumlesi({}) == ""

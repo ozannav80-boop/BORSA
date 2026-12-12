@@ -316,6 +316,15 @@ def main():
         if ay_sonu:
             n = siralama_deftere_yaz(son_gun, list(zip(p.index, p.puan)), {s: kapanislar[s].iloc[-1] for s in p.index})
             print(f"Ay sonu: sıralama defterine {n} satır yazıldı.")
+        try:   # son 12 ayın seçimleri ve süren ayın sonucu (panelde "tutuyor mu?" tablosu)
+            from olcum import siralama_aylar as SA
+            aylar = SA.aylar_tablosu(ozellik, _norm(endeksler["BIST"]))
+            SA.yaz(aylar)
+            oz_ = SA.ozet(aylar)
+            print(f"Sıralama son {oz_['n']} ay: endeksi geçtiği ay {oz_['gecen']}, ortalama fark "
+                  f"{(oz_['ort_fark'] or 0) * 100:+.2f}%.")
+        except Exception as ex:
+            print("Sıralama ayları güncellenemedi:", ex)
 
     # karne
     pz = defter.puanla({s: c for s, c in kapanislar.items()})

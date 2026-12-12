@@ -236,3 +236,44 @@ def siralama_denemeleri_notu(iyi=None, abd=None, sek=None):
                    "tutmadı" + (f"; aylık fark S&P 500'e göre {_yz(dg['gelistirme']['fazla_idx'])} / {_yz(dg['dogrulama']['fazla_idx'])} / "
                                 f"{_yz(dg['son_sinav']['fazla_idx'])}." if all(k in dg for k in ("gelistirme", "dogrulama", "son_sinav")) else ".")))
     return " ".join(par)
+
+
+_AY_AD = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+
+
+def tutma_ayi(secim_gunu):
+    """Seçim gününden sonraki ay, ör. '2026-11-30' → 'Aralık 2026' (portföyün tutulduğu ay)."""
+    import pandas as pd
+    t = pd.Timestamp(secim_gunu) + pd.offsets.MonthBegin(1)
+    return f"{_AY_AD[t.month - 1]} {t.year}"
+
+
+def aylar_satirlari(kayit=None):
+    """siralama.json "aylar" → panel tablosu satırları (yeniden eskiye) ve özet cümlesi. Yoksa ([], "")."""
+    kayit = kayit if kayit is not None else S.son_siralama_oku()
+    aylar = (kayit or {}).get("aylar") or []
+    if not aylar:
+        return [], ""
+    satir = []
+    for z in reversed(aylar):
+        satir.append({"Ay": tutma_ayi(z["secim_gunu"]) + ("" if z["tamam"] else f" (sürüyor, {_tarih(z['son_gun'])} itibarıyla)"),
+                      "Seçilen 5 hisse": ", ".join(z["secim"]),
+                      "Portföy": z["getiri"], "XU100": z["endeks"], "Fark": z["fark"]})
+    f = [z["fark"] for z in aylar if z["tamam"] and z["fark"] is not None]
+    if not f:
+        return satir, ""
+    gecen = sum(x > 0 for x in f)
+    ozet = (f"Son {len(f)} tamamlanan ayda portföy XU100'ü {gecen} ayda geçti, {len(f) - gecen} ayda geride kaldı; "
+            f"aylık ortalama fark {_yz(sum(f) / len(f))} (maliyetsiz). En kötü ay {_yz(min(f))}: kural her ay kazandırmaz.")
+    return satir, ozet
+
+
+def suren_ay_cumlesi(kayit=None):
+    """Kart için: bu ay tutulan portföyün şu ana kadarki sonucu. Yoksa ""."""
+    kayit = kayit if kayit is not None else S.son_siralama_oku()
+    aylar = (kayit or {}).get("aylar") or []
+    if not aylar or aylar[-1]["tamam"] or aylar[-1]["getiri"] is None or aylar[-1]["endeks"] is None:
+        return ""
+    z = aylar[-1]
+    return (f"Şu an tutulan portföy ({_tarih(z['secim_gunu'])} seçimi: {', '.join(z['secim'])}) bu ay {_tarih(z['son_gun'])} "
+            f"kapanışına kadar {_yz(z['getiri'])}, XU100 {_yz(z['endeks'])}.")

@@ -1180,7 +1180,7 @@ def degerleme_goster(v, m, info, fiyat, para, sembol):
                 if ad == "Baz":
                     baz_deger, baz_tv = s_["hisse_basi"], s_["tv_payi"]
             st.dataframe(pd.DataFrame(satir, columns=["Senaryo", "İskonto", "FCF büyümesi", f"Hisse başı değer ({para})", "Fiyata göre", "Değerin terminal payı"]),
-                         hide_index=True, use_container_width=True)
+                         hide_index=True, width="stretch")
             st.caption(f"Başlangıç nakit akışı: {kisalt(base)} (son yıl; negatifse son 3 yıl ortalaması). Büyüme varsayılanı, gelir büyümesinden türetilir ve sınırlanır.")
             if baz_deger is not None:
                 degerler.append(("DCF (baz)", baz_deger))
@@ -1398,7 +1398,7 @@ def a1_goster(hist, sembol, maliyet, yil):
     st.subheader("Walk-forward test (yalnızca test dönemleri)")
     try:
         tablo, _ = _a1_rapor_cache(sembol, d["Close"], maliyet, yil)
-        st.dataframe(tablo.astype(str), use_container_width=True)
+        st.dataframe(tablo.astype(str), width="stretch")
         st.caption("Strateji Al-Tut'u geçemiyorsa sinyale güvenme. Her 126 günlük test, önceki 504 günde seçilen parametreyle yapılır; "
                    "işlem ertesi gün, maliyet yan çubuktaki değerdir. Geçmiş performans gelecek garantisi değildir.")
     except Exception as e:
@@ -1894,7 +1894,7 @@ def a2_dcf_goster(v, info, fiyat, para, sembol, wacc, tl, banka, sonuc):
         z.append(list(zz)), tx.append(list(tt))
     st.plotly_chart(a2_izgara_grafik(z, tx, [f"%{x * 100:.1f}" for x in gtl], [f"%{r * 100:.1f}" for r in rl],
                                      "Sonsuz büyüme", "WACC", f"Hisse başı DCF değeri ({para}) ve fiyata göre fark: WACC × sonsuz büyüme"),
-                    use_container_width=True, key=f"a2_izg1_{sembol}")
+                    width="stretch", key=f"a2_izg1_{sembol}")
     ic = [mat[i][j] for i in (1, 2, 3) for j in (1, 2, 3) if mat[i][j] is not None]
     if ic:
         sonuc["dcf"] = (min(ic), baz, max(ic))
@@ -1907,7 +1907,7 @@ def a2_dcf_goster(v, info, fiyat, para, sembol, wacc, tl, banka, sonuc):
         z2.append(list(zz)), tx2.append(list(tt))
     st.plotly_chart(a2_izgara_grafik(z2, tx2, [f"%{x * 100:.1f}" for x in gl], [f"%{r * 100:.1f}" for r in rl],
                                      "İlk 5 yıl FCF büyümesi", "WACC", f"Hisse başı DCF değeri ({para}) ve fiyata göre fark: WACC × FCF büyümesi"),
-                    use_container_width=True, key=f"a2_izg2_{sembol}")
+                    width="stretch", key=f"a2_izg2_{sembol}")
     st.caption("Yeşil: DCF değeri fiyatın üstünde (ucuz görünür), kırmızı: altında. Ortadaki hücre senin varsayımındır. "
                "Renk haritası geniş bir alanda aynı renkse sonuç varsayımlara az duyarlıdır; renk hızla değişiyorsa sonuca güvenme.")
 
@@ -1980,7 +1980,7 @@ def a2_kalite_goster(yillar, info, wacc, banka, tl):
         satir.append(("Nakit dönüşümü (FCF/net kâr, ort.)", f"{nakit * 100:.0f}%", "🟢" if nakit >= Dc("0.8") else "🟡" if nakit >= Dc("0.5") else "🔴",
                       "Kârın kaçta kaçı serbest nakde dönüşüyor. %80 üstü iyi, %50 altı zayıf."))
     if satir:
-        st.dataframe(pd.DataFrame(satir, columns=["Ölçü", "Değer", "Durum", "Ne demek?"]), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(satir, columns=["Ölçü", "Değer", "Durum", "Ne demek?"]), hide_index=True, width="stretch")
     if kp:
         st.caption("Kalite puanı = eldeki bileşenlerin (Piotroski, Altman, Beneish, tahakkuk, ROIC-WACC farkı, nakit dönüşümü) basit ortalaması. "
                    "Her bileşen yeşil=100, sarı=50-60, kırmızı=0 olarak puanlanır; mekanik bir özettir, tek başına karar gerekçesi değildir.")
@@ -1988,18 +1988,18 @@ def a2_kalite_goster(yillar, info, wacc, banka, tl):
     with st.expander("Piotroski testleri (hangisi geçti, hangisi kaldı)"):
         if pio:
             st.dataframe(pd.DataFrame([(t[0], isik(t[1]), t[2]) for t in pio["tablo"]], columns=["Test", "Sonuç", "Geçerse ne demek?"]),
-                         hide_index=True, use_container_width=True)
+                         hide_index=True, width="stretch")
             st.caption("— : o testin verisi Yahoo'da yok. Test sayısı 6'nın altındaysa skor güvenilir sayılmaz.")
     with st.expander("Altman Z'' bileşenleri"):
         if alt:
-            st.dataframe(pd.DataFrame([(a, a2_f(x, 3)) for a, x in alt["x"]], columns=["Oran", "Değer"]), hide_index=True, use_container_width=True)
+            st.dataframe(pd.DataFrame([(a, a2_f(x, 3)) for a, x in alt["x"]], columns=["Oran", "Değer"]), hide_index=True, width="stretch")
             st.caption("Z'' formülü üretici olmayan ve gelişen piyasa şirketleri için uyarlanmış sürümdür. Finans şirketlerinde kullanılmaz.")
         else:
             st.write("Veri eksik: işletme sermayesi, birikmiş kâr, FVÖK, özkaynak ya da toplam yükümlülük bulunamadı.")
     with st.expander("Beneish M göstergeleri"):
         if ben and "idx" in ben:
             st.dataframe(pd.DataFrame([(k, a2_f(x, 3), _A2_BENEISH_NORMAL[k], _A2_BENEISH_ACIK[k]) for k, x in ben["idx"].items()],
-                                      columns=["Gösterge", "Değer", "Normal şirket (yakl.)", "Anlamı"]), hide_index=True, use_container_width=True)
+                                      columns=["Gösterge", "Değer", "Normal şirket (yakl.)", "Anlamı"]), hide_index=True, width="stretch")
             st.caption("Normal şirket sütunu, Beneish'in (1999) manipülasyon yapmayan örneklem ortalamalarının yaklaşık değeridir. "
                        "Yahoo'da uzun vadeli borç ya da menkul kıymet kalemi yoksa 0 sayılır.")
         elif ben:
@@ -2014,7 +2014,7 @@ def a2_kalite_goster(yillar, info, wacc, banka, tl):
                 "Kaldıraç: Aktif/Özkaynak (x)": [a2_f((d_ or {}).get("em")) for d_ in map(a2_dupont, yillar)],
                 "ROE (DuPont)": [a2_p((d_ or {}).get("roe")) for d_ in map(a2_dupont, yillar)],
                 "FCF / net kâr": [a2_p(a2_bol(y["fcf"], y["ni"])) if y["ni"] is not None and y["ni"] > 0 else "—" for y in yillar]}
-        st.dataframe(pd.DataFrame(rows, index=kol).T, use_container_width=True)
+        st.dataframe(pd.DataFrame(rows, index=kol).T, width="stretch")
         d0, d1 = a2_dupont(y0), a2_dupont(y1)
         if d0 and d1:
             parca = []
@@ -2168,7 +2168,7 @@ def a2_sektor_goster(info, fiyat, para, sembol, sonuc):
     if eksik:
         st.caption("Verisi alınamayan rakipler (hesaba katılmadı): " + ", ".join(eksik))
     satir, dag = a2_peer_tablosu(info, veri)
-    st.dataframe(pd.DataFrame(satir, columns=["Metrik", sembol, "Rakip medyanı", "Fark", "Sıra"]), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(satir, columns=["Metrik", sembol, "Rakip medyanı", "Fark", "Sıra"]), hide_index=True, width="stretch")
     st.caption(f"{len(veri)} rakip: " + ", ".join(veri) + ". Negatif ya da uç değerler (örn. zarardaki şirketin F/K'sı) medyandan çıkarılır; bir metrikte 3'ten az geçerli rakip kalırsa medyan gösterilmez.")
 
     f = a2_d(fiyat)
@@ -2178,7 +2178,7 @@ def a2_sektor_goster(info, fiyat, para, sembol, sonuc):
         st.markdown("**Rakip çarpanlarıyla ima edilen hisse başı değer**")
         st.dataframe(pd.DataFrame([(ad, a2_f(a), a2_f(b), a2_f(c), f"{(b / f - 1) * 100:+.0f}%") for ad, a, b, c in ima],
                                   columns=["Yöntem", f"Düşük (Q1, {para})", "Medyan", "Yüksek (Q3)", "Medyanın fiyata göre farkı"]),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
         farklar = [(b / f - 1) * 100 for _, _, b, _ in ima]
         if all(x > 15 for x in farklar):
             st.success("Rakip çarpanları, fiyatın belirgin üstünde değer işaret ediyor: hisse sektörüne göre iskontolu görünüyor (iskonto sebepsiz olmayabilir).")
@@ -2219,7 +2219,7 @@ def a2_saha_goster(hist, info, fiyat, para, sonuc):
     fig.add_vline(x=float(fiyat), line_dash="dash", line_color="red", annotation_text=f"Güncel fiyat {float(fiyat):.2f}")
     fig.update_layout(height=120 + 70 * len(satir), xaxis_title=f"Hisse başı değer ({para})", yaxis=dict(autorange="reversed", categoryorder="array", categoryarray=adlar),
                       margin=dict(l=10, r=10, t=30, b=10))
-    st.plotly_chart(fig, use_container_width=True, key="a2_saha")
+    st.plotly_chart(fig, width="stretch", key="a2_saha")
     st.caption("Çubuk: yöntemin değer aralığı, siyah elmas: orta değer, kırmızı çizgi: güncel fiyat. Yöntemler çizginin aynı tarafında toplanıyorsa "
                "sinyal daha tutarlıdır; dağınıksa değerleme belirsizdir. DCF aralığı WACC ve büyümenin iç 3×3 duyarlılık bölgesidir; "
                "çarpan aralıkları rakiplerin Q1-Q3 aralığıdır. Aralığın genişliği ne kadar belirsiz olduğunu gösterir.")
@@ -2708,7 +2708,7 @@ def a3_portfoy_goster():
     bench_s = c2.text_input("Beta için karşılaştırma endeksi", A3_BENCH[baz], key=f"a3_bench_{baz}").strip().upper()
 
     ed = st.data_editor(
-        st.session_state["a3_pf_taban"], num_rows="dynamic", use_container_width=True, key="a3_editor",
+        st.session_state["a3_pf_taban"], num_rows="dynamic", width="stretch", key="a3_editor",
         column_config={
             "sembol": st.column_config.TextColumn("Sembol", help="AAPL, THYAO.IS, BTC-USD ..."),
             "adet": st.column_config.NumberColumn("Adet", min_value=0.0, format="%.8g"),
@@ -2765,7 +2765,7 @@ def a3_portfoy_goster():
         "Ağırlık": a3_y(float(x["agirlik"]), 1), "K/Z (yerel)": a3_f(x["kz_y"]) if x["kz_y"] is not None else "—",
         "K/Z %": a3_y(float(x["kz_yuzde"]), 1, True) if x["kz_yuzde"] is not None else "—",
         "Gün %": a3_y(float(x["gun_yuzde"]), 2, True) if x["gun_yuzde"] is not None else "—"} for x in sorted(satirlar, key=lambda z: -z["deger"])])
-    st.dataframe(tablo, hide_index=True, use_container_width=True)
+    st.dataframe(tablo, hide_index=True, width="stretch")
     gec = [x["sembol"] for x in satirlar if (pd.Timestamp.now().normalize() - x["tarih"]).days > 5]
     if gec:
         st.info("Son fiyatı 5 günden eski olanlar: " + ", ".join(gec) + " (işlem durmuş, tatil ya da veri gecikmesi olabilir).")
@@ -2831,7 +2831,7 @@ def a3_portfoy_goster():
         rt = pd.DataFrame([{"Sembol": c, "Ağırlık": a3_y(risk["w"][c] * 100, 1), "Risk katkısı": a3_y(risk["rc"][c] * 100, 1),
                             "Yıllık oynaklık": a3_y(risk["sig"][c] * 100, 1),
                             "Beta": f"{risk['beta'][c]:.2f}" if c in risk["beta"] else "—"} for c in sorted(risk["kol"], key=lambda z: -risk["rc"][z])])
-        st.dataframe(rt, hide_index=True, use_container_width=True)
+        st.dataframe(rt, hide_index=True, width="stretch")
         st.caption("Risk katkısı, her pozisyonun portföy oynaklığına yaptığı pay (toplam %100). Ağırlığından çok yüksekse o pozisyon portföyü olduğundan fazla sallıyor demektir.")
         for c in risk["kol"]:
             if risk["rc"][c] > 0.40 and len(risk["kol"]) > 1:
@@ -2842,7 +2842,7 @@ def a3_portfoy_goster():
             fig = go.Figure(go.Heatmap(z=cr.values, x=list(cr.columns), y=list(cr.index), zmin=-1, zmax=1, colorscale="RdBu", reversescale=True,
                                        text=np.round(cr.values, 2), texttemplate="%{text}", hoverinfo="skip", showscale=False))
             fig.update_layout(height=max(280, 60 * len(cr)), margin=dict(l=10, r=10, t=30, b=10), title="Günlük getiri korelasyonu")
-            st.plotly_chart(fig, use_container_width=True, key="a3_korelasyon")
+            st.plotly_chart(fig, width="stretch", key="a3_korelasyon")
             for a_, b_, c_ in risk["yuksek"][:5]:
                 st.warning(f"{a_} ↔ {b_} korelasyonu {c_:.2f}: bu ikisi çoğu zaman birlikte hareket ediyor, çeşitlenme sağlamıyor.")
             st.caption("Korelasyon geçmiş verinin özetidir; kriz günlerinde korelasyonlar çoğu zaman yükselir.")
@@ -2854,7 +2854,7 @@ def a3_portfoy_goster():
             stres.append(ks)
         if stres:
             st.dataframe(pd.DataFrame([(a, f"{a3_f(b)} {baz}", a3_y(float(c), 1, True)) for a, b, c in stres],
-                                      columns=["Senaryo", "Tahmini değer değişimi", "Portföye etkisi"]), hide_index=True, use_container_width=True)
+                                      columns=["Senaryo", "Tahmini değer değişimi", "Portföye etkisi"]), hide_index=True, width="stretch")
         st.caption("Doğrusal kaba tahmindir (beta tek başına sert düşüşlerde yetersiz kalır, korelasyonlar kriz anında değişir). Gerçek kayıp bundan farklı olabilir.")
 
         st.subheader("Olasılık bandı (30 gün)")
@@ -2878,7 +2878,7 @@ def a3_portfoy_goster():
                                                                       else "Toplam %100'ü aşıyor: hedefleri gözden geçir."))
         st.dataframe(pd.DataFrame([(r_["sembol"], a3_y(float(r_["guncel"]), 1), a3_y(float(r_["hedef"]), 1), r_["eylem"],
                                     f"{a3_f(r_['fark_deger'])} {baz}", a3_str(r_["adet"]) if r_["eylem"] != "—" else "—") for r_ in rb],
-                                  columns=["Sembol", "Güncel pay", "Hedef pay", "Eylem", "Fark", "Yaklaşık adet"]), hide_index=True, use_container_width=True)
+                                  columns=["Sembol", "Güncel pay", "Hedef pay", "Eylem", "Fark", "Yaklaşık adet"]), hide_index=True, width="stretch")
         st.caption("±1 puan içindeki sapmalar 'bant içi' sayılır. Komisyon, vergi, spread ve işlem adedi kısıtları dahil değildir; satış vergi doğurabilir.")
 
     st.warning("Portföy hesapları Yahoo Finance verisine dayanır (gecikmeli ya da eksik olabilir) ve geçmişe bakar. Kişisel durumuna, vergine ve hedeflerine "
@@ -3941,7 +3941,7 @@ def viop_goster(d, sembol, para, hist, mk):
         st.dataframe(pd.DataFrame([("Giriş", cv(g_), "Motorun giriş fiyatı (son kapanış)"),
                                    ("Zarar kes (stop)", cv(s_), "Günlük kapanış bu seviyenin " + ("altına" if k["sinyal"] == "AL" else "üstüne") + " geçerse çık"),
                                    ("Hedef", cv(h_), f"Risk/ödül {fp(k['risk_odul'])}")], columns=["", "Seviye", "Not"]),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
         k1, k2, k3, k4 = st.columns(4)
         k1.metric("Kontrat sayısı", f"{kontrat}", "teminat sınırına takıldı" if sinir else f"risk {fp(risk_tl)} TL", delta_color="off")
         k2.metric("Gereken teminat", f"{fp(tem_bir * kontrat)} TL")
@@ -4071,7 +4071,17 @@ def siralama_goster():
                         "Durum": f"ilk {ilk}" if i < ilk else ""} for i, x in enumerate(liste)])
     st.dataframe(df.style.format({"Puan": "{:.0f}"}).apply(
         lambda r: ["background-color: rgba(34,197,94,.12)" if r["Durum"] else ""] * len(r), axis=1),
-        hide_index=True, use_container_width=True, height=min(38 * (len(df) + 1), 520))
+        hide_index=True, width="stretch", height=min(38 * (len(df) + 1), 520))
+    ay_satir, ay_ozet = _kanit.aylar_satirlari(k)
+    if ay_satir:
+        st.markdown("**Son aylarda ne seçti, ne yaptı?**")
+        if ay_ozet:
+            st.markdown(ay_ozet)
+        st.dataframe(pd.DataFrame(ay_satir), hide_index=True, width="stretch",
+                     column_config={c: st.column_config.NumberColumn(c, format="percent") for c in ("Portföy", "XU100", "Fark")})
+        st.caption("Her ayın son iş günü seçilen 5 hisse, ertesi açılıştan sonraki ay sonunun ertesi açılışına kadar (maliyetsiz). "
+                   "Bu aylar geçmiş testin son 12 ayıdır, canlı kayıt değildir; canlı kayıt 31.12.2026'dan itibaren akşam "
+                   "defterine yazılır. Yatırım tavsiyesi değildir.")
     g = _json_oku(Path(__file__).with_name("olcum") / "sonuclar" / "genis_evren.json")
     with st.expander("Geniş evren kontrolü (en likit 100 BIST hissesi) ve riskler"):
         if not g:
@@ -4171,7 +4181,7 @@ def canli_karne_goster():
             "Kayıt günü": f"{pd.Timestamp(z['gun']):%d.%m.%Y}", "Hisseler": ", ".join(x.replace(".IS", "") for x in z["semboller"]),
             "Gün": f"{z['gun_sayisi']}/{s.get('ufuk', 21)}", "İlk 5 getiri": _yz(z["getiri"]), "XU100": _yz(z["endeks"]),
             "Fark": _yz(z["fark"]), "Durum": "tamamlandı" if z["tamam"] else "sürüyor"} for z in reversed(aylar)]),
-            hide_index=True, use_container_width=True)
+            hide_index=True, width="stretch")
     if s.get("canlida_tuttu") is None:
         st.caption(f"Karar ölçütü (önceden yazıldı): en az {s.get('olcut_ay', 12)} tamamlanan ay; ortalama fark > 0 ve endeksi geçtiği "
                    "ay oranı > %50. Ölçüt dolana kadar sonuç 'henüz belli değil'.")
@@ -4204,7 +4214,7 @@ def canli_karne_goster():
             st.dataframe(pd.DataFrame([{"Olay": z["ad"], "Vadesi dolan": z["n"], "Bekleyen": z["bekleyen"],
                                         "Endekse göre": _yz(z["fazla"]),
                                         "Beklenen yönde": "—" if z["beklenen_yonde"] is None else f"%{z['beklenen_yonde'] * 100:.0f}"}
-                                       for z in diger]), hide_index=True, use_container_width=True)
+                                       for z in diger]), hide_index=True, width="stretch")
 
     # 3) motor
     st.markdown("##### 3. İstatistik motoru · geçmiş testte tutmadı (bilgi)")
@@ -4215,7 +4225,7 @@ def canli_karne_goster():
                                     "Kural görüşü (ham)": z.get("ham_n", 0),
                                     "Ham isabet": "—" if z.get("ham_isabet") is None else f"%{z['ham_isabet'] * 100:.0f}",
                                     "Bekleyen": z.get("bekleyen", 0)} for hz, z in t.items()]),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
         st.caption("Motor iki vadede de BEKLE dediği sürece puanlanan nihai karar az olur; 'kural görüşü' motorun eşik altında kalan "
                    "ham yönüdür ve canlıda ayrıca puanlanır.")
     st.caption("Getiriler kapanıştan kapanışa ve maliyet öncesidir. Yatırım tavsiyesi değildir.")
@@ -4275,7 +4285,7 @@ def tarayici_goster():
     else:
         st.dataframe(x.style.format({"Fiyat": "{:,.2f}", "Zarar kes": "{:,.2f}", "Hedef 1": "{:,.2f}", "Risk/ödül": "1:{:.1f}",
                                      "Fiyat bölgenin % üstünde": "{:.1f}", "3 ay %": "{:+.1f}", "ATR %": "{:.1f}"}, na_rep="—"),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
     st.caption("Net karar, Karar sekmesindeki kuralla aynıdır (alım bölgesi = en yakın güçlü destek, zarar kes = desteğin 1 günlük oynaklık "
                "altı, hedef = ilk direnç). Taramada her hissenin geçmiş karnesi hesaplanmaz; bir hisseye tıklamadan önce Karar sekmesinde "
                "karnesine bak. Kısa/Uzun vade sütunları istatistik motorunun kararıdır. Dış etken (petrol, kur) ve büyük oyuncu izi "
@@ -4330,7 +4340,7 @@ def reel_goster(hist, sembol, para):
         return
     st.dataframe(pd.DataFrame([(ad, ha.pct(tl), ha.pct(us), ha.pct(re_), ha.pct(en), ha.pct(ku)) for ad, tl, us, en, re_, ku in satir],
                               columns=["Dönem", "TL getiri", "Dolar getiri", "Reel TL getiri", "Dönem enflasyonu (yaklaşık)", "USD/TRY değişimi"]),
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
     son = satir[-1]
     st.write(f"Örnek ({son[0]}): TL bazında %{son[1] * 100:.1f} getiri, dolar bazında %{son[2] * 100:.1f}, enflasyondan arındırılmış %{son[4] * 100:.1f}. "
              + ("Reel getiri negatifse, TL olarak kazanılmış görünse de satın alma gücü kaybedilmiştir." if son[4] < 0 else
@@ -4344,7 +4354,7 @@ def reel_goster(hist, sembol, para):
     gun_ = (w.index - w.index[0]).days.values
     fig.add_trace(go.Scatter(x=w.index, y=100 * (1 + tufe) ** (gun_ / 365), name=f"Enflasyon (yıllık %{tufe * 100:.1f} sabit varsayım)", line=dict(dash="dot")))
     fig.update_layout(height=380, yaxis_title="100 ile başlayan değer", legend=dict(orientation="h"), margin=dict(l=10, r=10, t=20, b=10))
-    st.plotly_chart(fig, use_container_width=True, key="reel_grafik")
+    st.plotly_chart(fig, width="stretch", key="reel_grafik")
     st.caption("Enflasyon tüm dönem için sabit yıllık oranla yaklaşık hesaplanır; uzun dönemlerde (3-5 yıl) gerçek TÜFE farklı olduğu için reel getiri "
                "yaklaşıktır. Kesin hesap için TCMB EVDS'den aylık TÜFE serisi kullanılmalıdır.")
 
@@ -4541,7 +4551,7 @@ def gunluk_goster():
     st.markdown("Yaptığın her işlemi buraya yaz: **planın** (giriş, stop, hedef) ve **ne olduğu** (çıkış). Ustaların en önemli alışkanlığı budur: "
                 "hangi hatayı tekrar ettiğini görürsün. Kazanç TL ile değil **R** ile ölçülür: 1R = stop'ta kaybetmeyi göze aldığın tutar.")
     df = gunluk_oku()
-    duz = st.data_editor(df, num_rows="dynamic", use_container_width=True, key="gunluk_editor",
+    duz = st.data_editor(df, num_rows="dynamic", width="stretch", key="gunluk_editor",
                          column_config={"yon": st.column_config.SelectboxColumn("Yön", options=["long", "short"]),
                                         "hata_etiketi": st.column_config.SelectboxColumn("Hata / not etiketi", options=HATA_ETIKETLERI),
                                         "tarih": st.column_config.TextColumn("Giriş tarihi (GG.AA.YYYY)"),
@@ -4573,7 +4583,7 @@ def gunluk_goster():
             et.setdefault(e_, []).append(x)
     if et:
         st.dataframe(pd.DataFrame([(e_, len(v_), f"{np.mean(v_):+.2f}R") for e_, v_ in sorted(et.items(), key=lambda z: np.mean(z[1]))],
-                                  columns=["Etiket", "Kaç kez", "Ortalama sonuç"]), hide_index=True, use_container_width=True)
+                                  columns=["Etiket", "Kaç kez", "Ortalama sonuç"]), hide_index=True, width="stretch")
         st.caption("En kötü ortalamalı etiket, en pahalıya mal olan alışkanlığındır.")
     if len(rr) < 20:
         st.caption("20'den az işlem: istatistikler henüz güvenilir değil.")
@@ -4864,7 +4874,7 @@ def haber_akisi(sembol, info, yahoo_haberler=None):
         z = None if z is None or (isinstance(z, float) and np.isnan(z)) or pd.isna(z) else pd.Timestamp(z).to_pydatetime()
         out.append({**h, "zaman": z, "etki": e_, "neden": n_})
     out.sort(key=lambda h: h["zaman"] or datetime(1970, 1, 1), reverse=True)
-    simdi = datetime.utcnow()
+    simdi = datetime.now(timezone.utc).replace(tzinfo=None)
     ton = 0.0
     for h in out:
         if h["zaman"] and h["etki"]:
@@ -4969,7 +4979,6 @@ def plan_onbellek(sembol, son_gun, hist):
 # ---------------------- TradingView grafiği, etkenler, piyasa yapıcı izi, senaryolar ----------------------
 import json as _json  # noqa: E402
 
-import streamlit.components.v1 as _components  # noqa: E402
 
 import etkenler as _etk  # noqa: E402
 import harita as _harita  # noqa: E402
@@ -5123,7 +5132,7 @@ if (!window.LightweightCharts) {{
     e.onclick=()=>sec(k,e); bt.appendChild(e); if (ad==='3A') sec(k,e); }});
 }}
 </script></body></html>"""
-    _components.html(sayfa, height=int(yukseklik) + 110 + 90 + 110, scrolling=False)
+    st.iframe(sayfa, height="content", alt=f"{sembol} fiyat grafiği")
 
 
 @st.cache_data(ttl=900, show_spinner="Hisseyi etkileyen etkenler hesaplanıyor...")
@@ -5332,6 +5341,9 @@ def portfoy_karti_goster(sembol):
                 st.badge(f"{i + 1}. {s}", color="green" if s == kod else "gray")
         renk = {"poz": "green", "neg": "red", "ai": "gray"}[o["renk"]]
         st.markdown(f":{renk}[{o['cumle']}]" if o["renk"] != "ai" else o["cumle"])
+        sa = ha.guvenli(lambda: _kanit.suren_ay_cumlesi()) if o.get("piyasa") != "ABD" else ""
+        if sa:
+            st.markdown(f":material/calendar_month: {sa}")
         sg = ha.guvenli(lambda: _kanit.saglamlik_cumlesi()) if o.get("piyasa") != "ABD" and o["sira"] is not None else ""
         if sg:
             st.markdown(f":material/shuffle: {sg}")
@@ -5551,19 +5563,19 @@ def detay_teknik(dtum, hist, sembol, para, vturu, an):
     uyum = (ha.guvenli(lambda: uyumsuzluk_listesi(dtum)) or []) if len(dtum) >= 60 else []
     haf = ha.guvenli(lambda: haftalik_trend(dtum))
     fig = grafik(dtum, GUN, an.get("grafik"), uyum, an["yapi"]["cizgiler"] if an.get("yapi") else None)
-    st.plotly_chart(fig, use_container_width=True, key="grafik_detay")
+    st.plotly_chart(fig, width="stretch", key="grafik_detay")
     st.caption("Mavi kesikli: bant/kanal. Üçgenler: 20 günlük zirve/dip kırılımı (dolu = hacimli). Kesikli çizgiler: fiyat ile RSI/MACD uyumsuzluğu.")
 
     st.markdown("**Göstergeler** (her biri tek başına zayıf bir işarettir; karar motordan gelir)")
     isaret = {1: "🟢 Yukarı", 0: "⚪ Nötr", -1: "🔴 Aşağı"}
     st.dataframe(pd.DataFrame([(o[0], isaret[o[1]], KANIT.get(o[0], "Zayıf"), o[2]) for o in an["oylar"]],
-                              columns=["Gösterge", "Yön", "Akademik kanıt düzeyi", "Yorum"]), hide_index=True, use_container_width=True)
+                              columns=["Gösterge", "Yön", "Akademik kanıt düzeyi", "Yorum"]), hide_index=True, width="stretch")
 
     st.markdown("**Günlük ve haftalık trend**")
     if haf:
         isr = {1: "🟢 Yukarı", 0: "⚪ Karışık", -1: "🔴 Aşağı"}
         st.dataframe(pd.DataFrame([("Günlük", isr[haf["gunluk"][0]], haf["gunluk"][1]), ("Haftalık", isr[haf["haftalik"][0]], haf["haftalik"][1])],
-                                  columns=["Zaman dilimi", "Trend", "Gerekçe"]), hide_index=True, use_container_width=True)
+                                  columns=["Zaman dilimi", "Trend", "Gerekçe"]), hide_index=True, width="stretch")
         st.caption(haf["uyum"])
     else:
         st.caption("Haftalık trend için en az ~35 haftalık veri gerekir.")
@@ -5572,7 +5584,7 @@ def detay_teknik(dtum, hist, sembol, para, vturu, an):
     if uyum:
         st.dataframe(pd.DataFrame([(u["gosterge"], "Pozitif (dip)" if u["yon"] > 0 else "Negatif (tepe)", f"{u['t1']:%d.%m.%Y}", f"{u['t2']:%d.%m.%Y}",
                                     f"{fp(u['p1'])} → {fp(u['p2'])}", f"{u['i1']:.1f} → {u['i2']:.1f}") for u in uyum[-6:]],
-                                  columns=["Gösterge", "Tür", "Başlangıç", "Bitiş", "Fiyat", "Gösterge değeri"]), hide_index=True, use_container_width=True)
+                                  columns=["Gösterge", "Tür", "Başlangıç", "Bitiş", "Fiyat", "Gösterge değeri"]), hide_index=True, width="stretch")
     else:
         st.caption("Son 250 günde belirgin bir uyumsuzluk yok.")
 
@@ -5582,7 +5594,7 @@ def detay_teknik(dtum, hist, sembol, para, vturu, an):
         st.markdown(f"**Endekse göre performans** ({sembol} ↔ {bs})")
         if gor:
             st.dataframe(pd.DataFrame([(ad, ha.pct(h_), ha.pct(e_), f"{f_ * 100:+.1f} puan") for ad, h_, e_, f_ in gor["satir"]],
-                                      columns=["Dönem", sembol, bs, "Fark"]), hide_index=True, use_container_width=True)
+                                      columns=["Dönem", sembol, bs, "Fark"]), hide_index=True, width="stretch")
         else:
             st.caption("Endeks verisi alınamadı.")
     elif vturu == "emtia":
@@ -5602,7 +5614,7 @@ def detay_teknik(dtum, hist, sembol, para, vturu, an):
                               f"{q['puan']}/100 ({q['etiket']})"))
     if satir:
         st.dataframe(pd.DataFrame(satir, columns=["Rol", "Seviye", "Test sayısı", "Ort. reddedilme (ATR)", "Dönüş hacmi (ort.=1x)",
-                                                  "Rol değişimi", "Kalite"]), hide_index=True, use_container_width=True)
+                                                  "Rol değişimi", "Kalite"]), hide_index=True, width="stretch")
     lik = an.get("likidite")
     if lik and lik["med_derinlik"] is not None:
         st.caption(f"Stop avı (likidite süpürmesi): son 250 mumda medyan fitil derinliği {lik['med_derinlik']:.1f} ATR; "
@@ -5626,7 +5638,7 @@ def detay_temel(v, m, info, son, para, sembol, hist, flags, bil, fskor, kapsam, 
         tablo, ham = yil_tablosu(v)
         if tablo is not None:
             st.markdown("**Yıllık bilanço ve büyüme** (en yeni yıl solda)")
-            st.dataframe(tablo, use_container_width=True)
+            st.dataframe(tablo, width="stretch")
             for satir in temel_hikaye(ham, m, info, son):
                 st.write("• " + satir)
     sol, sag = st.columns(2)
@@ -5637,7 +5649,7 @@ def detay_temel(v, m, info, son, para, sembol, hist, flags, bil, fskor, kapsam, 
                      ("PD/DD (piyasa/defter)", ha.f(m["pb"])), ("Gelir büyümesi", ha.pct(m["rev_g"])), ("Brüt marj", ha.pct(m["gm"])),
                      ("Net marj", ha.pct(m["nm"])), ("Faaliyet nakit akışı", ha.f(m["ocf"], 0)), ("Serbest nakit akışı", ha.f(m["fcf"], 0)),
                      ("Net borç/FAVÖK", ha.f(m["nd_ebitda"], 1, "x")), ("Cari oran", ha.f(m["cur_ratio"]))]
-            st.dataframe(pd.DataFrame(satir, columns=["Metrik", "Değer"]), hide_index=True, use_container_width=True)
+            st.dataframe(pd.DataFrame(satir, columns=["Metrik", "Değer"]), hide_index=True, width="stretch")
             st.caption("Skor bileşenleri: " + ", ".join(f"{a} {p}/{k}" for a, p, k in bil))
         else:
             st.info(f"Temel veri: {ha.YOK}")
@@ -5648,7 +5660,7 @@ def detay_temel(v, m, info, son, para, sembol, hist, flags, bil, fskor, kapsam, 
         satir = [("Yıllık oynaklık", ha.pct(r.std() * np.sqrt(gun_yil))), ("En büyük düşüş", ha.pct((egri / egri.cummax() - 1).min())),
                  ("Günlük VaR %95 (kötü gün)", ha.pct(-r.quantile(0.05))), ("En kötü gün", ha.pct(r.min())), ("En iyi gün", ha.pct(r.max())),
                  ("1 yıllık getiri", ha.pct(egri.iloc[-1] - 1))]
-        st.dataframe(pd.DataFrame(satir, columns=["Ölçü", "Değer"]), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(satir, columns=["Ölçü", "Değer"]), hide_index=True, width="stretch")
     if v:
         st.markdown("---")
         _guvenli(lambda: degerleme_goster(v, m, info, son, para, sembol), "Değerleme")
@@ -5685,7 +5697,7 @@ def detay_test(sembol, hist, dtum, gun_yil):
             satir.append((_motor.VADE_AD[hz], al.get("n", 0), yz(al, "isabet", 0).replace("+", ""), yz(al, "beklenen", 2),
                           ss.get("n", 0), yz(ss, "beklenen", 2), "Evet" if m_.get("guvenilir") else "Hayır"))
         st.dataframe(pd.DataFrame(satir, columns=["Vade", "AL sayısı (2021–2025)", "İsabet", "İşlem başı", "AL sayısı (son 12 ay)",
-                                                  "İşlem başı (son 12 ay)", "Güvenilir"]), hide_index=True, use_container_width=True)
+                                                  "İşlem başı (son 12 ay)", "Güvenilir"]), hide_index=True, width="stretch")
         st.caption(f"Model üretimi: {ayar.get('uretim', '—')}. Güvenilir olmayan vadede ekran BEKLE gösterir.")
 
     st.markdown("**Canlı tahmin defteri (bu sembol)**")
@@ -5696,7 +5708,7 @@ def detay_test(sembol, hist, dtum, gun_yil):
     else:
         st.dataframe(df.iloc[::-1][["veri_gunu", "fiyat", "kisa_sinyal", "kisa_ham", "uzun_sinyal", "uzun_ham"]].rename(columns={
             "veri_gunu": "Gün", "fiyat": "Fiyat", "kisa_sinyal": "Kısa karar", "kisa_ham": "Kısa kural görüşü",
-            "uzun_sinyal": "Uzun karar", "uzun_ham": "Uzun kural görüşü"}), hide_index=True, use_container_width=True)
+            "uzun_sinyal": "Uzun karar", "uzun_ham": "Uzun kural görüşü"}), hide_index=True, width="stretch")
     p = _defter.puanla(_defter_kapanislar(df, sembol, hist))
     st.caption(f"Tüm semboller · Kısa vade: {_defter.karne_satiri(p, 'kisa')}  Uzun vade: {_defter.karne_satiri(p, 'uzun')}")
 
@@ -5713,11 +5725,11 @@ def detay_test(sembol, hist, dtum, gun_yil):
         fig.add_vline(x=kes_t, line=dict(dash="dash", color="gray"))
         fig.update_layout(height=360, yaxis_title="100 ile başlayan değer", yaxis_type="log", legend=dict(orientation="h"),
                           margin=dict(l=10, r=10, t=20, b=10))
-        st.plotly_chart(fig, use_container_width=True, key="backtest_egri")
+        st.plotly_chart(fig, width="stretch", key="backtest_egri")
         pz = lambda x: ha.pct(x) if ha.ok(x) else "—"
         st.dataframe(pd.DataFrame([{"Strateji": ad, "Dönem": donem, "Toplam getiri": pz(mt["toplam"]), "En büyük düşüş": pz(mt["mdd"]),
                                     "İşlem sayısı": mt["islem"], "İsabet": "—" if ad.startswith("Al-Tut") else pz(mt["kazanma"])}
-                                   for ad, donem, mt in sonuc]), hide_index=True, use_container_width=True)
+                                   for ad, donem, mt in sonuc]), hide_index=True, width="stretch")
         st.caption(f"Sinyal bugün, işlem ertesi gün; her pozisyon değişiminde %{MALIYET * 100:.2f} maliyet. Veri %70 eğitim / %30 test.".replace("0.15", "0,15"))
     st.markdown("---")
     _guvenli(lambda: a1_goster(hist, sembol, MALIYET, gun_yil), "Walk-forward ve Monte Carlo")

@@ -59,7 +59,8 @@ def haftalik_dip(d, giris, a, n=2, bakis=52):
     import pandas as pd
     if giris is None or not a or len(d) < 60:
         return None
-    hafta = pd.DatetimeIndex(d.index).to_period("W-FRI")
+    _ix = pd.DatetimeIndex(d.index)
+    hafta = (_ix.tz_localize(None) if _ix.tz is not None else _ix).to_period("W-FRI")   # yerel gün korunur
     L = pd.Series(d["Low"].to_numpy(float), index=hafta).groupby(level=0).min()
     if hafta[-1] == L.index[-1] and pd.Timestamp(d.index[-1]).weekday() < 4:
         L = L.iloc[:-1]                                   # bu hafta bitmedi
