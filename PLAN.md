@@ -342,6 +342,51 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     Kurumsal rapor bu sonuçları `olcum/sonuclar/hipotez_istatistik.json`'dan okuyup "Ölçülmüş olanlar" altında yazar.
     Bu iki okuma tarif olarak kalır.
 
+12. **Sıralama hissesinde kanıtlı uyarı gelince erken satış** (`olcum/erken_satis_testi.py` → `RAPOR_12_ERKEN_SATIS.md`).
+    Geçme şartları ölçümden ÖNCE, 12.12.2026'da yazıldı.
+    - Soru: aylık sıralamadan seçilen hisse, tutulduğu ay içinde kanıtlı iki zayıflık uyarısından birini (aşağı kırılım
+      sonrası geri test, başarısız yukarı kırılım; `trader.olay_serileri`) verirse ertesi gün açılışta satmak sonucu
+      iyileştiriyor mu, en büyük düşüşü azaltıyor mu?
+    - Kural: seçim ve giriş RAPOR_5 ile aynı (ay sonu kapanışında en güçlü 5, ertesi gün açılışta al). Uyarı t kapanışında
+      bilinir, t+1 açılışta satılır; t+1 normal çıkış gününden önce değilse değişiklik yok. Satıştan sonra para ay sonuna
+      kadar **nakitte, getirisi 0** (temkinli: BIST'te faiz yüksek, bu erken satışın aleyhine). Pozisyon başına maliyet:
+      taşınmayan girişte ve çıkışta tek yön %0,15; erken satılan hisse ertesi ay yeniden seçilirse yeniden giriş maliyeti
+      ödenir. Karşılaştırılan "tut" portföyü aynı maliyet modeliyle hesaplanır.
+    - Evrenler: (A) RAPOR_5 evreni (31 BIST hissesi), (B) RAPOR_7 geniş evren (her ay o günkü en likit 100 hisse). (B),
+      uyarıların ölçüldüğü hisselerin dışındaki hisseleri de içerdiği için uyarı ölçümünden bağımsıza yakın sınavdır.
+    - **Geçer** ancak (A) ve (B)'nin ikisinde de:
+      1. geliştirme, doğrulama ve son 12 ayın üçünde de aylık ortalama getiri farkı (erken − tut, maliyet sonrası) ≥ 0;
+      2. geliştirme ve doğrulamada aylık özsermaye eğrisinin en büyük düşüşü erken satışta daha küçük **ve** pozisyon-ay
+         getirilerinin en kötü %5'inin ortalaması daha iyi; son 12 ayda en büyük düşüş daha kötü değil.
+    - Bilgi (şart değil): iki uyarı ayrı ayrı; satıştan sonra para endekse geçerse; erken satılan pozisyonların ay sonuna
+      kadar tutulsaydı getirisi.
+    - Geçerse: Araçlar → Sıralama'da "ay içinde uyarı gelirse erken sat" kuralı ve bu ay uyarı veren seçilmiş hisseler
+      gösterilir. Geçmezse: aynı yerde "ölçüldü, erken satış iyileştirmedi" yazar; uyarılar yalnızca yeni alım için kalır.
+      Her iki durumda motor.karar() değişmez.
+
+13. **Kurumsal rapordaki kalan üç hipotez** (`olcum/hipotez2_testi.py` → `RAPOR_13_HIPOTEZ2.md`). Şartlar ölçümden ÖNCE,
+    12.12.2026'da yazıldı. Evren, giriş/çıkış, maliyet ve dönemler madde 11 ile aynı; hepsi için son 12 ay da şarttır.
+    - **H3, eşit tepe/dip likiditesinde "kabul"** (10 gün). Havuz: son 250 günün teyitli swing tepeleri (dipleri) içinde
+      aralarındaki fark ≤ 0,25 ATR olan en az iki tepe (dip); her tepe ancak teyit günü sonrasında bilinir. Olay: gün içi
+      yüksek havuzun üstüne ilk kez çıkar (önceki gün yüksek ≤ havuz) ve kapanış havuzun üstünde (dip için tersi).
+      Kontrol: aynı tanım tek (eşit olmayan) swing tepe/dip için. **Geçer** ancak üç dönemde de (n ≥ 30 / 10 / 10) tepe
+      kabulünde olay sonrası getiri tabanı geçer ve endekse göre > 0, ve endekse göre kontrolden büyük; dip kabulü
+      (uyarı) ayrı değerlendirilir: üç dönemde tabanın altında ve endekse göre < 0 ve kontrolden küçük.
+    - **H4, FVG dolması** (10 gün). Boğa FVG: Low[i] > High[i−2], büyüklük ≥ 0,25 ATR; dolma = sonraki 20 gün içinde
+      ilk kez Low ≤ High[i−2] (FVG'nin alt sınırı). Olay dolma günü. Ayı FVG tersi. Raporlanır: 5/10/20 günde dolma
+      oranı. **Geçer** ancak boğa FVG dolmasından sonra üç dönemde de getiri tabanı geçer ve endekse göre > 0
+      (n ≥ 30 / 10 / 10) — "dolan boşluk destek olur" iddiası. Ayı FVG dolması ayrı: tabanın altında ve endekse göre < 0.
+    - **H5, kırılımdan sonra geri test girişi kovalamaktan iyi mi** (R cinsinden). Olay: yatay bant yukarı kırılımı
+      (`trader.olay_serileri` bant_yukari). Ortak: stop = kırılan üst sınır − 1 ATR, hedef = ölçülen hedef (üst sınır +
+      bant yüksekliği), en fazla 20 gün, maliyet sonrası R = getiri / (giriş − stop) / giriş. Kovalama: t+1 açılışta al.
+      Geri test: t+1'den itibaren 10 gün, limit = üst sınır + 0,25 ATR; gün içi düşük limite inerse alınır (açılış
+      altındaysa açılıştan); önce kapanış stopun altına inerse ya da 10 günde dolmazsa işlem yok. **Geçer** ancak üç
+      dönemde de (kovalama işlem sayısı ≥ 100 / 30 / 10) geri testin işlem başı ortalama R'si kovalamadan yüksek **ve**
+      sinyal başı ortalama R'si (dolmayan = 0) kovalamadan yüksek.
+    - Wyckoff fazı ve Elliott sayımı ölçülmez: mekanik tanımları serbest parametre çok olduğu için veriye uydurmadan
+      yazılamıyor; raporda "ölçülemez" olarak kalır.
+    - Geçen hipotez kurumsal raporda "testte tuttu", geçmeyen "ölçüldü, tutmadı" diye yazılır; motor.karar() değişmez.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
