@@ -142,12 +142,14 @@ def seviyeler(d, bakis=BAKIS):
     return {"destek": des, "direnc": dir_, "atr": float(a), "fiyat": float(d["Close"].iloc[-1])}
 
 
-def seviye_serisi(d, bakis=BAKIS):
-    """Her gün için en yakın güçlü destek (S1) ve direnç (R1) ile güç puanları."""
+def seviye_serisi(d, bakis=BAKIS, bas=0):
+    """Her gün için en yakın güçlü destek (S1) ve direnç (R1) ile güç puanları.
+    bas: yalnızca bas. satırdan sonrası hesaplanır (öncesi NaN). t günü yalnızca t'ye kadarki veriye bağlı olduğundan
+    hesaplanan günlerin değeri bas'tan bağımsızdır; panel son günleri isteyerek hızlanır (tests/test_hiz.py doğrular)."""
     z = _Hazir(d)
     n = len(d)
     S1, SG, R1, RG = (np.full(n, np.nan) for _ in range(4))
-    for t in range(n):
+    for t in range(max(0, int(bas)), n):
         s = _cekirdek(z, t, bakis)
         if not s:
             continue

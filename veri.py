@@ -28,17 +28,23 @@ def fiyatsiz_satirlari_at(h):
 
 @st.cache_data(ttl=900, show_spinner="Veri çekiliyor...")
 def yukle(sembol):
-    try:
-        hist = fiyatsiz_satirlari_at(yf.Ticker(sembol).history(period="max", auto_adjust=True))  # bölünme/temettüye göre düzeltilmiş
-    except Exception:
-        hist = None
-    try:
-        v = ha.veri_topla(sembol)
-    except SystemExit:
-        v = None
-    except Exception:
-        v = None
-    return hist, v
+    from concurrent.futures import ThreadPoolExecutor
+
+    def _hist():
+        try:
+            return fiyatsiz_satirlari_at(yf.Ticker(sembol).history(period="max", auto_adjust=True))  # bölünme/temettüye göre düzeltilmiş
+        except Exception:
+            return None
+
+    def _v():
+        try:
+            return ha.veri_topla(sembol)
+        except (SystemExit, Exception):
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as ex:      # tam geçmiş ve şirket bilgisi aynı anda
+        fh, fv = ex.submit(_hist), ex.submit(_v)
+        return fh.result(), fv.result()
 
 
 @st.cache_data(ttl=900, show_spinner="Endeks verisi çekiliyor...")

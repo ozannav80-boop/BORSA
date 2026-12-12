@@ -152,22 +152,34 @@ def takip_testi(hisse_c, etken_c, pencere=104, esik=1.0, tur="takip"):
     x.columns = ["h", "e"]
     if len(x) < pencere + 20:
         return None
-    hv, ev = x["h"].values, x["e"].values
+    hv, ev = x["h"].to_numpy(float), x["e"].to_numpy(float)
+    # Bütün pencereler tek seferde (her satır t: t'den önceki `pencere` hafta). Eskiden her hafta ayrı np.cov/corrcoef
+    # çağrılıyordu (panelde ~2-3 sn); sonuç aynı (tests/test_hiz.py).
+    from numpy.lib.stride_tricks import sliding_window_view
+    son = len(x) - 1 - pencere
+    H, E = sliding_window_view(hv, pencere)[:son], sliding_window_view(ev, pencere)[:son]
+    Hm, Em = H - H.mean(axis=1, keepdims=True), E - E.mean(axis=1, keepdims=True)
+    kov = (Hm * Em).sum(axis=1) / (pencere - 1)
+    S = E.std(axis=1)
+    B = kov / np.where(S > 0, S ** 2, np.nan)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        R = kov / np.sqrt(H.var(axis=1, ddof=1) * E.var(axis=1, ddof=1))
+    P = (H > 0).mean(axis=1)
     isabet, beklenen = [], []
-    for t in range(pencere, len(x) - 1):
-        hh, ee = hv[t - pencere:t], ev[t - pencere:t]
-        s = ee.std()
+    for i in range(son):
+        t = i + pencere
+        s = S[i]
         if s <= 0:
             continue
-        b = np.cov(hh, ee)[0, 1] / ee.var()
-        if abs(np.corrcoef(hh, ee)[0, 1]) < 0.2:
+        b = B[i]
+        if abs(R[i]) < 0.2:                   # NaN (sabit pencere) eskisi gibi elenmez
             continue
         if tur == "takip":
             if abs(ev[t]) <= esik * s:
                 continue
             yon = np.sign(b * ev[t])
         else:
-            artik = hh - b * ee
+            artik = H[i] - b * E[i]
             fark = b * ev[t] - hv[t]          # pozitif: hisse etkenin söylediğinden geride kaldı
             if abs(fark) <= esik * artik.std():
                 continue
@@ -175,7 +187,7 @@ def takip_testi(hisse_c, etken_c, pencere=104, esik=1.0, tur="takip"):
         if yon == 0 or hv[t + 1] == 0:
             continue
         isabet.append(np.sign(hv[t + 1]) == yon)
-        p_yukari = float((hh > 0).mean())
+        p_yukari = float(P[i])
         beklenen.append(p_yukari if yon > 0 else 1 - p_yukari)
     if len(isabet) < 8:
         return None

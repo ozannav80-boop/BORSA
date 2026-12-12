@@ -23,7 +23,8 @@ def normalize(d):
     return x.dropna(subset=["Close"])
 
 
-def hazirla(d, endeks=None, d60=None, seviye=True):
+def hazirla(d, endeks=None, d60=None, seviye=True, seviye_son=None):
+    """seviye_son: S1/R1 yalnızca son bu kadar gün için hesaplanır (canlı karar için; ölçümde None = bütün geçmiş)."""
     x = gostergeler(normalize(d))
     c, v = x["Close"], x["Volume"]
     x["EMA20"], x["EMA50"] = ema(c, 20), ema(c, 50)
@@ -49,6 +50,6 @@ def hazirla(d, endeks=None, d60=None, seviye=True):
         for k in ("ENDEKS_GETIRI1", "RS20", "RS63", "RS126", "RS252"):
             x[k] = np.nan
     if seviye:
-        x = x.join(seviye_serisi(x))
+        x = x.join(seviye_serisi(x, bas=0 if seviye_son is None else len(x) - seviye_son))
     x["SAAT_ONAY"] = saatlik_onay(d60).reindex(x.index) if d60 is not None else np.nan
     return x

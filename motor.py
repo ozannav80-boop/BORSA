@@ -296,6 +296,9 @@ def _vade_karari(hz, f, ayar, temel):
             "rejim": REJIM_AD.get(s.get("REJIM"), "belirsiz")}
 
 
+SEVIYE_CANLI_GUN = 300
+
+
 def karar(d, endeks=None, temel=None, d60=None, ayar=None, sembol=""):
     """Tek giriş noktası. d: günlük OHLCV, endeks: endeks OHLCV, temel: {"kritik": int, ...}, d60: 60 dakikalık OHLCV."""
     from ozellikler import hazirla
@@ -304,7 +307,9 @@ def karar(d, endeks=None, temel=None, d60=None, ayar=None, sembol=""):
     if d is None or len(d) < 260:
         bos = _bos("En az ~1 yıllık günlük veri gerekli.")
         return {"kisa": bos, "uzun": bos, "celiski": None, "veri_uyarisi": "Veri yetersiz."}
-    x = hazirla(d, endeks, d60)
+    # Karar yalnızca son günü kullanır; S1/R1'e bakan kurulumlar en çok ~70 gün geriye bakar. Son 300 gün yeter ve
+    # bütün geçmişi hesaplamakla aynı sonucu verir (tests/test_hiz.py); panel açılışını ~10 sn hızlandırır.
+    x = hazirla(d, endeks, d60, seviye_son=SEVIYE_CANLI_GUN)
     f, _ = ozellik_tablosu(x, kanitli_kurulumlar())
     kisa, uzun = _vade_karari("kisa", f, ayar, temel), _vade_karari("uzun", f, ayar, temel)
     celiski = None

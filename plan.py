@@ -136,7 +136,7 @@ def plan_karnesi(d, test_gun=TEST_GUN):
     """Aynı kuralın bu hissenin geçmişindeki sonucu (geleceği görmeden, maliyet sonrası)."""
     if len(d) < 300:
         return None
-    sv = seviye_serisi(d)
+    sv = seviye_serisi(d, bas=max(250, len(d) - test_gun))   # kural yalnızca bu günlerde çalışır; öncesi gereksiz
     from gostergeler import atr
     A = atr(d).to_numpy(float)
     o, h, l, c = (d[k].to_numpy(float) for k in ("Open", "High", "Low", "Close"))

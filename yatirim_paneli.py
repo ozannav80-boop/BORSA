@@ -4786,16 +4786,21 @@ def rss_coz(xml_bayt, n=10):
     return out
 
 
-def haber_akisi(sembol, info, yahoo_haberler=None):
-    """Türkçe + Yahoo haberlerini birleştirir, etkisini işaretler, tonu hesaplar."""
-    kat = haber_kategorisi(sembol)
+def haber_sorgulari(sembol, info):
+    """Google Haberler'de aranacak en çok 2 sorgu."""
     sorgular = list(HABER_SORGU.get(sembol, []))
     if not sorgular:
         kod = sembol.replace(".IS", "")
         ad = ((info or {}).get("shortName") or (info or {}).get("longName") or "").split(" ")[0]
         sorgular = [f"{kod} hisse"] + ([f"{ad} {kod}"] if ad and ad.upper() != kod else [])
+    return sorgular[:2]
+
+
+def haber_akisi(sembol, info, yahoo_haberler=None):
+    """Türkçe + Yahoo haberlerini birleştirir, etkisini işaretler, tonu hesaplar."""
+    kat = haber_kategorisi(sembol)
     ham = []
-    for q in sorgular[:2]:
+    for q in haber_sorgulari(sembol, info):
         ham += google_haber(q)
     for ys in YAHOO_EK.get(sembol, []):
         for h in (haberleri_yukle(ys) or []):
@@ -5320,6 +5325,35 @@ def motor_seridi(mk):
             ui_motor_karti(_motor.VADE_AD["uzun"], u)
 
 
+def _on_yukle(isler):
+    """Birbirinden bağımsız ağ isteklerini (önbellekli fonksiyonlar) aynı anda başlatır; sonra sayfa aynı çağrıları
+    önbellekten okur. Sırayla ~4-6 sn süren bekleme en uzun isteğe iner. Hata yutulur: asıl çağrı yine kendisi dener.
+    İş parçacığında Streamlit öğesi çizilmez (spinner kapalı); önbellek aynı anahtar için tek hesap yapar."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def calis(fn, args):
+        try:
+            from streamlit.runtime.caching.cache_utils import in_cached_function
+            in_cached_function.set(True)       # iç içe önbellek gibi davran: bu iş parçacığında spinner çizilmez
+        except Exception:
+            pass
+        try:
+            fn(*args)
+        except Exception:
+            pass
+
+    ex = ThreadPoolExecutor(max_workers=8, thread_name_prefix="on_yukle")
+    isler_ = [ex.submit(calis, fn, args) for fn, *args in isler]
+    ex.shutdown(wait=False)
+    return isler_
+
+
+def _on_yukle_bekle(isler, sure=25):
+    from concurrent.futures import wait
+    if isler:
+        wait(isler, timeout=sure)
+
+
 def karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info=None, haber_ak=None):
     son_gun = f"{hist.index[-1]:%Y-%m-%d}"
     kod = sembol.replace(".IS", "")
@@ -5650,13 +5684,26 @@ def main():
         st.stop()
 
     iskelet = ui_iskelet()
+    vturu = varlik_turu(sembol)
+    # Ana veriyi beklemeden başlayabilecek istekler (endeks, Yahoo haberleri, 60 dk veri)
+    haber_sembol = SENTETIK.get(sembol, (sembol,))[0]
+    on = _on_yukle([(haberleri_yukle, haber_sembol)] + ([(benchmark_yukle, MOTOR_ENDEKS[sembol.endswith(".IS")]),
+                                                        (saatlik_yukle, sembol)] if vturu == "hisse" else []))
     hist, v = yukle_varlik(sembol)
     if hist is None or hist.empty:
         iskelet.empty()
         st.error(f"'{sembol}' için veri bulunamadı. Sembolü kontrol et (BIST için sonuna .IS ekle).")
         st.stop()
+    # Şirket bilgisine bağlı olanlar: Google haber sorguları, dış etkenlerin fiyatları, ana etkenin haberleri
+    _inf = (v or {}).get("info", {}) or {}
+    ek = [(google_haber, q) for q in ha.guvenli(lambda: haber_sorgulari(sembol, _inf)) or []]
+    if vturu == "hisse":
+        _ad = ha.guvenli(lambda: _etk.adaylar(sembol, {"industry": _inf.get("industry", ""), "sector": _inf.get("sector", "")})) or []
+        ek += [(benchmark_yukle, t) for t, _, _ in _ad]
+        ek += [(google_haber, _etk.HABER_SORGU[t], 6) for t, y, _ in _ad[:1] if y and t in _etk.HABER_SORGU]
+    on += _on_yukle(ek)
+    _on_yukle_bekle(on)
 
-    vturu = varlik_turu(sembol)
     kripto = vturu == "kripto"
     gun_yil = 365 if kripto else 252
     KS_AYAR.update(ufuk=10, min_olas=0.25, maks_atr=3.0, usta=False, bist=sembol.endswith(".IS") and vturu == "hisse", sembol=sembol)

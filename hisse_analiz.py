@@ -62,19 +62,20 @@ def guvenli(fn):
 
 # ---------- veri toplama ----------
 def veri_topla(sembol):
-    t = yf.Ticker(sembol)
-    hist = guvenli(lambda: t.history(period="1y"))
+    # Beş istek birbirinden bağımsız: aynı anda yapılır (her biri kendi Ticker nesnesiyle; sırayla ~1-2 sn sürüyordu).
+    from concurrent.futures import ThreadPoolExecutor
+    isler = {"hist": lambda: yf.Ticker(sembol).history(period="1y"), "info": lambda: yf.Ticker(sembol).info,
+             "fin": lambda: yf.Ticker(sembol).financials, "bs": lambda: yf.Ticker(sembol).balance_sheet,
+             "cf": lambda: yf.Ticker(sembol).cashflow}
+    with ThreadPoolExecutor(max_workers=len(isler)) as ex:
+        f = {k: ex.submit(guvenli, fn) for k, fn in isler.items()}
+        sonuc = {k: x.result() for k, x in f.items()}
+    hist = sonuc["hist"]
     if hist is not None and "Close" in hist:
         hist = hist[hist["Close"].notna()]  # Yahoo bazen son günü fiyatsız döndürür
     if hist is None or hist.empty:
         raise SystemExit(f"'{sembol}' için fiyat verisi bulunamadı. Sembolü kontrol et.")
-    return {
-        "info": guvenli(lambda: t.info) or {},
-        "hist": hist,
-        "fin": guvenli(lambda: t.financials),
-        "bs": guvenli(lambda: t.balance_sheet),
-        "cf": guvenli(lambda: t.cashflow),
-    }
+    return {"info": sonuc["info"] or {}, "hist": hist, "fin": sonuc["fin"], "bs": sonuc["bs"], "cf": sonuc["cf"]}
 
 
 def teknik(hist):

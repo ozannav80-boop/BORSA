@@ -304,6 +304,11 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
    (`OLCUT_OLAY_N = 30`, `OLCUT_SIRALAMA_AY = 12`); ölçüt dolunca sekme "canlıda tuttu / tutmadı" yazar.
    Testler: `tests/test_olay_defteri.py` (sıralama aylarının süren/tamamlanan ayrımı, özet ve JSON).
 
+9. **Panel açılışı hızlandırıldı** (ilk açılış THYAO 20 → 6 sn, AAPL 28 → 12,5 sn; sonuç değişmedi). Seviyeler yalnızca
+   gereken günler için (`seviye_serisi(bas=)`, motor son 300 gün, plan karnesi test dönemi); etken testi pencereleri tek
+   seferde; ağ istekleri aynı anda (`_on_yukle`, `veri.yukle`, `veri_topla`). Eşdeğerlik: `tests/test_hiz.py` ve
+   41 hisse × 3 gün gerçek veri karşılaştırması (fark yok).
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
