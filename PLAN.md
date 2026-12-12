@@ -430,6 +430,26 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - Panel: trader analizinin hacim bölümünde VWAP cümlelerinden "destek / direnç olur / zayıflık" yorumları kaldırıldı,
       yanına ölçüm notu (`trader.vwap_notu`, JSON'dan) eklendi; kurumsal raporda "Ölçülmüş olanlar". Seviyeler tarif olarak kalır.
 
+15. **Panelde kalan ölçülmemiş okumalar: hacim bölümü, Keltner sıkışması, rejim etiketi** (`olcum/okumalar_testi.py` →
+    `RAPOR_15_OKUMALAR.md`). Şartlar ölçümden ÖNCE, 12.12.2026'da yazıldı (`teknik-olcum` skill'i). Evren, giriş/çıkış,
+    maliyet, dönemler madde 11 ile aynı; ana vade 10 gün; son 12 ay şart. Tanımlar panelin koduyla birebir aynı
+    (`trader.hacim`, `trader.hacim_profili`, `kurumsal_rapor.olcumler/rejim`), her gün yalnızca o güne kadarki veriyle.
+    Durumlar günlerce sürdüğü için olay **duruma giriş günüdür** (dün durum yoktu, bugün var). On olay:
+    - **P1 / P2, değer alanı** (son 120 gün hacim profili, hacmin %70'i): kapanış değer alanının üstüne çıkar (+1; panel:
+      "alıcılar fiyatı kabul görmüş bölgenin üstüne taşıdı") / altına iner (−1).
+    - **B1 / B2, birikim / dağıtım**: son 20 günde yükselen günlerin hacmi düşen günlerin ≥ 1,3 katı (+1; "sessiz alım izi")
+      / ≤ 0,77 katı (−1; "satış baskısı").
+    - **O1 / O2, OBV uyumsuzluğu**: 20 günde fiyat < −%1 ve OBV yükseldi (+1) / fiyat > +%1 ve OBV düştü (−1).
+    - **K1 / K2, Keltner sıkışmasının bitişi**: dün Bollinger bantları Keltner kanalının (EMA20 ± 1,5 ATR) içindeydi, bugün
+      değil; kapanış EMA20'nin üstünde (+1) / altında (−1). Panel sıkışmaya yön vermez; yön TTM sıkışması geleneğinden.
+    - **R1 / R2, rejim "Trend (yukarı)" / "Trend (aşağı)"na giriş** (`kurumsal_rapor.rejim`: ADX ≥ 25, +DI / −DI baskın,
+      önce yüksek volatilite ve sıkışma kuralları). Bütün rejimlerin 10 günlük sonucu ayrıca tarif olarak raporlanır.
+    - **Geçer** ancak üç dönemde de n ≥ 30 / 10 / 10 ve +1 olay: getiri > taban ve endekse göre > 0; −1 olay: getiri <
+      taban ve endekse göre < 0. On olay aynı anda sınandığı için doğrulamada Benjamini–Hochberg (q = %10) sonucu yanına
+      yazılır; BH'yi de geçmeyen bir geçiş "zayıf" diye etiketlenir.
+    - Geçen okuma panelde yanına "testte tuttu" (zayıfsa "şartı geçti, etkisi küçük") alır; geçmeyen okumanın yanına
+      "ölçüldü, tutmadı" yazılır ve "alıcılar / satış baskısı" gibi yön ima eden yorumlar yumuşatılır. motor.karar() değişmez.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
