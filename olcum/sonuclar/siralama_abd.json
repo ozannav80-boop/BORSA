@@ -1,0 +1,559 @@
+{
+ "uretim": "2026-12-12 16:01",
+ "gecti": false,
+ "ilk_n": 5,
+ "hisse_sayisi": 101,
+ "dogrulama": {
+  "fazla_xu": 0.00465866676364115,
+  "fazla_ew": 0.0047694510048549065
+ },
+ "donem": {
+  "gelistirme": {
+   "ay": 72,
+   "top": {
+    "n": 72,
+    "yillik": 0.09650762782189792,
+    "oynaklik": 0.1871345246376388,
+    "sharpe": 0.5157125763339082,
+    "en_buyuk_dusus": -0.24813520400588684,
+    "toplam": 0.7380807239345692,
+    "isabet": 0.5972222222222222
+   },
+   "idx": {
+    "n": 72,
+    "yillik": 0.09523059292081126,
+    "oynaklik": 0.18973906418635955,
+    "sharpe": 0.5019029335323213,
+    "en_buyuk_dusus": -0.24452194242762693,
+    "toplam": 0.7259706181743535,
+    "isabet": 0.6388888888888888
+   },
+   "ew": {
+    "n": 72,
+    "yillik": 0.140849274061571,
+    "oynaklik": 0.19231949858436034,
+    "sharpe": 0.7323712629158499,
+    "en_buyuk_dusus": -0.23060563798096023,
+    "toplam": 1.2048021429262605,
+    "isabet": 0.6388888888888888
+   },
+   "fazla_idx": 3.5220650545460544e-05,
+   "fazla_ew": -0.0034303284274171115,
+   "bs_idx": {
+    "ort": 3.5220650545460544e-05,
+    "alt": -0.006665970614387146,
+    "ust": 0.007044115840806103,
+    "kume_sayisi": 72,
+    "pozitif_olasilik": 0.5135
+   },
+   "bs_ew": {
+    "ort": -0.0034303284274171115,
+    "alt": -0.010531942870647609,
+    "ust": 0.004100046169686392,
+    "kume_sayisi": 72,
+    "pozitif_olasilik": 0.22
+   }
+  },
+  "dogrulama": {
+   "ay": 23,
+   "top": {
+    "n": 23,
+    "yillik": 0.2538771034225251,
+    "oynaklik": 0.1835127091412497,
+    "sharpe": 1.3834306332817305,
+    "en_buyuk_dusus": -0.08607461260816307,
+    "toplam": 0.5428440486237238,
+    "isabet": 0.6086956521739131
+   },
+   "idx": {
+    "n": 23,
+    "yillik": 0.19851549996401507,
+    "oynaklik": 0.10557081086075797,
+    "sharpe": 1.8804013945279439,
+    "en_buyuk_dusus": -0.0732735145788509,
+    "toplam": 0.41492582079569074,
+    "isabet": 0.7391304347826086
+   },
+   "ew": {
+    "n": 23,
+    "yillik": 0.1974261284900276,
+    "oynaklik": 0.1014184088191956,
+    "sharpe": 1.946649832004271,
+    "en_buyuk_dusus": -0.058793803813205425,
+    "toplam": 0.4124618722247453,
+    "isabet": 0.782608695652174
+   },
+   "fazla_idx": 0.00465866676364115,
+   "fazla_ew": 0.0047694510048549065,
+   "bs_idx": {
+    "ort": 0.00465866676364115,
+    "alt": -0.010510390552919992,
+    "ust": 0.02007251997484627,
+    "kume_sayisi": 23,
+    "pozitif_olasilik": 0.687
+   },
+   "bs_ew": {
+    "ort": 0.0047694510048549065,
+    "alt": -0.00937557851213697,
+    "ust": 0.01972829014080058,
+    "kume_sayisi": 23,
+    "pozitif_olasilik": 0.704
+   }
+  },
+  "son_sinav": {
+   "ay": 11,
+   "top": {
+    "n": 11,
+    "yillik": 0.04390882123026296,
+    "oynaklik": 0.14047104013148567,
+    "sharpe": 0.3125827301425462,
+    "en_buyuk_dusus": -0.08502868174066847,
+    "toplam": 0.04017725610046985,
+    "isabet": 0.5454545454545454
+   },
+   "idx": {
+    "n": 11,
+    "yillik": 0.07802083182157249,
+    "oynaklik": 0.13770569292656884,
+    "sharpe": 0.566576661889911,
+    "en_buyuk_dusus": -0.05205997001541596,
+    "toplam": 0.0712928931508181,
+    "isabet": 0.5454545454545454
+   },
+   "ew": {
+    "n": 11,
+    "yillik": 0.14126443617814854,
+    "oynaklik": 0.11212717692086145,
+    "sharpe": 1.2598590284481341,
+    "en_buyuk_dusus": -0.03846866572979346,
+    "toplam": 0.1287664531763384,
+    "isabet": 0.6363636363636364
+   },
+   "fazla_idx": -0.0026368026683620135,
+   "fazla_ew": -0.0072104047297674115,
+   "bs_idx": {
+    "ort": -0.0026368026683620135,
+    "alt": -0.026809604503763698,
+    "ust": 0.02133070307786439,
+    "kume_sayisi": 11,
+    "pozitif_olasilik": 0.436
+   },
+   "bs_ew": {
+    "ort": -0.0072104047297674115,
+    "alt": -0.024375404578303624,
+    "ust": 0.010286507696284879,
+    "kume_sayisi": 11,
+    "pozitif_olasilik": 0.239
+   }
+  }
+ },
+ "son": {
+  "tarih": "2026-12-11",
+  "liste": [
+   {
+    "sembol": "AMGN",
+    "puan": 86.9
+   },
+   {
+    "sembol": "V",
+    "puan": 85.1
+   },
+   {
+    "sembol": "MA",
+    "puan": 82.2
+   },
+   {
+    "sembol": "TGT",
+    "puan": 81.8
+   },
+   {
+    "sembol": "DIS",
+    "puan": 81.6
+   },
+   {
+    "sembol": "PG",
+    "puan": 81.0
+   },
+   {
+    "sembol": "GILD",
+    "puan": 79.2
+   },
+   {
+    "sembol": "COST",
+    "puan": 79.0
+   },
+   {
+    "sembol": "SPG",
+    "puan": 77.8
+   },
+   {
+    "sembol": "LLY",
+    "puan": 77.6
+   },
+   {
+    "sembol": "KO",
+    "puan": 76.4
+   },
+   {
+    "sembol": "ABBV",
+    "puan": 76.4
+   },
+   {
+    "sembol": "BRK-B",
+    "puan": 75.6
+   },
+   {
+    "sembol": "DUK",
+    "puan": 69.3
+   },
+   {
+    "sembol": "MMM",
+    "puan": 68.5
+   },
+   {
+    "sembol": "XOM",
+    "puan": 67.9
+   },
+   {
+    "sembol": "MO",
+    "puan": 67.7
+   },
+   {
+    "sembol": "UNP",
+    "puan": 67.5
+   },
+   {
+    "sembol": "AAPL",
+    "puan": 66.9
+   },
+   {
+    "sembol": "CVX",
+    "puan": 66.5
+   },
+   {
+    "sembol": "TMO",
+    "puan": 66.3
+   },
+   {
+    "sembol": "MDLZ",
+    "puan": 66.1
+   },
+   {
+    "sembol": "MRK",
+    "puan": 65.0
+   },
+   {
+    "sembol": "LMT",
+    "puan": 64.8
+   },
+   {
+    "sembol": "COP",
+    "puan": 64.0
+   },
+   {
+    "sembol": "CL",
+    "puan": 64.0
+   },
+   {
+    "sembol": "SBUX",
+    "puan": 63.4
+   },
+   {
+    "sembol": "UPS",
+    "puan": 63.2
+   },
+   {
+    "sembol": "JNJ",
+    "puan": 63.0
+   },
+   {
+    "sembol": "GD",
+    "puan": 61.6
+   },
+   {
+    "sembol": "LIN",
+    "puan": 61.4
+   },
+   {
+    "sembol": "RTX",
+    "puan": 59.6
+   },
+   {
+    "sembol": "DE",
+    "puan": 59.2
+   },
+   {
+    "sembol": "MSFT",
+    "puan": 58.6
+   },
+   {
+    "sembol": "PFE",
+    "puan": 58.0
+   },
+   {
+    "sembol": "SO",
+    "puan": 57.6
+   },
+   {
+    "sembol": "UNH",
+    "puan": 57.6
+   },
+   {
+    "sembol": "CSCO",
+    "puan": 57.2
+   },
+   {
+    "sembol": "BLK",
+    "puan": 56.2
+   },
+   {
+    "sembol": "MET",
+    "puan": 55.8
+   },
+   {
+    "sembol": "FDX",
+    "puan": 55.6
+   },
+   {
+    "sembol": "WMT",
+    "puan": 55.2
+   },
+   {
+    "sembol": "JPM",
+    "puan": 54.1
+   },
+   {
+    "sembol": "NEE",
+    "puan": 53.9
+   },
+   {
+    "sembol": "DHR",
+    "puan": 53.3
+   },
+   {
+    "sembol": "PM",
+    "puan": 52.7
+   },
+   {
+    "sembol": "AMD",
+    "puan": 52.7
+   },
+   {
+    "sembol": "PYPL",
+    "puan": 52.7
+   },
+   {
+    "sembol": "MDT",
+    "puan": 52.5
+   },
+   {
+    "sembol": "AIG",
+    "puan": 52.5
+   },
+   {
+    "sembol": "HD",
+    "puan": 52.5
+   },
+   {
+    "sembol": "MCD",
+    "puan": 51.5
+   },
+   {
+    "sembol": "INTC",
+    "puan": 50.7
+   },
+   {
+    "sembol": "USB",
+    "puan": 50.3
+   },
+   {
+    "sembol": "VZ",
+    "puan": 50.1
+   },
+   {
+    "sembol": "BMY",
+    "puan": 49.9
+   },
+   {
+    "sembol": "TXN",
+    "puan": 49.3
+   },
+   {
+    "sembol": "PLTR",
+    "puan": 49.1
+   },
+   {
+    "sembol": "LOW",
+    "puan": 48.7
+   },
+   {
+    "sembol": "ACN",
+    "puan": 48.3
+   },
+   {
+    "sembol": "CVS",
+    "puan": 47.9
+   },
+   {
+    "sembol": "CMCSA",
+    "puan": 46.9
+   },
+   {
+    "sembol": "EMR",
+    "puan": 45.5
+   },
+   {
+    "sembol": "AMT",
+    "puan": 45.3
+   },
+   {
+    "sembol": "BAC",
+    "puan": 45.0
+   },
+   {
+    "sembol": "GE",
+    "puan": 44.2
+   },
+   {
+    "sembol": "C",
+    "puan": 43.8
+   },
+   {
+    "sembol": "AMZN",
+    "puan": 43.4
+   },
+   {
+    "sembol": "PEP",
+    "puan": 43.0
+   },
+   {
+    "sembol": "MS",
+    "puan": 42.2
+   },
+   {
+    "sembol": "META",
+    "puan": 39.6
+   },
+   {
+    "sembol": "CHTR",
+    "puan": 39.6
+   },
+   {
+    "sembol": "COF",
+    "puan": 39.4
+   },
+   {
+    "sembol": "SCHW",
+    "puan": 37.8
+   },
+   {
+    "sembol": "CRM",
+    "puan": 37.6
+   },
+   {
+    "sembol": "ABT",
+    "puan": 36.8
+   },
+   {
+    "sembol": "HON",
+    "puan": 36.6
+   },
+   {
+    "sembol": "GM",
+    "puan": 36.4
+   },
+   {
+    "sembol": "IBM",
+    "puan": 35.6
+   },
+   {
+    "sembol": "AXP",
+    "puan": 35.0
+   },
+   {
+    "sembol": "GS",
+    "puan": 34.1
+   },
+   {
+    "sembol": "WFC",
+    "puan": 33.9
+   },
+   {
+    "sembol": "UBER",
+    "puan": 32.9
+   },
+   {
+    "sembol": "CAT",
+    "puan": 29.3
+   },
+   {
+    "sembol": "T",
+    "puan": 28.9
+   },
+   {
+    "sembol": "BA",
+    "puan": 28.1
+   },
+   {
+    "sembol": "NVDA",
+    "puan": 26.7
+   },
+   {
+    "sembol": "NOW",
+    "puan": 26.3
+   },
+   {
+    "sembol": "QCOM",
+    "puan": 25.7
+   },
+   {
+    "sembol": "ADBE",
+    "puan": 25.3
+   },
+   {
+    "sembol": "INTU",
+    "puan": 24.0
+   },
+   {
+    "sembol": "ISRG",
+    "puan": 23.6
+   },
+   {
+    "sembol": "NFLX",
+    "puan": 22.4
+   },
+   {
+    "sembol": "GOOGL",
+    "puan": 21.8
+   },
+   {
+    "sembol": "TMUS",
+    "puan": 21.2
+   },
+   {
+    "sembol": "F",
+    "puan": 20.8
+   },
+   {
+    "sembol": "AVGO",
+    "puan": 20.6
+   },
+   {
+    "sembol": "TSLA",
+    "puan": 18.8
+   },
+   {
+    "sembol": "BKNG",
+    "puan": 18.0
+   },
+   {
+    "sembol": "ORCL",
+    "puan": 12.9
+   },
+   {
+    "sembol": "NKE",
+    "puan": 9.7
+   }
+  ]
+ }
+}

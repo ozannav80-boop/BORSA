@@ -27,6 +27,8 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_17_USTA_PORTFOY | Sıralamaya oynaklık yönetimi (Barroso & Santa-Clara) ve Minervini trend şablonu filtresi, Evren A + B | İkisi de GEÇMEDİ; oynaklık yönetimi düşüşü her yerde azalttı ama Sharpe geliştirmede düştü |
 | RAPOR_18_TURTLE | 55 gün kırılım, 2N stop, 20 gün dibinde çıkış; kontrol kırılımsız giriş | GEÇMEDİ: geliştirmede güçlü, doğrulamada sıfır |
 | RAPOR_19_SIRA | Aylık sıralamada sıra grupları (1–5 … 26+), sonraki ay XU100'e göre; Spearman | GEÇTİ, zayıf: ilk 5 ve en alt grup belirgin, orta gruplar düzensiz |
+| RAPOR_20_SIRALAMA_IYILESTIRME | Sıralamaya artık momentum, kanıtlı uyarı filtresi, tutma tamponu (iki evren) | GEÇMEDİ: artık momentum dar evrende iyi, geniş evrende doğrulamada kötü |
+| RAPOR_21_ABD_SIRALAMA | Aynı sıralama S&P 100'de | GEÇMEDİ: endeks ve eşit ağırlık civarı |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.

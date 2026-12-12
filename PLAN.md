@@ -582,6 +582,12 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       en yüksek olan alınır; birleşimleri denenmez (çoklu deneme).
     - Geçen olursa: `siralama.py` değişir; canlı sıralama defteri henüz hiç ay yazmadığı için yeni kuralla başlar;
       RAPOR_5, 7 ve 19 yeni kuralla yeniden üretilir. Geçmezse hiçbir şey değişmez. motor.karar() değişmez.
+    - **Sonuç (12.12.2026): üçü de GEÇMEDİ; sıralama değişmedi.** Aylık fark (aday − mevcut, maliyet sonrası),
+      Evren A / Evren B, geliştirme · doğrulama · son 12 ay:
+      20a artık momentum A %+0,13 · %+0,33 · %+0,60, B %+0,31 · **%−2,99** · %+1,33 (A'da üçü de iyi, geniş evrende
+      doğrulamada çok kötü); 20b uyarı filtresi A %−0,30 · %−0,48 · %+0,22, B %−0,40 · %−0,35 · %+0,50;
+      20c tutma tamponu A %+0,02 · %−1,19 · %−0,11, B %−0,42 · %−0,98 · %−1,33 (maliyet kazancı, momentumun bir ayda
+      sönmesiyle kayboldu). Panel: Araçlar → Sıralama altında not (kanit.siralama_denemeleri_notu).
 
 21. **ABD için sıralama** (`olcum/abd_siralama_testi.py` → `RAPOR_21_ABD_SIRALAMA.md`). Şartlar ölçümden ÖNCE,
     12.12.2026'da yazıldı. Panelde ABD hisseleri için testte tutan hiçbir alım kuralı yok; aynı sıralama kuralının ABD'de
@@ -593,6 +599,10 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       ve doğrulamada yıllık getiri ^GSPC'den yüksek.
     - Geçerse: Karar sekmesindeki portföy kartı ABD hisselerinde ABD sıralamasını gösterir (liste `sonuclar/
       siralama_abd.json`, ölçüm ve akşam defteri yeniler). Geçmezse kart "ABD'de ölçüldü, tutmadı" der.
+    - **Sonuç (12.12.2026): GEÇMEDİ.** 99 hisse (BK indirilemedi). Aylık fazla getiri ^GSPC'ye göre %+0,00 / %+0,47 /
+      %−0,26, eşit ağırlığa göre %−0,34 / %+0,48 / %−0,72 (geliştirme / doğrulama / son 12 ay). Yıllık: ilk 5 %+9,7 ·
+      ^GSPC %+9,5 · eşit ağırlık %+14,1 (geliştirme). Kural ABD büyük hisselerinde endeksi geçmiyor. Panel: ABD hissesinde
+      portföy kartı "ABD'de de ölçüldü, tutmadı" der.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

@@ -61,11 +61,34 @@ def test_portfoy_ozeti_hisse_yeri():
 def test_portfoy_ozeti_liste_disi_ve_abd():
     k, s = _kayit(), _sira()
     assert "listesinde yok" in K.portfoy_ozeti("ZZZ.IS", k, s)["cumle"]
-    o = K.portfoy_ozeti("AAPL", k, s)
+    o = K.portfoy_ozeti("AAPL", k, s, abd_kayit={})
     assert o["sira"] is None and "yalnızca BIST" in o["cumle"]
-    assert K.portfoy_ozeti("H0.IS", {"gecti": True}, s) is None
+    o = K.portfoy_ozeti("AAPL", k, s, abd_kayit={"gecti": False, "son": {"tarih": "2026-12-11", "liste": [{"sembol": "AAPL"}]}})
+    assert o["sira"] is None and "ABD'de de ölçüldü" in o["cumle"] and "tutmadı" in o["cumle"]
+
+
+def test_portfoy_ozeti_abd_gectiyse():
+    abd = {"gecti": True, "ilk_n": 5, "dogrulama": {"fazla_xu": 0.004},
+           "son": {"tarih": "2026-12-11", "liste": [{"sembol": x} for x in ["V", "MA", "AAPL", "KO", "PG", "XOM", "JPM"]]}}
+    o = K.portfoy_ozeti("AAPL", _kayit(), _sira(), abd_kayit=abd)
+    assert o["piyasa"] == "ABD" and o["sira"] == 3 and o["renk"] == "poz" and "%+0,40" in o["cumle"]
+    o = K.portfoy_ozeti("JPM", _kayit(), _sira(), abd_kayit=abd)
+    assert o["sira"] == 7 and o["renk"] == "ai"
+    assert "yok" in K.portfoy_ozeti("TSLA", _kayit(), _sira(), abd_kayit=abd)["cumle"]
+    assert K.portfoy_ozeti("H0.IS", {"gecti": True}, _sira()) is None
 
 
 def test_portfoy_ozeti_sira_dosyasi_yoksa():
     o = K.portfoy_ozeti("H0.IS", _kayit(), {})
     assert o["sira"] == 1 and o["grup"] is None and "Geçmişte" not in o["cumle"]
+
+
+def test_siralama_denemeleri_notu():
+    iyi = {"karar": {"artik": {"gecti": False}, "uyari": {"gecti": False}, "tampon": {"gecti": False}}, "secilen": None}
+    abd = {"gecti": False, "donem": {d: {"fazla_idx": x} for d, x in
+                                     (("gelistirme", 0.0), ("dogrulama", 0.0047), ("son_sinav", -0.0026))}}
+    n = K.siralama_denemeleri_notu(iyi, abd)
+    assert "RAPOR_20" in n and "kural değişmedi" in n and "RAPOR_21" in n and "tutmadı" in n and "%+0,47" in n
+    iyi["karar"]["artik"]["gecti"], iyi["secilen"] = True, "artik"
+    assert "kurala eklenen: piyasadan arındırılmış momentum" in K.siralama_denemeleri_notu(iyi, {})
+    assert K.siralama_denemeleri_notu({}, {}) == ""

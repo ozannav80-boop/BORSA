@@ -55,6 +55,9 @@ tek şeyin hisseler arası sıralama olması ve motorun "güvenilir sinyal yok" 
 | Sıralamada oynaklık yönetimi (RAPOR_17) | GEÇMEDİ (kıl payı) | En büyük düşüşü iki evrende, altı dönemin altısında küçülttü (geniş evrende −%53 → −%35), ama getiriyi de aynı oranda düşürdü; Sharpe geliştirmede 1,69 → 1,63. Risk azaltıcıdır, "daha iyi strateji" değildir. |
 | Sıralamaya trend şablonu (RAPOR_17) | GEÇMEDİ | Sıralama zaten trendi ve göreli gücü ölçüyor; şablon iyi hisseleri de eliyor, getiri ve düşüş kötüleşti. |
 | Turtle sistemi (RAPOR_18) | GEÇMEDİ | Usta yapısı birebir görüldü (isabet %32–40, kazanç kaybın 3–6 katı), 2018–2023'te endeksi işlem başı ~%3 geçti, ama 2024–2025'te kenar sıfırlandı. |
+| Artık (piyasadan arındırılmış) momentum, Blitz vd. (RAPOR_20) | GEÇMEDİ | 31 hissede üç dönemde de biraz daha iyi, ama en likit 100'de doğrulamada aylık %3 kötü. Literatürde güçlü; burada sağlam değil. |
+| Tutma tamponu, Novy-Marx & Velikov (RAPOR_20) | GEÇMEDİ | Maliyet düştü ama BIST'te momentum bir ayda sönüyor; eski kazananı tutmak getiriyi düşürdü. |
+| Aynı sıralama ABD'de (RAPOR_21) | GEÇMEDİ | S&P 100'de endeksi geçmiyor; momentum etkisi ABD büyük hisselerinde BIST'tekinden zayıf. |
 
 Sonuç: ustaların yaptığı şeylerden bu projede testte tutan, zaten var olan **göreli güç / momentum sıralaması**dır. Risk
 tarafındaki en işe yarar bulgu oynaklık yönetiminin düşüşü azaltmasıdır; bu bir kural olarak eklenmedi (ön kayıtlı şart

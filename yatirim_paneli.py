@@ -4092,7 +4092,10 @@ def siralama_goster():
     _ro = _tr.rejim_ozeti().get("siralama")
     if _ro:
         st.caption(_ro)
-    st.caption("Sıralama al/sat kararı değildir ve tek hissenin Karar kartını değiştirmez. Aylık değişimde maliyet (komisyon + kayma) "
+    _dn = ha.guvenli(lambda: _kanit.siralama_denemeleri_notu())
+    if _dn:
+        st.caption(_dn)
+    st.caption("Sıralama tek başına al/sat kararı değildir; Karar sekmesinin en üstündeki 'Bu ayın portföyü' kartı bu listeyi gösterir, istatistik motorunu değiştirmez. Aylık değişimde maliyet (komisyon + kayma) "
                "ödenir; seçilen hisseler aynı ayda birlikte düşebilir. Pozisyon büyüklüğünü toplam sermayene göre sınırla. "
                "Yatırım tavsiyesi değildir.")
 

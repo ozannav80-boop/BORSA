@@ -86,6 +86,7 @@ def kanit_seridi(sembol, d, mk=None, plan_kosullu=True, kayit=None, ist=None):
 
 
 SIRA_DOSYA = S.SONUC_DOSYA.with_name("sira.json")   # RAPOR_19: sıra grupları
+ABD_DOSYA = S.SONUC_DOSYA.with_name("siralama_abd.json")   # RAPOR_21: aynı kural S&P 100'de
 
 
 def _yz(x):
@@ -101,11 +102,16 @@ def _json(dosya):
         return None
 
 
-def portfoy_ozeti(sembol, kayit=None, sira_kayit=None):
+def portfoy_ozeti(sembol, kayit=None, sira_kayit=None, abd_kayit=None):
     """Karar sekmesinin en üstü: bu ayın sıralama portföyü ve bakılan hissenin yeri (RAPOR_5, RAPOR_19).
     Dönüş: None (sıralama yok) ya da {tarih, degisim, ilk, liste_n, gecti, sira, grup, cumle, renk, grup_gecti, grup_zayif}.
     renk: "poz" (ilk grupta), "neg" (son grupta), "ai" (ortada / BIST dışı)."""
     import pandas as pd
+    abd = not sembol.upper().endswith(".IS")
+    if abd:
+        abd_kayit = abd_kayit if abd_kayit is not None else _json(ABD_DOSYA)
+        if abd_kayit and abd_kayit.get("gecti") and (abd_kayit.get("son") or {}).get("liste"):
+            return _abd_ozeti(sembol, abd_kayit)
     kayit = kayit if kayit is not None else S.son_siralama_oku()
     if not kayit or not kayit.get("son") or not kayit["son"].get("liste"):
         return None
@@ -119,9 +125,13 @@ def portfoy_ozeti(sembol, kayit=None, sira_kayit=None):
            "gecti": bool(kayit.get("gecti")), "sira": None, "grup": None, "renk": "ai",
            "grup_gecti": bool(sira_kayit and sira_kayit.get("gecti")), "grup_zayif": bool(sira_kayit and sira_kayit.get("zayif"))}
     kod = sembol.replace(".IS", "")
-    if not sembol.upper().endswith(".IS"):
-        out["cumle"] = (f"{kod} bu sıralamada yok: sıralama yalnızca BIST'in büyük hisseleri için ölçüldü. "
-                        "Bu hisse için panelde testte tutan bir alım kuralı yok.")
+    if abd:
+        if abd_kayit and "gecti" in abd_kayit:
+            out["cumle"] = (f"{kod} için aynı sıralama kuralı ABD'de de ölçüldü (S&P 100, RAPOR_21) ve testte tutmadı. "
+                            "Bu hisse için panelde testte tutan bir alım kuralı yok; yukarıdaki liste BIST içindir.")
+        else:
+            out["cumle"] = (f"{kod} bu sıralamada yok: sıralama yalnızca BIST'in büyük hisseleri için ölçüldü. "
+                            "Bu hisse için panelde testte tutan bir alım kuralı yok.")
         return out
     if sembol not in liste:
         out["cumle"] = (f"{kod} sıralama listesinde yok (liste BIST30 civarı {len(liste)} büyük hisse). "
@@ -149,3 +159,56 @@ def portfoy_ozeti(sembol, kayit=None, sira_kayit=None):
         out["cumle"] = (f"{kod} sıralamanın ortasında: {len(liste)} hisse içinde {sira}." + gecmis_txt
                         + " Ortadaki gruplar geçmişte endekse yakın ve düzensiz gitti; sıralama bu hisse için belirgin bir şey söylemiyor.")
     return out
+
+
+def _abd_ozeti(sembol, k):
+    """ABD hissesi: S&P 100 sıralaması (RAPOR_21 geçtiyse)."""
+    import pandas as pd
+    liste = [x["sembol"] for x in k["son"]["liste"]]
+    ilk_n = k.get("ilk_n", S.ILK_N)
+    t = pd.Timestamp(k["son"]["tarih"])
+    dg = (k.get("dogrulama") or {}).get("fazla_xu")
+    out = {"tarih": _tarih(k["son"]["tarih"]), "degisim": f"{(t + pd.offsets.BMonthEnd(0)).normalize():%d.%m.%Y}",
+           "ilk": liste[:ilk_n], "liste_n": len(liste), "ilk_n": ilk_n, "gecti": True, "sira": None, "grup": None,
+           "renk": "ai", "grup_gecti": False, "grup_zayif": False, "piyasa": "ABD"}
+    gecmis = f" Bu kuralın ilk {ilk_n}'i test görmemiş dönemde S&P 500'ü ayda ortalama {_yz(dg)} geçti (maliyet sonrası)." \
+        if dg is not None else ""
+    if sembol not in liste:
+        out["cumle"] = f"{sembol} ABD sıralama evreninde (S&P 100) yok; bu hisse için testte tutan bir alım kuralı yok."
+        return out
+    sira = liste.index(sembol) + 1
+    out["sira"] = sira
+    if sira <= ilk_n:
+        out["renk"] = "poz"
+        out["cumle"] = (f"{sembol} bu ayın ABD ilk {ilk_n}'inde: {len(liste)} hisse içinde {sira}." + gecmis
+                        + " Bu bir aylık göreli güçtür; fiyatın yükseleceğini söylemez.")
+    else:
+        out["cumle"] = (f"{sembol} ABD sıralamasında {len(liste)} hisse içinde {sira}." + gecmis
+                        + " Sıra grupları ABD'de ayrıca ölçülmedi; ilk " + str(ilk_n) + " dışındaki sıra için belirgin bir şey söylenemez.")
+    return out
+
+
+IYILESTIRME_DOSYA = S.SONUC_DOSYA.with_name("siralama_iyilestirme.json")   # RAPOR_20
+
+
+def siralama_denemeleri_notu(iyi=None, abd=None):
+    """Sıralama aracı için: kuralı güçlendirme denemeleri (RAPOR_20) ve ABD denemesi (RAPOR_21), JSON'dan. Yoksa ""."""
+    iyi = iyi if iyi is not None else _json(IYILESTIRME_DOSYA)
+    abd = abd if abd is not None else _json(ABD_DOSYA)
+    ad = {"artik": "piyasadan arındırılmış momentum", "uyari": "kanıtlı uyarı görülen hisseyi atlamak",
+          "tampon": "elde olanı ilk 10'da kaldıkça tutmak"}
+    par = []
+    if iyi and iyi.get("karar"):
+        sec = iyi.get("secilen")
+        gecmeyen = [ad[k] for k, v in iyi["karar"].items() if not v.get("gecti") and k in ad]
+        par.append("Kuralı güçlendirmek için üç aday ölçüldü (RAPOR_20): " + ", ".join(ad[k] for k in iyi["karar"] if k in ad) + ". "
+                   + (f"Şartı geçen ve kurala eklenen: {ad.get(sec, sec)}." if sec else
+                      "Hiçbiri iki evrende ve üç dönemde birden mevcut kuralı geçemedi; kural değişmedi.")
+                   + (f" Geçmeyen: {', '.join(gecmeyen)}." if sec and gecmeyen else ""))
+    if abd and "gecti" in abd:
+        dg = abd.get("donem") or {}
+        par.append("Aynı kural ABD'de (S&P 100) de ölçüldü (RAPOR_21): " + ("geçti." if abd["gecti"] else
+                   "tutmadı" + (f"; aylık fark S&P 500'e göre {_yz(dg['gelistirme']['fazla_idx'])} / "
+                                f"{_yz(dg['dogrulama']['fazla_idx'])} / {_yz(dg['son_sinav']['fazla_idx'])} "
+                                "(2018–2023 / 2024–2025 / son 12 ay)." if all(k in dg for k in ("gelistirme", "dogrulama", "son_sinav")) else ".")))
+    return " ".join(par)
