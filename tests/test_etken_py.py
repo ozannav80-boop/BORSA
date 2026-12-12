@@ -90,14 +90,28 @@ def test_harita_ve_senaryo():
     assert sen[0][0] == "Şu an"
 
 
+KANITLI = {"etken": {"kanitli": True}, "piyasa_yapici": {"dagitim": {"kanitli": True}}}
+KANITSIZ = {"etken": {"kanitli": False}, "piyasa_yapici": {"dagitim": {"kanitli": False}}}
+
+
 def test_karar_duzeltme():
     nk = {"etiket": "AL", "renk": "poz", "cumle": "x", "elinde": "y"}
-    assert anlatim.karari_ayarla(nk, {"durum": "olumsuz", "ozet": "petrol düştü."})["etiket"] == "BEKLE"
-    assert anlatim.karari_ayarla(nk, {"durum": "olumlu", "ozet": "petrol düştü."})["etiket"] == "AL"
+    assert anlatim.karari_ayarla(nk, {"durum": "olumsuz", "ozet": "petrol düştü."}, ekler=KANITLI)["etiket"] == "BEKLE"
+    assert anlatim.karari_ayarla(nk, {"durum": "olumlu", "ozet": "petrol düştü."}, ekler=KANITLI)["etiket"] == "AL"
     bekle = dict(nk, etiket="BEKLE")
-    assert anlatim.karari_ayarla(bekle, {"durum": "olumlu", "ozet": "z"})["etiket"] == "BEKLE"   # asla yükseltmez
+    assert anlatim.karari_ayarla(bekle, {"durum": "olumlu", "ozet": "z"}, ekler=KANITLI)["etiket"] == "BEKLE"   # asla yükseltmez
     kotu = {"dagitim": {"n": 10, 10: {"ort": -0.03, "taban_ort": 0.01}}}
     iyi = {"dagitim": {"n": 10, 10: {"ort": 0.03, "taban_ort": 0.01}}}
     uy = [{"tur": "dagitim", "seviye": "olumsuz", "metin": "m"}]
-    assert anlatim.karari_ayarla(nk, None, uy, kotu)["etiket"] == "BEKLE"
-    assert anlatim.karari_ayarla(nk, None, uy, iyi)["etiket"] == "AL"
+    assert anlatim.karari_ayarla(nk, None, uy, kotu, ekler=KANITLI)["etiket"] == "BEKLE"
+    assert anlatim.karari_ayarla(nk, None, uy, iyi, ekler=KANITLI)["etiket"] == "AL"
+
+
+def test_kanitsiz_modul_karari_degistirmez():
+    """Aşama 5.4: evren genelinde kanıtlanmayan etken / mal boşaltma kararı değiştirmez, sadece not düşer."""
+    nk = {"etiket": "AL", "renk": "poz", "cumle": "x", "elinde": "y"}
+    r = anlatim.karari_ayarla(nk, {"durum": "olumsuz", "ozet": "petrol düştü."}, ekler=KANITSIZ)
+    assert r["etiket"] == "AL" and "petrol düştü" in r["cumle"]
+    kotu = {"dagitim": {"n": 10, 10: {"ort": -0.03, "taban_ort": 0.01}}}
+    uy = [{"tur": "dagitim", "seviye": "olumsuz", "metin": "m"}]
+    assert anlatim.karari_ayarla(nk, None, uy, kotu, ekler={})["etiket"] == "AL"

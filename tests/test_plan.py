@@ -106,13 +106,48 @@ def test_teknik_maddeler_ve_not():
     assert len(notlar) >= 5 and any("destek" in n_ for n_ in notlar)
 
 
+def _k(n, ort):
+    return {"n": n, "yil": 5, "hedef_orani": .5, "stop_orani": .5, "ortalama": ort, "ort_sure": 7, "taban": .01}
+
+
 def test_karne_yorumu():
-    s, iyi = anlatim.karne_yorumu({"n": 50, "yil": 5, "hedef_orani": .5, "stop_orani": .5, "ortalama": .02, "ort_sure": 7, "taban": .01})
-    assert iyi is True and "50 kez" in s
-    _, iyi = anlatim.karne_yorumu({"n": 50, "yil": 5, "hedef_orani": .5, "stop_orani": .5, "ortalama": .005, "ort_sure": 7, "taban": .01})
+    s, iyi = anlatim.karne_yorumu(_k(150, .02), evren=0.0)
+    assert iyi is True and "150 kez" in s
+    _, iyi = anlatim.karne_yorumu(_k(150, .005), evren=0.0)
     assert iyi is False
-    _, iyi = anlatim.karne_yorumu({"n": 5, "yil": 5, "hedef_orani": .5, "stop_orani": .5, "ortalama": .02, "ort_sure": 7, "taban": .01})
+    _, iyi = anlatim.karne_yorumu(_k(5, .02), evren=0.0)
     assert iyi is None
+
+
+def test_karne_buzulme():
+    """Küçük örnekli hisse karnesi evren ortalamasına doğru çekilir (n=50, k=100: 1/3 hisse, 2/3 evren)."""
+    s, iyi = anlatim.karne_yorumu(_k(50, .02), evren=0.0)
+    assert iyi is False and "dengelenmiş" in s          # 0,02/3 ≈ 0,0067 < taban 0,01
+    _, iyi = anlatim.karne_yorumu(_k(50, .04), evren=0.0)
+    assert iyi is True                                    # 0,04/3 ≈ 0,0133 > 0,01
+
+
+def _mk(kisa="BEKLE", uzun="BEKLE"):
+    return {"kisa": {"sinyal": kisa}, "uzun": {"sinyal": uzun}}
+
+
+def test_tek_kaynak_motor_bekle_iken_al_yok():
+    """Aşama 5.4: motor AL demiyorsa ve plan kuralı kanıtlı değilse üst etiket AL olamaz."""
+    al = anlatim.net_karar(_p(fiyat=95.5, durum_kod="bolgede"), True, "yükselen")
+    kanitsiz = {"plan": {"kanitli": False}}
+    r = anlatim.motorla_uzlastir(al, _mk(), True, kanitsiz)
+    assert r["etiket"] == "BEKLE" and r["kosullu"]
+    assert anlatim.motorla_uzlastir(al, None, True, kanitsiz)["etiket"] == "BEKLE"
+    # motor AL derse plan uygulanabilir
+    assert anlatim.motorla_uzlastir(al, _mk(uzun="AL"), True, kanitsiz)["etiket"] == "AL"
+    # plan kanıtlıysa ve hisse karnesi kötü değilse plan etiketi kalır; karne kötüyse kalmaz
+    kanitli = {"plan": {"kanitli": True}}
+    assert anlatim.motorla_uzlastir(al, _mk(), True, kanitli)["etiket"] == "AL"
+    assert anlatim.motorla_uzlastir(al, _mk(), False, kanitli)["etiket"] == "BEKLE"
+    # motor SAT: etiket SAT; asla yükseltmez
+    assert anlatim.motorla_uzlastir(al, _mk(kisa="SAT"), True, kanitli)["etiket"] == "SAT"
+    bekle = anlatim.net_karar(_p(risk_odul=1.2), True, "yükselen")
+    assert anlatim.motorla_uzlastir(bekle, _mk(uzun="AL"), True, kanitli)["etiket"] == "BEKLE"
 
 
 def test_defter_plan_kolonlari_ve_puan(tmp_path):
@@ -131,3 +166,16 @@ def test_defter_plan_kolonlari_ve_puan(tmp_path):
     z = defter.plan_puanla(hist, "X", f)
     assert z["n"] == 1 and z["hedef"] == 1 and z["ortalama"] > 0.09
     assert "1 işlem" in defter.plan_karne_satiri(z)
+
+
+def test_haftalik_dip_teyitli_ve_girisin_altinda():
+    # 30 hafta: 10. haftada belirgin bir dip, sonra yükseliş; son (yarım) haftada çok daha derin bir düşük
+    gun = pd.bdate_range("2024-01-01", periods=150)
+    low = np.full(150, 100.0)
+    low[45:50] = 80.0                     # 10. hafta: dip
+    low[-2:] = 50.0                       # bitmemiş son hafta (Salı): kullanılmamalı
+    d = pd.DataFrame({"Open": low + 2, "High": low + 5, "Low": low, "Close": low + 3, "Volume": 1e6}, index=gun)
+    d = d.iloc[:-1] if gun[-1].weekday() >= 4 else d
+    hd = plan.haftalik_dip(d, giris=95.0, a=2.0)
+    assert hd == 80.0
+    assert plan.haftalik_dip(d, giris=79.0, a=2.0) is None      # girişin altında dip yok

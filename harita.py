@@ -55,13 +55,14 @@ def adaylar(d, trend=None):
     return [x for x in out if x["p"] > 0]
 
 
-def harita(d, trend=None):
-    """{'fiyat', 'atr', 'ust': [...], 'alt': [...]}; her seviye {p, adlar, guc}. Yakındakiler birleşir."""
+def harita(d, trend=None, ek=None):
+    """{'fiyat', 'atr', 'ust': [...], 'alt': [...]}; her seviye {p, adlar, guc}. Yakındakiler birleşir.
+    ek: başka modüllerin seviyeleri ([{p, ad, guc}], ör. trader.py bant/yapı/POC)."""
     c, a = _son(d, "Close"), _son(d, "ATR")
     if c is None:
         return None
     a = a or c * 0.02
-    ham = sorted(adaylar(d, trend), key=lambda x: x["p"])
+    ham = sorted(adaylar(d, trend) + [x for x in (ek or []) if x.get("p") and x["p"] > 0], key=lambda x: x["p"])
     kume = []
     for x in ham:
         if kume and abs(x["p"] - kume[-1]["_son"]) <= 0.3 * a:

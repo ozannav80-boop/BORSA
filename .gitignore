@@ -12,3 +12,6 @@ motor_defteri.csv
 
 # Ölçüm verisi önbelleği (yeniden indirilebilir)
 olcum/onbellek/
+siralama_defteri.csv
+olcum/gunluk_defter.log
+olay_defteri.csv

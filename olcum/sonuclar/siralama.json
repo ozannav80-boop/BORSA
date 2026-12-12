@@ -1,0 +1,145 @@
+{
+ "uretim": "2026-12-12 09:43",
+ "gecti": true,
+ "ilk_n": 5,
+ "faktorler": {
+  "MOM_12_1": 1,
+  "RS126": 1,
+  "EGIM200": 1,
+  "ADX": 1,
+  "ATR_YUZDE": -1
+ },
+ "dogrulama": {
+  "fazla_xu": 0.018059400198376072,
+  "fazla_ew": 0.016721004225750794
+ },
+ "son": {
+  "tarih": "2026-12-10",
+  "liste": [
+   {
+    "sembol": "KCHOL.IS",
+    "puan": 82.6
+   },
+   {
+    "sembol": "THYAO.IS",
+    "puan": 77.4
+   },
+   {
+    "sembol": "BIMAS.IS",
+    "puan": 76.1
+   },
+   {
+    "sembol": "TUPRS.IS",
+    "puan": 74.8
+   },
+   {
+    "sembol": "GARAN.IS",
+    "puan": 70.3
+   },
+   {
+    "sembol": "ASELS.IS",
+    "puan": 67.7
+   },
+   {
+    "sembol": "KRDMD.IS",
+    "puan": 63.9
+   },
+   {
+    "sembol": "ENKAI.IS",
+    "puan": 62.6
+   },
+   {
+    "sembol": "SAHOL.IS",
+    "puan": 59.4
+   },
+   {
+    "sembol": "YKBNK.IS",
+    "puan": 59.4
+   },
+   {
+    "sembol": "ISCTR.IS",
+    "puan": 58.7
+   },
+   {
+    "sembol": "AKBNK.IS",
+    "puan": 57.4
+   },
+   {
+    "sembol": "TCELL.IS",
+    "puan": 57.4
+   },
+   {
+    "sembol": "EREGL.IS",
+    "puan": 54.8
+   },
+   {
+    "sembol": "TAVHL.IS",
+    "puan": 54.8
+   },
+   {
+    "sembol": "ALARK.IS",
+    "puan": 53.5
+   },
+   {
+    "sembol": "PETKM.IS",
+    "puan": 52.9
+   },
+   {
+    "sembol": "SISE.IS",
+    "puan": 51.0
+   },
+   {
+    "sembol": "PGSUS.IS",
+    "puan": 50.3
+   },
+   {
+    "sembol": "MGROS.IS",
+    "puan": 49.0
+   },
+   {
+    "sembol": "EKGYO.IS",
+    "puan": 47.1
+   },
+   {
+    "sembol": "DOAS.IS",
+    "puan": 46.5
+   },
+   {
+    "sembol": "TOASO.IS",
+    "puan": 44.5
+   },
+   {
+    "sembol": "OYAKC.IS",
+    "puan": 43.9
+   },
+   {
+    "sembol": "ASTOR.IS",
+    "puan": 38.7
+   },
+   {
+    "sembol": "ARCLK.IS",
+    "puan": 36.8
+   },
+   {
+    "sembol": "FROTO.IS",
+    "puan": 27.7
+   },
+   {
+    "sembol": "GUBRF.IS",
+    "puan": 27.7
+   },
+   {
+    "sembol": "SASA.IS",
+    "puan": 23.2
+   },
+   {
+    "sembol": "HEKTS.IS",
+    "puan": 16.1
+   },
+   {
+    "sembol": "KONTR.IS",
+    "puan": 13.5
+   }
+  ]
+ }
+}

@@ -1,0 +1,16 @@
+# olcum/
+
+Sinyal ve göstergelerin geçmişte ne kadar tuttuğunu ölçen betikler burada durur.
+
+- Aşama 1: `karar_testi.py`, `gosterge_testi.py` → `RAPOR_1.md`
+- Aşama 2: kurulum testleri → `RAPOR_2_TEKNIK.md`
+- Aşama 3: motor testi → `RAPOR_3.md`
+- Aşama 5: `ek_modul_testi.py` → `RAPOR_4_EKLER.md` (+ `sonuclar/ekler.json`), `siralama_testi.py` → `RAPOR_5_SIRALAMA.md`
+  (+ `sonuclar/siralama.json`)
+- Canlı karne: `python -m olcum.gunluk_defter`. Windows Görev Zamanlayıcı'daki **YatirimPaneliDefter** görevi her iş günü
+  19:00'da `olcum\gunluk_defter.cmd` dosyasını çalıştırır; çıktı `olcum\gunluk_defter.log` dosyasına eklenir.
+  Görevi kaldırmak için: `Unregister-ScheduledTask -TaskName YatirimPaneliDefter`
+
+Kurallar: geleceği görmek yasak, sonuçlar maliyet düşüldükten sonra (BIST: tek yön %0,10 komisyon + %0,05 kayma).
+
+Birim testleri `tests/` klasöründedir: `python -m pytest`

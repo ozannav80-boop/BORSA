@@ -1,0 +1,310 @@
+# Yatırım Paneli: Sadeleştirme ve Tutarlı Tahmin Planı
+
+Bu dosya Claude Code'a verilmek için yazıldı. Her aşama ayrı bir oturumda yapılabilir.
+Sıra önemli: **önce ölç, sonra teknik analizi güçlendir, sonra motoru kur, en son ekranı sadeleştir.**
+
+## Bağlam
+
+- Dosyalar: `yatirim_paneli.py` (Streamlit, ~8.300 satır) ve `hisse_analiz.py` (~310 satır). Panel, `hisse_analiz.py`'yi `ha` olarak içe aktarıyor.
+- Çalıştırma: `pip install streamlit plotly yfinance pandas numpy reportlab` → `python -m streamlit run yatirim_paneli.py`
+- Veri kaynağı: yfinance, günlük mumlar, `auto_adjust=True`.
+- Kullanıcı hem **1–2 günlük kısa işlemler** hem de **uzun vadeli (haftalar–aylar)** pozisyonlar açıyor. Ağırlıklı olarak BIST (`.IS`) kullanıyor, ABD hisseleri ve emtia da var.
+- Kullanıcının isteği: Az sekme, az kalabalık, sade Türkçe. Tutarlı tahminler ve daha iyi bir teknik analiz.
+
+## Bugünkü durumda tespit edilen sorunlar
+
+1. **Birbiriyle yarışan çok sayıda karar sistemi var.** Aynı hisse için farklı yerlerde farklı karar çıkabiliyor:
+   - `hisse_analiz.sinyal()` (GÜÇLÜ AL / KADEMELİ AL / İZLE / UZAK DUR)
+   - `teknik_skor()` + `temel_ozet()` → `birlesik` skor
+   - `analist_yorumu()`, `basit_karar()` (AL / BEKLE / ALMA, SAT / AZALT / TUT)
+   - `sonuc_karari()` (OLUMLU / BEKLE / OLUMSUZ, elle verilmiş +1/-1 puanlar)
+   - `usta_analiz()` (7 maddelik kontrol listesi), `kanit_dengesi()`, `karar_ozet_hesapla()`
+2. **Göstergeler iki farklı şekilde hesaplanıyor.** Örneğin RSI, `hisse_analiz.teknik()` içinde SMA ile, panelde (`rsi()`) Wilder yöntemiyle hesaplanıyor.
+3. **Puanlar ve eşikler elle seçilmiş, hiçbiri ölçülmemiş.** Örneğin `sonuc_karari` içinde `puan >= 3` → OLUMLU. Var olan testler (`tahmin_geri_test`, `a1_walk_forward`) son kararın kendisini değil, seviye olasılıklarını ya da basit RSI/MACD/SMA stratejilerini test ediyor.
+4. **Ekran aşırı kalabalık:** 7 ana sekme, yaklaşık 22 alt sekme, 18 açılır bölüm, "Usta modu" anahtarı ve çok sayıda ayar kaydırıcısı var.
+5. **Global değişkenler kullanılıyor** (`BAGLAM`, `KS_AYAR`). Sonuç, kullanıcının ayarlarına bağlı olarak değişiyor, bu da tutarlılığı bozuyor.
+
+## Değişmez kurallar (her aşamada geçerli)
+
+- **Geleceği görme yasak (lookahead).** t günündeki karar sadece t günü kapanışına kadar olan veriyle verilir. Her yeni özellik için bunu doğrulayan bir test yazılır.
+- **Her şey maliyet düşüldükten sonra ölçülür.** BIST için varsayılan olarak tek yön %0,10 komisyon ve %0,05 kayma.
+- **Basit kural, karmaşık kuralı ancak test görmemiş veride açıkça yenerse yerini alabilir.**
+- **Tek gerçek kaynak:** Göstergeler tek bir modülde, karar ise tek bir fonksiyonda üretilir. Ekran sadece bunları gösterir, kendi kararını üretmez.
+- **Eski dosyaya dokunmadan önce** kopyası `eski/` klasörüne alınır. Her aşama ayrı commit olarak kaydedilir.
+- Arayüzdeki tüm metinler sade Türkçe olur ve "Yatırım tavsiyesi değildir" notu korunur.
+
+---
+
+## Aşama 0: Hazırlık (yarım gün)
+
+**Amaç:** Kodu, üzerinde güvenle çalışılabilir hale getirmek. Davranış değişmez.
+
+- Git deposu aç, mevcut iki dosyayı ilk commit olarak kaydet.
+- `requirements.txt` ekle.
+- Hiçbir şeyi silmeden şu modülleri ayır:
+  - `veri.py`: yfinance yükleme, önbellek ve veri kontrolü
+  - `gostergeler.py`: RSI (Wilder), MACD, ATR, ADX, OBV, SMA/EMA, stokastik. **Tek bir sürüm olacak.**
+  - `motor.py`: Şimdilik boş, 2. aşamada dolacak.
+  - `olcum/`: Test ve ölçüm betikleri
+- `pytest` kur. Göstergeler için birkaç sabit veri testi ve bir "geleceği görmüyor" testi yaz. Bu test, serinin sonunu kesince geçmiş değerlerin değişmediğini doğrular.
+
+**Bitti sayılır:** Uygulama eskisi gibi açılıyor ve `pytest` yeşil.
+
+## Aşama 1: Ölç, mevcut sinyaller ne kadar tutuyor? (1–2 gün)
+
+**Amaç:** Hangi sinyalin ve göstergenin gerçekten işe yaradığını rakamla görmek. Bu adımda karar motoru değiştirilmez.
+
+- **Test evreni:** BIST30 hisseleri (güncel liste) + XU100 endeksi + 5–10 büyük ABD hissesi. Son 5–8 yıllık günlük veri kullanılır. Not: Bugünkü BIST30 listesini kullanmak "hayatta kalan hisse yanlılığı" yaratır, bu raporda belirtilir.
+- **`olcum/karar_testi.py`:** Her hisse ve her gün için mevcut karar fonksiyonlarını *o güne kadarki veriyle* çalıştırır. Kapsanacak fonksiyonlar: `basit_karar`, `sonuc_karari`, `teknik_skor`, `ha.sinyal`. Sonuç şu iki vadede ölçülür:
+  - **Kısa vade:** 1 ve 2 gün sonraki getiri. Ayrıca stop ve hedef verilmişse, 2 gün içinde hangisinin önce görüldüğü.
+  - **Uzun vade:** 20 ve 60 gün sonraki getiri.
+- **`olcum/gosterge_testi.py`:** Her göstergenin tek başına öngörü gücü ölçülür. Göstergeler: RSI(2), RSI(14), fiyatın EMA20'ye uzaklığı (ATR cinsinden), ADX rejimi, hacim oranı, endekse göre güç, SMA200 eğimi, haftalık trend, mum formasyonları, uyumsuzluklar, destek/direnç yakınlığı. Her gösterge 5 dilime ayrılır ve her dilimdeki ileri getiri hesaplanır.
+- **Rapordaki ölçütler:** İsabet oranı, ortalama kazanç / ortalama kayıp, işlem başı beklenen getiri (maliyet sonrası), işlem sayısı, en büyük düşüş ve olasılık tahminleri varsa Brier skoru ile kalibrasyon tablosu. **Karşılaştırma ölçütleri:** "her zaman al", "al ve tut" ve rastgele giriş.
+- **Çıktı:** `olcum/RAPOR_1.md`. Sade Türkçe, en fazla bir sayfa özet ve altında tablolar. Kullanıcıya hangilerinin işe yaradığını, hangilerinin gürültü olduğunu söyler.
+
+**Bitti sayılır:** Rapor, her karar sistemi ve her gösterge için iki vadede maliyet sonrası sonucu ve karşılaştırma ölçütlerine göre farkı gösteriyor.
+
+## Aşama 2: Daha güçlü ve güvence veren teknik analiz (3–4 gün)
+
+**Amaç:** Teknik analizi "çok gösterge" değil, **kanıtlı kurulumlar** üzerine kurmak. Güvenceyi üç şey sağlar: (1) birden fazla bağımsız işaretin aynı yönü göstermesi, (2) aynı kurulumun geçmişte ölçülmüş başarı kaydı, (3) emin olunmayan durumda işlem önermemek.
+
+### 2.1 Piyasa rejimi filtresi (her sinyalden önce)
+- Her gün için rejim belirlenir: **Yükselen trend / Düşen trend / Yatay / Aşırı oynak.** Ölçütler: SMA50–SMA200 dizilişi, SMA200 eğimi, ADX(14), ATR yüzdesinin 1 yıllık dağılımdaki yeri.
+- Aynı rejim **XU100 endeksi** için de hesaplanır. Endeks düşen trend ya da aşırı oynak rejimdeyse kısa vadeli AL sinyallerinin eşiği yükseltilir ya da sinyal BEKLE'ye çevrilir.
+- Her kurulum sadece işe yaradığı rejimde çalışır. Örneğin geri çekilmede alım sadece yükselen trendde, aşırı satımdan dönüş sadece yatay rejimde.
+
+### 2.2 Çoklu zaman dilimi uyumu
+- **Haftalık** ana yönü, **günlük** kurulumu, **60 dakikalık** veri ise giriş zamanlamasını verir. yfinance son ~730 günün 60 dakikalık verisini sağlıyor.
+- Kısa vadeli AL sinyali için haftalık yön aşağı olmamalı, ayrıca 60 dakikalıkta dönüş onayı gelmeli (örneğin son yüksek kırılımı ya da VWAP üstü kapanış).
+
+### 2.3 Kurulum kütüphanesi (her biri ayrı test edilir)
+Her kurulum aynı arayüzü uygular: `tespit(d) -> {"var": bool, "yon": +1/-1, "giris", "stop", "hedef"}`. Aday kurulumlar şunlar (bazıları kodda zaten var: `holy_grail`, `vcp`, `pocket_pivot`, `td_kurulum`, `elder_impulse`, `wyckoff`):
+- **Trendde geri çekilme:** Yükselen trendde EMA20/EMA50'ye dokunup dönüş mumu
+- **Kısa vadeli aşırı satım dönüşü:** RSI(2) < 10, fiyat SMA200 üstünde
+- **Sıkışma sonrası kırılım:** Bollinger/ATR daralması (VCP) ve ardından hacimli direnç kırılımı
+- **Destekten ret / dirençten ret:** Seviye tutunması ve ertesi gün onay
+- **Başarısız kırılım (tuzak):** Direnci kırıp aynı gün ya da ertesi gün altına dönme
+- **Boşluk (gap) davranışı:** Boşluklu açılış sonrası 1–2 günlük devam ya da dolma eğilimi
+- **Uyumsuzluk:** RSI/MACD uyumsuzluğu, sadece seviyeyle birlikte görüldüğünde
+
+Aşama 1'in ölçüm altyapısıyla her kurulum için şunlar raporlanır: görülme sayısı, isabet oranı, ortalama kazanç/kayıp, maliyet sonrası beklenen getiri ve rejime göre kırılım. **Test görmemiş veride kendini kanıtlayamayan kurulum ekrandan kaldırılır.**
+
+### 2.4 Daha sağlam seviyeler
+- Destek ve direnç tek bir yöntemle değil, birkaç bağımsız kaynağın çakışmasıyla belirlenir: swing dip/tepeler, **hacim profili** (en çok işlem gören fiyat bölgeleri), yuvarlak sayılar, önceki gün/hafta yüksek-düşük, SMA200. Mevcut `seviye_kalitesi` ve `keskin_seviyeler` bu iş için yeniden kullanılır.
+- Her seviyeye bir güç puanı verilir: kaç kez test edilmiş, kaç kaynakla çakışıyor, ne kadar hacim görmüş. Sadece en güçlü 2 destek ve 2 direnç gösterilir.
+
+### 2.5 Güven puanı ve "işlem yok" kuralı
+- Her sinyal için **güven puanı** üç şeyden oluşur: aynı yönü gösteren bağımsız işaret sayısı (rejim, çoklu zaman dilimi, kurulum, seviye, hacim, endeks), kurulumun geçmiş isabeti ve olasılığın kalibrasyonu.
+- **Güven belirlenen eşiğin altındaysa sinyal BEKLE olur.** Böylece daha az ama daha güvenilir sinyal üretilir. Eşik, Aşama 1 altyapısıyla isabet ve işlem sayısı dengesine göre seçilir.
+- Her sinyalin yanında **kanıt satırı** gösterilir: *"Bu kurulum bu hissede ve benzer hisselerde son 5 yılda 84 kez görüldü. 2 gün içinde %61'i hedefe stoptan önce ulaştı. Ortalama kazanç %2,1, ortalama kayıp %1,2."*
+- Her sinyalde **geçersiz kılma seviyesi** net olur: "Gün sonu X altında kapanırsa bu analiz geçersizdir."
+
+**Bitti sayılır:**
+- Her kurulumun kanıt tablosu `olcum/RAPOR_2_TEKNIK.md` dosyasında.
+- Sadece kanıtlı kurulumlar motora giriyor.
+- Güven eşiğinin üstündeki sinyallerin isabet oranı, tüm sinyallerinkinden belirgin şekilde yüksek.
+
+## Aşama 3: Tek ve tutarlı tahmin motoru (3–5 gün)
+
+**Amaç:** Bütün karar sistemlerinin yerine, iki vadeli tek bir motor koymak.
+
+`motor.py` içinde tek bir giriş noktası olacak:
+
+```python
+def karar(d: pd.DataFrame, endeks: pd.DataFrame | None, temel: dict | None) -> dict:
+    return {
+      "kisa": {"sinyal": "AL"|"BEKLE"|"SAT", "olasilik": 0.0-1.0,
+               "giris": float, "stop": float, "hedef": float, "guven": 0-100, "kanit": str, "gecersiz": float, "nedenler": [str, str, str]},
+      "uzun": {...aynı yapı...},
+      "celiski": str | None,   # iki vade farklıysa tek cümlelik açıklama
+      "veri_uyarisi": str | None,
+    }
+```
+
+- **Kısa vade motoru (1–2 gün):**
+  - Girdi olarak Aşama 2'deki rejim, çoklu zaman dilimi, kanıtlı kurulumlar, seviyeler ve güven puanı kullanılır. Bunlara ek olarak Aşama 1'de işe yaradığı kanıtlanan göstergeler de girer. Güçlü adaylar: aşırı satım/alım (RSI(2), EMA20 uzaklığı), trend filtresi (SMA200, haftalık trend), ADX rejimi, hacim, endeksin günlük yönü ve hissenin endekse göre gücü.
+  - Yöntem önce şeffaf bir kural seti ile denenir, sonra lojistik regresyon ile karşılaştırılır. Hangisi test görmemiş veride daha iyiyse o seçilir. Olasılıklar kalibre edilir: "%60" diyorsa geçmişte gerçekten yaklaşık %60 tutmuş olmalı.
+  - Stop ve hedef, ATR ile en yakın destek/direncin birleşimiyle belirlenir. Risk/ödül oranı 1,5'in altındaysa sinyal **BEKLE** olur.
+- **Uzun vade motoru (haftalar–aylar):**
+  - Girdiler: trend aşaması (fiyat > SMA200, SMA200 eğimi, Weinstein evresi), 3–12 aylık endekse göre güç ve temel kalite (mevcut Piotroski, Altman ve borç/nakit akışı hesapları yeniden kullanılır).
+  - Stop haftalık yapıya göre belirlenir, hedef 20–60 günlük olur.
+- **Test yöntemi:** Walk-forward (genişleyen pencere ile yılda bir yeniden eğitim). Eğitim ve test arasında vade kadar boşluk bırakılır. Son 12 ay hiç dokunulmayan son sınav verisi olarak ayrılır.
+- **Eşikler sabitlenir.** Kullanıcı ayarı (kaydırıcılar, usta modu) sonucu değiştiremez.
+- **Eski karar fonksiyonları** (`basit_karar`, `sonuc_karari`, `usta_analiz`, `kanit_dengesi`, `karar_ozet_hesapla`, `teknik_skor` ile `birlesik` skor, `ha.sinyal`) motoru çağıracak şekilde değiştirilir ya da kaldırılır.
+- **Tahmin karnesi:** Motorun her gün verdiği kararlar `tahmin_defteri.csv` dosyasına yazılır. Gerçekleşen sonuçla karşılaştırılarak canlı isabet oranı gösterilir. Mevcut `tahmin_deftere_yaz` ve `tahmin_defteri_puanla` bu iş için uyarlanır.
+
+**Bitti sayılır:**
+- Son sınav verisinde iki vadenin her biri için maliyet sonrası beklenen getiri pozitif.
+- Karşılaştırma ölçütlerini geçiyor ve kalibrasyon makul.
+- Sonuçlar `olcum/RAPOR_3.md` dosyasında.
+
+Bu koşul sağlanmazsa motor yine de kurulur. Ancak ekranda "bu vade için güvenilir sinyal yok" diye dürüstçe yazar.
+
+## Aşama 4: Ekranı sadeleştir (2–3 gün)
+
+**Amaç:** Açılışta tek bakışta karar. Detaylar gizli ama ulaşılabilir.
+
+- **En fazla 3 sekme:**
+  1. **Karar:** Üstte yan yana iki kart, **Kısa vade (1–2 gün)** ve **Uzun vade**. Her kartta büyük bir sinyal (AL / BEKLE / SAT), güven yüzdesi, kanıt satırı, giriş, stop, hedef, geçersiz kılma seviyesi ve 3 kısa "neden" bulunur. Çelişki varsa altında tek bir cümle gösterilir. Kartların altında seviyelerin çizildiği tek bir grafik ve motorun canlı karnesinden tek satır olur (örneğin "Son 60 kararda %57 isabet").
+  2. **Detay:** Kapalı açılır bölümler: Teknik göstergeler, Temel analiz ve değerleme, Haberler, Test sonuçları.
+  3. **Araçlar:** Portföy, Tarayıcı (motoru kullanarak sinyal verenleri listeler), Pozisyon hesabı, VİOP, PDF rapor, Yedekleme.
+- **Kenar çubuğunda sadece** sembol girişi ve "Verileri yenile" kalır. Usta modu, ATR çarpanları ve seviye kaydırıcıları kaldırılır.
+- **Tekrar eden anlatılar kaldırılır:** "Analist yorumu (uzun metin)", "Ayrıntılı anlatı", senaryolar, fiyat merdiveni ve usta kontrol listesi. Bunların içindeki değerli bilgi "neden" maddelerine ya da Detay sekmesine taşınır.
+- Tüm metinler kısa ve sade olur. Teknik terimin yanında parantez içinde tek kelimelik açıklama verilir.
+
+**Bitti sayılır:**
+- Uygulama açıldığında tek ekranda, kaydırmadan iki vadenin kararı görünüyor.
+- Ana dosya önemli ölçüde kısalmış, eski kod `eski/` klasöründe duruyor.
+- Kullanıcı 5 hisse üzerinde deneyip onay veriyor.
+
+---
+
+## Aşama 5: Analiz sonrası eklemeler (12.12.2026)
+
+Aşama 0, 2, 3 ve 4 uygulandıktan sonra bütün plan ve raporlar yeniden incelendi. Aşama 1 (RAPOR_1, eski karar
+fonksiyonlarının ölçümü) **atlandı**: o fonksiyonlar Aşama 4'te `eski/` klasörüne taşındı ve artık kullanılmıyor.
+
+### Bulunan eksikler
+1. **Tek gerçek kaynak kuralı yeniden bozulmuştu.** Motor iki vadede BEKLE derken `anlatim.net_karar()` + `plan.py` +
+   `etkenler.py` ayrı bir "NET KARAR" (AL / LİMİT EMİRLE AL) üretiyordu.
+2. **Araştırmanın en güçlü bulgusu kullanılmamıştı.** RAPOR_2'de 20 günlük getiri 12-1 momentum, SMA200 eğimi, ADX ve
+   6 aylık göreceli güç dilimlerinde düzenli artıyordu: bu, hisseler arası sıralama sinyalidir. Motor ise her hisseyi
+   tek başına zamanlamaya çalışıyordu.
+3. Getiriler yalnızca mutlak ölçülüyordu (BIST'te enflasyon şişirir); endekse göre fazla getiri yoktu.
+4. Aynı günlerde açılan işlemler t değerini şişiriyordu; 14 kurulum × 4 rejim × 2 vade seçiminde çoklu test düzeltmesi yoktu.
+5. Kısa vade sonucu tek maliyet varsayımına (%0,30) dayanıyordu.
+6. Sonradan eklenen plan, dış etken ve büyük oyuncu modülleri evren genelinde ölçülmeden kararı değiştiriyordu.
+7. Portföy düzeyi sonuç (eşzamanlı pozisyon, özsermaye eğrisi, düşüş) yoktu.
+8. Canlı karne yalnızca panelde açılan hisselerle, çok yavaş birikiyordu.
+
+### Yapılanlar
+- **5.1 Ölçüm altyapısı** (`olcum/altyapi.py`): `fazla_getiri`, `endeks_donemi_getirisi`, haftaya göre kümelenmiş
+  `tarih_bootstrap` (güven aralığı), `bootstrap_p` + `bh_duzeltme` (çoklu test), `maliyet_duyarlilik` (%0,10/0,20/0,30),
+  `portfoy_ozet`.
+- **5.2 Hisseler arası sıralama** (`siralama.py`, `olcum/siralama_testi.py` → `olcum/RAPOR_5_SIRALAMA.md`): her ay sonu
+  beş işaretin eşit ağırlıklı yüzdelik sırası, en güçlü 5 BIST hissesi bir ay. Geçme şartı sonuçlardan önce yazıldı.
+- **5.3 Ek modüller evren genelinde** (`olcum/ek_modul_testi.py` → `olcum/RAPOR_4_EKLER.md`, `olcum/sonuclar/ekler.json`):
+  Aşama 2 kurulumları yeniden (endekse göre, bootstrap, BH, maliyet), plan kuralı, dış etkenler, büyük oyuncu izi.
+- **5.4 Tek karar kuralı geri geldi** (`anlatim.motorla_uzlastir`, `karari_ayarla(..., ekler)`): üst etiket motoru aşamaz;
+  plan kuralı kanıtlı değilse alım planı "Koşullu plan" olarak gösterilir; kanıtsız etken/mal boşaltma kararı değiştirmez.
+  Hisse başı plan karnesi 100 işlemden azsa evren ortalamasına doğru dengelenir. Panel, tarayıcı ve `hisse_analiz.py`
+  raporu aynı kuralı kullanır.
+- **5.5 Canlı karne** (`olcum/gunluk_defter.py`): her iş günü bütün evren için motor kararı `tahmin_defteri.csv`'ye,
+  ay sonlarında sıralamanın ilk 5'i `siralama_defteri.csv`'ye yazılır. Görev Zamanlayıcı komutu dosyanın başında.
+- **5.6 Portföy düzeyi özet**: RAPOR_5 içinde (sıralama portföyü ve kanıtlı kurulumların 5 pozisyonlu portföyü).
+
+### Sonuçlar (özet; ayrıntı raporlarda)
+- Sıralama kuralı geliştirme ve doğrulamada XU100'ü ve eşit ağırlıklı evreni maliyet sonrası geçti. **Ama** evren bugünün
+  büyük hisselerinden seçildiği için hayatta kalan hisse yanlılığı en çok bu kuralı iyi gösterir. Asıl sınav canlı
+  sıralama defteridir. Panel bu yüzden sıralamayı karar olarak değil, bilgi satırı olarak gösterir.
+- Plan kuralı, dış etkenler ve büyük oyuncu izi evren genelinde kanıtlanamadı → kararı değiştiremezler.
+- Aşama 2'nin "kanıtlı" uzun vade kurulumları kümelenmiş güven aralığıyla şanstan ayırt edilemiyor; hiçbir kurulum
+  çoklu test düzeltmesini geçmiyor. Kısa vadede %0,10 maliyette bazı kurulumlar pozitife dönüyor ama aralıkları sıfırı içeriyor.
+
+### Sıradaki adımlar
+- Canlı defterlerde en az 6 ay (sıralama için en az 12 ay sonu) birikince karne yeniden değerlendirilir.
+- Evren genişletme: BIST100 + likidite filtresi; mümkünse endeksten çıkmış hisselerle (hayatta kalan yanlılığını azaltmak için).
+- Sıralama canlıda da endeksi geçerse motorun uzun vade kartına "sıralamada ilk 5" kapısı eklenebilir (ayrı walk-forward ile).
+
+## Aşama 6: Trader analizi (grafik okuma)
+
+Amaç: teknik bölümü bir trader'ın grafiği okuduğu biçime getirmek (kullanıcının örneği: EUPWR, yatay bant + Bollinger +
+RSI/MACD). Rakiplerden alınanlar: Trading Central (tercih / pivot / alternatif senaryo), Autochartist (formasyon +
+olayın geçmiş istatistiği, en az 2–3 temas), TrendSpider (otomatik çizgiler, çoklu zaman dilimi), SMC (tepe/dip yapısı,
+BOS/CHoCH), Türk analist pratiği (yatay bant kırılımı, Bollinger sıkışması, hacim onayı ≥ 1,5×, RSI > 50, MACD dönüşü).
+
+Yapılan:
+- `trader.py`: piyasa yapısı (YT/AT/YD/AD, BOS/CHoCH), yatay bant kutusu ve ölçülen hedef, sıkışma (Bollinger yüzdeliği,
+  TTM, NR7, iç mum), RSI ortalaması / MACD histogram dönüşü / uyumsuzluk, ortalama dizilimi ve dinamik seviyeler,
+  hacim profili (POC, değer alanı), son dip/zirveden çapalı VWAP, OBV, mum ve grafik formasyonları (ikili dip/tepe,
+  TOBO/OBO, üçgenler), Fibonacci, haftalık görünüm; sonuçta tercih + pivot + alternatif + onay listesi.
+  Tarif eder, **karar vermez** (karar motor.karar()'da kalır).
+- `harita.harita(..., ek=)`: trader seviyeleri (bant, son tepe/dip, POC, VWAP, Fibonacci) seviye haritasına katılır.
+- Panel: grafikte bant kutusu, tepe/dip etiketleri, pivot ve POC çizgisi; Karar sekmesinde "Trader analizi" kartı.
+  `hisse_analiz.py` raporunda 6. bölüm.
+- `olcum/trader_testi.py` → `olcum/RAPOR_6_TRADER.md` + `sonuclar/trader_istatistik.json`; panel her olayın yanına
+  "geçmişte ne oldu" cümlesini yazar.
+
+Sonuç (10 gün, maliyet sonrası, doğrulama 2024 – 10.12.2025): **hiçbir olay kanıt şartını geçmedi.** Yukarı kırılımlar
+(bant, BOS/CHoCH, sıkışma) tabanın ve endeksin altında kaldı; aşağı kırılımlardan sonra fiyat çoğu zaman geri döndü
+(bu evrende ortalamaya dönüş baskın). Hacimli bant kırılımları 20 günde %63–71 oranında ölçülen hedefe ulaşıyor, yaklaşık
+%42–43'ü ilk 5 günde bandın içine geri dönüyor. Bu yüzden trader analizi bilgi olarak kalır ve motoru değiştirmez.
+
+### Aşama 6b: tuzak, geri test, süpürme (12.12.2026)
+
+Fikir ilk ölçümün doğrulama sonucundan doğduğu için kural ölçmeden önce ağırlaştırıldı: yeni olaylar geliştirme +
+doğrulama + **son 12 ay** (11.12.2025 sonrası) üç dönemde de aynı yönde tutmalı (`olcum/trader_testi.py` başı).
+
+Sonuç (10 gün, endekse göre geliştirme / doğrulama / son 12 ay):
+- Başarısız aşağı kırılım → yukarı: **tutmadı** (yalnızca doğrulamada; diğer iki dönemde tabanın altında). Ortalamaya
+  dönüş fikri tek başına işe yaramıyor; panelde "tek başına alım nedeni sayma" yazıyor.
+- Aşağı kırılım sonrası geri test (kırılan alt sınıra aşağıdan gelip geçememe) → zayıflık: **kanıtlı**
+  (−%0,34 / −%0,91 / −%0,55; doğrulamada %90 aralık −%1,48 … −%0,30, BH geçti). En sağlam bulgu.
+- Başarısız yukarı kırılım → zayıflık: kanıtlı ama çok küçük (−%0,07 / −%0,10 / −%0,23; BH geçmedi).
+- Yukarı geri test, dip/tepe süpürmesi: kanıtlı değil.
+Kullanım: kanıtlı iki uyarı trader analizinde "Son günlerin olayları" bölümünde görünür ve görünüm puanını −2 etkiler.
+motor.karar()'a girmez; etkisi küçük olduğu için yalnızca "yeni alım için uyarı".
+
+Sonraki adımlar:
+- ~~Görünüm puanı ölçülmeli~~ → Aşama 7'de ölçüldü, geçmedi.
+- Canlı olay defteri kuruldu (12.12.2026): `olcum/gunluk_defter.py` her akşam son 5 veri gününde görülen trader
+  olaylarını `olay_defteri.csv`'ye yazar (kanıtlı/kanıtsız etiketiyle, tekrar yazmadan) ve 10 gün sonra endekse ve
+  evrenin aynı günkü ortalamasına göre puanlar. Yalnızca 12.12.2026 ve sonrası sayılır (öncesi ölçümde kullanıldı).
+  Karar ölçütü önceden yazıldı: kanıtlı iki uyarı en az 30 canlı kayıtta endekse göre ortalama < 0 ve beklenen yönde
+  oranı > %50 ise canlıda tutmuş sayılır; o zaman motorun uzun vade AL kapısına "son 5 günde aşağı geri test yok"
+  filtresi ayrı walk-forward ile denenebilir.
+- ~~Formasyonların isabeti ölçülmeli~~ → Aşama 7'de ölçüldü, hiçbiri kanıtlı değil.
+
+## Aşama 7: Backtest denetimi: çalışmayan ve eksik olanlar (12.12.2026)
+
+Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şeyleri bulmak. Geçme şartları ölçmeden önce yazıldı
+(her betiğin başında).
+
+1. **Görünüm etiketi ve "tercih" satırı ölçüldü: GEÇMEDİ** (`olcum/gorunum_testi.py` → `RAPOR_8_GORUNUM.md`).
+   41 hisse, 2018'den bugüne her 5. gün, 17 bin örnek. Doğrulamada "olumsuz" günler "olumlu" günlerden iyi gitti
+   (10 gün sonra +%1,17'ye karşı +%0,34); puan dilimleri düzenli sıralanmıyor. "Tercih" aynı puandan geldiği için
+   aynı sonuç. Panelde artık "Grafik görünümü (tarif)" olarak nötr renkte, ölçüm notuyla gösteriliyor; "Tercih"
+   başlığı "Grafiğin okunuşu" oldu. Seviyeler, pivot ve bölümler tarif olarak kalır.
+2. **Hayatta kalma yanlılığı sınandı** (`olcum/genis_evren.py` → `RAPOR_7_GENIS_EVREN.md`). Sıralama kuralı her ay
+   o günkü en likit 100 BIST hissesine (417 hisselik veri, bugün endeks dışı olanlar dahil) değiştirilmeden uygulandı.
+   Önceden yazılan şartla **geçti** (doğrulamada aylık XU100'e göre +%4,37, %90 aralık +%0,26 … +%8,76), ama:
+   geliştirmede aralık sıfırı içeriyor (+%0,81, −%0,98 … +%2,55) ve en büyük düşüş %−53; geniş evrende kural küçük,
+   spekülatif hisseleri seçti (2025: +%338; 2026 ağustos–eylül tek ayda %−57 ve %−31, seçilenlerin bazıları
+   %60–80 düştü). Sonuç: yön doğru, ama BIST30 dışına çıkınca risk kabul edilemez. Panel listeyi büyük hisselerle
+   sınırlı tutar. Kote olmaktan tamamen çıkmış hisselerin verisi olmadığı için yanlılık azaldı, sıfırlanmadı.
+   Spekülatif hisse filtresi (fiyat/hacim sıçraması, piyasa değeri) sonradan eklenirse veriye uydurma olur;
+   ancak canlı defterle sınanabilir.
+3. **Panelde eksik olan**: testlerden geçen tek kural (aylık sıralama) panelde yalnızca açık hisse için bir cümleydi.
+   Araçlar → **Sıralama** sekmesi eklendi: güncel liste, ilk 5, sonraki değişim günü, test sonucu, geniş evren
+   uyarısı.
+4. **Formasyonlar ölçüldü: hiçbiri kanıtlı değil** (`olcum/formasyon_testi.py` → `RAPOR_9_FORMASYON.md`).
+   41 hissede her gün, panelde göründüğü haliyle (yalnızca o güne kadarki veri); oluşum (ilk görüldüğü gün) ve onay
+   (boyun kırılımı) ayrı ölçüldü. Bazıları iki dönemde de TERS yönde: TOBO oluşumu endekse göre −%0,78 / −%0,74,
+   OBO oluşumu +%0,49 / +%1,03. Bu ters bulgu sonradan kurala çevrilmedi (veriye uydurma olur). Onaylı ikili dipte
+   ölçülen hedefe 40 günde değme %72–75, ama %41–64'ü 10 gün içinde boyun çizgisinin altına geri döndü.
+   Panelde formasyonlar artık yön rengi almıyor; her birinin altında geçmiş sonucu yazıyor.
+5. **Haftalık yapıya göre zarar kes ölçüldü: GEÇMEDİ, mevcut stop kaldı** (`olcum/stop_testi.py` → `RAPOR_10_STOP.md`).
+   Aynı plan sinyalleri, aynı giriş ve hedef; yalnızca stop değişti (A: destek − 1 ATR; B: teyitli haftalık dip −
+   0,5 ATR). B daha seyrek tetiklendi (stop olan %36–40, A'da %57–58) ve işlem başı getirisi yüksek, ama riski
+   2,5–3 kat (%10–13'e karşı %4); aynı sermaye riskiyle daha az adet alındığından birim risk başına sonuç (R) aynı
+   (B − A: −0,02 / −0,01, aralık sıfırı içeriyor), en kötü %5 işlem iki kat kötü, son 12 ayda her ölçüde kötü.
+   Panel planında haftalık dip yalnızca bilgi olarak ("geniş zarar kes … adedi buna göre azalt") yazıyor.
+6. **Panel bütün bölümleriyle çalıştırıldı** (THYAO.IS, AAPL, GC=F; Karar, Detay'ın dört bölümü, Araçlar'ın tamamı,
+   PDF): hata veren bölüm yok.
+
+Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
+- Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
+  3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
+  yalnızca canlı defterle değerlendirilebilir.
+- Temel analiz filtresi geçmiş bilanço verisi olmadığı için test edilemiyor (yfinance yalnızca son 4–5 dönem).
+- ~~Haftalık yapıya göre stop~~ → ölçüldü, iyileştirmedi (madde 5).
+
+## Claude Code'a verilecek komut örnekleri
+
+- Aşama 0: *"PLAN.md'yi oku. Aşama 0'ı uygula. Davranışı değiştirme, sadece modüllere ayır ve testleri kur."*
+- Aşama 1: *"PLAN.md Aşama 1'i uygula. Karar motoruna dokunma, sadece ölç ve RAPOR_1.md'yi yaz."*
+- Aşama 2: *"PLAN.md Aşama 2'yi uygula: rejim filtresi, çoklu zaman dilimi, kurulum kütüphanesi, seviyeler ve güven puanı. Her kurulumu ayrı test et ve RAPOR_2_TEKNIK.md'yi yaz."*
+- Aşama 3: *"RAPOR_1 ve RAPOR_2_TEKNIK sonuçlarına göre PLAN.md Aşama 3'teki motoru kur. Son 12 ayı son sınav olarak ayır."*
+- Aşama 4: *"PLAN.md Aşama 4'e göre arayüzü sadeleştir. Karar sadece motor.karar()'dan gelsin."*
+
+> Not: Hiçbir sistem her seferinde doğru tahmin yapamaz. Hedef, isabet oranı ölçülebilen, kalibre edilmiş ve maliyetler düşüldükten sonra kazancı kaybından büyük olan tutarlı bir sistemdir.

@@ -224,8 +224,9 @@ def motor_karari(sembol, hist, flags):
         return None
 
 
-def fiyat_plani_satirlari(sembol):
-    """Panelin Karar sekmesiyle aynı net karar ve fiyat planı (plan.py + anlatim.py)."""
+def fiyat_plani_satirlari(sembol, mk=None):
+    """Panelin Karar sekmesiyle aynı net karar ve fiyat planı (plan.py + anlatim.py). Üst etiket motor kararını
+    aşamaz (anlatim.motorla_uzlastir)."""
     try:
         import anlatim
         import plan
@@ -249,17 +250,25 @@ def fiyat_plani_satirlari(sembol):
             py_uy = piyasa_yapici.uyarilar(d, py_ist, sembol.replace(".IS", ""))
         except Exception:
             pass
-        nk = anlatim.karari_ayarla(nk, et, py_uy, py_ist)
+        nk = anlatim.motorla_uzlastir(anlatim.karari_ayarla(nk, et, py_uy, py_ist), mk, karne_iyi)
     except Exception as e:
         return [f"* Fiyat planı üretilemedi: {e}"]
     L = [f"* NET KARAR: {nk['etiket']} · {nk['cumle']}"]
     if et:
-        L.append(f"* Dış etkenler: {et['ozet']}")
+        L.append(f"* Dış etkenler (bilgi): {et['ozet']}")
     for u in py_uy:
-        L.append(f"* Büyük oyuncu izi: {u['metin']}")
+        L.append(f"* Büyük oyuncu izi (bilgi): {u['metin']}")
     if p and p.get("alim_ust") is not None:
-        L.append(f"* Alım bölgesi {f(p['alim_alt'])}–{f(p['alim_ust'])} · zarar kes {f(p['stop'])} · hedef 1 {f(p['hedef1'])} · "
+        L.append(("* Koşullu plan (kanıtlı değil): " if nk.get("kosullu") else "* ") +
+                 f"Alım bölgesi {f(p['alim_alt'])}–{f(p['alim_ust'])} · zarar kes {f(p['stop'])} · hedef 1 {f(p['hedef1'])} · "
                  f"hedef 2 {f(p['hedef2'])} · risk/ödül 1:{p['risk_odul']:.1f}")
+    try:
+        import siralama
+        sr = siralama.sembol_satiri(sembol)
+        if sr:
+            L.append(f"* {sr}")
+    except Exception:
+        pass
     L.append(f"* {nk['elinde']}")
     L.append(f"* Geçmiş karnesi: {karne_cumle}")
     return L
@@ -307,12 +316,21 @@ def rapor(sembol, v):
     L = []
     L.append(f"RAPOR TARİHİ: {datetime.now():%d.%m.%Y %H:%M}  |  Veri: yfinance (gecikmeli olabilir)")
     L.append("")
+    L.append("#### 0. KANIT ÖZETİ (hangisi testte tuttu?)")
+    try:
+        import kanit
+        from gostergeler import gostergeler as _g
+        for s in kanit.kanit_seridi(sembol, _g(v["hist"]), mk):
+            L.append(f"* {s['ad']}: {s['durum']} [{kanit.KANIT_AD[s['kanit']]}] {s['not']}")
+    except Exception as e:
+        L.append(f"* Kanıt özeti üretilemedi: {e}")
+    L.append("")
     L.append("#### 1. YÖNETİCİ ÖZETİ & KARAR TABLOSU")
     L.append(f"* Varlık / Sembol: {ad} ({sembol})")
     L.append(f"* Güncel Fiyat: {f(fiyat)} {para}")
     kapsam = f"{sum(x[2] for x in bilesen)}/100 puanlık veri kapsamı" if bilesen else "veri yok"
     L.append(f"* Yatırım Kalite Skoru: {skor if skor is not None else YOK} / 100  ({kapsam})")
-    L += fiyat_plani_satirlari(sembol)
+    L += fiyat_plani_satirlari(sembol, mk)
     if mk:
         L.append(_vade_satiri("Kısa vade (1–2 gün)", mk["kisa"]))
         L.append(_vade_satiri("Uzun vade (yaklaşık 1 ay)", mk["uzun"]))
@@ -346,6 +364,13 @@ def rapor(sembol, v):
     L.append(f"* Direnç: {', '.join(f'{f(p)} ({k})' for r, p, k in sv if r == 'direnç') or 'yakında güçlü direnç yok'}")
     L.append("* Giriş, stop ve hedef yalnızca motor AL/SAT verdiğinde yukarıda yazılır. "
              "Net zarar, nakit akışı bozulması veya borç artışı haberi her teknik planı bozar.")
+    L.append("")
+    L.append("#### 6. TRADER ANALİZİ (grafik okuma, tarif amaçlı)")
+    try:
+        import trader
+        L += trader.rapor_satirlari(trader.analiz(v["hist"]))
+    except Exception as e:
+        L.append(f"* Trader analizi üretilemedi: {e}")
     L.append("")
     L.append("UYARI: Bu çıktı kural tabanlı bir tarama aracıdır; haber, sektör ve yönetim kalitesini görmez. "
              "Yatırım tavsiyesi değildir. Karar vermeden önce şirket açıklamalarını (KAP/SEC) ve güncel haberleri kontrol et.")

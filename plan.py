@@ -53,6 +53,22 @@ def _kural(c, a, s1, r1):
     return giris, stop, h1
 
 
+def haftalik_dip(d, giris, a, n=2, bakis=52):
+    """Girişin altındaki en yakın TEYİTLİ haftalık dip (yalnızca bilgi; olcum/RAPOR_10_STOP.md). Haftalık dip: düşüğü iki
+    önceki ve iki sonraki haftanınkinden küçük; içinde bulunulan (tamamlanmamış) hafta kullanılmaz. Yoksa None."""
+    import pandas as pd
+    if giris is None or not a or len(d) < 60:
+        return None
+    hafta = pd.DatetimeIndex(d.index).to_period("W-FRI")
+    L = pd.Series(d["Low"].to_numpy(float), index=hafta).groupby(level=0).min()
+    if hafta[-1] == L.index[-1] and pd.Timestamp(d.index[-1]).weekday() < 4:
+        L = L.iloc[:-1]                                   # bu hafta bitmedi
+    v = L.to_numpy()
+    aday = [v[w] for w in range(max(n, len(v) - bakis), len(v) - n)
+            if v[w] < v[w - n:w].min() and v[w] < v[w + 1:w + 1 + n].min() and v[w] < giris - 0.1 * a]
+    return max(aday) if aday else None
+
+
 def islem_plani(d, sembol=""):
     """Son gün için koşullu plan. d: OHLCV (fiyatsız satırlar atılmış)."""
     bist = sembol.upper().endswith(".IS")
@@ -81,6 +97,10 @@ def islem_plani(d, sembol=""):
         p["stop_yuzde"] = p["stop"] / p["alim_ust"] - 1
         p["hedef1_yuzde"] = p["hedef1"] / p["alim_ust"] - 1
         p["hedef2_yuzde"] = p["hedef2"] / p["alim_ust"] - 1
+        hd = haftalik_dip(d, giris, a)
+        if hd is not None and hd - 0.5 * a > 0:
+            p["haftalik_stop"] = _yuvarla(hd - 0.5 * a, adim, -1)
+            p["haftalik_stop_yuzde"] = p["haftalik_stop"] / p["alim_ust"] - 1
         uzak = (c - p["alim_ust"]) / a
         if c <= p["alim_ust"]:
             p["durum"], p["durum_kod"] = "Fiyat alım bölgesinde", "bolgede"

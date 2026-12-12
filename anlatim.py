@@ -4,7 +4,9 @@ Hedef okuyucu: borsaya yeni başlayan biri. Her madde üç şey söyler:
   ne ölçülüyor, şu an değeri ne, bu ne demek (basitçe).
 Bu modül hesap yapmaz; gostergeler.gostergeler() ve plan.islem_plani() çıktısını yorumlar.
 """
+import json
 import math
+from pathlib import Path
 
 OLUMLU, OLUMSUZ, NOTR = "olumlu", "olumsuz", "nötr"
 
@@ -185,7 +187,10 @@ def puan_ozeti(maddeler):
 
 
 # ---------------------------------------------------------------- karne yorumu
-def karne_yorumu(k, sembol=""):
+BUZULME_N = 100
+
+
+def karne_yorumu(k, sembol="", evren=None):
     """Planın geçmiş karnesini tek cümle + iyi mi bayrağıyla döndürür."""
     if not k or not k.get("n"):
         return "Bu kural bu sembolde geçmişte hiç tetiklenmedi; geçmiş karnesi yok.", None
@@ -197,7 +202,13 @@ def karne_yorumu(k, sembol=""):
         s += f" Karşılaştırma: herhangi bir günde alıp aynı süre tutmak {yuzde(k['taban'])}."
     if k["n"] < 20:
         return s + " İşlem sayısı az, karne güvenilir değil.", None
-    iyi = k["ortalama"] > 0 and (k.get("taban") is None or k["ortalama"] > k["taban"])
+    ort = k["ortalama"]
+    ev = evren if evren is not None else ((ekler_oku().get("plan") or {}).get("dogrulama") or {}).get("ort")
+    if ev is not None and k["n"] < BUZULME_N:
+        # küçük örnek: hissenin karnesi evren ortalamasına doğru çekilir (tek hissede şans payı büyüktür)
+        ort = (k["n"] * ort + BUZULME_N * ev) / (k["n"] + BUZULME_N)
+        s += f" İşlem sayısı az olduğu için tüm hisselerin ortalamasıyla dengelenmiş tahmin: {yuzde(ort)}."
+    iyi = ort > 0 and (k.get("taban") is None or ort > k["taban"])
     return s + (" Kural bu sembolde rastgele alımdan daha iyi çalışmış." if iyi else
                 " Kural bu sembolde rastgele alımdan daha iyi çalışmamış."), iyi
 
@@ -246,17 +257,42 @@ def net_karar(p, karne_iyi, trend):
                 elinde=elinde)
 
 
-def karari_ayarla(nk, etken=None, py_uyarilar=None, py_istatistik=None):
+EKLER_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "ekler.json"
+ALIM = ("AL", "LİMİT EMİRLE AL")
+
+
+def ekler_oku(dosya=EKLER_DOSYA):
+    """olcum/ek_modul_testi.py'nin yazdığı kanıt etiketleri. Dosya yoksa hiçbir ek modül kanıtlı sayılmaz."""
+    try:
+        return json.loads(Path(dosya).read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _kanitli(ekler, *yol):
+    x = ekler or {}
+    for k in yol:
+        x = x.get(k) if isinstance(x, dict) else None
+    return bool(isinstance(x, dict) and x.get("kanitli"))
+
+
+def karari_ayarla(nk, etken=None, py_uyarilar=None, py_istatistik=None, ekler=None):
     """Fiyat planından çıkan kararı dış etkenler ve büyük oyuncu iziyle düzeltir. Yeni sözlük döner; 'neden' anahtarı
     düzeltmenin gerekçesidir (yoksa None).
       Alım kararı + etken baskısı (ör. rafineri hissesinde petrol sert düştü)       -> BEKLE
       Alım kararı + son 3 günde mal boşaltma izi ve geçmişte bu izden sonra düşmüş -> BEKLE
+    Bu düzeltmeler yalnızca ilgili modül evren genelinde kanıtlıysa uygulanır (olcum/RAPOR_4_EKLER.md); değilse
+    bilgi notu olarak eklenir. ekler=None: ekler.json okunur.
     Kararı asla AL'a yükseltmez: olumlu etkenler sadece not olarak eklenir."""
+    ekler = ekler_oku() if ekler is None else ekler
     nk = dict(nk)
     nk["neden"] = None
-    alim = nk["etiket"] in ("AL", "LİMİT EMİRLE AL")
+    alim = nk["etiket"] in ALIM
     notlar = []
-    if etken and etken.get("durum") == "olumsuz" and alim:
+    if etken and etken.get("durum") == "olumsuz" and alim and not _kanitli(ekler, "etken"):
+        notlar.append(f"Not: {etken['ozet']} (Dış etkenlerin hisseyi sonraki hafta yönlendirdiği testlerde kanıtlanamadı; "
+                      "kararı değiştirmez.)")
+    elif etken and etken.get("durum") == "olumsuz" and alim:
         nk.update(etiket="BEKLE", renk="ai", neden="etken",
                   cumle=f"Fiyat planı alım diyor ama dış etken ters: {etken['ozet']} Alım planı aşağıda hazır; "
                         f"etken sakinleşince (birkaç gün yatay seyir) uygula.")
@@ -270,7 +306,7 @@ def karari_ayarla(nk, etken=None, py_uyarilar=None, py_istatistik=None):
         s10 = st_.get(10) or {}
         kotu = (st_.get("n", 0) >= 8 and s10.get("ort") is not None and s10.get("taban_ort") is not None
                 and s10["ort"] - s10["taban_ort"] <= -0.01)
-        if alim and kotu:
+        if alim and kotu and _kanitli(ekler, "piyasa_yapici", "dagitim"):
             nk.update(etiket="BEKLE", renk="ai", neden="dagitim",
                       cumle="Son günlerde yüksek hacimli satış (mal boşaltma) izi var ve bu hissede geçmişte bu izden sonra fiyat "
                             "çoğunlukla zayıf gitmiş. Satış baskısı bitene kadar alım planını beklet.")
@@ -279,6 +315,33 @@ def karari_ayarla(nk, etken=None, py_uyarilar=None, py_istatistik=None):
             notlar.append("Son günlerde mal boşaltma izi var; bu hissede geçmişte bu izden sonra fiyat zayıf gitmiş.")
     if notlar:
         nk["cumle"] = nk["cumle"] + " " + " ".join(notlar)
+    return nk
+
+
+def motorla_uzlastir(nk, mk=None, karne_iyi=None, ekler=None):
+    """Tek gerçek kaynak (PLAN.md değişmez kuralı): üst etiket motor.karar()'ın söylediğini aşamaz.
+      motor bir vadede SAT, hiçbir vadede AL değil         -> SAT (plan bilgi olarak kalır)
+      plan alım diyor ama motor AL demiyor ve plan kuralı
+      evren genelinde kanıtlı değil (ya da bu hissede
+      karnesi kötü)                                       -> BEKLE; plan 'koşullu plan' olarak gösterilir
+      diğer durumlar                                       -> plan etiketi aynen (motor AL ise plan uygulanabilir)
+    Etiketi asla AL'a yükseltmez. Dönüş yeni sözlük; 'kosullu' True ise plan kanıtsız koşullu plandır."""
+    ekler = ekler_oku() if ekler is None else ekler
+    nk = dict(nk)
+    nk["kosullu"] = False
+    sinyaller = [mk[v]["sinyal"] for v in ("kisa", "uzun") if mk and v in mk]
+    motor_al, motor_sat = "AL" in sinyaller, "SAT" in sinyaller and "AL" not in sinyaller
+    plan_yetkili = _kanitli(ekler, "plan") and karne_iyi is not False
+    if motor_sat:
+        nk.update(etiket="SAT", renk="neg", kosullu=nk["etiket"] in ALIM,
+                  cumle="İstatistik motoru satış yönünde sinyal veriyor (ayrıntı aşağıda). Fiyat planı bu durumda uygulanmaz; "
+                        "elinde varsa zarar kes seviyesine sadık kal.")
+    elif nk["etiket"] in ALIM and not (motor_al or plan_yetkili):
+        plan_cumle = nk["cumle"]
+        nk.update(etiket="BEKLE", renk="ai", kosullu=True,
+                  cumle=("İstatistik motoru iki vadede de kanıtlı bir alım sinyali görmüyor ve alım bölgesi kuralı da testlerde "
+                         "rastgele alımdan ya da endeksten daha iyi çıkmadı (olcum/RAPOR_4_EKLER.md). Aşağıdaki sayılar yalnızca "
+                         "koşullu bir plandır, öneri değildir. Plan şunu söylüyor: " + plan_cumle))
     return nk
 
 

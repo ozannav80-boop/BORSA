@@ -125,6 +125,92 @@ def brier(p, y):
     return float(np.mean((p - y) ** 2)) if len(p) else np.nan
 
 
+def fazla_getiri(getiri, endeks_getiri):
+    """Endekse göre fazla getiri: işlem getirisi − aynı tarihlerdeki endeks getirisi.
+    BIST'te enflasyon dönemleri mutlak getiriyi şişirir; seçicilik gücü bu sütunla görülür."""
+    g, e = np.asarray(getiri, float), np.asarray(endeks_getiri, float)
+    return g - e
+
+
+def endeks_donemi_getirisi(endeks_close, giris_tarih, cikis_tarih):
+    """Her işlem için endeksin giriş ve çıkış günleri arasındaki getirisi (kapanıştan kapanışa, yaklaşık).
+    endeks_close: tarih indeksli Series. Tarihler endekste yoksa önceki son değer kullanılır."""
+    ec = endeks_close.dropna().sort_index()
+    gi = ec.reindex(pd.DatetimeIndex(giris_tarih), method="ffill").to_numpy(float)
+    ci = ec.reindex(pd.DatetimeIndex(cikis_tarih), method="ffill").to_numpy(float)
+    return ci / gi - 1
+
+
+def tarih_bootstrap(getiri, tarih, n=2000, kume="W", guven=0.90, tohum=0):
+    """İşlem başı ortalama getiri için güven aralığı. Aynı haftada açılan işlemler birbirine bağlı olduğu için
+    işlemler giriş haftasına göre kümelenir ve kümeler (haftalar) yeniden örneklenir.
+    Dönüş: {ort, alt, ust, kume_sayisi, pozitif_olasilik}."""
+    r = np.asarray(getiri, float)
+    t = pd.DatetimeIndex(tarih)
+    m = np.isfinite(r)
+    r, t = r[m], t[m]
+    if len(r) < 5:
+        return {"ort": float(r.mean()) if len(r) else np.nan, "alt": np.nan, "ust": np.nan, "kume_sayisi": 0,
+                "pozitif_olasilik": np.nan}
+    k = pd.Series(r, index=t).groupby(t.to_period(kume))
+    top, say = k.sum().to_numpy(float), k.count().to_numpy(float)
+    K = len(top)
+    rng = np.random.default_rng(tohum)
+    sec = rng.integers(0, K, size=(n, K))
+    ortlar = top[sec].sum(axis=1) / say[sec].sum(axis=1)
+    a = (1 - guven) / 2
+    return {"ort": float(r.mean()), "alt": float(np.quantile(ortlar, a)), "ust": float(np.quantile(ortlar, 1 - a)),
+            "kume_sayisi": int(K), "pozitif_olasilik": float((ortlar > 0).mean())}
+
+
+MALIYET_SENARYO = (0.001, 0.002, 0.003)   # gidiş-dönüş: düşük komisyonlu kurum / orta / varsayılan
+
+
+def maliyet_duyarlilik(brut_getiri, senaryolar=MALIYET_SENARYO):
+    """Maliyet ÖNCESİ işlem getirilerinden, farklı gidiş-dönüş maliyetlerinde beklenen getiri ve isabet.
+    Dönüş: [(maliyet, beklenen, isabet)]."""
+    r = np.asarray(brut_getiri, float)
+    r = r[np.isfinite(r)]
+    return [(m, float((r - m).mean()) if len(r) else np.nan, float(((r - m) > 0).mean()) if len(r) else np.nan)
+            for m in senaryolar]
+
+
+def bh_duzeltme(p_degerleri, q=0.10):
+    """Benjamini–Hochberg: çoklu testte 'şans eseri iyi görünen' kurulumları ayıklar.
+    Dönüş: her test için bool (yanlış keşif oranı q altında anlamlı mı)."""
+    p = np.asarray(p_degerleri, float)
+    n = len(p)
+    if n == 0:
+        return np.array([], bool)
+    sira = np.argsort(p)
+    esik = q * (np.arange(1, n + 1) / n)
+    gecen = p[sira] <= esik
+    k = np.max(np.where(gecen)[0]) + 1 if gecen.any() else 0
+    out = np.zeros(n, bool)
+    out[sira[:k]] = True
+    return out
+
+
+def bootstrap_p(getiri, tarih, n=2000, kume="W", tohum=0):
+    """Tek yönlü p değeri (ortalama > 0 hipotezi için): kümelenmiş bootstrap'ta ortalamanın ≤ 0 çıkma oranı."""
+    b = tarih_bootstrap(getiri, tarih, n=n, kume=kume, tohum=tohum)
+    return 1.0 - b["pozitif_olasilik"] if np.isfinite(b["pozitif_olasilik"]) else 1.0
+
+
+def portfoy_ozet(aylik_getiri, yil_periyot=12):
+    """Periyodik (ör. aylık) portföy getirisinden yıllık getiri, oynaklık, Sharpe (risksiz 0), en büyük düşüş."""
+    r = pd.Series(aylik_getiri, dtype=float).dropna()
+    if len(r) < 3:
+        return {"n": len(r)}
+    egri = (1 + r).cumprod()
+    yil = len(r) / yil_periyot
+    yg = float(egri.iloc[-1] ** (1 / yil) - 1)
+    vol = float(r.std(ddof=1) * np.sqrt(yil_periyot))
+    dd = float((egri / egri.cummax() - 1).min())
+    return {"n": len(r), "yillik": yg, "oynaklik": vol, "sharpe": yg / vol if vol > 0 else np.nan, "en_buyuk_dusus": dd,
+            "toplam": float(egri.iloc[-1] - 1), "isabet": float((r > 0).mean())}
+
+
 def kalibrasyon(p, y, kutular=(0, .3, .4, .5, .6, .7, 1.01)):
     p, y = np.asarray(p, float), np.asarray(y, float)
     out = []
