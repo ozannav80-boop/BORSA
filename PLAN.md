@@ -465,6 +465,27 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       raporda rejim ve squeeze satırlarına not, "Ölçülmüş olanlar"a RAPOR_15 satırı. trader `puan` değişmedi (görünüm etiketi
       RAPOR_8'de bütün olarak ölçüldü ve tarif sayılıyor).
 
+16. **Rejime göre bölünmüş ölçüm** (`olcum/rejim_testi.py` → `RAPOR_16_REJIM.md`). Şartlar ölçümden ÖNCE, 12.12.2026'da
+    yazıldı (`teknik-olcum` skill'i). Soru: kanıtlı iki uyarı ve aylık sıralama bazı rejimlerde daha mı iyi, ya da hiç mi
+    çalışmıyor? Dönemler madde 11 ile aynı; rejim olay günü kapanışında yalnızca o güne kadarki veriyle belirlenir.
+    - **A. Uyarılar** (`geritest_asagi`, `tuzak_yukari`; trader_testi ile aynı olay, giriş, maliyet; 10 gün, endekse göre).
+      İki ayrı bölme:
+      - *Hisse rejimi* (`kurumsal_rapor.rejim`, RAPOR_15'te panelle aynı olduğu test edildi), dört grup: Trend (yukarı ve
+        aşağı), Dar bant (Sıkışma ve Sıkışmadan genişlemeye geçiş), Yatay / geçiş, Yüksek volatilite.
+      - *Piyasa rejimi* (`kurumsal_rapor.endeks_baglami` kuralı; XU100 ya da ^GSPC): yükseliş (kapanış SMA50 ve SMA200
+        üstünde), düşüş (ikisinin altında), karışık.
+      - Bir grupta uyarı **"daha güçlü"** sayılır ancak üç dönemde de n ≥ 30 / 10 / 10, endekse göre < 0 ve aynı bölmedeki
+        diğer grupların toplamından düşük. **"Bu rejimde tutmuyor"** sayılır ancak üç dönemde de n yeterli ve endekse
+        göre ≥ 0. Diğer her durum "fark gösterilemedi"; n yetmezse "yetersiz örnek". 14 karşılaştırma aynı anda yapıldığı
+        için doğrulamada BH (q = %10) yanına yazılır; BH'yi geçmeyen sonuç "zayıf".
+    - **B. Aylık sıralama** (siralama_testi ile aynı portföy ve maliyet), ay sonunda XU100 piyasa rejimine göre üç grup.
+      Ölçü: aylık fazla getiri (portföy − XU100). Ay sayısı az olduğu için eşik n ≥ 12 / 4 / 3 ay; sonuç her durumda
+      "küçük örnek, bilgi amaçlı" diye etiketlenir. "Bu rejimde endeksi geçemiyor": üç dönemde de ortalama < 0.
+      "Bu rejimde daha iyi": üç dönemde de > 0 ve diğer ayların ortalamasından yüksek.
+    - Sonuç ne olursa olsun **hiçbir kural değişmez**: uyarılar gösterilmeye, sıralama her rejimde aynı uygulanmaya devam
+      eder. Geçen bir bulgu panelde ilgili uyarının / sıralamanın yanına not olarak yazılır; rejim filtresi ancak ayrı
+      walk-forward ve canlı defterle denenebilir. Geçmeyenler kurumsal raporun öğrenme notunda "ölçüldü" diye yazılır.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
