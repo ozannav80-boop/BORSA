@@ -565,6 +565,35 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       doğrulama sonucu yazılır, orta gruplar için "belirgin bir şey söylemiyor" denir. Eski "Net karar" kartının başlığı
       "Grafik planı ve istatistik motoru · testte tutmadı". Teşhis: TESHIS.md. motor.karar() değişmedi.
 
+20. **Sıralamayı güçlendirme: üç aday** (`olcum/siralama_iyilestirme_testi.py` → `RAPOR_20_SIRALAMA_IYILESTIRME.md`).
+    Şartlar ölçümden ÖNCE, 12.12.2026'da yazıldı. Tutan tek kural sıralama olduğu için iyileştirme orada aranır; her aday
+    literatürden gelir, eşikleri literatürden ya da panelden alınır, veriye bakılarak seçilmez.
+    - **20a Artık momentum** (Blitz, Huij & Martens 2011): MOM_12_1 yerine piyasadan arındırılmış momentum. Her ay sonunda
+      son 36 ayın (en az 24) aylık getirileri XU100 aylık getirisine regresyonla ayrılır (α + β·piyasa); t−12 … t−2 aylarının
+      artıklarının toplamı / aynı penceredeki artıkların standart sapması. Diğer dört işaret aynı.
+    - **20b Kanıtlı uyarı filtresi:** ay sonu dahil son 5 iş gününde `geritest_asagi` ya da `tuzak_yukari` (RAPOR_6'da
+      tutan iki uyarı, `trader.olay_serileri`) görülen hisse atlanır, sıradaki alınır.
+    - **20c Tutma tamponu** (Novy-Marx & Velikov 2016): elde olan hisse sırası ≤ 10 (2 × ILK_N) kaldıkça tutulur; boşalan
+      yer, elde olmayan en iyi sıradaki hisseyle dolar. Amaç maliyeti düşürmek.
+    - Giriş/çıkış ve maliyet RAPOR_17 ile aynı (ay sonu ertesi açılış, gidiş-dönüş %0,30, yalnızca değişen hisseye).
+      Evren A (31 BIST) ve Evren B (her ay en likit 100, RAPOR_7).
+    - **Geçer ancak** iki evrende ve üç dönemin hepsinde (6 hücre) aylık fark (aday − mevcut sıralama, maliyet sonrası)
+      ≥ 0 ve doğrulamada iki evrende de en büyük düşüş mevcuttan kötü değil. Birden fazla aday geçerse 6 farkın ortalaması
+      en yüksek olan alınır; birleşimleri denenmez (çoklu deneme).
+    - Geçen olursa: `siralama.py` değişir; canlı sıralama defteri henüz hiç ay yazmadığı için yeni kuralla başlar;
+      RAPOR_5, 7 ve 19 yeni kuralla yeniden üretilir. Geçmezse hiçbir şey değişmez. motor.karar() değişmez.
+
+21. **ABD için sıralama** (`olcum/abd_siralama_testi.py` → `RAPOR_21_ABD_SIRALAMA.md`). Şartlar ölçümden ÖNCE,
+    12.12.2026'da yazıldı. Panelde ABD hisseleri için testte tutan hiçbir alım kuralı yok; aynı sıralama kuralının ABD'de
+    tutup tutmadığı bilinmiyor.
+    - Evren: S&P 100'ün bugünkü üyeleri (dosyada sabit liste). Hayatta kalma yanlılığı büyüktür (bugün endekste olanlar
+      geçmişte kazananlardır); bunu kısmen dengelemek için kıyas aynı evrenin eşit ağırlıklı ortalamasıdır.
+    - Kural değişmez: beş işaret, eşit ağırlık, ilk 5, bir ay; RS126 S&P 500'e (^GSPC) göre. Maliyet gidiş-dönüş %0,30.
+    - **Geçer ancak** üç dönemin hepsinde aylık ortalama fazla getiri hem ^GSPC'ye hem eşit ağırlıklı evrene göre > 0
+      ve doğrulamada yıllık getiri ^GSPC'den yüksek.
+    - Geçerse: Karar sekmesindeki portföy kartı ABD hisselerinde ABD sıralamasını gösterir (liste `sonuclar/
+      siralama_abd.json`, ölçüm ve akşam defteri yeniler). Geçmezse kart "ABD'de ölçüldü, tutmadı" der.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
