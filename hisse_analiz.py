@@ -373,6 +373,20 @@ def rapor(sembol, v):
     except Exception as e:
         L.append(f"* Trader analizi üretilemedi: {e}")
     L.append("")
+    L.append("#### 7. KURUMSAL TEKNİK RAPOR (rejim, çok ekollü görünüm, senaryolar, eksik veri, backtest hipotezi)")
+    try:
+        import kanit
+        import kurumsal_rapor
+        from gostergeler import gostergeler as _g
+        h5 = yf.Ticker(sembol).history(period="5y", auto_adjust=True)
+        h5 = h5[h5["Close"].notna()]
+        e5 = yf.Ticker("XU100.IS" if sembol.endswith(".IS") else "^GSPC").history(period="5y", auto_adjust=True)
+        d5 = _g(h5)
+        md = kurumsal_rapor.uret(sembol, d5, e5 if len(e5) else None, kanit_satirlari=kanit.kanit_seridi(sembol, d5, mk))
+        L += [x.replace("#### ", "##### ") for x in md.splitlines()[2:]]   # başlık ve veri satırı üstte zaten var
+    except Exception as e:
+        L.append(f"* Kurumsal rapor üretilemedi: {e}")
+    L.append("")
     L.append("UYARI: Bu çıktı kural tabanlı bir tarama aracıdır; haber, sektör ve yönetim kalitesini görmez. "
              "Yatırım tavsiyesi değildir. Karar vermeden önce şirket açıklamalarını (KAP/SEC) ve güncel haberleri kontrol et.")
     return "\n".join(L)

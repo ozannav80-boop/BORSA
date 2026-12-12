@@ -5102,6 +5102,14 @@ def trader_onbellek(sembol, son_gun, d):
     return _trader.analiz(d, ha.guvenli(lambda: trend_cizgileri(d)))
 
 
+@st.cache_data(ttl=900, show_spinner="Kurumsal teknik rapor hazırlanıyor...")
+def kurumsal_onbellek(sembol, son_gun, d, endeks, _ta, _kanit_satirlari, karne_cumle):
+    import kurumsal_rapor as _kr
+    if d is None or len(d) < 260:
+        return None
+    return _kr.uret(sembol, d, endeks, ta=_ta, kanit_satirlari=_kanit_satirlari, karne_cumle=karne_cumle)
+
+
 def trader_karti(ta):
     """Trading Central biçimi: görünüm + tercih/pivot/alternatif + onay listesi; altında bölüm bölüm okuma ve
     her olayın geçmiş istatistiği (olcum/trader_testi.py)."""
@@ -5394,6 +5402,19 @@ def karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info=
         hr = ha.guvenli(lambda: _harita.harita(dtum, ha.guvenli(lambda: trend_cizgileri(dtum))))
         sen = _harita.senaryolar(dtum, hr, p, para) if hr else []
     senaryo_karti(sen)
+    # 3b) kurumsal teknik rapor (5 başlık): kapalı; okumaların çoğu ölçülmedi
+    with st.expander("Kurumsal teknik rapor: rejim, çok ekollü görünüm, senaryolar ve R:R, eksik veri, backtest hipotezi "
+                     "(çoğu okuma ölçülmedi; tarif amaçlı)"):
+        md = ha.guvenli(lambda: kurumsal_onbellek(sembol, son_gun, dtum, endeks, ta,
+                                                  ha.guvenli(lambda: _kanit.kanit_seridi(sembol, dtum, mk)) if vturu == "hisse" else None,
+                                                  karne_cumle))
+        if md:
+            baslik, govde = md.split("\n", 1)
+            st.markdown(f"**{baslik.lstrip('# ')}**\n\n" + govde.replace("#### ", "##### "))   # bölüm başlıkları bir kademe küçük
+            st.download_button("Raporu indir (.md)", md.encode("utf-8"), file_name=f"kurumsal_{sembol.replace('.', '_')}.md",
+                               mime="text/markdown", key=f"kr_indir_{sembol}")
+        else:
+            st.caption("Kurumsal rapor üretilemedi (en az ~1 yıllık günlük veri gerekir).")
     # 4) ölçülüp tutmayan ek modüller: kapalı
     if vturu == "hisse":
         with st.expander("Büyük oyuncu izi, dış etkenler ve ilgili haberler (yön tahmini olarak testte tutmadı)"):

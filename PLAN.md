@@ -309,6 +309,15 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
    seferde; ağ istekleri aynı anda (`_on_yukle`, `veri.yukle`, `veri_topla`). Eşdeğerlik: `tests/test_hiz.py` ve
    41 hisse × 3 gün gerçek veri karşılaştırması (fark yok).
 
+10. **Kurumsal teknik rapor (5 başlık).** Yeni `kurumsal_rapor.py`: rejim tespiti (trend / sıkışma / sıkışmadan genişleme /
+    yüksek volatilite / yatay), çok ekollü görünüm (yapı, likidite havuzları ve eşit tepe/dip, FVG, premium/discount,
+    anchored VWAP, VSA çaba/sonuç, ADX/DMI, Stokastik, CCI, ATR, Bollinger/Keltner squeeze, Fibonacci), yukarı/aşağı
+    senaryolar (tetik, hedef, iptal) ve R:R tablosu, `[EKSIK VERİ]` / `[ARAŞTIRMA GEREKLİ]` listesi, backtest hipotezi.
+    Panelde Karar sekmesinde kapalı bölüm (indirilebilir .md), `hisse_analiz.py` raporunda 7. bölüm. Seviyeler yalnızca
+    veriden (trader senaryosu, seviye haritası, likidite havuzları); Elliott ve harmonik sayım uydurulmaz. Bu okumaların
+    hiçbiri ölçülmedi: rapordaki `[ARAŞTIRMA GEREKLİ]` hipotezleri (sıkışma sonrası kırılım, düşen endekste göreli güç,
+    likidite kabul/süpürme, FVG dolma) sıradaki ölçüm adaylarıdır. Testler: `tests/test_kurumsal_rapor.py`.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
