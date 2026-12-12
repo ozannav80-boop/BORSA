@@ -5449,11 +5449,11 @@ def _on_yukle_bekle(isler, sure=25):
         wait(isler, timeout=sure)
 
 
-def karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info=None, haber_ak=None):
+def karar_verisi(mk, sembol, hist, dtum, vturu, info=None):
+    """Plan, trend, dış etken, büyük oyuncu izi ve net karar (motorla uzlaştırılmış). Parçaların hepsi önbellekli."""
     son_gun = f"{hist.index[-1]:%Y-%m-%d}"
-    kod = sembol.replace(".IS", "")
     p, karne = plan_onbellek(sembol, son_gun, hist)
-    trend, trend_ac = _anl.trend_durumu(dtum)
+    trend, _ = _anl.trend_durumu(dtum)
     karne_cumle, karne_iyi = _anl.karne_yorumu(karne, sembol)
     et = None
     if vturu == "hisse":
@@ -5465,6 +5465,98 @@ def karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info=
             py_ist, py_uy = r_
     # Tek gerçek kaynak: üst etiket motor kararını aşamaz; kanıtsız ek modüller kararı değiştirmez (PLAN.md 5.4)
     nk = _anl.motorla_uzlastir(_anl.karari_ayarla(_anl.net_karar(p, karne_iyi, trend), et, py_uy, py_ist), mk, karne_iyi)
+    return dict(son_gun=son_gun, p=p, karne=karne, trend=trend, karne_cumle=karne_cumle, karne_iyi=karne_iyi, et=et,
+                py_ist=py_ist, py_uy=py_uy, nk=nk)
+
+
+def _not_satiri(n):
+    ikon = {"neg": ":red[:material/trending_down:]", "poz": ":green[:material/trending_up:]", "ai": ":gray[:material/info:]"}[n["renk"]]
+    return f"{ikon} {n['metin']}"
+
+
+def flas_haberler(haber_ak, et, n=5):
+    """Hisse haberleri + bağlı olduğu etkenin (ör. petrol) haberleri, en yeniden eskiye."""
+    hab = list(((haber_ak or {}).get("haberler") or [])[:8]) + (ha.guvenli(lambda: _etken_haberleri(et)) or [])[:4]
+    hab.sort(key=lambda h: h["zaman"] or datetime(1970, 1, 1), reverse=True)
+    if not hab:
+        st.caption("Son günlerde haber alınamadı.")
+        return
+    satir = []
+    for h in hab[:n]:
+        ikon = {1: f"<span style='color:{UI['poz']}'>▲</span>", -1: f"<span style='color:{UI['neg']}'>▼</span>"}.get(
+            h.get("etki"), "<span style='color:#6B7280'>•</span>")
+        zm = (h["zaman"] + timedelta(hours=3)).strftime("%d.%m %H:%M") if h["zaman"] else ""
+        bas = (f"<a href='{_e(h['link'])}' target='_blank' style='color:#E5E7EB;text-decoration:none'>{_e(h['baslik'])}</a>"
+               if h.get("link") else _e(h["baslik"]))
+        satir.append(f"<div style='padding:5px 0;border-bottom:1px solid #1F2937'>{ikon} {bas} "
+                     f"<span style='color:#6B7280;font-size:.78rem;white-space:nowrap'>· {_e(h.get('kaynak', ''))} {zm}</span></div>")
+    st.markdown("".join(satir), unsafe_allow_html=True)
+
+
+def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
+    """Açılış ekranı: grafik, net çıkarım, trendler, bölgeler; altta notlar ve flaş haberler."""
+    import ozet as _oz
+    kod = sembol.replace(".IS", "")
+    p, nk, et = kv["p"], kv["nk"], kv["et"]
+    kisa, uzun = _oz.kisa_trend(dtum), _oz.UZUN_ESLE.get(kv["trend"], "belirsiz")
+    b = _oz.bolgeler(p)
+    kanitli = []
+    if vturu == "hisse":
+        ist = ha.guvenli(_trader.istatistik_oku) or {}
+        kk = [k for k in _trader.YENI_OLAYLAR if (ist.get(k) or {}).get("kanitli")]
+        kanitli = [x for x in (ha.guvenli(lambda: _trader.son_olaylar(dtum, ist, gun=5)) or []) if x["anahtar"] in kk]
+    sira = ha.guvenli(lambda: _kanit.portfoy_ozeti(sembol)) if vturu == "hisse" else None
+    kritik = [x for s_, x in (flags or []) if s_ == "KRİTİK"]
+    notlar = _oz.notlar(kod, et, haber_ak, kanitli, sira, kritik)
+    c = _oz.cikarim(nk, kisa, uzun, b, notlar)
+
+    sol, sag = st.columns([3, 2], gap="medium")
+    with sol:
+        olaylar = {k: v["tarihler"] for k, v in (kv["py_ist"] or {}).items()}
+        ta = ha.guvenli(lambda: trader_onbellek(sembol, kv["son_gun"], dtum))
+        tv_grafik(dtum, p, olaylar, sembol, para, ta=(ta or {}).get("grafik"), yukseklik=330)
+    with sag:
+        renk = {"poz": UI["poz"], "neg": UI["neg"]}.get(c["renk"], "#A5B4FC")
+        with st.container(border=True):
+            st.markdown(f"<div style='font-size:1.7rem;font-weight:700;color:{renk};line-height:1.2'>{_e(c['baslik'])}</div>"
+                        f"<div style='color:#D1D5DB;margin-top:6px'>{_e(c['metin'])}</div>", unsafe_allow_html=True)
+            with st.container(horizontal=True, gap="small"):
+                for ad, y in (("Kısa vade", kisa), ("Uzun vade", uzun)):
+                    st.badge(f"{ad}: {_oz.YON_AD[y]}", icon={"yukarı": ":material/arrow_upward:", "aşağı": ":material/arrow_downward:"}
+                             .get(y, ":material/arrow_forward:"), color={"yukarı": "green", "aşağı": "red"}.get(y, "gray"))
+        with st.container(border=True):
+            alim = f"{_oz._f(b['alim'][0])} – {_oz._f(b['alim'][1])}" if b["alim"] else "—"
+            satis = (f"{_oz._f(b['satis'][0])} – {_oz._f(b['satis'][1])}" if b["satis"] and b["satis"][0] != b["satis"][1]
+                     else (_oz._f(b["satis"][0]) if b["satis"] else "—"))
+            for et_, deg_, rk in (("Alım bölgesi", alim, UI["poz"]), ("Satış bölgesi", satis, "#F59E0B"),
+                                  ("Zarar kes", _oz._f(b["stop"]), UI["neg"])):
+                st.markdown(f"<div style='display:flex;justify-content:space-between;align-items:baseline;padding:3px 0'>"
+                            f"<span style='color:#9CA3AF'>{et_}</span><span class='mono' style='font-size:1.15rem;"
+                            f"font-weight:600;color:{rk}'>{_e(deg_)}</span></div>", unsafe_allow_html=True)
+        st.caption("Bölgeler ve trend geçmiş fiyattan çıkar; yön tahmini olarak testte tutmadı. Testte tutan: aylık sıralama "
+                   "ve zayıflık uyarıları. Yatırım tavsiyesi değildir.")
+    n1, n2 = st.columns([1, 1], gap="medium")
+    with n1:
+        with st.container(border=True):
+            st.markdown("**Notlar**")
+            if notlar:
+                for n in notlar:
+                    st.markdown(_not_satiri(n))
+            else:
+                st.caption("Şu an öne çıkan bir uyarı yok.")
+    with n2:
+        with st.container(border=True):
+            st.markdown("**Flaş haberler**")
+            flas_haberler(haber_ak, et)
+
+
+def karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info=None, haber_ak=None, kv=None, grafik=True):
+    kv = kv or karar_verisi(mk, sembol, hist, dtum, vturu, info)
+    son_gun, p = kv["son_gun"], kv["p"]
+    trend_ac = _anl.trend_durumu(dtum)[1]
+    karne_cumle, karne_iyi, et, py_ist, py_uy, nk = (kv["karne_cumle"], kv["karne_iyi"], kv["et"], kv["py_ist"], kv["py_uy"],
+                                                      kv["nk"])
+    kod = sembol.replace(".IS", "")
     # 1) kanıt özeti: testte tutanlar en üstte (Aşama 7 sadeleştirme)
     # 0) testte tutan tek alım kuralı: bu ayın sıralama portföyü (TESHIS.md, RAPOR_19)
     if vturu == "hisse":
@@ -5483,7 +5575,8 @@ def karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info=
     # 3) grafik ve grafik okuması (tarif)
     olaylar = {k: v["tarihler"] for k, v in (py_ist or {}).items()}
     ta = ha.guvenli(lambda: trader_onbellek(sembol, son_gun, dtum))
-    tv_grafik(dtum, p, olaylar, sembol, para, ta=(ta or {}).get("grafik"))
+    if grafik:
+        tv_grafik(dtum, p, olaylar, sembol, para, ta=(ta or {}).get("grafik"))
     if ta:
         trader_karti(ta)
 
@@ -5780,17 +5873,18 @@ def main():
     st.set_page_config(page_title="Yatırım Paneli", page_icon="📊", layout="wide")
     tema_uygula()
 
-    with st.sidebar:
+    ust1, ust2, ust3 = st.columns([1.3, 2, 0.7], vertical_alignment="bottom")
+    with ust1:
         tur_sec = st.selectbox("Varlık türü", ["Hisse (BIST / ABD)", "Altın & Emtia", "Döviz", "Endeksler", "Kripto"])
+    with ust2:
         if tur_sec.startswith("Hisse"):
-            sembol = st.text_input("Sembol", "AAPL").strip().upper()
-            st.caption("ABD: AAPL · BIST: THYAO.IS")
+            sembol = st.text_input("Sembol", "AAPL", placeholder="THYAO.IS ya da AAPL").strip().upper()
         else:
             _ad = st.selectbox("Varlık", [a for a, _ in VARLIKLAR[tur_sec]])
             sembol = dict(VARLIKLAR[tur_sec])[_ad]
-        if st.button("Verileri yenile"):
+    with ust3:
+        if st.button("Yenile", icon=":material/refresh:", width="stretch"):
             st.cache_data.clear()
-        st.caption("Fiyatlar bölünme ve temettüye göre düzeltilmiştir. Motorun eşikleri sabittir, ayarla değişmez.")
     if not sembol:
         st.stop()
 
@@ -5843,89 +5937,86 @@ def main():
 
     iskelet.empty()
     ad_ = info.get("longName") or sembol
-    st.markdown(f"<div style='display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px'>"
-                f"<span style='font-size:1.45rem;font-weight:600;letter-spacing:-.02em'>{_e(ad_)}</span>"
-                f"<span class='mono' style='color:#9CA3AF'>{_e(sembol)}</span>"
-                f"<span class='mono' style='font-size:1.2rem'>{son:,.2f} {_e(para)}</span>"
-                f"<span class='mono {'poz' if son >= onceki else 'neg'}'>{(son / onceki - 1) * 100:+.2f}%</span></div>",
+    deg = son / onceki - 1
+    st.markdown(f"<div style='margin:2px 0 6px'><div style='color:#9CA3AF;font-size:.95rem'>{_e(ad_)} · "
+                f"<span class='mono'>{_e(sembol)}</span></div>"
+                f"<div style='display:flex;align-items:baseline;gap:12px'>"
+                f"<span class='mono' style='font-size:2.1rem;font-weight:600;letter-spacing:-.02em'>{son:,.2f} {_e(para)}</span>"
+                f"<span class='mono {'poz' if deg >= 0 else 'neg'}' style='font-size:1.1rem'>{deg * 100:+.2f}% bugün</span></div></div>",
                 unsafe_allow_html=True)
+    if mk_hata:
+        st.error(f"Motor kararı üretilemedi: {mk_hata}")
+    haber_ak = ha.guvenli(lambda: haber_akisi(sembol, info, haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])))
+    kv = karar_verisi(mk, sembol, hist, dtum, vturu, info)
+    plan_, nk_ = kv["p"], kv["nk"]
+    ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
 
-    plan_, nk_ = None, None
-    T_karar, T_detay, T_arac = st.tabs(["🎯 Karar", "🔎 Detay", "🧰 Araçlar"])
-    with T_karar:
-        if mk_hata:
-            st.error(f"Motor kararı üretilemedi: {mk_hata}")
-        haber_ak = ha.guvenli(lambda: haber_akisi(sembol, info, haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])))
-        plan_, nk_ = karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info, haber_ak)
-
-    with T_detay:
-        st.caption("Bölümler kapalıdır; açtığında hesaplanır.")
+    daha = st.segmented_control("Daha fazla", ["Ayrıntılı analiz", "Teknik ve temel", "Araçlar"], default=None,
+                                key="daha_fazla", width="stretch")
+    if daha == "Ayrıntılı analiz":
+        karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info, haber_ak, kv=kv, grafik=False)
+    elif daha == "Teknik ve temel":
         kontrol_bayrak = ha.guvenli(lambda: veri_kontrol(hist, sembol)) or []
         if any(s_ in ("KRİTİK", "ORTA") for s_, _ in kontrol_bayrak):
-            e0 = st.expander(f"⚠️ Veri kontrolü: {len(kontrol_bayrak)} uyarı")
-            with e0:
+            with st.expander(f"Veri kontrolü: {len(kontrol_bayrak)} uyarı"):
                 for s_, x in kontrol_bayrak:
                     {"KRİTİK": st.error, "ORTA": st.warning}.get(s_, st.info)(f"[{s_}] {x}")
-        e1 = _acilir("📈 Teknik göstergeler", "dt_teknik")
+        e1 = _acilir("Teknik göstergeler", "dt_teknik")
         with e1:
             if e1.open:
                 _guvenli(lambda: detay_teknik(dtum, hist, sembol, para, vturu, an_al()), "Teknik ayrıntılar")
-        e2 = _acilir("🏢 Temel analiz ve değerleme", "dt_temel")
+        e2 = _acilir("Temel analiz ve değerleme", "dt_temel")
         with e2:
             if e2.open:
                 _guvenli(lambda: detay_temel(v, m, info, son, para, sembol, hist, flags, bil, fskor, kapsam, gun_yil), "Temel analiz")
-        e3 = _acilir("📰 Haberler", "dt_haber")
+        e3 = _acilir("Tüm haberler", "dt_haber")
         with e3:
             if e3.open:
                 def _h():
                     haberler = haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])
                     detay_haber(ha.guvenli(lambda: haber_akisi(sembol, info, haberler)), haberler)
                 _guvenli(_h, "Haberler")
-        e4 = _acilir("🧪 Test sonuçları", "dt_test")
+        e4 = _acilir("Test sonuçları", "dt_test")
         with e4:
             if e4.open:
                 _guvenli(lambda: detay_test(sembol, hist, dtum, gun_yil), "Test sonuçları")
-
-    with T_arac:
-        t_sira, t_karne, t_pf, t_tara, t_viop, t_diger = st.tabs(["Sıralama", "Canlı karne", "Portföy", "Tarayıcı", "VİOP", "Diğer"])
-        with t_sira:
+    elif daha == "Araçlar":
+        arac = st.segmented_control("Araç", ["Sıralama", "Canlı karne", "Portföy", "Tarayıcı", "VİOP", "Diğer"], default="Sıralama",
+                                    key="arac_sec", label_visibility="collapsed")
+        if arac == "Sıralama":
             _guvenli(siralama_goster, "Sıralama")
-        with t_karne:
+        elif arac == "Canlı karne":
             _guvenli(canli_karne_goster, "Canlı karne")
-        with t_pf:
+        elif arac == "Portföy":
             _guvenli(a3_portfoy_goster, "Portföy")
-        with t_tara:
+        elif arac == "Tarayıcı":
             _guvenli(tarayici_goster, "Tarayıcı")
-        with t_viop:
+        elif arac == "VİOP":
             _guvenli(lambda: viop_goster(dtum, sembol, para, hist, mk), "VİOP")
-        with t_diger:
-            st.caption("Bölümler kapalıdır; açtığında hesaplanır.")
-            o1 = _acilir("🧮 Pozisyon hesabı (elle)", "dg_poz")
+        elif arac == "Diğer":
+            o1 = _acilir("Pozisyon hesabı (elle)", "dg_poz")
             with o1:
                 if o1.open:
                     _guvenli(lambda: pozisyon_goster(dtum, son, mk, kripto), "Pozisyon hesabı")
-            o2 = _acilir("📒 İşlem günlüğü", "dg_gunluk")
+            o2 = _acilir("İşlem günlüğü", "dg_gunluk")
             with o2:
                 if o2.open:
                     _guvenli(gunluk_goster, "İşlem günlüğü")
-            o3 = _acilir("📄 PDF rapor", "dg_pdf")
+            o3 = _acilir("PDF rapor", "dg_pdf")
             with o3:
                 if o3.open:
                     _guvenli(lambda: a3_pdf_goster(dict(
                         sembol=sembol, ad=ad_, para=para, dtum=dtum, an_f=an_al, mk=mk, flags=flags, info=info, hist=hist, v=v, m=m,
                         son=son, onceki=onceki, fskor=fskor, kapsam=kapsam, gun=GUN, maliyet=MALIYET, gun_yil=gun_yil,
                         bench=MOTOR_ENDEKS[sembol.endswith(".IS")] if vturu == "hisse" else "", plan=plan_, net=nk_)), "PDF")
-            o4 = _acilir("💾 Yedekleme", "dg_yedek")
+            o4 = _acilir("Yedekleme", "dg_yedek")
             with o4:
                 if o4.open:
                     _guvenli(yedek_goster, "Yedekleme")
     if mk:
         _defter.deftere_yaz(sembol, mk, son, plan=plan_, etiket=(nk_ or {}).get("etiket"))
 
-    st.markdown("---")
-    st.caption("**Yatırım tavsiyesi değildir.** Bu panel geçmiş fiyat verisinden kural tabanlı hesaplamalar yapar. Haber başlıklarını ve "
-               "petrol, kur gibi dış etkenleri ölçer ama haberin içeriğini anlamaz; sinyaller yanıltabilir ve hiçbir yöntem kazanç garantisi vermez. Veriler Yahoo Finance'ten "
-               "gelir, gecikmeli ya da eksik olabilir.")
+    st.caption("Yatırım tavsiyesi değildir. Veriler Yahoo Finance'ten gelir, gecikmeli olabilir.")
 
 
 if __name__ == "__main__":
