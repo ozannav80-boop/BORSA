@@ -498,6 +498,39 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - Kural değişmedi. Panel: kanıtlı uyarı kartının notuna ve Sıralama sekmesine JSON'dan özet (`trader.rejim_ozeti`);
       kurumsal raporda rejim hipotezi yerine ölçüm sonucu. Rejim filtresi denenmek istenirse ayrı walk-forward + canlı defter.
 
+17. **Ustaların risk tarafı: sıralama portföyüne iki kural** (`olcum/usta_portfoy_testi.py` → `RAPOR_17_USTA_PORTFOY.md`).
+    Kaynak: `ARASTIRMA_USTALAR.md`. Şartlar ölçümden ÖNCE, 12.12.2026'da yazıldı. Seçimler, pozisyon getirisi ve maliyet
+    RAPOR_12 ile aynı (`erken_satis_testi.pozisyonlar`, `maliyet_ekle`); Evren A (BIST30) ana şart, Evren B (geniş, en
+    likit 100) aynı ölçülerle bilgi olarak.
+    - **17a Oynaklık yönetimi** (Barroso & Santa-Clara 2015 uyarlaması). Her ay sonunda seçilen 5 hissenin eşit ağırlıklı
+      günlük kapanış getirisinin son 126 gündeki yıllık oynaklığı σp ve XU100'ün aynı penceredeki oynaklığı σx. Hisse
+      ağırlığı w = min(1, σx / σp), kalan nakit (getiri sıfır; TL faizi yok sayıldı, bu kuralın aleyhine). Ay getirisi
+      w × (portföyün maliyet sonrası getirisi) − %0,15 × |w − önceki w|. Kaldıraç yok. **Geçer ancak** Evren A'da üç
+      dönemde de yıllık Sharpe (aylık ortalama / aylık std × √12) yönetilmeyenden yüksek ve en büyük düşüş daha küçük.
+    - **17b Minervini trend şablonu filtresi.** Puan sırasına göre şablonu geçen ilk 5 hisse alınır; 5'ten az geçerse
+      eksik kısım nakit. Şablon (ay sonu kapanışında): kapanış > SMA150 ve > SMA200; SMA150 > SMA200; SMA200 21 gün
+      öncesinden yüksek; SMA50 > SMA150 ve > SMA200; kapanış > SMA50; kapanış ≥ 1,30 × 52 haftalık dip; kapanış ≥ 0,75 ×
+      52 haftalık zirve (göreli güç şartı sıralamada zaten var). **Geçer ancak** Evren A'da üç dönemde de aylık ortalama
+      getiri farkı ≥ 0 ve en büyük düşüş daha küçük ya da eşit.
+    - İki kural aynı soruda sınandığı için ikisi de raporlanır, hangisi geçerse geçsin "çoklu deneme" notu düşülür.
+      Geçen kural sıralamayı DEĞİŞTİRMEZ: Sıralama sekmesinde ölçülmüş bir seçenek olarak gösterilir ("oynaklık yüksek:
+      hisse payı %X önerilir" / "şablonu geçmeyen hisse"); sıralamanın kendisine eklenmesi canlı defter ister. Geçmeyen
+      yalnızca rapor ve araştırma notunda kalır.
+
+18. **Turtle tipi trend sistemi, kendi çıkış kuralıyla** (`olcum/turtle_testi.py` → `RAPOR_18_TURTLE.md`). Şartlar ölçümden
+    ÖNCE, 12.12.2026'da yazıldı. Evren A (31 BIST + 10 ABD). Hisse başına aynı anda tek işlem.
+    - Giriş: t kapanışı önceki 55 günün en yüksek High'ının üstünde → t+1 açılışta al. İlk stop: giriş − 2 × N; N =
+      t gününe kadarki 20 günlük ortalama gerçek aralık (TR). Gün içi Low stop'a değerse stop'tan çıkılır (açılış stop'un
+      altındaysa açılıştan). Çıkış: kapanış önceki 20 günün en düşük Low'unun altında → ertesi açılış. Maliyet gidiş-dönüş
+      %0,30; penceresinde veri hatası şüpheli gün olan işlem atılır; veri sonunda açık kalan işlem son kapanıştan kapatılır.
+    - Ölçü: işlem başı getiri − aynı tutma süresinde endeks getirisi (fazla getiri); isabet, ortalama kazanç / ortalama
+      kayıp, ortalama süre. Dönem giriş gününe göre.
+    - Kontrol: aynı stop ve çıkış, ama 55 günlük kırılım şartı yok (pozisyon yokken ertesi gün yeniden girilir). Kırılım
+      girişinin bir şey ekleyip eklemediğini gösterir.
+    - **Geçer ancak** üç dönemde de n ≥ 30 / 10 / 10 işlem, işlem başı fazla getiri > 0 ve kontrolden yüksek.
+    - Geçerse trader analizinde "trend sistemi" satırı (55 günlük kırılım seviyesi, 20 günlük çıkış seviyesi, 2N stop)
+      "testte tuttu" etiketiyle gösterilir; geçmezse yalnızca rapor ve araştırma notu. motor.karar() değişmez.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
