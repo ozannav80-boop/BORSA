@@ -449,6 +449,21 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       yazılır; BH'yi de geçmeyen bir geçiş "zayıf" diye etiketlenir.
     - Geçen okuma panelde yanına "testte tuttu" (zayıfsa "şartı geçti, etkisi küçük") alır; geçmeyen okumanın yanına
       "ölçüldü, tutmadı" yazılır ve "alıcılar / satış baskısı" gibi yön ima eden yorumlar yumuşatılır. motor.karar() değişmez.
+    **Sonuç (12.12.2026): on okumadan dokuzu GEÇMEDİ; O2 (negatif OBV uyumsuzluğu) şartı ZAYIF geçti**
+    (`olcum/RAPOR_15_OKUMALAR.md`, `sonuclar/okumalar_istatistik.json`). 10 gün, endekse göre (geliştirme / doğrulama / son 12 ay):
+    - P1 değer alanı üstüne çıkış −%0,01 / −%0,81 / −%1,11 (beklenenin tersi; son iki dönemde aralık sıfırın altında, kurala
+      çevrilmedi). P2 altına iniş −%0,32 / −%0,46 / −%0,03 (doğrulamada getiri tabanın üstünde).
+    - B1 birikim +%0,05 / −%0,19 / −%0,65. B2 dağıtım +%0,02 / −%0,54 / −%0,86 (geliştirmede tutmadı).
+    - O1 pozitif OBV uyumsuzluğu −%0,42 / −%0,48 / −%0,46 (beklenenin tersi). **O2 negatif OBV uyumsuzluğu −%0,11 / −%0,50 /
+      −%0,83: şartı geçti ama zayıf**: geliştirmede aralık sıfırı içeriyor, doğrulamada getiri tabandan yalnızca %0,003 düşük
+      (+%0,540 / +%0,543), doğrulamada BH'yi geçmedi. Tek başına sinyal sayılmaz; kanıt şeridine girmez.
+    - K1 Keltner sıkışması yukarı bitiş +%0,19 / −%0,26 / +%0,16; K2 aşağı bitiş −%0,19 / +%0,01 / +%0,54.
+    - R1 yukarı trende giriş +%0,69 / −%0,03 / −%0,59 (yalnızca geliştirmede); R2 aşağı trende giriş +%0,12 / −%0,81 / −%0,44
+      (doğrulamada BH'yi geçti ama geliştirmede tutmadı).
+    - Rejimlerin bütün günleri tarif olarak raporlandı (şart değil). Panel: hacim bölümünde "alıcılar fiyatı taşıdı", "sessiz
+      alım", "satış baskısı" yorumları kaldırıldı, her okumanın yanına JSON'dan ölçüm notu (`trader.okuma_notu`); kurumsal
+      raporda rejim ve squeeze satırlarına not, "Ölçülmüş olanlar"a RAPOR_15 satırı. trader `puan` değişmedi (görünüm etiketi
+      RAPOR_8'de bütün olarak ölçüldü ve tarif sayılıyor).
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

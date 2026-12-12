@@ -5,8 +5,8 @@ Tek giriş: uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cu
   d: gostergeler() çıktısı (günlük, en az ~1 yıl); endeks: endeksin OHLCV tablosu; ta: trader.analiz(d) sonucu.
 
 Kurallar (PLAN.md): veride olmayan hiçbir seviye yazılmaz; her senaryonun tetikleyicisi, hedefi ve iptal koşulu vardır;
-testte tutmayan okumalar 'tarif' olarak etiketlenir. Buradaki rejim ve Keltner sıkışması okumaları bu projede
-ölçülmedi (eşit tepe/dip kabulü, FVG dolması ve geri test girişi RAPOR_13'te, çapalı VWAP RAPOR_14'te ölçüldü): '[ARAŞTIRMA GEREKLİ]' bölümü test edilecek hipotezleri listeler.
+testte tutmayan okumalar 'tarif' olarak etiketlenir. Eşit tepe/dip kabulü, FVG dolması ve geri test girişi RAPOR_13'te,
+çapalı VWAP RAPOR_14'te, hacim profili, birikim/dağıtım, OBV, Keltner sıkışması ve rejim girişleri RAPOR_15'te ölçüldü: '[ARAŞTIRMA GEREKLİ]' bölümü test edilecek hipotezleri listeler.
 Yatırım tavsiyesi değildir.
 """
 import json
@@ -21,13 +21,14 @@ from seviyeler import _pivotlar
 HIPOTEZ_DOSYA = Path(__file__).resolve().parent / "olcum" / "sonuclar" / "hipotez_istatistik.json"
 HIPOTEZ2_DOSYA = Path(__file__).resolve().parent / "olcum" / "sonuclar" / "hipotez2_istatistik.json"
 VWAP_DOSYA = Path(__file__).resolve().parent / "olcum" / "sonuclar" / "vwap_istatistik.json"
+OKUMA_DOSYA = Path(__file__).resolve().parent / "olcum" / "sonuclar" / "okumalar_istatistik.json"
 
 
 def _hipotez_durumu(dosya=None):
     """olcum/hipotez_testi.py (H1, H2) ve olcum/hipotez2_testi.py (H3–H5) çıktıları birleşik (yoksa None:
     hipotezler 'ölçülecek' diye yazılır)."""
     out = {}
-    for f in ([dosya] if dosya else [HIPOTEZ_DOSYA, HIPOTEZ2_DOSYA, VWAP_DOSYA]):
+    for f in ([dosya] if dosya else [HIPOTEZ_DOSYA, HIPOTEZ2_DOSYA, VWAP_DOSYA, OKUMA_DOSYA]):
         try:
             out.update(json.loads(Path(f).read_text(encoding="utf-8")))
         except Exception:
@@ -186,7 +187,8 @@ def endeks_baglami(c, endeks):
 
 
 def rejim(m):
-    """Trend / sıkışma / genişlemeye geçiş / yüksek volatilite / yatay-geçiş (kural tabanlı, ölçülmedi)."""
+    """Trend / sıkışma / genişlemeye geçiş / yüksek volatilite / yatay-geçiş (kural tabanlı; trend girişleri RAPOR_15'te
+    ölçüldü, tutmadı: etiket tarif olarak kalır)."""
     if m["atr_medyan"] and m["atr_y"] > 1.5 * m["atr_medyan"]:
         return "Yüksek volatilite", "ATR fiyatın %{} (1 yıllık medyanın 1,5 katından fazla): haber kaynaklı ya da kaotik hareket.".format(
             _f(m["atr_y"] * 100, 1))
@@ -324,7 +326,9 @@ def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None
     gun = (c / m["onceki"] - 1)
     L.append(f"* Son gün: kapanış **{_f(c)}** ({_y(gun)}), açılış {_f(m['acilis'])}, aralık {_f(m['dusuk'])} – {_f(m['yuksek'])}, "
              f"hacim 20 günlük ortalamanın **{_f(m['hacim_kat'], 1)}×**." + (" Kapanış günün yükseğinde." if m["yuksek"] - c <= 0.05 * a else ""))
-    L.append(f"* **Rejim: {rj}.** {rj_not}")
+    import trader as _T
+    L.append(f"* **Rejim: {rj}.** {rj_not}" + (_T.okuma_notu("r1_trend_yukari") if rj == "Trend (yukarı)" else
+                                               _T.okuma_notu("r2_trend_asagi") if rj == "Trend (aşağı)" else ""))
     if m["endeks"]:
         e = m["endeks"]
         L.append(f"* Endeks: rejim **{e['rejim']}** (63 gün {_y(e['getiri'][63])}; hisse {_y(m['getiri'].get(63))}); "
@@ -375,7 +379,12 @@ def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None
              f"+DI {_f(m['PDI'], 1)}, −DI {_f(m['MDI'], 1)} · Stokastik %K/%D {_f(m['STK'], 1)}/{_f(m['STD'], 1)} · CCI(20) {_f(m['cci'], 1)}.")
     L.append(f"* ATR(14) {_f(a)} (fiyatın %{_f(m['atr_y'] * 100)}; 1 yıllık medyan %{_f(m['atr_medyan'] * 100)}) · Bollinger "
              f"{_f(m['BBl'])} – {_f(m['BBu'])} (genişlik yüzdeliği %{m['bb_yuzdelik'] * 100:.0f}) · Keltner {_f(m['kc'][1])} – {_f(m['kc'][0])}"
-             f" · squeeze {'var' if m['squeeze'] else 'yok'} (son 10 günde {m['squeeze_10']} gün).")
+             f" · squeeze {'var' if m['squeeze'] else 'yok'} (son 10 günde {m['squeeze_10']} gün)."
+             + (" Squeeze'in bitişi (kapanış EMA20'nin üstünde ya da altında) " + (
+                 "ölçüldü, yön tahmini olarak tutmadı (RAPOR_15)." if not ((hd_ := _hipotez_durumu() or {}).get(
+                     "k1_keltner_yukari", {}).get("gecti") or hd_.get("k2_keltner_asagi", {}).get("gecti"))
+                 else "ölçüldü; ayrıntı RAPOR_15.") if m["squeeze_10"] and _hipotez_durumu() and "k1_keltner_yukari" in _hipotez_durumu()
+                else ""))
     L.append(f"* Ortalamalar: 20g {_f(m['SMA20'])} · 50g {_f(m['SMA50'])} · 100g {_f(m['SMA100'])} · 200g {_f(m['SMA200'])}.")
     L.append("**Dalga, Fibonacci ve harmonik**")
     fib = p.get("fibonacci")
@@ -481,6 +490,18 @@ def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None
         olculen.append("Çapalı VWAP (son 120 günün dibinden/tepesinden, RAPOR_14): " + (
             "en az bir okuması testte tuttu; ayrıntı hacim satırında." if g1 or g2 else
             "ölçüldü, yön tahmini olarak tutmadı; rakamlar hacim satırında. Seviye olarak tarif edilir."))
+    if hd and "o2_obv_neg" in hd:
+        adlar = {"p1_deger_ustu": "değer alanının üstüne çıkış", "p2_deger_alti": "değer alanının altına iniş",
+                 "b1_birikim": "birikim", "b2_dagitim": "dağıtım", "o1_obv_poz": "pozitif OBV uyumsuzluğu",
+                 "o2_obv_neg": "negatif OBV uyumsuzluğu", "k1_keltner_yukari": "Keltner sıkışmasının yukarı bitişi",
+                 "k2_keltner_asagi": "Keltner sıkışmasının aşağı bitişi", "r1_trend_yukari": "yukarı trend rejimine giriş",
+                 "r2_trend_asagi": "aşağı trend rejimine giriş"}
+        gec = [k for k in adlar if hd.get(k, {}).get("gecti")]
+        olculen.append("Hacim profili, birikim/dağıtım, OBV, Keltner sıkışması ve rejim (RAPOR_15): "
+                       + ", ".join(adlar[k] for k in adlar if k not in gec) + " ölçüldü, yön tahmini olarak tutmadı"
+                       + ("; " + ", ".join(adlar[k] for k in gec) + " şartı geçti"
+                          + (" ama etkisi küçük (tek başına sinyal sayılmaz)" if all(hd[k].get("zayif") for k in gec) else "")
+                          if gec else "") + ". Bu okumalar tarif olarak kalır.")
     hip.append("Wyckoff fazı ve Elliott sayımı: mekanik tanım serbest parametre çok olduğu için veriye uydurmadan yazılamıyor; "
                "bu projede ölçülemez kabul edildi, rapor sayım yapmaz.")
     for i, x in enumerate(hip, 1):
@@ -513,12 +534,20 @@ def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None
                      "hedefle simülasyon; kırılım günü girişle aynı olaylarda karşılaştırma. Geçme kuralı: üç dönemde de işlem başı "
                      "R ortalaması kovalamadan yüksek, en az 100 / 30 / 10 olay.")
     else:
-        L.append(f"* Gözlem: rejim '{rj}'. Bu rejimde trend göstergelerinin sinyalleri ayrıca ölçülmeli.")
+        rt = (_hipotez_durumu() or {}).get("_rejim_tarifi", {}).get(rj)
+        if rt:
+            L.append(f"* Gözlem: rejim '{rj}'. Bu rejimde geçirilen günlerin 10 gün sonrası endekse göre ortalama "
+                     + " / ".join(_y(rt[dn]["fazla"]) if rt[dn]["fazla"] is not None else "—"
+                                  for dn in ("gelistirme", "dogrulama", "son_sinav"))
+                     + " (geliştirme / doğrulama / son 12 ay; RAPOR_15, tarif: ön kayıtlı şart değil, güven aralığı yok).")
+        else:
+            L.append(f"* Gözlem: rejim '{rj}'. Bu rejimde trend göstergelerinin sinyalleri ayrıca ölçülmeli.")
         L.append(f"* Hipotez: '{rj}' rejimindeki günlerde sistemin kanıtlı uyarıları ve aylık sıralama sinyali diğer rejimlerden "
                  "farklı sonuç veriyor mu? (rejime göre bölünmüş ölçüm)")
     L.append("")
-    L.append("_Not: Bu rapor kural tabanlıdır; Keltner ve rejim okumaları bu projede henüz ölçülmedi; sıkışma kırılımı, "
-             "göreli güç, likidite süpürmesi ve kabulü, FVG dolması, geri test girişi ve çapalı VWAP ölçüldü ve tek başına tutmadı. "
+    L.append("_Not: Bu rapor kural tabanlıdır; sıkışma kırılımı, göreli güç, likidite süpürmesi ve kabulü, FVG dolması, geri "
+             "test girişi, çapalı VWAP, hacim profili, birikim/dağıtım, OBV, Keltner sıkışması ve rejim girişleri ölçüldü ve tek "
+             "başına tutmadı (yalnızca negatif OBV uyumsuzluğu zayıf geçti). "
              "Testte tutan sinyaller yalnızca kanıt özetindekilerdir. Yatırım tavsiyesi değildir._")
     # Markdown: alt başlık, tablo ve tablodan sonraki liste önceki bloktan boş satırla ayrılmalı (yoksa listeye yapışır)
     out = []

@@ -38,6 +38,7 @@ SIKISMA_YUZDELIK = 0.15
 IST_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "trader_istatistik.json"
 GORUNUM_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "gorunum.json"   # olcum/gorunum_testi.py
 VWAP_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "vwap_istatistik.json"   # olcum/vwap_testi.py
+OKUMA_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "okumalar_istatistik.json"   # olcum/okumalar_testi.py
 POZ, NEG, NOTR = "poz", "neg", "ai"
 
 
@@ -124,6 +125,22 @@ def vwap_notu(dosya=VWAP_DOSYA):
             "12 ay)" + ("; tepeden VWAP'ın üstüne çıkış beklenenin tersine endeksin gerisinde kaldı" if ters else "")
             + ("; hiçbir dönemde %90 aralık sıfırı dışlamıyor" if sifir else "")
             + ". Bu seviyeler ortalama maliyeti tarif eder, destek/direnç ya da al/sat sinyali sayılmaz.")
+
+
+def okuma_notu(anahtar, dosya=OKUMA_DOSYA):
+    """Bir panel okumasının ölçüm sonucu (RAPOR_15), kısa parantez notu. Ölçüm yoksa boş metin."""
+    try:
+        z = json.loads(Path(dosya).read_text(encoding="utf-8"))[anahtar]
+        fz = " / ".join(_y(z[dn]["10"]["fazla"], 2) for dn in ("gelistirme", "dogrulama", "son_sinav"))
+    except Exception:
+        return ""
+    if z.get("gecti") and not z.get("zayif"):
+        return f" (Testte tuttu: bu duruma girilen günden sonraki 10 günde endekse göre {fz}; olcum/RAPOR_15_OKUMALAR.md.)"
+    if z.get("gecti"):
+        return (f" (Ölçüm: şartı geçti ama etkisi küçük, tek başına sinyal sayılmaz; bu duruma girilen günden sonraki 10 günde "
+                f"endekse göre {fz}, geliştirme / doğrulama / son 12 ay.)")
+    return (f" (Ölçüldü, yön tahmini olarak tutmadı: bu duruma girilen günden sonraki 10 günde endekse göre {fz}, "
+            "geliştirme / doğrulama / son 12 ay.)")
 
 
 # ---------------------------------------------------------------- 1. tepe/dip ve piyasa yapısı
@@ -600,15 +617,17 @@ def hacim(d):
     pr = hacim_profili(x)
     if pr:
         if c > pr["vah"]:
-            yer = "değer alanının üstünde: alıcılar fiyatı kabul görmüş bölgenin üstüne taşıdı"
+            yer = "değer alanının üstünde"
             puan += 1
+            ek = okuma_notu("p1_deger_ustu")
         elif c < pr["val"]:
-            yer = "değer alanının altında: fiyat kabul görmüş bölgenin altına itildi"
+            yer = "değer alanının altında"
             puan -= 1
+            ek = okuma_notu("p2_deger_alti")
         else:
-            yer = "değer alanının içinde: denge bölgesinde"
+            yer, ek = "değer alanının içinde", ""
         parca.append(f"Son 6 ayın en çok işlem gören fiyatı (POC) {_f(pr['poc'])}; hacmin %70'i {_f(pr['val'])}–{_f(pr['vah'])} "
-                     f"arasında (değer alanı). Fiyat {yer}.")
+                     f"arasında (değer alanı). Fiyat {yer}." + ek)
     son120 = x.tail(120)
     vw = {}
     i_dip = int(np.argmin(son120["Low"].to_numpy(float)))
@@ -635,20 +654,24 @@ def hacim(d):
     if yv + dv > 0:
         oran = yv / max(dv, 1e-9)
         if oran >= 1.3:
-            parca.append(f"Son 20 günde yükselen günlerin hacmi düşen günlerin {_k(oran)} katı: sessiz alım (birikim) izi.")
+            parca.append(f"Son 20 günde yükselen günlerin hacmi düşen günlerin {_k(oran)} katı (birikim diye okunur)."
+                         + okuma_notu("b1_birikim"))
             puan += 1
         elif oran <= 0.77:
-            parca.append(f"Son 20 günde düşen günlerin hacmi yükselen günlerin {_k(1 / oran)} katı: satış (dağıtım) baskısı.")
+            parca.append(f"Son 20 günde düşen günlerin hacmi yükselen günlerin {_k(1 / oran)} katı (dağıtım diye okunur)."
+                         + okuma_notu("b2_dagitim"))
             puan -= 1
     obv = x["OBV"].tail(21)
     if len(obv) == 21 and son20["Close"].iloc[0] > 0:
         fd = x["Close"].iloc[-1] / x["Close"].iloc[-21] - 1
         od = obv.iloc[-1] - obv.iloc[0]
         if fd < -0.01 and od > 0:
-            parca.append("Fiyat son 20 günde düşerken OBV (hacim dengesi) yükseldi: pozitif hacim uyumsuzluğu.")
+            parca.append("Fiyat son 20 günde düşerken OBV (hacim dengesi) yükseldi (pozitif hacim uyumsuzluğu)."
+                         + okuma_notu("o1_obv_poz"))
             puan += 1
         elif fd > 0.01 and od < 0:
-            parca.append("Fiyat son 20 günde yükselirken OBV düştü: yükselişe hacim eşlik etmiyor.")
+            parca.append("Fiyat son 20 günde yükselirken OBV düştü: yükselişe hacim eşlik etmiyor."
+                         + okuma_notu("o2_obv_neg"))
             puan -= 1
     renk = POZ if puan >= 2 else NEG if puan <= -2 else NOTR
     return {"metin": " ".join(parca), "renk": renk, "puan": puan, "profil": pr, "vwap": {k: v[0] for k, v in vw.items()}}

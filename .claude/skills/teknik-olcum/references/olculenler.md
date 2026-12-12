@@ -22,9 +22,10 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_12_ERKEN_SATIS | Sıralama hissesinde ay içi kanıtlı uyarıyla erken satış (BIST30 + geniş evren) | GEÇMEDİ: düşüşü azaltıyor, getiriyi ~%1/ay düşürüyor |
 | RAPOR_13_HIPOTEZ2 | H3 eşit tepe/dip "kabul"; H4 FVG dolması (≥ 0,25 ATR); H5 geri test limit emri vs kovalama (R) | H3 ve H5 GEÇMEDİ; boğa FVG geçmedi; ayı FVG dolması (uyarı) şartı geçti ama zayıf |
 | RAPOR_14_VWAP | Çapalı VWAP (son 120 günün dibinden/tepesinden, trader.hacim ile aynı): altına iniş (uyarı), üstüne çıkış; kontrol 20 günlük kayan VWAP kesişmesi | İkisi de GEÇMEDİ; üstüne çıkış beklenenin tersi |
+| RAPOR_15_OKUMALAR | Hacim profili değer alanı dışına çıkış, birikim/dağıtım, OBV uyumsuzluğu, Keltner sıkışmasının bitişi, trend rejimine giriş (duruma giriş günü, 10 gün) | Dokuzu GEÇMEDİ (değer alanı üstü ve pozitif OBV beklenenin tersi); negatif OBV uyumsuzluğu zayıf geçti |
 
 Ölçülmeyen / ölçülemeyen:
-- Keltner squeeze, kurumsal rapordaki rejim etiketi, rejime göre bölünmüş ölçüm: ölçülmedi (aday).
+- Rejime göre bölünmüş ölçüm (kanıtlı uyarılar ve aylık sıralama her rejimde aynı mı çalışıyor): ölçülmedi (aday).
 - Wyckoff fazı, Elliott sayımı: mekanik tanım serbest parametre çok → ölçülemez kabul edildi.
 - Temel analiz filtresi: geçmiş bilanço verisi yok (yfinance son 4–5 dönem) → test edilemez.
 - Gün içi (15 dk / 1 saat) olaylar: 60 dakikalık veri yalnızca son ~730 gün; geliştirme dönemi yok, üç dönem şartı kurulamaz.
