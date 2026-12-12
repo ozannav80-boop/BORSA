@@ -24,6 +24,8 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_14_VWAP | Çapalı VWAP (son 120 günün dibinden/tepesinden, trader.hacim ile aynı): altına iniş (uyarı), üstüne çıkış; kontrol 20 günlük kayan VWAP kesişmesi | İkisi de GEÇMEDİ; üstüne çıkış beklenenin tersi |
 | RAPOR_15_OKUMALAR | Hacim profili değer alanı dışına çıkış, birikim/dağıtım, OBV uyumsuzluğu, Keltner sıkışmasının bitişi, trend rejimine giriş (duruma giriş günü, 10 gün) | Dokuzu GEÇMEDİ (değer alanı üstü ve pozitif OBV beklenenin tersi); negatif OBV uyumsuzluğu zayıf geçti |
 | RAPOR_16_REJIM | Kanıtlı iki uyarı hisse rejimine (4 grup) ve piyasa rejimine (3 grup) göre; aylık sıralama piyasa rejimine göre | Hisse rejiminde fark yok; geri test piyasa yükselişteyken daha güçlü (son 12 ayda fark yok denecek kadar küçük); tuzak karışık piyasada güçlü / düşüşte tutmuyor (ikisi de zayıf); sıralama yükselişte daha iyi (küçük örnek) |
+| RAPOR_17_USTA_PORTFOY | Sıralamaya oynaklık yönetimi (Barroso & Santa-Clara) ve Minervini trend şablonu filtresi, Evren A + B | İkisi de GEÇMEDİ; oynaklık yönetimi düşüşü her yerde azalttı ama Sharpe geliştirmede düştü |
+| RAPOR_18_TURTLE | 55 gün kırılım, 2N stop, 20 gün dibinde çıkış; kontrol kırılımsız giriş | GEÇMEDİ: geliştirmede güçlü, doğrulamada sıfır |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.

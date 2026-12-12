@@ -516,6 +516,17 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       Geçen kural sıralamayı DEĞİŞTİRMEZ: Sıralama sekmesinde ölçülmüş bir seçenek olarak gösterilir ("oynaklık yüksek:
       hisse payı %X önerilir" / "şablonu geçmeyen hisse"); sıralamanın kendisine eklenmesi canlı defter ister. Geçmeyen
       yalnızca rapor ve araştırma notunda kalır.
+    **Sonuç (12.12.2026): ikisi de GEÇMEDİ** (`olcum/RAPOR_17_USTA_PORTFOY.md`). Kuralsız sıralamanın rakamları RAPOR_12 ile
+    birebir aynı (doğrulama).
+    - 17a oynaklık yönetimi, Evren A: en büyük düşüş üç dönemde de küçüldü (−%26,2 → −%21,6; −%19,0 → −%15,8; −%17,9 →
+      −%14,8), Sharpe 1,69 → 1,63 / 1,77 → 1,83 / 1,07 → 1,11: geliştirmede düştüğü için geçmedi. Aylık getiri %5,81 →
+      %4,71 / %3,17 → %2,98 / %3,33 → %2,90. Evren B'de de düşüş belirgin küçüldü (−%52,8 → −%34,6; −%28,2 → −%25,9; −%74,3 →
+      −%65,6), Sharpe 1,09 → 1,09 / 1,38 → 1,30 / 0,27 → 0,32. Yorum: risk azaltıcı, getiri/risk oranını iyileştirmiyor
+      (nakit getirisi sıfır alındı; TL faizi bu kuralın lehine olurdu ama ön kayıtta yoktu, sonradan eklenmez).
+    - 17b trend şablonu: A'da üç dönemde de daha kötü (aylık %5,39 / %1,70 / %2,25; düşüş −%34,3 / −%21,0 / −%20,5);
+      B'de geliştirme ve doğrulamada daha kötü. Sıralamanın kendisi zaten trendi ölçtüğü için şablon yalnızca hisse eliyor.
+    - Panel değişmedi (ön kayıt: geçmeyen yalnızca raporda).
+
 
 18. **Turtle tipi trend sistemi, kendi çıkış kuralıyla** (`olcum/turtle_testi.py` → `RAPOR_18_TURTLE.md`). Şartlar ölçümden
     ÖNCE, 12.12.2026'da yazıldı. Evren A (31 BIST + 10 ABD). Hisse başına aynı anda tek işlem.
@@ -530,6 +541,10 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Geçer ancak** üç dönemde de n ≥ 30 / 10 / 10 işlem, işlem başı fazla getiri > 0 ve kontrolden yüksek.
     - Geçerse trader analizinde "trend sistemi" satırı (55 günlük kırılım seviyesi, 20 günlük çıkış seviyesi, 2N stop)
       "testte tuttu" etiketiyle gösterilir; geçmezse yalnızca rapor ve araştırma notu. motor.karar() değişmez.
+    **Sonuç (12.12.2026): GEÇMEDİ** (`olcum/RAPOR_18_TURTLE.md`). İşlem başı endekse göre +%2,97 / −%0,01 / +%0,87
+    (550 / 208 / 85 işlem), kontrol +%1,46 / +%0,23 / −%1,39: doğrulamada sıfır ve kontrolün altında. İsabet %40 / %32 /
+    %34, ortalama kazanç %32 / %17 / %17, ortalama kayıp −%5,6 / −%5,1 / −%5,9: ustaların tarif ettiği yapı (az isabet,
+    büyük kazanç) var, ama 2024–2025'te kenar kalmadı. Panel değişmedi.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
