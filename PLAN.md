@@ -422,6 +422,13 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       V2: getiri > taban, endekse göre > 0 ve endekse göre > kontrol; V1: getiri < taban, endekse göre < 0 ve < kontrol.
     - Geçerse: trader analizinin hacim bölümünde ilgili cümlenin yanına "testte tuttu" ve kurumsal raporda "Ölçülmüş
       olanlar". Geçmezse: aynı yerlerde "ölçüldü, yön tahmini olarak tutmadı; seviye olarak tarif". motor.karar() değişmez.
+    **Sonuç (12.12.2026): ikisi de GEÇMEDİ** (`olcum/RAPOR_14_VWAP.md`, `sonuclar/vwap_istatistik.json`).
+    - V1 (dipten VWAP'ın altına iniş), 10 gün endekse göre −%0,20 / −%0,33 / −%0,53 (n 1755 / 660 / 441): yön beklenen
+      gibi ama doğrulamada olay sonrası getiri tabanın üstünde (+%0,86'ya karşı +%0,54), şart bu yüzden tutmadı;
+      doğrulamada kontrolle (20 günlük VWAP'ın altına iniş, −%0,32) neredeyse aynı; üç dönemde de %90 aralık sıfırı içeriyor.
+    - V2 (tepeden VWAP'ın üstüne çıkış): −%0,16 / −%0,20 / −%0,14, beklenenin tersi (kurala çevrilmedi).
+    - Panel: trader analizinin hacim bölümünde VWAP cümlelerinden "destek / direnç olur / zayıflık" yorumları kaldırıldı,
+      yanına ölçüm notu (`trader.vwap_notu`, JSON'dan) eklendi; kurumsal raporda "Ölçülmüş olanlar". Seviyeler tarif olarak kalır.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

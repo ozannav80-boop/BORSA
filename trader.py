@@ -37,6 +37,7 @@ BANT_EGIM = 0.6                   # bant içinde net kayma, yüksekliğin en faz
 SIKISMA_YUZDELIK = 0.15
 IST_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "trader_istatistik.json"
 GORUNUM_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "gorunum.json"   # olcum/gorunum_testi.py
+VWAP_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "vwap_istatistik.json"   # olcum/vwap_testi.py
 POZ, NEG, NOTR = "poz", "neg", "ai"
 
 
@@ -99,6 +100,30 @@ def gorunum_olcumu(dosya=GORUNUM_DOSYA):
         ek = ""
     return False, ("Bu özet etiket ölçüldü ve sonraki getiriyi ayırt etmedi (olcum/RAPOR_8_GORUNUM.md);" + ek +
                    " Grafiğin bugünkü tarifidir, al/sat yönü ima etmez.")
+
+
+def vwap_notu(dosya=VWAP_DOSYA):
+    """Çapalı VWAP okumasının ölçüm sonucu (RAPOR_14), tek cümle. Ölçüm yoksa None."""
+    try:
+        ist = json.loads(Path(dosya).read_text(encoding="utf-8"))
+        v1, v2 = ist["v1_dip_alti"], ist["v2_tepe_ustu"]
+        fz = lambda s: " / ".join(_y(s[dn]["10"]["fazla"], 2) for dn in ("gelistirme", "dogrulama", "son_sinav"))  # noqa: E731
+    except Exception:
+        return None
+    if v1["gecti"] or v2["gecti"]:
+        return ("Ölçüm (olcum/RAPOR_14_VWAP.md): "
+                + ("dipten VWAP'ın altına iniş zayıflık uyarısı olarak testte tuttu" if v1["gecti"] else
+                   "dipten VWAP'ın altına iniş uyarı olarak tutmadı")
+                + "; " + ("tepeden VWAP'ın üstüne çıkış testte tuttu." if v2["gecti"] else
+                          "tepeden VWAP'ın üstüne çıkış güç işareti olarak tutmadı."))
+    don = ("gelistirme", "dogrulama", "son_sinav")
+    sifir = all((v[dn]["10"]["fazla_alt"] or 0) <= 0 <= (v[dn]["10"]["fazla_ust"] or 0) for v in (v1, v2) for dn in don)
+    ters = all((v2[dn]["10"]["fazla"] or 0) < 0 for dn in don)
+    return ("Ölçüldü, yön tahmini olarak tutmadı (olcum/RAPOR_14_VWAP.md): fiyatın dipten VWAP'ın altına inmesinden sonraki "
+            f"10 günde endekse göre {fz(v1)}, tepeden VWAP'ın üstüne çıkmasından sonra {fz(v2)} (geliştirme / doğrulama / son "
+            "12 ay)" + ("; tepeden VWAP'ın üstüne çıkış beklenenin tersine endeksin gerisinde kaldı" if ters else "")
+            + ("; hiçbir dönemde %90 aralık sıfırı dışlamıyor" if sifir else "")
+            + ". Bu seviyeler ortalama maliyeti tarif eder, destek/direnç ya da al/sat sinyali sayılmaz.")
 
 
 # ---------------------------------------------------------------- 1. tepe/dip ve piyasa yapısı
@@ -595,11 +620,15 @@ def hacim(d):
     if "tepe" in vw and vw["tepe"][0]:
         p, t = vw["tepe"]
         parca.append(f"Son zirveden ({t:%d.%m}) bu yana alanların ortalama maliyeti {_f(p)}: fiyat bunun "
-                     + ("üstünde (zirveden alanlar bile kârda)." if c > p else "altında (zirveden alanlar zararda; bu seviye direnç olur)."))
+                     + ("üstünde (zirveden alanlar bile kârda)." if c > p else "altında (zirveden alanlar zararda)."))
     if "dip" in vw and vw["dip"][0]:
         p, t = vw["dip"]
         parca.append(f"Son dipten ({t:%d.%m}) bu yana alanların ortalama maliyeti {_f(p)}: fiyat bunun "
-                     + ("üstünde (dipten alanlar kârda, destek)." if c > p else "altında (dipten alanlar bile zararda: zayıflık)."))
+                     + ("üstünde (dipten alanlar kârda)." if c > p else "altında (dipten alanlar bile zararda)."))
+    if vw:
+        n_ = vwap_notu()
+        if n_:
+            parca.append(n_)
     son20 = x.tail(20)
     deg = son20["Close"].diff()
     yv, dv = son20["Volume"][deg > 0].sum(), son20["Volume"][deg < 0].sum()

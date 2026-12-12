@@ -5,8 +5,8 @@ Tek giriş: uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cu
   d: gostergeler() çıktısı (günlük, en az ~1 yıl); endeks: endeksin OHLCV tablosu; ta: trader.analiz(d) sonucu.
 
 Kurallar (PLAN.md): veride olmayan hiçbir seviye yazılmaz; her senaryonun tetikleyicisi, hedefi ve iptal koşulu vardır;
-testte tutmayan okumalar 'tarif' olarak etiketlenir. Buradaki rejim, anchored VWAP ve Keltner sıkışması okumaları
-bu projede ölçülmedi (eşit tepe/dip kabulü, FVG dolması ve geri test girişi RAPOR_13'te ölçüldü): '[ARAŞTIRMA GEREKLİ]' bölümü test edilecek hipotezleri listeler.
+testte tutmayan okumalar 'tarif' olarak etiketlenir. Buradaki rejim ve Keltner sıkışması okumaları bu projede
+ölçülmedi (eşit tepe/dip kabulü, FVG dolması ve geri test girişi RAPOR_13'te, çapalı VWAP RAPOR_14'te ölçüldü): '[ARAŞTIRMA GEREKLİ]' bölümü test edilecek hipotezleri listeler.
 Yatırım tavsiyesi değildir.
 """
 import json
@@ -20,13 +20,14 @@ from seviyeler import _pivotlar
 
 HIPOTEZ_DOSYA = Path(__file__).resolve().parent / "olcum" / "sonuclar" / "hipotez_istatistik.json"
 HIPOTEZ2_DOSYA = Path(__file__).resolve().parent / "olcum" / "sonuclar" / "hipotez2_istatistik.json"
+VWAP_DOSYA = Path(__file__).resolve().parent / "olcum" / "sonuclar" / "vwap_istatistik.json"
 
 
 def _hipotez_durumu(dosya=None):
     """olcum/hipotez_testi.py (H1, H2) ve olcum/hipotez2_testi.py (H3–H5) çıktıları birleşik (yoksa None:
     hipotezler 'ölçülecek' diye yazılır)."""
     out = {}
-    for f in ([dosya] if dosya else [HIPOTEZ_DOSYA, HIPOTEZ2_DOSYA]):
+    for f in ([dosya] if dosya else [HIPOTEZ_DOSYA, HIPOTEZ2_DOSYA, VWAP_DOSYA]):
         try:
             out.update(json.loads(Path(f).read_text(encoding="utf-8")))
         except Exception:
@@ -475,6 +476,11 @@ def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None
                    if z.get("gecti_ayi") else "Ayı FVG dolması sonrası zayıflık da tutmadı.") + " (olcum/RAPOR_13_HIPOTEZ2.md)")
         else:
             hip.append("Açık FVG'lerin kaç gün içinde dolduğu ve dolduktan sonraki 10 günlük getiri (41 hisse, günlük).")
+    if hd and "v1_dip_alti" in hd:
+        g1, g2 = hd["v1_dip_alti"].get("gecti"), hd["v2_tepe_ustu"].get("gecti")
+        olculen.append("Çapalı VWAP (son 120 günün dibinden/tepesinden, RAPOR_14): " + (
+            "en az bir okuması testte tuttu; ayrıntı hacim satırında." if g1 or g2 else
+            "ölçüldü, yön tahmini olarak tutmadı; rakamlar hacim satırında. Seviye olarak tarif edilir."))
     hip.append("Wyckoff fazı ve Elliott sayımı: mekanik tanım serbest parametre çok olduğu için veriye uydurmadan yazılamıyor; "
                "bu projede ölçülemez kabul edildi, rapor sayım yapmaz.")
     for i, x in enumerate(hip, 1):
@@ -511,8 +517,8 @@ def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None
         L.append(f"* Hipotez: '{rj}' rejimindeki günlerde sistemin kanıtlı uyarıları ve aylık sıralama sinyali diğer rejimlerden "
                  "farklı sonuç veriyor mu? (rejime göre bölünmüş ölçüm)")
     L.append("")
-    L.append("_Not: Bu rapor kural tabanlıdır; VWAP, Keltner ve rejim okumaları bu projede henüz ölçülmedi; sıkışma kırılımı, "
-             "göreli güç, likidite süpürmesi ve kabulü, FVG dolması ve geri test girişi ölçüldü ve tek başına tutmadı. "
+    L.append("_Not: Bu rapor kural tabanlıdır; Keltner ve rejim okumaları bu projede henüz ölçülmedi; sıkışma kırılımı, "
+             "göreli güç, likidite süpürmesi ve kabulü, FVG dolması, geri test girişi ve çapalı VWAP ölçüldü ve tek başına tutmadı. "
              "Testte tutan sinyaller yalnızca kanıt özetindekilerdir. Yatırım tavsiyesi değildir._")
     # Markdown: alt başlık, tablo ve tablodan sonraki liste önceki bloktan boş satırla ayrılmalı (yoksa listeye yapışır)
     out = []
