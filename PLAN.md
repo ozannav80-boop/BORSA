@@ -363,6 +363,15 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - Geçerse: Araçlar → Sıralama'da "ay içinde uyarı gelirse erken sat" kuralı ve bu ay uyarı veren seçilmiş hisseler
       gösterilir. Geçmezse: aynı yerde "ölçüldü, erken satış iyileştirmedi" yazar; uyarılar yalnızca yeni alım için kalır.
       Her iki durumda motor.karar() değişmez.
+    **Sonuç (12.12.2026): GEÇMEDİ** (`olcum/RAPOR_12_ERKEN_SATIS.md`, `sonuclar/erken_satis.json`). Erken satış düşüşü
+    azalttı ama getiriyi düşürdü:
+    - (A) BIST30: aylık fark −%1,14 / −%1,03 / +%1,09 (geliştirme / doğrulama / son 12 ay; ilk ikisinde %90 aralık sıfırın
+      altında). En büyük düşüş %−26,2 → %−18,5, %−19,0 → %−15,1, %−17,9 → %−10,6. Sharpe 2,02 → 1,86, 1,97 → 1,76.
+      Seçilen hisselerin ~%56'sı ay içinde en az bir uyarı veriyor; satılanlar geliştirme ve doğrulamada ay sonuna kadar ortalama +%1,7–1,9 toparladı.
+    - (B) Geniş evren: aylık fark −%0,67 / −%0,84 / −%0,75; son 12 aydaki çöküşte düşüş %−74,3 → %−72,8 (koruma yok).
+    - Uyarılar ayrı ayrı ve satıştan sonra endekse geçiş de iki dönemde negatif.
+    Panel: Araçlar → Sıralama'da "Ölçüldü: hayır; seçilen hisse ay sonuna kadar tutulur" paragrafı; kanıt şeridindeki
+    uyarı notuna "elde tutulan sıralama hissesinde erken satış getiriyi düşürdü" eklendi.
 
 13. **Kurumsal rapordaki kalan üç hipotez** (`olcum/hipotez2_testi.py` → `RAPOR_13_HIPOTEZ2.md`). Şartlar ölçümden ÖNCE,
     12.12.2026'da yazıldı. Evren, giriş/çıkış, maliyet ve dönemler madde 11 ile aynı; hepsi için son 12 ay da şarttır.
@@ -386,6 +395,17 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - Wyckoff fazı ve Elliott sayımı ölçülmez: mekanik tanımları serbest parametre çok olduğu için veriye uydurmadan
       yazılamıyor; raporda "ölçülemez" olarak kalır.
     - Geçen hipotez kurumsal raporda "testte tuttu", geçmeyen "ölçüldü, tutmadı" diye yazılır; motor.karar() değişmez.
+    **Sonuç (12.12.2026)** (`olcum/RAPOR_13_HIPOTEZ2.md`, `sonuclar/hipotez2_istatistik.json`):
+    - H3 **geçmedi**. Eşit tepe kabulünden sonra 10 günde endekse göre −%0,32 / −%0,57 / −%0,85 (beklenenin tersi; ters
+      bulgu kurala çevrilmedi). Eşit dip kabulü uyarı olarak da tutmadı (son 12 ayda +%0,64).
+    - H4: boğa FVG dolması **geçmedi** (−%0,01 / −%0,10 / −%0,69). Ayı FVG dolması (uyarı) şartı **geçti** ama zayıf:
+      −%0,12 / −%0,25 / −%0,98, ilk iki dönemde %90 aralık sıfırı içeriyor. Kurumsal raporda "şartı geçti, etki küçük,
+      tek başına sinyal sayılmaz" diye yazılır; kanıt özetine ve motora girmez. Boğa FVG'lerin ~%50'si 10, ~%60'ı 20 günde doluyor.
+    - H5 **geçmedi**. İşlem başı R (geri test / kovalama): +0,16 / +0,18, −0,04 / +0,01, −0,25 / −0,18. Aynı kırılımda
+      ikisi de işlem açtığında geri test +0,06–0,08 R iyi, ama dolmayan %15–20 kırılım en güçlüleri; beklemek onları kaçırıyor.
+    - Kurumsal rapor bu sonuçları "Ölçülmüş olanlar" altında yazar; Wyckoff/Elliott "ölçülemez" olarak kalır.
+    - Açık kalan tek kurumsal rapor maddesi: rejime göre bölünmüş ölçüm (önceden yazılmış bir şart olmadan yapılırsa
+      veriye uydurma riski yüksek; ancak tek bir önceden yazılmış soru ile yapılmalı).
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

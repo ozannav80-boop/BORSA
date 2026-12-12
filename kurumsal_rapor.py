@@ -5,8 +5,8 @@ Tek giriş: uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cu
   d: gostergeler() çıktısı (günlük, en az ~1 yıl); endeks: endeksin OHLCV tablosu; ta: trader.analiz(d) sonucu.
 
 Kurallar (PLAN.md): veride olmayan hiçbir seviye yazılmaz; her senaryonun tetikleyicisi, hedefi ve iptal koşulu vardır;
-testte tutmayan okumalar 'tarif' olarak etiketlenir. Buradaki rejim, likidite (eşit tepe/dip), FVG, anchored VWAP ve
-Keltner sıkışması okumaları bu projede ölçülmedi: '[ARAŞTIRMA GEREKLİ]' bölümü test edilecek hipotezleri listeler.
+testte tutmayan okumalar 'tarif' olarak etiketlenir. Buradaki rejim, anchored VWAP ve Keltner sıkışması okumaları
+bu projede ölçülmedi (eşit tepe/dip kabulü, FVG dolması ve geri test girişi RAPOR_13'te ölçüldü): '[ARAŞTIRMA GEREKLİ]' bölümü test edilecek hipotezleri listeler.
 Yatırım tavsiyesi değildir.
 """
 import json
@@ -19,14 +19,29 @@ import pandas as pd
 from seviyeler import _pivotlar
 
 HIPOTEZ_DOSYA = Path(__file__).resolve().parent / "olcum" / "sonuclar" / "hipotez_istatistik.json"
+HIPOTEZ2_DOSYA = Path(__file__).resolve().parent / "olcum" / "sonuclar" / "hipotez2_istatistik.json"
 
 
-def _hipotez_durumu():
-    """olcum/hipotez_testi.py çıktısı (yoksa None: hipotezler 'ölçülecek' diye yazılır)."""
-    try:
-        return json.loads(HIPOTEZ_DOSYA.read_text(encoding="utf-8"))
-    except Exception:
-        return None
+def _hipotez_durumu(dosya=None):
+    """olcum/hipotez_testi.py (H1, H2) ve olcum/hipotez2_testi.py (H3–H5) çıktıları birleşik (yoksa None:
+    hipotezler 'ölçülecek' diye yazılır)."""
+    out = {}
+    for f in ([dosya] if dosya else [HIPOTEZ_DOSYA, HIPOTEZ2_DOSYA]):
+        try:
+            out.update(json.loads(Path(f).read_text(encoding="utf-8")))
+        except Exception:
+            pass
+    return out or None
+
+
+def _uc(z, k):
+    """Üç dönemin endekse göre 10 günlük fazla getirisi: 'geliştirmede …, doğrulamada …, son 12 ayda …'."""
+    return (f"geliştirmede {_y(z['gelistirme'][k]['fazla'], 2)}, doğrulamada {_y(z['dogrulama'][k]['fazla'], 2)}, "
+            f"son 12 ayda {_y(z['son_sinav'][k]['fazla'], 2)}")
+
+
+def _r(x):
+    return "—" if x is None or not np.isfinite(x) else f"{x:+.2f}".replace(".", ",").replace("-", "−")
 
 
 def _f(x, nd=2):
@@ -440,10 +455,28 @@ def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None
             hip.append("Endeks 200 günlük ortalamanın altındayken 63 günlük göreli gücü ≥ +25 puan olan hisselerin 20 günlük fazla getirisi.")
     if lq["son_gun"]:
         olculen.append("Likidite süpürmesi (son tepe/dip ötesine iğne, geri kapanış): ölçüldü, tutmadı (olcum/RAPOR_6_TRADER.md).")
-        hip.append("Eşit tepe/dip likiditesi aşıldığında 'kabul' (öteye kapanış) sonrası 10 günlük getiri.")
+        if hd and "h3" in hd:
+            z = hd["h3"]
+            olculen.append("Eşit tepe/dip likiditesinde 'kabul' (H3): ölçüldü, tutmadı. Eşit tepenin üstünde kapanıştan sonra 10 günde "
+                           f"endekse göre {_uc(z, 'tepe_esit')}; yani yukarı devam beklentisi tutmadı. Eşit dibin altında kapanış "
+                           f"uyarı olarak da tutmadı (son 12 ayda {_y(z['son_sinav']['dip_esit']['fazla'])}). (olcum/RAPOR_13_HIPOTEZ2.md)")
+        else:
+            hip.append("Eşit tepe/dip likiditesi aşıldığında 'kabul' (öteye kapanış) sonrası 10 günlük getiri.")
     if acik:
-        hip.append("Açık FVG'lerin kaç gün içinde dolduğu ve dolduktan sonraki 10 günlük getiri (41 hisse, günlük).")
-    hip.append("Wyckoff fazı ve Elliott sayımı için mekanik tanım yazılması; ardından olay bazlı ölçüm.")
+        if hd and "h4" in hd:
+            z = hd["h4"]
+            d_ = z["dogrulama"]
+            olculen.append(
+                "FVG dolması (H4, ≥ 0,25 ATR boşluklar): boğa FVG'lerin doğrulamada %{:.0f}'i 10, %{:.0f}'i 20 gün içinde doldu. "
+                "Boğa FVG dolduktan sonra 'destek' beklentisi tutmadı (10 günde endekse göre {}). ".format(
+                    (d_["dolma_boga"]["10"] or 0) * 100, (d_["dolma_boga"]["20"] or 0) * 100, _uc(z, "fvg_boga"))
+                + ("Ayı FVG dolması (fiyatın yukarıdaki boşluğa geri çıkması) sonrası zayıflık önceden yazılan şartı geçti, ama "
+                   f"etki küçük ({_uc(z, 'fvg_ayi')}; ilk iki dönemde aralık sıfırı içeriyor): tek başına sinyal sayılmaz."
+                   if z.get("gecti_ayi") else "Ayı FVG dolması sonrası zayıflık da tutmadı.") + " (olcum/RAPOR_13_HIPOTEZ2.md)")
+        else:
+            hip.append("Açık FVG'lerin kaç gün içinde dolduğu ve dolduktan sonraki 10 günlük getiri (41 hisse, günlük).")
+    hip.append("Wyckoff fazı ve Elliott sayımı: mekanik tanım serbest parametre çok olduğu için veriye uydurmadan yazılamıyor; "
+               "bu projede ölçülemez kabul edildi, rapor sayım yapmaz.")
     for i, x in enumerate(hip, 1):
         L.append(f"{i}. {x}")
     if olculen:
@@ -459,16 +492,27 @@ def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None
         L.append("* Öğrenilen: kırılım sonrası tutunan geri test (yukarı) üç dönemde ölçüldü ve tutmadı (olcum/RAPOR_6_TRADER.md); "
                  "geri testin değeri sinyal gücünde değil, yalnızca daha yakın stop ile R:R'de. Tutan taraf aşağı yönlüdür: "
                  "kırılım sonrası banda dönüş ve aşağı geri test, sistemin kanıtlı zayıflık uyarılarıdır.")
-        L.append("* Hipotez: geri test girişinin R:R avantajı gerçek mi? Geri test tetiklendiğinde stop (destek − 0,25 ATR) ve ilk "
-                 "hedefle simülasyon; kırılım günü girişle aynı olaylarda karşılaştırma. Geçme kuralı: üç dönemde de işlem başı "
-                 "R ortalaması kovalamadan yüksek, en az 100 / 30 / 10 olay.")
+        h5 = (_hipotez_durumu() or {}).get("h5")
+        if h5:
+            L.append("* Ölçüldü (H5, olcum/RAPOR_13_HIPOTEZ2.md): geri test limit emri işlem başı R'de kovalamayı "
+                     + ("geçti." if h5["gecti"] else
+                        f"geçmedi (geliştirme {_r(h5['gelistirme']['geri_R'])} / {_r(h5['gelistirme']['kov_R'])}, doğrulama "
+                        f"{_r(h5['dogrulama']['geri_R'])} / {_r(h5['dogrulama']['kov_R'])}, son 12 ay {_r(h5['son_sinav']['geri_R'])} / "
+                        f"{_r(h5['son_sinav']['kov_R'])} R; geri test / kovalama). Aynı kırılımda ikisi de işlem açtığında geri test "
+                        f"biraz daha iyi (doğrulamada {_r(h5['dogrulama']['ayni_fark'])} R), ama limit dolmayan kırılımlar (%"
+                        f"{(1 - (h5['dogrulama']['dolma'] or 0)) * 100:.0f}) en güçlüleri: beklemek onları kaçırıyor. "
+                        "R:R tablosundaki geri test avantajı bu yüzden kâğıt üstündedir."))
+        else:
+            L.append("* Hipotez: geri test girişinin R:R avantajı gerçek mi? Geri test tetiklendiğinde stop (destek − 0,25 ATR) ve ilk "
+                     "hedefle simülasyon; kırılım günü girişle aynı olaylarda karşılaştırma. Geçme kuralı: üç dönemde de işlem başı "
+                     "R ortalaması kovalamadan yüksek, en az 100 / 30 / 10 olay.")
     else:
         L.append(f"* Gözlem: rejim '{rj}'. Bu rejimde trend göstergelerinin sinyalleri ayrıca ölçülmeli.")
         L.append(f"* Hipotez: '{rj}' rejimindeki günlerde sistemin kanıtlı uyarıları ve aylık sıralama sinyali diğer rejimlerden "
                  "farklı sonuç veriyor mu? (rejime göre bölünmüş ölçüm)")
     L.append("")
-    L.append("_Not: Bu rapor kural tabanlıdır; FVG, VWAP, Keltner ve rejim okumaları bu projede henüz ölçülmedi, sıkışma kırılımı, "
-             "göreli güç ve likidite süpürmesi ölçüldü ve tek başına tutmadı. "
+    L.append("_Not: Bu rapor kural tabanlıdır; VWAP, Keltner ve rejim okumaları bu projede henüz ölçülmedi; sıkışma kırılımı, "
+             "göreli güç, likidite süpürmesi ve kabulü, FVG dolması ve geri test girişi ölçüldü ve tek başına tutmadı. "
              "Testte tutan sinyaller yalnızca kanıt özetindekilerdir. Yatırım tavsiyesi değildir._")
     # Markdown: alt başlık, tablo ve tablodan sonraki liste önceki bloktan boş satırla ayrılmalı (yoksa listeye yapışır)
     out = []

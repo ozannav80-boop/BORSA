@@ -81,3 +81,21 @@ def test_sayilar_turkce_bicimde():
     govde = re.sub(r"\d{2}\.\d{2}\.\d{4}|\(\d{2}\.\d{2}\)", "", md)   # tarihler (gg.aa.yyyy ve (gg.aa)) hariç
     govde = re.sub(r"#### \d\.", "", govde)
     assert not re.search(r"\d\.\d\d(?![\d.])", govde)        # ondalık ayırıcı nokta değil virgül
+
+
+def test_olculen_hipotezler_raporda(monkeypatch):
+    """H3–H5 ölçüm dosyası varsa ilgili okuma '[ARAŞTIRMA GEREKLİ]' listesinden 'Ölçülmüş olanlar'a geçer."""
+    from pathlib import Path
+    if not K.HIPOTEZ2_DOSYA.exists():
+        return
+    hd = K._hipotez_durumu()
+    assert {"h3", "h4", "h5"} <= set(hd)
+    for tohum in range(1, 30):
+        d = gostergeler(_veri(tohum=tohum))
+        m = K.olcumler(d)
+        if m["fvg"]:
+            md = K.uret("TEST", d)
+            assert "FVG dolması (H4" in md and "Açık FVG'lerin kaç gün" not in md
+            assert "Wyckoff" in md and "ölçülemez" in md
+            break
+    assert Path(K.HIPOTEZ2_DOSYA).name == "hipotez2_istatistik.json"

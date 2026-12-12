@@ -4087,6 +4087,7 @@ def siralama_goster():
             gl = (g.get("son") or {}).get("liste") or []
             if gl:
                 st.caption(f"Geniş evrende bugünkü ilk 10 ({pd.Timestamp(g['son']['tarih']):%d.%m.%Y}): " + ", ".join(x["sembol"].replace(".IS", "") for x in gl[:10]))
+    erken_satis_goster(_json_oku(Path(__file__).with_name("olcum") / "sonuclar" / "erken_satis.json"))
     st.caption("Sıralama al/sat kararı değildir ve tek hissenin Karar kartını değiştirmez. Aylık değişimde maliyet (komisyon + kayma) "
                "ödenir; seçilen hisseler aynı ayda birlikte düşebilir. Pozisyon büyüklüğünü toplam sermayene göre sınırla. "
                "Yatırım tavsiyesi değildir.")
@@ -4094,6 +4095,41 @@ def siralama_goster():
 
 def _yz(x, nd=2):
     return "—" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f"%{x * 100:+.{nd}f}".replace(".", ",")
+
+
+def erken_satis_metni(es):
+    """RAPOR_12 sonucu tek paragraf (Sıralama aracı ve testler için). es: sonuclar/erken_satis.json."""
+    if not es:
+        return None
+    a = (es.get("evren") or {}).get("A", {}).get("ozet", {}).get("dogrulama")
+    b = (es.get("evren") or {}).get("B", {}).get("ozet", {}).get("dogrulama")
+    bs = (es.get("evren") or {}).get("B", {}).get("ozet", {}).get("son_sinav")
+    if not a:
+        return None
+    if es.get("gecti"):
+        return ("**Ay içinde uyarı gelirse:** seçilen hisse ay içinde kanıtlı zayıflık uyarısı (aşağı kırılım sonrası geri test ya da "
+                "başarısız yukarı kırılım) verirse ertesi gün açılışta satmak testte hem getiriyi hem en büyük düşüşü iyileştirdi "
+                f"(doğrulamada aylık {_yz(a['fark'])}, en büyük düşüş {_yz(a['dusus_tut'], 1)} → {_yz(a['dusus_erken'], 1)}). "
+                "Ayrıntı: olcum/RAPOR_12_ERKEN_SATIS.md.")
+    t = ("**Ay içinde uyarı gelirse erken satmalı mı? Ölçüldü: hayır.** Seçilen hisse ay içinde kanıtlı zayıflık uyarısı "
+         "(aşağı kırılım sonrası geri test ya da başarısız yukarı kırılım) verdiğinde ertesi gün satmak en büyük düşüşü azalttı "
+         f"(doğrulamada {_yz(a['dusus_tut'], 1)} → {_yz(a['dusus_erken'], 1)}) ama getiriyi düşürdü (aylık ortalama "
+         f"{_yz(a['fark'])}, %90 aralık {_yz(a['fark_alt'])} … {_yz(a['fark_ust'])}). Seçilen hisselerde ay içinde en az bir "
+         f"uyarı görülme oranı yaklaşık %{a['satis_orani'] * 100:.0f}; satılanlar ay sonuna kadar ortalama "
+         f"{_yz(a['kalan_ort'])} toparladı.")
+    if b:
+        t += f" Geniş evrende (en likit 100) de aynı: doğrulamada aylık {_yz(b['fark'])}"
+        t += (f"; son 12 aydaki sert düşüşte erken satış neredeyse korumadı (en büyük düşüş {_yz(bs['dusus_tut'], 1)} → "
+              f"{_yz(bs['dusus_erken'], 1)})." if bs else ".")
+    return t + (" **Kural: seçilen hisse ay sonuna kadar tutulur; uyarılar yalnızca yeni alım için.** "
+                "Ayrıntı: olcum/RAPOR_12_ERKEN_SATIS.md.")
+
+
+def erken_satis_goster(es):
+    m = erken_satis_metni(es)
+    if not m:
+        return
+    (st.success if es.get("gecti") else st.info)(m)
 
 
 def canli_karne_goster():
