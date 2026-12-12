@@ -604,6 +604,29 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       ^GSPC %+9,5 · eşit ağırlık %+14,1 (geliştirme). Kural ABD büyük hisselerinde endeksi geçmiyor. Panel: ABD hissesinde
       portföy kartı "ABD'de de ölçüldü, tutmadı" der.
 
+22. **Tutan kuralın sağlamlığı: rastgele seçime karşı** (`olcum/saglamlik_testi.py` → `RAPOR_22_SAGLAMLIK.md`). Şartlar
+    ölçümden ÖNCE, 12.12.2026'da yazıldı. Soru: aylık sıralamanın ilk 5'i, aynı 31 hisseden her ay rastgele seçilen 5
+    hisseden gerçekten ayrılıyor mu, yoksa evrenin kendisi mi iyi (hayatta kalma yanlılığı)?
+    - Her ay, o ay getirisi olan hisselerden rastgele 5 hisse, eşit ağırlık, aynı ay tutma; 5000 rastgele yol (tohum 0).
+      Ölçü maliyetsiz aylık ortalama getiri (rastgele seçimin devri daha yüksek olduğu için maliyet sıralamanın lehine
+      olurdu; adil olsun diye ikisi de maliyetsiz). Getiriler `siralama_testi.aylik_getiriler` ile aynı.
+    - Her dönemde sıralamanın ortalamasının rastgele dağılımdaki yüzdeliği.
+    - **"Sağlam" ancak** geliştirme, doğrulama ve son 12 ayın üçünde de yüzdelik ≥ %95. Değilse "rastgele seçimden
+      belirgin ayrılmıyor" (hangi dönemde olduğu yazılır).
+    - Panel: Karar sekmesindeki portföy kartı ve Araçlar → Sıralama bu sonucu gösterir. Kural değişmez.
+
+23. **ABD için sektör ETF rotasyonu** (`olcum/sektor_rotasyon_testi.py` → `RAPOR_23_SEKTOR_ROTASYON.md`). Şartlar
+    ölçümden ÖNCE, 12.12.2026'da yazıldı. RAPOR_21'de hisse sıralaması ABD'de tutmadı. Sektör ETF'leri hayatta kalma
+    yanlılığı taşımaz (evren baştan bellidir). Literatür: sektör momentumu (Moskowitz & Grinblatt 1999; Faber,
+    "Relative Strength Strategies", en güçlü üçte bir).
+    - Evren: XLB XLE XLF XLI XLK XLP XLU XLV XLY; XLRE ve XLC en az 1 yıllık verileri olunca katılır.
+    - Kural: sıralamadaki beş işaret değişmeden (RS126 ^GSPC'ye göre), her ay sonu en güçlü 3 ETF, eşit ağırlık, bir ay.
+      Maliyet gidiş-dönüş %0,30 (ETF için yüksek; muhafazakâr).
+    - **Geçer ancak** üç dönemin hepsinde aylık fazla getiri hem ^GSPC'ye hem ETF'lerin eşit ağırlığına göre > 0 ve
+      doğrulamada yıllık getiri ^GSPC'den yüksek.
+    - Geçerse: ABD hisselerinde portföy kartı bu ayın 3 sektör ETF'ini gösterir (`sonuclar/sektor_rotasyon.json`).
+      Geçmezse kart "ABD'de sektör rotasyonu da tutmadı" der.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
