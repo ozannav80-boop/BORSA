@@ -55,7 +55,8 @@ def uyari_satiri(d, ist=None, gun=5):
                 "not": "Aşağı kırılım sonrası geri test ve başarısız yukarı kırılım izlenir."}
     return {"ad": "Zayıflık uyarısı", "durum": " ".join(x["metin"] for x in so), "renk": "neg", "kanit": "tuttu",
             "not": ("Geçmişte bu olaylardan sonraki 10 günde hisse endeksin gerisinde kaldı; yeni alım için uyarıdır, satış sinyali "
-                    "değildir. Sıralamadan elde tutulan hissede bu uyarıyla erken satmak testte getiriyi düşürdü (RAPOR_12).")}
+                    "değildir. Sıralamadan elde tutulan hissede bu uyarıyla erken satmak testte getiriyi düşürdü (RAPOR_12)."
+                    + ((" " + T.rejim_ozeti()["uyari"]) if T.rejim_ozeti().get("uyari") else ""))}
 
 
 def motor_satiri(mk):

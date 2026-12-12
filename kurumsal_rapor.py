@@ -542,8 +542,13 @@ def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None
                      + " (geliştirme / doğrulama / son 12 ay; RAPOR_15, tarif: ön kayıtlı şart değil, güven aralığı yok).")
         else:
             L.append(f"* Gözlem: rejim '{rj}'. Bu rejimde trend göstergelerinin sinyalleri ayrıca ölçülmeli.")
-        L.append(f"* Hipotez: '{rj}' rejimindeki günlerde sistemin kanıtlı uyarıları ve aylık sıralama sinyali diğer rejimlerden "
-                 "farklı sonuç veriyor mu? (rejime göre bölünmüş ölçüm)")
+        ro = _T.rejim_ozeti()
+        if ro:
+            L.append("* Ölçüldü: kanıtlı uyarılar ve aylık sıralama rejime göre farklı mı? " + " ".join(
+                v for v in (ro.get("uyari"), ro.get("siralama")) if v))
+        else:
+            L.append(f"* Hipotez: '{rj}' rejimindeki günlerde sistemin kanıtlı uyarıları ve aylık sıralama sinyali diğer "
+                     "rejimlerden farklı sonuç veriyor mu? (rejime göre bölünmüş ölçüm)")
     L.append("")
     L.append("_Not: Bu rapor kural tabanlıdır; sıkışma kırılımı, göreli güç, likidite süpürmesi ve kabulü, FVG dolması, geri "
              "test girişi, çapalı VWAP, hacim profili, birikim/dağıtım, OBV, Keltner sıkışması ve rejim girişleri ölçüldü ve tek "

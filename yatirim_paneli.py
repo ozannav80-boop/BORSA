@@ -4088,6 +4088,10 @@ def siralama_goster():
             if gl:
                 st.caption(f"Geniş evrende bugünkü ilk 10 ({pd.Timestamp(g['son']['tarih']):%d.%m.%Y}): " + ", ".join(x["sembol"].replace(".IS", "") for x in gl[:10]))
     erken_satis_goster(_json_oku(Path(__file__).with_name("olcum") / "sonuclar" / "erken_satis.json"))
+    import trader as _tr
+    _ro = _tr.rejim_ozeti().get("siralama")
+    if _ro:
+        st.caption(_ro)
     st.caption("Sıralama al/sat kararı değildir ve tek hissenin Karar kartını değiştirmez. Aylık değişimde maliyet (komisyon + kayma) "
                "ödenir; seçilen hisseler aynı ayda birlikte düşebilir. Pozisyon büyüklüğünü toplam sermayene göre sınırla. "
                "Yatırım tavsiyesi değildir.")

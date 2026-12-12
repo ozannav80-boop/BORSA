@@ -485,6 +485,18 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - Sonuç ne olursa olsun **hiçbir kural değişmez**: uyarılar gösterilmeye, sıralama her rejimde aynı uygulanmaya devam
       eder. Geçen bir bulgu panelde ilgili uyarının / sıralamanın yanına not olarak yazılır; rejim filtresi ancak ayrı
       walk-forward ve canlı defterle denenebilir. Geçmeyenler kurumsal raporun öğrenme notunda "ölçüldü" diye yazılır.
+    **Sonuç (12.12.2026)** (`olcum/RAPOR_16_REJIM.md`, `sonuclar/rejim_istatistik.json`). Bölünmemiş toplamlar trader
+    ölçümüyle birebir aynı (geri test −%0,34 / −%0,91 / −%0,55). 10 gün, endekse göre (geliştirme / doğrulama / son 12 ay):
+    - Hisse rejimine göre (trend / dar bant / yatay / yüksek volatilite): iki uyarıda da hiçbir grupta tutarlı fark yok.
+    - **Geri test, piyasa yükselişteyken "daha güçlü" (BH geçti)**: −%0,44 / −%1,55 / −%0,55, diğer rejimler −%0,28 /
+      −%0,31 / −%0,55. Fark esas olarak doğrulamadan geliyor; son 12 ayda fark %0,001 (yok denecek kadar küçük).
+    - Başarısız yukarı kırılım, piyasa karışıkken "daha güçlü" ama zayıf (−%0,69 / −%0,55 / −%1,04; BH yok, son iki
+      dönemde aralık sıfırı içeriyor); piyasa düşüşteyken "tutmuyor" ama zayıf (+%0,01 / +%0,02 / +%0,52; son 12 ayda n 19).
+    - Aylık sıralama, piyasa yükselişteyken "daha iyi" (aylık endekse göre +%3,72 / +%2,04 / +%5,09, 36 / 13 / 5 ay;
+      küçük örnek). Düşüşte de endeksi geçti (+%0,64 / +%3,00 / +%4,72) ama son 12 ayda 2 ay (yetersiz); karışık
+      piyasada fark yok (+%1,10 / +%0,01 / −%0,12).
+    - Kural değişmedi. Panel: kanıtlı uyarı kartının notuna ve Sıralama sekmesine JSON'dan özet (`trader.rejim_ozeti`);
+      kurumsal raporda rejim hipotezi yerine ölçüm sonucu. Rejim filtresi denenmek istenirse ayrı walk-forward + canlı defter.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

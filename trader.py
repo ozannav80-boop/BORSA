@@ -39,6 +39,10 @@ IST_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "trader_istatistik.
 GORUNUM_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "gorunum.json"   # olcum/gorunum_testi.py
 VWAP_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "vwap_istatistik.json"   # olcum/vwap_testi.py
 OKUMA_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "okumalar_istatistik.json"   # olcum/okumalar_testi.py
+REJIM_DOSYA = Path(__file__).with_name("olcum") / "sonuclar" / "rejim_istatistik.json"       # olcum/rejim_testi.py
+REJIM_GRUP_AD = {"trend": "trend rejiminde", "dar": "dar bantta (sıkışma)", "yatay": "yatay / geçiş rejiminde",
+                 "oynak": "yüksek volatilitede", "yukselis": "piyasa yükselişteyken", "dusus": "piyasa düşüşteyken",
+                 "karisik": "piyasa karışıkken"}
 POZ, NEG, NOTR = "poz", "neg", "ai"
 
 
@@ -141,6 +145,57 @@ def okuma_notu(anahtar, dosya=OKUMA_DOSYA):
                 f"endekse göre {fz}, geliştirme / doğrulama / son 12 ay.)")
     return (f" (Ölçüldü, yön tahmini olarak tutmadı: bu duruma girilen günden sonraki 10 günde endekse göre {fz}, "
             "geliştirme / doğrulama / son 12 ay.)")
+
+
+def rejim_ozeti(dosya=REJIM_DOSYA):
+    """RAPOR_16 sonucu, kısa cümleler. Dönüş: {"uyari": str, "siralama": str} ya da ölçüm yoksa {}."""
+    try:
+        ist = json.loads(Path(dosya).read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    out = {}
+    guclu, tutmuyor = [], []
+    for u in ("geritest_asagi", "tuzak_yukari"):
+        for b in ("hisse", "piyasa"):
+            for g, z in ((ist.get("uyari") or {}).get(u, {}).get(b) or {}).items():
+                ad = f"{'geri test' if u == 'geritest_asagi' else 'başarısız yukarı kırılım'} {REJIM_GRUP_AD.get(g, g)}"
+                ad += " (zayıf)" if z.get("zayif") else ""
+                if z.get("karar") == "guclu":
+                    don_ad = {"gelistirme": "geliştirmede", "dogrulama": "doğrulamada", "son_sinav": "son 12 ayda"}
+                    ince = [don_ad[dn] for dn in don_ad if (z.get(dn) or {}).get("fazla") is not None
+                            and abs(z[dn]["fazla"] - z[dn]["diger"]) < 0.0005]
+                    if ince:
+                        ad += f" (ama {', '.join(ince)} diğer rejimlerle fark yok denecek kadar küçük)"
+                    guclu.append(ad)
+                elif z.get("karar") == "tutmuyor":
+                    tutmuyor.append(ad)
+    if ist.get("uyari"):
+        if not guclu and not tutmuyor:
+            out["uyari"] = ("Rejime göre bölündüğünde (hisse rejimi ve piyasa rejimi) hiçbir grupta belirgin fark gösterilemedi; "
+                            "uyarı her rejimde aynı şekilde okunur (RAPOR_16).")
+        else:
+            out["uyari"] = ("Rejime göre bölündüğünde (RAPOR_16): "
+                            + ("daha belirgin: " + ", ".join(guclu) if guclu else "")
+                            + ("; " if guclu and tutmuyor else "")
+                            + ("üç dönemde de tutmadı: " + ", ".join(tutmuyor) if tutmuyor else "")
+                            + ". Kural değişmedi; uyarı her rejimde gösterilir.")
+    s = ist.get("siralama") or {}
+    if s:
+        k = {g: z["karar"] for g, z in s.items() if not g.startswith("_")}
+        zayif = [REJIM_GRUP_AD[g] for g, v in k.items() if v == "gecemiyor"]
+        iyi = [REJIM_GRUP_AD[g] + " (aylık endekse göre " + " / ".join(
+            _y(s[g][dn]["fazla"], 2) for dn in ("gelistirme", "dogrulama", "son_sinav")) + ")"
+               for g, v in k.items() if v == "daha_iyi"]
+        if zayif or iyi:
+            out["siralama"] = ("Piyasa rejimine göre bölündüğünde (küçük örnek, bilgi amaçlı; RAPOR_16): "
+                               + ("üç dönemde de endeksi geçemedi: " + ", ".join(zayif) if zayif else "")
+                               + ("; " if zayif and iyi else "")
+                               + ("üç dönemde de daha iyiydi: " + ", ".join(iyi) if iyi else "")
+                               + ". Kural değişmedi: sıralama her rejimde aynı uygulanır.")
+        else:
+            out["siralama"] = ("Piyasa rejimine (XU100 50 ve 200 günlük ortalamaya göre) bölündüğünde hiçbir rejimde üç dönemde "
+                               "tutarlı bir fark çıkmadı (küçük örnek, RAPOR_16); sıralama her rejimde aynı uygulanır.")
+    return out
 
 
 # ---------------------------------------------------------------- 1. tepe/dip ve piyasa yapısı
