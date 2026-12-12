@@ -18,6 +18,10 @@ def _y(x, nd=1):
     return f"%{'−' if x < 0 else ''}{s}"
 
 
+def _o(x):
+    return f"{x:.1f}".replace(".", ",")
+
+
 def _f(x):
     if x is None:
         return "—"
@@ -149,3 +153,107 @@ def cikarim(nk, kisa, uzun, b, not_listesi):
     elif neg and poz:
         par.append("Olumlu ve olumsuz notlar karışık.")
     return {"baslik": BASLIK.get(etiket, etiket.capitalize()), "etiket": etiket, "renk": renk, "metin": " ".join(par)}
+
+
+# ---------------------------------------------------------------- trader koçu raporu (Analiz sekmesi)
+KARAR_VAR, KARAR_ONAY, KARAR_YOK = "İŞLEM VAR", "ONAY BEKLE", "İŞLEM YOK - BEKLE"
+
+
+def trader_karari(nk, kisa, uzun, b):
+    """Kural 1: çelişki, zayıf R:R ya da plan yoksa önce 'işlem yok'. Dönüş (karar, gerekçe)."""
+    et = (nk or {}).get("etiket", "BEKLE")
+    if et == "SAT":
+        return KARAR_YOK, "istatistik motoru satış yönünde"
+    if et == "UZAK DUR" or (uzun == "aşağı" and et not in ("AL", "LİMİT EMİRLE AL")):
+        return KARAR_YOK, "ana yön aşağı; düşen fiyata alım yapılmaz"
+    if not b.get("alim"):
+        return KARAR_YOK, "yakında mantıklı bir alım bölgesi yok"
+    if b.get("risk_odul") is not None and b["risk_odul"] < 1.5:
+        return KARAR_YOK, f"risk/ödül zayıf (1:{_o(b['risk_odul'])})"
+    if kisa != uzun:
+        return KARAR_YOK, f"vadeler çelişiyor (kısa vade {kisa}, uzun vade {uzun})"
+    if et == "AL" and not nk.get("kosullu"):
+        return KARAR_VAR, "fiyat alım bölgesinde ve sinyal kanıtlı"
+    return KARAR_ONAY, "yön uyumlu ama fiyat bölgede değil ya da kanıtlı sinyal yok"
+
+
+def trader_raporu(nk, kisa, uzun, b, ta=None, mk=None, et=None, py_uy=None, sira=None, kod=""):
+    """Altı bölümlük kısa rapor: {karar, ozet, gurultu[], gorunum[(baslik, metin)], plan[(baslik, metin)], iptal, tuzak,
+    arastirma[], kural}. Yalnızca verilen sayıları kullanır; olmayanı [EKSIK VERİ] diye yazar."""
+    karar, neden = trader_karari(nk, kisa, uzun, b)
+    al, st_, sat = b.get("alim"), b.get("stop"), b.get("satis")
+    if karar == KARAR_VAR:
+        ozet_ = f"Alım bölgesindesin ({_f(al[0])}–{_f(al[1])}); zarar kes {_f(st_)}, plana uy. Gerekçe: {neden}."
+    elif karar == KARAR_ONAY:
+        ozet_ = (f"Şimdi alma; fiyat {_f(al[0])}–{_f(al[1])} bölgesine gelip orada dönüş kapanışı yaparsa bak. Gerekçe: {neden}."
+                 if al else f"Şimdi alma; onay gelmesini bekle. Gerekçe: {neden}.")
+    else:
+        kos = (f" {_f(b['kirilim'])} üstünde günlük kapanış gelirse yeniden bak." if b.get("kirilim") else "")
+        ozet_ = f"İşlem açma. Gerekçe: {neden}.{kos}"
+
+    gurultu = []
+    if kisa != uzun and "belirsiz" not in (kisa, uzun):
+        gurultu.append(f"Kısa vade {kisa}, uzun vade {uzun}: vadeler birbirini sönümlüyor, ikisi aynı yöne dönmeden yön seçme.")
+    if ta and ta.get("olumlu") and ta.get("olumsuz"):
+        gurultu.append(f"Grafikte lehte ({', '.join(ta['olumlu'])}) ve aleyhte ({', '.join(ta['olumsuz'])}) okumalar var; "
+                       "birbirini götürdüğü için karar sayılmadı.")
+    gurultu.append("Ortalamalar, bantlar, MACD ve RSI grafikte duruyor ama karar onlara değil; yalnızca ana yön, alım bölgesi, "
+                   "tek onay, zarar kes ve risk/ödül sayıldı.")
+    if b.get("risk_odul") is not None and b["risk_odul"] < 1.5:
+        gurultu.append(f"Risk/ödül 1:{_o(b['risk_odul'])}: kazanılabilecek, kaybedilebilecekten yeterince büyük değil.")
+
+    rejim = ((mk or {}).get("uzun") or {}).get("rejim") or ((mk or {}).get("kisa") or {}).get("rejim")
+    gorunum = [("Rejim ve ana yapı", (f"{rejim}. " if rejim else "[EKSIK VERİ] rejim hesaplanamadı. ")
+                + f"Uzun vadede yön {uzun}, kısa vadede {kisa}.")]
+    gorunum.append(("Hacim / momentum", py_uy[0]["metin"] if py_uy else "Hacimde belirgin bir büyük oyuncu izi yok."))
+    en = etken_notlari(kod or "Hisse", et)          # Özet ekranındaki notla aynı kaynak
+    if en:
+        gorunum.append(("Dış etken", en[0]["metin"]))
+    elif et and et.get("ozet"):
+        gorunum.append(("Dış etken", et["ozet"]))
+    if sira and sira.get("sira") is not None:
+        gorunum.append(("Aylık sıralama", f"{sira['liste_n']} hisse içinde {sira['sira']}. (testte tutan tek alım kuralı; "
+                                          f"ilk {sira['ilk_n']} alınır)."))
+
+    plan = []
+    if al:
+        plan.append(("Giriş ve onay", f"{_f(al[0])}–{_f(al[1])} bölgesi. Bölgeye dokunması yetmez: bölgede günlük kapanışın bir önceki "
+                                      "günün tepesinin üstünde olması gerekir (yapısal onay = fiyatın gerçekten döndüğünü kapanışla "
+                                      "göstermesi)."))
+        risk = (al[1] - st_) / al[1] if st_ else None
+        plan.append(("Zarar kes", f"{_f(st_)}" + (f"; bölgenin üstünden yaklaşık {_y(risk)} risk." if risk else ".")
+                     + " Bunun altında günlük kapanış = plan yanlış."))
+        if sat:
+            plan.append(("Hedefler", f"İlk hedef {_f(sat[0])}: yarısını sat, zarar kesi giriş fiyatına çek (kâr kilitlenir). "
+                                     f"Ana hedef {_f(sat[1])}: kalanını sat."))
+        if b.get("risk_odul") is not None:
+            rr = b["risk_odul"]
+            plan.append(("Risk / ödül", f"1:{_o(rr)} (1 birim riske karşı {_o(rr)} birim kazanç)"
+                                        + (" — zayıf, bu oranla işlem açılmaz." if rr < 1.5 else ".")))
+    else:
+        plan.append(("Giriş ve onay", "[EKSIK VERİ] yakında güvenilir destek yok"
+                     + (f"; {_f(b['kirilim'])} üstünde günlük kapanış (kırılım = sınırı kapanışla geçip üstünde kalması) "
+                        "beklenir." if b.get("kirilim") else ".")))
+
+    if st_:
+        iptal = f"{_f(st_)} altında günlük kapanış gelirse plan çöpe gider; yeni destek oluşmadan tekrar alım yapılmaz."
+    else:
+        iptal = "Fiyat yeni bir dip yaparsa beklemeye devam; plan yeniden hesaplanır."
+    if b.get("uzaklik") is not None and b["uzaklik"] > 0.03:
+        tuzak = "Fiyatı kovalamak: bölgenin üstündeyken 'kaçıracağım' korkusuyla almak, zarar kesi uzaklaştırıp riski büyütür."
+    elif uzun == "aşağı":
+        tuzak = "Düşen bıçağı tutmak: 'çok düştü, ucuz' diye onaysız almak."
+    else:
+        tuzak = "Bölgeye dokundu diye onay kapanışını beklemeden girmek; iğne atıp aşağı devam edebilir."
+
+    arastirma = ["[ARAŞTIRMA GEREKLİ] Alım bölgesi, grafik okumaları ve trend yönü geçmiş testte yön tahmini olarak tutmadı "
+                 "(RAPOR_3, RAPOR_4); yalnızca plan çerçevesidir.",
+                 "[EKSIK VERİ] Aracı kurum dağılımı ve gün içi emir defteri yok; büyük oyuncu izi hacimden tahmin edilir."]
+    if karar == KARAR_YOK:
+        kural = "Çelişki varsa işlem yok: iki vade aynı yöne bakmadan ve risk/ödül en az 1:1,5 olmadan emir girme."
+    elif karar == KARAR_ONAY:
+        kural = "Emirden önce onay: bölgeye gelmesi değil, bölgede dönüş kapanışı yapması beklenir."
+    else:
+        kural = "Girişten önce zarar kesi yaz ve sonradan aşağı çekme."
+    return dict(karar=karar, ozet=ozet_, gurultu=gurultu, gorunum=gorunum, plan=plan, iptal=iptal, tuzak=tuzak,
+                arastirma=arastirma, kural=kural)

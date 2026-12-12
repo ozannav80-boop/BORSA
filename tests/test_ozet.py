@@ -85,3 +85,43 @@ def test_cikarim_sat():
 def test_yuzde_bicimi():
     assert O._y(0.075) == "%7,5" and O._y(-0.115) == "%−11,5"
     assert O._f(317.5) == "317,50" and O._f(12345.0) == "12.345"
+
+
+def test_trader_karari_celiskide_islem_yok():
+    b = O.bolgeler(_plan())
+    k, neden = O.trader_karari({"etiket": "BEKLE", "kosullu": True}, "aşağı", "yukarı", b)
+    assert k == O.KARAR_YOK and "çelişiyor" in neden
+    assert O.trader_karari({"etiket": "BEKLE"}, "yukarı", "yukarı", O.bolgeler(_plan(risk_odul=1.2)))[0] == O.KARAR_YOK
+    assert O.trader_karari({"etiket": "SAT"}, "yukarı", "yukarı", b)[0] == O.KARAR_YOK
+    assert O.trader_karari({"etiket": "BEKLE"}, "yukarı", "yukarı", O.bolgeler(None))[0] == O.KARAR_YOK
+
+
+def test_trader_karari_onay_ve_islem_var():
+    b = O.bolgeler(_plan())
+    assert O.trader_karari({"etiket": "BEKLE", "kosullu": True}, "yukarı", "yukarı", b)[0] == O.KARAR_ONAY
+    assert O.trader_karari({"etiket": "AL", "kosullu": False}, "yukarı", "yukarı", O.bolgeler(_plan(fiyat=278)))[0] == O.KARAR_VAR
+    assert O.trader_karari({"etiket": "AL", "kosullu": True}, "yukarı", "yukarı", b)[0] == O.KARAR_ONAY
+
+
+def test_trader_raporu_sayilari_plandan_alir():
+    r = O.trader_raporu({"etiket": "BEKLE", "kosullu": True}, "aşağı", "yukarı", O.bolgeler(_plan()),
+                        ta={"olumlu": ["ortalamalar"], "olumsuz": ["yapı"]}, et={"ozet": "Petrol baskısı."})
+    assert r["karar"] == O.KARAR_YOK
+    plan = dict(r["plan"])
+    assert "276,25–279,50" in plan["Giriş ve onay"] and "264,00" in plan["Zarar kes"]
+    assert "324,50" in plan["Hedefler"] and "358,75" in plan["Hedefler"] and "1:2,0" in plan["Risk / ödül"]
+    assert any("birbirini götürdüğü" in g for g in r["gurultu"])
+    assert "[EKSIK VERİ] rejim" in dict(r["gorunum"])["Rejim ve ana yapı"]
+    assert "Petrol baskısı." in dict(r["gorunum"])["Dış etken"]
+    assert "kovalamak" in r["tuzak"] and "Çelişki" in r["kural"]
+
+
+def test_trader_raporu_plan_yoksa_eksik_veri():
+    r = O.trader_raporu({"etiket": "BEKLE"}, "yatay", "yatay", O.bolgeler(None))
+    assert r["karar"] == O.KARAR_YOK and "[EKSIK VERİ]" in r["plan"][0][1]
+
+
+def test_trader_raporu_etken_notu_ozetle_ayni():
+    r = O.trader_raporu({"etiket": "BEKLE"}, "aşağı", "yukarı", O.bolgeler(_plan()), et={"satirlar": [PETROL], "ozet": "yok"},
+                        kod="TUPRS")
+    assert "Brent petrol son 1 ayda %11,5 düştü" in dict(r["gorunum"])["Dış etken"]

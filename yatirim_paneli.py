@@ -5550,41 +5550,42 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
             flas_haberler(haber_ak, et)
 
 
-def analiz_maddeleri(kv, ta, mk):
-    """Analiz sekmesi: tekrarsız, kısa maddeler [(başlık, metin)]. İstatistik tabloları yok."""
-    out = []
-    if ta:
-        s = ta.get("senaryo") or {}
-        gor = ta["gorunum"].lower()
-        art = ", ".join(ta.get("olumlu") or []) or "yok"
-        eks = ", ".join(ta.get("olumsuz") or []) or "yok"
-        out.append(("Grafik", f"Görünüm {gor}. Lehte: {art}. Aleyhte: {eks}."))
-        if s.get("metin"):
-            out.append(("Plan", s["metin"] + (f" Karar seviyesi {_trader._f(s['pivot'])}." if s.get("pivot") else "")))
-        if s.get("alternatif"):
-            out.append(("Ters senaryo", s["alternatif"]))
-    if mk:
-        k, u_ = (mk.get("kisa") or {}), (mk.get("uzun") or {})
-        if "SAT" in (k.get("sinyal"), u_.get("sinyal")) or "AL" in (k.get("sinyal"), u_.get("sinyal")):
-            out.append(("İstatistik motoru", f"Kısa vade {k.get('sinyal', '—')}, uzun vade {u_.get('sinyal', '—')}."))
-        else:
-            out.append(("İstatistik motoru", "Kanıtlı bir al/sat sinyali yok (testlerde kazanç kanıtlanmadığı için sinyal vermiyor)."))
-    et = kv.get("et")
-    if et and et.get("ozet"):
-        out.append(("Dış etkenler", et["ozet"]))
-    if kv.get("py_uy"):
-        out.append(("Büyük oyuncu", kv["py_uy"][0]["metin"]))
-    return out
-
-
-def analiz_ekrani(kv, mk, sembol, dtum):
+def analiz_ekrani(kv, mk, sembol, dtum, vturu, haber_ak=None):
+    """Trader koçu biçimi: karar, gürültü temizliği, sade görünüm, koşullu plan, iptal/tuzak, araştırma notu."""
+    import ozet as _oz
     ta = ha.guvenli(lambda: trader_onbellek(sembol, kv["son_gun"], dtum))
+    kisa, uzun = _oz.kisa_trend(dtum), _oz.UZUN_ESLE.get(kv["trend"], "belirsiz")
+    sira = ha.guvenli(lambda: _kanit.portfoy_ozeti(sembol)) if vturu == "hisse" else None
+    r = _oz.trader_raporu(kv["nk"], kisa, uzun, _oz.bolgeler(kv["p"]), ta, mk, kv["et"], kv["py_uy"], sira,
+                          sembol.replace(".IS", ""))
+    renk = {_oz.KARAR_VAR: UI["poz"], _oz.KARAR_ONAY: "#F59E0B", _oz.KARAR_YOK: "#A5B4FC"}[r["karar"]]
+
+    def satirlar(liste):
+        return "".join(f"<div style='padding:4px 0'><span style='color:#9CA3AF;display:inline-block;min-width:150px'>{_e(a)}</span>"
+                       f"{_e(m)}</div>" for a, m in liste)
+
+    def madde(liste):
+        return "".join(f"<div style='padding:3px 0'>• {_e(m)}</div>" for m in liste)
+
     with st.container(border=True):
-        for bas, metin in analiz_maddeleri(kv, ta, mk):
-            st.markdown(f"<div style='padding:6px 0;border-bottom:1px solid #1F2937'><span style='color:#9CA3AF;"
-                        f"display:inline-block;min-width:130px'>{_e(bas)}</span> {_e(metin)}</div>", unsafe_allow_html=True)
-        st.caption("Grafik okumaları tarif amaçlıdır; yön tahmini olarak testte tutmadı. Testte tutan: aylık sıralama. "
-                   "Yatırım tavsiyesi değildir.")
+        st.markdown(f"<div style='color:#9CA3AF;font-size:.8rem'>1 · TRADER KARARI</div>"
+                    f"<div style='font-size:1.6rem;font-weight:700;color:{renk}'>{_e(r['karar'])}</div>"
+                    f"<div style='margin-top:4px'>{_e(r['ozet'])}</div>", unsafe_allow_html=True)
+    sol, sag = st.columns(2, gap="medium")
+    with sol:
+        with st.container(border=True):
+            st.markdown("<div style='color:#9CA3AF;font-size:.8rem'>2 · GÜRÜLTÜ TEMİZLİĞİ</div>" + madde(r["gurultu"])
+                        + "<div style='color:#9CA3AF;font-size:.8rem;margin-top:10px'>3 · SADE GÖRÜNÜM</div>" + satirlar(r["gorunum"]),
+                        unsafe_allow_html=True)
+    with sag:
+        with st.container(border=True):
+            st.markdown("<div style='color:#9CA3AF;font-size:.8rem'>4 · KOŞULLU PLAN</div>" + satirlar(r["plan"])
+                        + "<div style='color:#9CA3AF;font-size:.8rem;margin-top:10px'>5 · İPTAL VE TUZAK</div>"
+                        + satirlar([("İptal", r["iptal"]), ("Tuzak", r["tuzak"])]), unsafe_allow_html=True)
+    with st.container(border=True):
+        st.markdown("<div style='color:#9CA3AF;font-size:.8rem'>6 · ARAŞTIRMA NOTU VE BUGÜNÜN KURALI</div>" + madde(r["arastirma"])
+                    + f"<div style='margin-top:6px'><b>Bugünün kuralı:</b> {_e(r['kural'])}</div>", unsafe_allow_html=True)
+    st.caption("Yatırım tavsiyesi değildir.")
 
 
 def karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info=None, haber_ak=None, kv=None, grafik=True):
@@ -5991,7 +5992,7 @@ def main():
     if daha == "Özet":
         ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
     elif daha == "Analiz":
-        analiz_ekrani(kv, mk, sembol, dtum)
+        analiz_ekrani(kv, mk, sembol, dtum, vturu, haber_ak)
     elif daha == "Araçlar":
         arac = st.segmented_control("Araç", ["Sıralama", "Canlı karne", "Portföy", "Tarayıcı", "VİOP", "Teknik ve temel", "Diğer"],
                                     default="Sıralama", key="arac_sec", label_visibility="collapsed")
