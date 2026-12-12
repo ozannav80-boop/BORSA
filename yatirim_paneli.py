@@ -1,4 +1,4 @@
-"""Yatırım Paneli. Karar tek kaynaktan gelir: motor.karar() (kısa ve uzun vade). Ekran 3 sekmedir:
+﻿"""Yatırım Paneli. Karar tek kaynaktan gelir: motor.karar() (kısa ve uzun vade). Ekran 3 sekmedir:
 Karar (iki motor kartı + seviye grafiği + canlı karne), Detay (teknik, temel, haberler, test sonuçları) ve Araçlar
 (portföy, tarayıcı, pozisyon hesabı, VİOP, işlem günlüğü, PDF rapor, yedekleme).
 
@@ -4095,7 +4095,8 @@ def tarayici_goster():
                      hide_index=True, use_container_width=True)
     st.caption("Net karar, Karar sekmesindeki kuralla aynıdır (alım bölgesi = en yakın güçlü destek, zarar kes = desteğin 1 günlük oynaklık "
                "altı, hedef = ilk direnç). Taramada her hissenin geçmiş karnesi hesaplanmaz; bir hisseye tıklamadan önce Karar sekmesinde "
-               "karnesine bak. Kısa/Uzun vade sütunları istatistik motorunun kararıdır.")
+               "karnesine bak. Kısa/Uzun vade sütunları istatistik motorunun kararıdır. Dış etken (petrol, kur) ve büyük oyuncu izi "
+               "kontrolü taramada yapılmaz; Karar sekmesi bu yüzden taramadaki 'AL'ı 'BEKLE'ye çevirebilir.")
     st.caption(f"{len(x)} / {n} hisse ({len(kodlar) - n_veri} sembolün verisi alınamadı ya da 1 yıldan kısa). "
                "Taramada bilanço bayrakları ve 60 dakikalık onay kullanılmaz.")
 
@@ -4754,44 +4755,219 @@ def plan_onbellek(sembol, son_gun, hist):
     return p, k
 
 
-def motor_grafik(hist, mk=None, seviye=None, para="", anahtar="motor_grafik", gun=180, haftasonu_gizle=True, plan=None):
-    """Tek grafik: mumlar, 50/200 günlük ortalama ve işlem planı (alım bölgesi, zarar kes, hedefler, kırılım).
-    Plan yoksa en güçlü destek/dirençler çizilir."""
-    c = hist["Close"]
-    s50, s200 = c.rolling(50).mean().tail(gun), c.rolling(200).mean().tail(gun)
-    w = hist.tail(gun)
-    fig = go.Figure()
-    fig.add_trace(go.Candlestick(x=w.index, open=w["Open"], high=w["High"], low=w["Low"], close=w["Close"], name="Fiyat",
-                                 increasing_line_color=UI["poz"], decreasing_line_color=UI["neg"], showlegend=False))
-    fig.add_trace(go.Scatter(x=w.index, y=s50, name="50 günlük ort.", line=dict(width=1.2, color="#F59E0B")))
-    fig.add_trace(go.Scatter(x=w.index, y=s200, name="200 günlük ort.", line=dict(width=1.2, color=UI["ai"])))
+# ---------------------- TradingView grafiği, etkenler, piyasa yapıcı izi, senaryolar ----------------------
+import json as _json  # noqa: E402
+
+import streamlit.components.v1 as _components  # noqa: E402
+
+import etkenler as _etk  # noqa: E402
+import harita as _harita  # noqa: E402
+import piyasa_yapici as _py  # noqa: E402
+
+TV_CDN = "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"
+
+
+def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik=470):
+    """TradingView Lightweight Charts: mumlar, hacim, Bollinger, 20/50/100/200 günlük ortalamalar, trend çizgileri,
+    işlem planı çizgileri, büyük oyuncu izleri; altta MACD ve RSI. Ortalamaların güncel değeri sağ eksende yazar."""
+    x = d.tail(max(int(gun), 60))
+    t = [i.strftime("%Y-%m-%d") for i in x.index]
+    fiyat = float(x["Close"].iloc[-1])
+    prec = 4 if fiyat < 1 else 3 if fiyat < 10 else 2
+    r_ = lambda v: round(float(v), prec)
+    mum = [{"time": t[i], "open": r_(o), "high": r_(h), "low": r_(l), "close": r_(c)}
+           for i, (o, h, l, c) in enumerate(zip(x["Open"], x["High"], x["Low"], x["Close"]))]
+    hacim = []
+    if x["Volume"].sum() > 0:
+        hacim = [{"time": t[i], "value": float(v), "color": "rgba(16,185,129,0.25)" if c >= o else "rgba(239,68,68,0.25)"}
+                 for i, (v, c, o) in enumerate(zip(x["Volume"], x["Close"], x["Open"]))]
+    ort = []
+    for kol, renk, kal, ad in (("BBu", "#3B82F6", 1, "Bollinger bantları"), ("BBl", "#3B82F6", 1, ""),
+                               ("SMA20", "#E5E7EB", 1, "20g ort."), ("SMA50", "#FACC15", 2, "50g ort."),
+                               ("SMA100", "#22C55E", 1.5, "100g ort."), ("SMA200", "#EF4444", 2, "200g ort.")):
+        if kol in x:
+            seri = [{"time": t[i], "value": r_(v)} for i, v in enumerate(x[kol]) if pd.notna(v)]
+            if seri:
+                ort.append({"d": seri, "c": renk, "w": kal, "ad": ad, "son": True})
+    for tc in (ha.guvenli(lambda: trend_cizgileri(d)) or []):
+        # fiyattan çok uzak çizgi ölçeği sıkıştırır ve bugün için anlamsızdır
+        if tc["t0"] >= x.index[0] and abs(tc["y1"] / fiyat - 1) <= 0.12:
+            ort.append({"d": [{"time": tc["t0"].strftime("%Y-%m-%d"), "value": r_(tc["y0"])}, {"time": t[-1], "value": r_(tc["y1"])}],
+                        "c": "#F9FAFB" if tc["yon"] < 0 else "#A3E635", "w": 1.5, "son": False,
+                        "ad": "düşen trend çizgisi" if tc["yon"] < 0 else "yükselen trend çizgisi"})
+    cizgi = []
     p = plan or {}
     if p.get("alim_ust") is not None:
-        fig.add_hrect(y0=p["alim_alt"], y1=p["alim_ust"], fillcolor=UI["poz"], opacity=0.13, line_width=0)
-        ayni = p.get("kirilim") and abs(p["kirilim"] - p["hedef1"]) < 0.3 * p["atr"]
-        cizgiler = [(p["alim_ust"], f"ALIM {fp(p['alim_alt'])}–{fp(p['alim_ust'])}", UI["poz"], "solid", 1.2),
-                    (p["stop"], f"ZARAR KES {fp(p['stop'])}", UI["neg"], "solid", 1.8),
-                    (p["hedef1"], f"HEDEF 1{' / KIRILIM' if ayni else ''} {fp(p['hedef1'])}", UI["poz"], "solid", 1.8),
-                    (p["hedef2"], f"HEDEF 2 {fp(p['hedef2'])}", UI["poz"], "dot", 1.2)]
-        if p.get("kirilim") and not ayni:
-            cizgiler.append((p["kirilim"], f"KIRILIM {fp(p['kirilim'])}", "#F59E0B", "dash", 1.2))
-        for y, yazi, renk, tire, kal in cizgiler:
-            fig.add_hline(y=y, line=dict(color=renk, width=kal, dash=tire), annotation_text=yazi, annotation_position="right",
-                          annotation_font_color=renk, annotation_font_size=11)
-    else:
-        for rol, fiyat_, _k in seviye or []:
-            if fiyat_ is None:
-                continue
-            fig.add_hline(y=fiyat_, line=dict(color=UI["poz"] if rol == "destek" else UI["neg"], width=1, dash="dot"),
-                          annotation_text=f"{rol} {fp(fiyat_)}", annotation_position="right", annotation_font_color=UI["yazi2"])
-    fig.update_layout(height=380, margin=dict(l=10, r=150, t=10, b=10), xaxis_rangeslider_visible=False, template="plotly_dark",
-                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=1.04, x=0),
-                      yaxis_title=para or None)
-    fig.update_xaxes(gridcolor="rgba(255,255,255,0.04)")
-    fig.update_yaxes(gridcolor="rgba(255,255,255,0.04)")
-    if haftasonu_gizle:
-        fig.update_xaxes(rangebreaks=[dict(bounds=["sat", "mon"])])
-    st.plotly_chart(fig, use_container_width=True, key=anahtar)
+        cizgi += [{"p": r_(p["alim_ust"]), "c": "#10B981", "t": "ALIM", "s": 0}, {"p": r_(p["alim_alt"]), "c": "#10B981", "t": "", "s": 2},
+                  {"p": r_(p["stop"]), "c": "#F87171", "t": "ZARAR KES", "s": 0}, {"p": r_(p["hedef1"]), "c": "#34D399", "t": "HEDEF 1", "s": 0},
+                  {"p": r_(p["hedef2"]), "c": "#34D399", "t": "HEDEF 2", "s": 2}]
+    if p.get("kirilim") and not (p.get("hedef1") and abs(p["kirilim"] - p["hedef1"]) < 0.3 * p.get("atr", 0)):
+        cizgi.append({"p": r_(p["kirilim"]), "c": "#F59E0B", "t": "KIRILIM", "s": 2})
+    isaret = []
+    for tur, tarihler in (olaylar or {}).items():
+        T_ = _py.TURLER[tur]
+        for tt in tarihler:
+            if tt >= x.index[0]:
+                isaret.append({"time": tt.strftime("%Y-%m-%d"), "position": "belowBar" if T_["yon"] > 0 else "aboveBar",
+                               "color": "#A78BFA" if T_["yon"] > 0 else "#F472B6", "shape": "circle", "text": T_["isaret"]})
+    isaret.sort(key=lambda m: m["time"])
+    alt_p = {"h": [{"time": t[i], "value": round(float(v), 4), "color": ("rgba(16,185,129,0.65)" if v >= 0 else "rgba(239,68,68,0.65)")}
+                   for i, v in enumerate(x["MACDh"]) if pd.notna(v)],
+             "m": [{"time": t[i], "value": round(float(v), 4)} for i, v in enumerate(x["MACD"]) if pd.notna(v)],
+             "s": [{"time": t[i], "value": round(float(v), 4)} for i, v in enumerate(x["MACDs"]) if pd.notna(v)],
+             "r": [{"time": t[i], "value": round(float(v), 2)} for i, v in enumerate(x["RSI"]) if pd.notna(v)]}
+    veri = {"mum": mum, "hacim": hacim, "ort": ort, "cizgi": cizgi, "isaret": isaret, "prec": prec, "mm": 10 ** -prec, "alt": alt_p}
+    lejant = " · ".join([f"<span style='color:{o['c']}'>━</span> {o['ad']}" for o in ort if o["ad"]] +
+                        ["<span style='color:#10B981'>━</span> alım bölgesi", "<span style='color:#F87171'>━</span> zarar kes",
+                         "<span style='color:#A78BFA'>●</span>/<span style='color:#F472B6'>●</span> büyük oyuncu izi "
+                         "(T toplama, K kırılım, S silkeleme, D mal boşaltma)", "altta: MACD ve RSI (30/70)"])
+    sayfa = f"""<!DOCTYPE html><html><head><meta charset="utf-8">
+<script src="{TV_CDN}"></script>
+<style>
+body{{margin:0;background:transparent;font-family:Inter,system-ui,sans-serif;color:#F9FAFB}}
+.w{{background:#0F1420;border:1px solid #1F2937;border-radius:12px;overflow:hidden}}
+.u{{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 4px;gap:8px;flex-wrap:wrap}}
+.s{{font-weight:600;font-size:14px}} .l{{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-size:12px;color:#9CA3AF;margin-left:10px}}
+.b{{background:transparent;border:1px solid #1F2937;color:#9CA3AF;border-radius:8px;padding:3px 10px;font:500 12px Inter,sans-serif;cursor:pointer;margin-left:4px}}
+.b.on{{color:#F9FAFB;border-color:#6366F1;background:rgba(99,102,241,.15)}}
+#c{{height:{int(yukseklik)}px}} #m{{height:110px;border-top:1px solid #1F2937}} #r{{height:90px;border-top:1px solid #1F2937}}
+.n{{padding:6px 14px 10px;font-size:11px;color:#6B7280;line-height:1.6}}
+</style></head><body><div class="w">
+<div class="u"><div><span class="s">{_e(sembol)} · 1G</span><span class="l" id="leg"></span></div><div id="btn"></div></div>
+<div id="c"></div><div id="m"></div><div id="r"></div><div class="n">{lejant}</div></div>
+<script>
+const D = {_json.dumps(veri)};
+const el = document.getElementById('c');
+if (!window.LightweightCharts) {{
+  el.innerHTML = '<div style="padding:48px;color:#9CA3AF;font-size:13px">Grafik kütüphanesi yüklenemedi (internet bağlantısı gerekir).</div>';
+}} else {{
+  const LC = LightweightCharts;
+  const ch = LC.createChart(el, {{autoSize:true,
+    layout:{{background:{{type:'solid',color:'#0F1420'}},textColor:'#9CA3AF',fontFamily:'Inter, sans-serif',fontSize:11}},
+    grid:{{vertLines:{{color:'rgba(31,41,55,0.3)'}},horzLines:{{color:'rgba(31,41,55,0.55)'}}}},
+    rightPriceScale:{{borderColor:'#1F2937',scaleMargins:{{top:0.06,bottom:0.18}}}},
+    timeScale:{{borderColor:'#1F2937',rightOffset:8,barSpacing:8}}, crosshair:{{mode:0}}, handleScale:true, handleScroll:true}});
+  const s = ch.addCandlestickSeries({{upColor:'#10B981',downColor:'#EF4444',borderVisible:false,wickUpColor:'#10B981',wickDownColor:'#EF4444',
+    priceFormat:{{type:'price',precision:D.prec,minMove:D.mm}}}});
+  s.setData(D.mum);
+  if (D.hacim.length) {{
+    const v = ch.addHistogramSeries({{priceFormat:{{type:'volume'}},priceScaleId:'',lastValueVisible:false,priceLineVisible:false}});
+    v.priceScale().applyOptions({{scaleMargins:{{top:0.85,bottom:0}}}}); v.setData(D.hacim);
+  }}
+  for (const m of D.ort) {{ const l = ch.addLineSeries({{color:m.c,lineWidth:m.w,priceLineVisible:false,lastValueVisible:m.son,crosshairMarkerVisible:false,
+    priceFormat:{{type:'price',precision:D.prec,minMove:D.mm}}}}); l.setData(m.d); }}
+  for (const p of D.cizgi) {{ s.createPriceLine({{price:p.p,color:p.c,lineWidth:p.t?2:1,lineStyle:p.s,axisLabelVisible:p.t!=='',title:p.t}}); }}
+  s.setMarkers(D.isaret);
+  const leg = document.getElementById('leg');
+  const f = (x) => x.toFixed(D.prec);
+  const yaz = (b) => {{ if(!b) return; const k = b.close>=b.open ? '#10B981':'#EF4444';
+    leg.innerHTML = 'A '+f(b.open)+'  Y '+f(b.high)+'  D '+f(b.low)+'  <span style="color:'+k+'">K '+f(b.close)+'</span>'; }};
+  yaz(D.mum[D.mum.length-1]);
+  ch.subscribeCrosshairMove(p => {{ const b = p && p.seriesData ? p.seriesData.get(s) : null; yaz(b || D.mum[D.mum.length-1]); }});
+  const n = D.mum.length, aralik = [['1A',22],['3A',66],['6A',130],['1Y',252],['2Y',504]];
+  const bt = document.getElementById('btn');
+  const ops = () => ({{autoSize:true, layout:{{background:{{type:'solid',color:'#0F1420'}},textColor:'#9CA3AF',fontFamily:'Inter, sans-serif',fontSize:10}},
+    grid:{{vertLines:{{color:'rgba(31,41,55,0.3)'}},horzLines:{{color:'rgba(31,41,55,0.45)'}}}}, rightPriceScale:{{borderColor:'#1F2937',minimumWidth:70}},
+    timeScale:{{visible:false,rightOffset:8}}, crosshair:{{mode:0}}}});
+  ch.priceScale('right').applyOptions({{minimumWidth:70}});
+  const cm = LC.createChart(document.getElementById('m'), ops());
+  const hh = cm.addHistogramSeries({{priceLineVisible:false,lastValueVisible:false}}); hh.setData(D.alt.h);
+  const ml = cm.addLineSeries({{color:'#3B82F6',lineWidth:1.5,priceLineVisible:false}}); ml.setData(D.alt.m);
+  const sl = cm.addLineSeries({{color:'#F59E0B',lineWidth:1.2,priceLineVisible:false}}); sl.setData(D.alt.s);
+  const cr = LC.createChart(document.getElementById('r'), ops());
+  const rl = cr.addLineSeries({{color:'#A78BFA',lineWidth:1.5,priceLineVisible:false}}); rl.setData(D.alt.r);
+  rl.createPriceLine({{price:70,color:'#4B5563',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:''}});
+  rl.createPriceLine({{price:30,color:'#4B5563',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:''}});
+  let kilit = false;
+  const esle = (kaynak, hedefler) => kaynak.timeScale().subscribeVisibleLogicalRangeChange(r => {{
+    if (kilit || !r) return; kilit = true; hedefler.forEach(h => h.timeScale().setVisibleLogicalRange(r)); kilit = false; }});
+  esle(ch, [cm, cr]); esle(cm, [ch, cr]); esle(cr, [ch, cm]);
+  const sec = (k, el2) => {{ ch.timeScale().setVisibleLogicalRange({{from:Math.max(n-k,0)-0.5,to:n+8}});
+    bt.querySelectorAll('.b').forEach(e=>e.classList.remove('on')); el2.classList.add('on'); }};
+  aralik.forEach(([ad,k]) => {{ if (k>n+20) return; const e = document.createElement('button'); e.className='b'; e.textContent=ad;
+    e.onclick=()=>sec(k,e); bt.appendChild(e); if (ad==='3A') sec(k,e); }});
+}}
+</script></body></html>"""
+    _components.html(sayfa, height=int(yukseklik) + 110 + 90 + 110, scrolling=False)
+
+
+@st.cache_data(ttl=900, show_spinner="Hisseyi etkileyen etkenler hesaplanıyor...")
+def etken_onbellek(sembol, son_gun, hist, sanayi, sektor):
+    info = {"industry": sanayi, "sector": sektor}
+    veri = {}
+    for t, _, _ in _etk.adaylar(sembol, info):
+        df = ha.guvenli(lambda t=t: benchmark_yukle(t))
+        if df is not None and not df.empty:
+            veri[t] = df
+    return _etk.etken_analizi(sembol, hist, veri, info)
+
+
+@st.cache_data(ttl=900, show_spinner="Büyük oyuncu izleri taranıyor...")
+def py_onbellek(sembol, son_gun, d):
+    ist = _py.olay_istatistigi(d)
+    return ist, _py.uyarilar(d, ist, sembol.replace(".IS", ""))
+
+
+def senaryo_karti(sen):
+    if not sen:
+        return
+    renk = {"poz": UI["poz"], "neg": UI["neg"], "ai": "#A5B4FC"}
+    h = "".join(f"<li><b style='color:{renk[r]}'>{_e(b)}.</b> {_e(m)}</li>" for b, m, r in sen)
+    st.markdown(f"<div class='ui-kart'><div class='ui-etiket'>Analist yorumu · seviyeler ve senaryolar</div><ul class='madde'>{h}</ul>"
+                f"<div class='kanit'>'Günlük kapanış' = günün son fiyatı. Gün içinde seviyenin üstüne/altına çıkıp geri dönmek kırılım "
+                f"sayılmaz.</div></div>", unsafe_allow_html=True)
+
+
+def _etken_haberleri(et):
+    """Hissenin bağlı olduğu ana etkenle (ör. petrol) ilgili son haberler; etkisi hisse açısından işaretlenir."""
+    s = (et or {}).get("sektor")
+    if not s or s["ticker"] not in _etk.HABER_SORGU:
+        return []
+    kat = haber_kategorisi(s["ticker"])
+    out = []
+    for h in google_haber(_etk.HABER_SORGU[s["ticker"]], 6):
+        e_, n_ = haber_etkisi(h["baslik"], kat)
+        yon = int(np.sign(e_ * s["beta"])) if e_ else 0
+        out.append({**h, "etki": yon, "neden": (f"{s['ad']} için: {n_}" if n_ else "")})
+    return out
+
+
+def etken_karti(et, sembol, haber_ak=None):
+    if not et or not et.get("satirlar"):
+        st.caption("Dış etken verisi alınamadı.")
+        return
+    renk = {"olumsuz": "neg", "olumlu": "poz", "nötr": "ai"}[et["durum"]]
+    satir = []
+    for s in et["satirlar"][:3]:
+        ok = ""
+        if s["d5"] is not None:
+            ok = f" <span class='mono {'poz' if s['d5'] >= 0 else 'neg'}'>{_anl.yuzde(s['d5'])}</span> (1 hafta)"
+        satir.append(f"<li><b>{_e(s['ad'])}</b>{ok}<br><span style='color:#D1D5DB'>{_e(s['cumle'])}</span>"
+                     + (f"<br><span style='color:#9CA3AF;font-size:.8rem'>{_e(s['test_cumle'])}</span>" if s.get("test_cumle") else "")
+                     + "</li>")
+    st.markdown(f"<div class='ui-kart karar {renk}' lang='tr'><div class='ui-etiket'>Hisseyi etkileyenler · dış etkenler</div>"
+                f"<div class='metin'><b>{_e(et['ozet'])}</b></div><ul class='madde'>{''.join(satir)}</ul></div>",
+                unsafe_allow_html=True)
+    hab = _etken_haberleri(et)
+    birlesik = {"haberler": ((haber_ak or {}).get("haberler") or [])[:5] + hab[:4], "ton": (haber_ak or {}).get("ton", 0)}
+    birlesik["haberler"].sort(key=lambda h: h["zaman"] or datetime(1970, 1, 1), reverse=True)
+    ui_haber_karti(birlesik, 8)
+
+
+def py_karti(ist, uyarilar, d, kod):
+    """Büyük oyuncu (piyasa yapıcı) izi: bugünkü uyarılar + geçmişte her iz türünden sonra ne olduğu."""
+    renk = {"olumlu": UI["poz"], "olumsuz": UI["neg"], "bilgi": "#A5B4FC"}
+    uy = "".join(f"<li><span style='color:{renk[u['seviye']]}'>●</span> {_e(u['metin'])}</li>" for u in uyarilar) or \
+        "<li>Son 3 günde belirgin bir büyük oyuncu izi yok.</li>"
+    gecmis = "".join(f"<li><b>{_e(_py.TURLER[k]['ad'])}</b> ({_e(_py.TURLER[k]['isaret'])}): {_e(_py.tur_ozeti(k, v, kod).split(': ', 1)[1])}</li>"
+                     for k, v in ist.items() if v["n"])
+    st.markdown(f"<div class='ui-kart' lang='tr'><div class='ui-etiket'>Piyasa yapıcı (büyük oyuncu) izi · şu an</div>"
+                f"<ul class='madde'>{uy}</ul>"
+                f"<div class='ui-etiket' style='margin-top:12px'>Geçmişte bu hissede ne yapılmış? (son ~10 yıl)</div>"
+                f"<ul class='madde'>{gecmis or '<li>Belirgin iz bulunamadı.</li>'}</ul>"
+                f"<div class='kanit'>Kimin alıp sattığı (aracı kurum dağılımı) ücretsiz veride yok; iz, hacim ve fiyattan tahmin edilir. "
+                f"Grafikteki T/K/S/D işaretleri bu olayların tarihleri. 'Herhangi bir günde alsaydın' karşılaştırması izin gerçekten "
+                f"fark yaratıp yaratmadığını gösterir.</div></div>", unsafe_allow_html=True)
 
 
 def _kutu(etiket, deger, alt="", renk=None):
@@ -4881,12 +5057,21 @@ def motor_seridi(mk):
             ui_motor_karti(_motor.VADE_AD["uzun"], u)
 
 
-def karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks):
+def karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info=None, haber_ak=None):
     son_gun = f"{hist.index[-1]:%Y-%m-%d}"
+    kod = sembol.replace(".IS", "")
     p, karne = plan_onbellek(sembol, son_gun, hist)
     trend, trend_ac = _anl.trend_durumu(dtum)
     karne_cumle, karne_iyi = _anl.karne_yorumu(karne, sembol)
-    nk = _anl.net_karar(p, karne_iyi, trend)
+    et = None
+    if vturu == "hisse":
+        et = ha.guvenli(lambda: etken_onbellek(sembol, son_gun, hist, (info or {}).get("industry", ""), (info or {}).get("sector", "")))
+    py_ist, py_uy = (None, [])
+    if hist["Volume"].tail(250).sum() > 0 and len(hist) > 300:
+        r_ = ha.guvenli(lambda: py_onbellek(sembol, son_gun, dtum))
+        if r_:
+            py_ist, py_uy = r_
+    nk = _anl.karari_ayarla(_anl.net_karar(p, karne_iyi, trend), et, py_uy, py_ist)
     plan_karti(p, nk, karne_cumle, para)
     if mk:   # deftere yalnızca hisse planları yazılır
         try:
@@ -4895,22 +5080,34 @@ def karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks):
             pass
     adet_kutusu(p, para, vturu == "kripto", nk, karne_iyi)
 
-    seviye = mk.get("seviyeler") if mk else seviye_listesi_onbellek(sembol, son_gun, hist)
-    motor_grafik(hist, mk, seviye, para, haftasonu_gizle=vturu != "kripto", plan=p)
+    olaylar = {k: v["tarihler"] for k, v in (py_ist or {}).items()}
+    tv_grafik(dtum, p, olaylar, sembol, para)
+
+    hr = ha.guvenli(lambda: _harita.harita(dtum, ha.guvenli(lambda: trend_cizgileri(dtum))))
+    sen = _harita.senaryolar(dtum, hr, p, para) if hr else []
+    sol, sag = st.columns([1, 1], gap="large")
+    with sol:
+        senaryo_karti(sen)
+        if py_ist:
+            py_karti(py_ist, py_uy, dtum, kod)
+    with sag:
+        if vturu == "hisse":
+            etken_karti(et, sembol, haber_ak)
+        else:
+            ui_haber_karti(haber_ak, 8)
 
     eg = None
     if endeks is not None and len(endeks) > 64:
         ec = endeks["Close"].dropna()
         eg = float(ec.iloc[-1] / ec.iloc[-64] - 1)
     maddeler = _anl.teknik_maddeler(dtum, eg, para)
-
-    sol, sag = st.columns([1, 1], gap="large")
-    with sol:
-        st.markdown("<div class='ui-etiket'>Analist notu</div>", unsafe_allow_html=True)
-        for paragraf in _anl.analist_notu(ad_, p, nk, karne_cumle, trend_ac, maddeler, mk, flags, para):
-            st.markdown(paragraf)
-    with sag:
-        teknik_anlatim_goster(maddeler)
+    with st.expander("Göstergeler tek tek, sıfırdan anlatım (RSI, MACD, hacim...) ve analist notu"):
+        a1, a2 = st.columns([1, 1], gap="large")
+        with a1:
+            for paragraf in _anl.analist_notu(ad_, p, nk, karne_cumle, trend_ac, maddeler, mk, flags, para):
+                st.markdown(paragraf)
+        with a2:
+            teknik_anlatim_goster(maddeler)
 
     if mk:
         motor_seridi(mk)
@@ -5222,7 +5419,8 @@ def main():
     with T_karar:
         if mk_hata:
             st.error(f"Motor kararı üretilemedi: {mk_hata}")
-        plan_, nk_ = karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks)
+        haber_ak = ha.guvenli(lambda: haber_akisi(sembol, info, haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])))
+        plan_, nk_ = karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info, haber_ak)
 
     with T_detay:
         st.caption("Bölümler kapalıdır; açtığında hesaplanır.")
@@ -5285,8 +5483,8 @@ def main():
         _defter.deftere_yaz(sembol, mk, son, plan=plan_, etiket=(nk_ or {}).get("etiket"))
 
     st.markdown("---")
-    st.caption("**Yatırım tavsiyesi değildir.** Bu panel geçmiş fiyat verisinden kural tabanlı hesaplamalar yapar; haber, bilanço ve "
-               "makro gelişmeleri görmez, sinyaller yanıltabilir ve hiçbir yöntem kazanç garantisi vermez. Veriler Yahoo Finance'ten "
+    st.caption("**Yatırım tavsiyesi değildir.** Bu panel geçmiş fiyat verisinden kural tabanlı hesaplamalar yapar. Haber başlıklarını ve "
+               "petrol, kur gibi dış etkenleri ölçer ama haberin içeriğini anlamaz; sinyaller yanıltabilir ve hiçbir yöntem kazanç garantisi vermez. Veriler Yahoo Finance'ten "
                "gelir, gecikmeli ya da eksik olabilir.")
 
 

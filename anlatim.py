@@ -246,6 +246,42 @@ def net_karar(p, karne_iyi, trend):
                 elinde=elinde)
 
 
+def karari_ayarla(nk, etken=None, py_uyarilar=None, py_istatistik=None):
+    """Fiyat planından çıkan kararı dış etkenler ve büyük oyuncu iziyle düzeltir. Yeni sözlük döner; 'neden' anahtarı
+    düzeltmenin gerekçesidir (yoksa None).
+      Alım kararı + etken baskısı (ör. rafineri hissesinde petrol sert düştü)       -> BEKLE
+      Alım kararı + son 3 günde mal boşaltma izi ve geçmişte bu izden sonra düşmüş -> BEKLE
+    Kararı asla AL'a yükseltmez: olumlu etkenler sadece not olarak eklenir."""
+    nk = dict(nk)
+    nk["neden"] = None
+    alim = nk["etiket"] in ("AL", "LİMİT EMİRLE AL")
+    notlar = []
+    if etken and etken.get("durum") == "olumsuz" and alim:
+        nk.update(etiket="BEKLE", renk="ai", neden="etken",
+                  cumle=f"Fiyat planı alım diyor ama dış etken ters: {etken['ozet']} Alım planı aşağıda hazır; "
+                        f"etken sakinleşince (birkaç gün yatay seyir) uygula.")
+        alim = False
+    elif etken and etken.get("durum") == "olumlu":
+        notlar.append(etken["ozet"])
+    for u in py_uyarilar or []:
+        if u.get("tur") != "dagitim":
+            continue
+        st_ = (py_istatistik or {}).get("dagitim") or {}
+        s10 = st_.get(10) or {}
+        kotu = (st_.get("n", 0) >= 8 and s10.get("ort") is not None and s10.get("taban_ort") is not None
+                and s10["ort"] - s10["taban_ort"] <= -0.01)
+        if alim and kotu:
+            nk.update(etiket="BEKLE", renk="ai", neden="dagitim",
+                      cumle="Son günlerde yüksek hacimli satış (mal boşaltma) izi var ve bu hissede geçmişte bu izden sonra fiyat "
+                            "çoğunlukla zayıf gitmiş. Satış baskısı bitene kadar alım planını beklet.")
+            alim = False
+        elif kotu:
+            notlar.append("Son günlerde mal boşaltma izi var; bu hissede geçmişte bu izden sonra fiyat zayıf gitmiş.")
+    if notlar:
+        nk["cumle"] = nk["cumle"] + " " + " ".join(notlar)
+    return nk
+
+
 # ---------------------------------------------------------------- analist notu
 def analist_notu(ad, p, karar, karne_cumle, trend_ac, maddeler, mk=None, flags=None, para=""):
     """Kısa, sade paragraflar (liste). Sıfırdan başlayan birine anlatır gibi."""

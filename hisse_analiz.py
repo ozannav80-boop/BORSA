@@ -234,10 +234,29 @@ def fiyat_plani_satirlari(sembol):
         h = h[h["Close"].notna()]
         p = plan.islem_plani(h, sembol)
         karne_cumle, karne_iyi = anlatim.karne_yorumu(plan.plan_karnesi(h), sembol)
-        nk = anlatim.net_karar(p, karne_iyi, anlatim.trend_durumu(gostergeler(h))[0])
+        d = gostergeler(h)
+        nk = anlatim.net_karar(p, karne_iyi, anlatim.trend_durumu(d)[0])
+        et, py_ist, py_uy = None, None, []
+        try:   # panelle aynı düzeltmeler: dış etkenler ve büyük oyuncu izi
+            import etkenler
+            import piyasa_yapici
+            veri = {}
+            for t_, _, _ in etkenler.adaylar(sembol):
+                x = yf.Ticker(t_).history(period="5y", auto_adjust=True)
+                veri[t_] = x[x["Close"].notna()]
+            et = etkenler.etken_analizi(sembol, h, veri)
+            py_ist = piyasa_yapici.olay_istatistigi(d)
+            py_uy = piyasa_yapici.uyarilar(d, py_ist, sembol.replace(".IS", ""))
+        except Exception:
+            pass
+        nk = anlatim.karari_ayarla(nk, et, py_uy, py_ist)
     except Exception as e:
         return [f"* Fiyat planı üretilemedi: {e}"]
     L = [f"* NET KARAR: {nk['etiket']} · {nk['cumle']}"]
+    if et:
+        L.append(f"* Dış etkenler: {et['ozet']}")
+    for u in py_uy:
+        L.append(f"* Büyük oyuncu izi: {u['metin']}")
     if p and p.get("alim_ust") is not None:
         L.append(f"* Alım bölgesi {f(p['alim_alt'])}–{f(p['alim_ust'])} · zarar kes {f(p['stop'])} · hedef 1 {f(p['hedef1'])} · "
                  f"hedef 2 {f(p['hedef2'])} · risk/ödül 1:{p['risk_odul']:.1f}")
