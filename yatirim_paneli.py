@@ -5550,6 +5550,43 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
             flas_haberler(haber_ak, et)
 
 
+def analiz_maddeleri(kv, ta, mk):
+    """Analiz sekmesi: tekrarsız, kısa maddeler [(başlık, metin)]. İstatistik tabloları yok."""
+    out = []
+    if ta:
+        s = ta.get("senaryo") or {}
+        gor = ta["gorunum"].lower()
+        art = ", ".join(ta.get("olumlu") or []) or "yok"
+        eks = ", ".join(ta.get("olumsuz") or []) or "yok"
+        out.append(("Grafik", f"Görünüm {gor}. Lehte: {art}. Aleyhte: {eks}."))
+        if s.get("metin"):
+            out.append(("Plan", s["metin"] + (f" Karar seviyesi {_trader._f(s['pivot'])}." if s.get("pivot") else "")))
+        if s.get("alternatif"):
+            out.append(("Ters senaryo", s["alternatif"]))
+    if mk:
+        k, u_ = (mk.get("kisa") or {}), (mk.get("uzun") or {})
+        if "SAT" in (k.get("sinyal"), u_.get("sinyal")) or "AL" in (k.get("sinyal"), u_.get("sinyal")):
+            out.append(("İstatistik motoru", f"Kısa vade {k.get('sinyal', '—')}, uzun vade {u_.get('sinyal', '—')}."))
+        else:
+            out.append(("İstatistik motoru", "Kanıtlı bir al/sat sinyali yok (testlerde kazanç kanıtlanmadığı için sinyal vermiyor)."))
+    et = kv.get("et")
+    if et and et.get("ozet"):
+        out.append(("Dış etkenler", et["ozet"]))
+    if kv.get("py_uy"):
+        out.append(("Büyük oyuncu", kv["py_uy"][0]["metin"]))
+    return out
+
+
+def analiz_ekrani(kv, mk, sembol, dtum):
+    ta = ha.guvenli(lambda: trader_onbellek(sembol, kv["son_gun"], dtum))
+    with st.container(border=True):
+        for bas, metin in analiz_maddeleri(kv, ta, mk):
+            st.markdown(f"<div style='padding:6px 0;border-bottom:1px solid #1F2937'><span style='color:#9CA3AF;"
+                        f"display:inline-block;min-width:130px'>{_e(bas)}</span> {_e(metin)}</div>", unsafe_allow_html=True)
+        st.caption("Grafik okumaları tarif amaçlıdır; yön tahmini olarak testte tutmadı. Testte tutan: aylık sıralama. "
+                   "Yatırım tavsiyesi değildir.")
+
+
 def karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info=None, haber_ak=None, kv=None, grafik=True):
     kv = kv or karar_verisi(mk, sembol, hist, dtum, vturu, info)
     son_gun, p = kv["son_gun"], kv["p"]
@@ -5949,40 +5986,28 @@ def main():
     haber_ak = ha.guvenli(lambda: haber_akisi(sembol, info, haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])))
     kv = karar_verisi(mk, sembol, hist, dtum, vturu, info)
     plan_, nk_ = kv["p"], kv["nk"]
-    ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
-
-    daha = st.segmented_control("Daha fazla", ["Ayrıntılı analiz", "Teknik ve temel", "Araçlar"], default=None,
-                                key="daha_fazla", width="stretch")
-    if daha == "Ayrıntılı analiz":
-        karar_sekmesi(mk, sembol, hist, dtum, para, vturu, flags, ad_, endeks, info, haber_ak, kv=kv, grafik=False)
-    elif daha == "Teknik ve temel":
-        kontrol_bayrak = ha.guvenli(lambda: veri_kontrol(hist, sembol)) or []
-        if any(s_ in ("KRİTİK", "ORTA") for s_, _ in kontrol_bayrak):
-            with st.expander(f"Veri kontrolü: {len(kontrol_bayrak)} uyarı"):
-                for s_, x in kontrol_bayrak:
-                    {"KRİTİK": st.error, "ORTA": st.warning}.get(s_, st.info)(f"[{s_}] {x}")
-        e1 = _acilir("Teknik göstergeler", "dt_teknik")
-        with e1:
-            if e1.open:
-                _guvenli(lambda: detay_teknik(dtum, hist, sembol, para, vturu, an_al()), "Teknik ayrıntılar")
-        e2 = _acilir("Temel analiz ve değerleme", "dt_temel")
-        with e2:
-            if e2.open:
-                _guvenli(lambda: detay_temel(v, m, info, son, para, sembol, hist, flags, bil, fskor, kapsam, gun_yil), "Temel analiz")
-        e3 = _acilir("Tüm haberler", "dt_haber")
-        with e3:
-            if e3.open:
-                def _h():
-                    haberler = haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])
-                    detay_haber(ha.guvenli(lambda: haber_akisi(sembol, info, haberler)), haberler)
-                _guvenli(_h, "Haberler")
-        e4 = _acilir("Test sonuçları", "dt_test")
-        with e4:
-            if e4.open:
-                _guvenli(lambda: detay_test(sembol, hist, dtum, gun_yil), "Test sonuçları")
+    daha = st.segmented_control("Görünüm", ["Özet", "Analiz", "Araçlar"], default="Özet", key="gorunum",
+                                label_visibility="collapsed") or "Özet"
+    if daha == "Özet":
+        ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
+    elif daha == "Analiz":
+        analiz_ekrani(kv, mk, sembol, dtum)
     elif daha == "Araçlar":
-        arac = st.segmented_control("Araç", ["Sıralama", "Canlı karne", "Portföy", "Tarayıcı", "VİOP", "Diğer"], default="Sıralama",
-                                    key="arac_sec", label_visibility="collapsed")
+        arac = st.segmented_control("Araç", ["Sıralama", "Canlı karne", "Portföy", "Tarayıcı", "VİOP", "Teknik ve temel", "Diğer"],
+                                    default="Sıralama", key="arac_sec", label_visibility="collapsed")
+        if arac == "Teknik ve temel":
+            e1 = _acilir("Teknik göstergeler", "dt_teknik")
+            with e1:
+                if e1.open:
+                    _guvenli(lambda: detay_teknik(dtum, hist, sembol, para, vturu, an_al()), "Teknik ayrıntılar")
+            e2 = _acilir("Temel analiz ve değerleme", "dt_temel")
+            with e2:
+                if e2.open:
+                    _guvenli(lambda: detay_temel(v, m, info, son, para, sembol, hist, flags, bil, fskor, kapsam, gun_yil), "Temel analiz")
+            e3 = _acilir("Tüm haberler", "dt_haber")
+            with e3:
+                if e3.open:
+                    _guvenli(lambda: detay_haber(haber_ak, haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])), "Haberler")
         if arac == "Sıralama":
             _guvenli(siralama_goster, "Sıralama")
         elif arac == "Canlı karne":
