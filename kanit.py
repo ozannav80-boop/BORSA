@@ -87,6 +87,22 @@ def kanit_seridi(sembol, d, mk=None, plan_kosullu=True, kayit=None, ist=None):
 
 SIRA_DOSYA = S.SONUC_DOSYA.with_name("sira.json")   # RAPOR_19: sıra grupları
 ABD_DOSYA = S.SONUC_DOSYA.with_name("siralama_abd.json")   # RAPOR_21: aynı kural S&P 100'de
+SAGLAM_DOSYA = S.SONUC_DOSYA.with_name("saglamlik.json")   # RAPOR_22: rastgele seçime karşı
+SEKTOR_DOSYA = S.SONUC_DOSYA.with_name("sektor_rotasyon.json")   # RAPOR_23: ABD sektör ETF rotasyonu
+
+
+def saglamlik_cumlesi(k=None):
+    """RAPOR_22: sıralamanın ilk 5'i rastgele 5 hisseye göre. Yoksa ""."""
+    k = k if k is not None else _json(SAGLAM_DOSYA)
+    d = (k or {}).get("donem") or {}
+    if not all(x in d for x in ("gelistirme", "dogrulama", "son_sinav")):
+        return ""
+    y = " / ".join(f"%{d[x]['yuzdelik'] * 100:.1f}".replace(".", ",") for x in ("gelistirme", "dogrulama", "son_sinav"))
+    on = (f"Aynı hisselerden her ay rastgele 5 seçen {k.get('yol', 5000)} portföye karşı sıralamanın yüzdelik dilimi "
+          f"{y} (2018–2023 / 2024–2025 / son 12 ay; RAPOR_22)")
+    if k.get("gecti"):
+        return on + ": başarı evrenden değil seçimden geliyor."
+    return on + ": her dönemde belirgin ayrılmıyor."
 
 
 def _yz(x):
@@ -127,8 +143,10 @@ def portfoy_ozeti(sembol, kayit=None, sira_kayit=None, abd_kayit=None):
     kod = sembol.replace(".IS", "")
     if abd:
         if abd_kayit and "gecti" in abd_kayit:
-            out["cumle"] = (f"{kod} için aynı sıralama kuralı ABD'de de ölçüldü (S&P 100, RAPOR_21) ve testte tutmadı. "
-                            "Bu hisse için panelde testte tutan bir alım kuralı yok; yukarıdaki liste BIST içindir.")
+            sek = _json(SEKTOR_DOSYA) or {}
+            ek = (" Sektör ETF rotasyonu da ölçüldü ve tutmadı (RAPOR_23)." if "gecti" in sek and not sek["gecti"] else "")
+            out["cumle"] = (f"{kod} için aynı sıralama kuralı ABD'de de ölçüldü (S&P 100, RAPOR_21) ve testte tutmadı." + ek
+                            + " Bu hisse için panelde testte tutan bir alım kuralı yok; yukarıdaki liste BIST içindir.")
         else:
             out["cumle"] = (f"{kod} bu sıralamada yok: sıralama yalnızca BIST'in büyük hisseleri için ölçüldü. "
                             "Bu hisse için panelde testte tutan bir alım kuralı yok.")
@@ -191,10 +209,11 @@ def _abd_ozeti(sembol, k):
 IYILESTIRME_DOSYA = S.SONUC_DOSYA.with_name("siralama_iyilestirme.json")   # RAPOR_20
 
 
-def siralama_denemeleri_notu(iyi=None, abd=None):
+def siralama_denemeleri_notu(iyi=None, abd=None, sek=None):
     """Sıralama aracı için: kuralı güçlendirme denemeleri (RAPOR_20) ve ABD denemesi (RAPOR_21), JSON'dan. Yoksa ""."""
     iyi = iyi if iyi is not None else _json(IYILESTIRME_DOSYA)
     abd = abd if abd is not None else _json(ABD_DOSYA)
+    sek = sek if sek is not None else _json(SEKTOR_DOSYA)
     ad = {"artik": "piyasadan arındırılmış momentum", "uyari": "kanıtlı uyarı görülen hisseyi atlamak",
           "tampon": "elde olanı ilk 10'da kaldıkça tutmak"}
     par = []
@@ -211,4 +230,9 @@ def siralama_denemeleri_notu(iyi=None, abd=None):
                    "tutmadı" + (f"; aylık fark S&P 500'e göre {_yz(dg['gelistirme']['fazla_idx'])} / "
                                 f"{_yz(dg['dogrulama']['fazla_idx'])} / {_yz(dg['son_sinav']['fazla_idx'])} "
                                 "(2018–2023 / 2024–2025 / son 12 ay)." if all(k in dg for k in ("gelistirme", "dogrulama", "son_sinav")) else ".")))
+    if sek and "gecti" in sek:
+        dg = sek.get("donem") or {}
+        par.append("ABD'de sektör ETF rotasyonu (en güçlü 3 sektör) da ölçüldü (RAPOR_23): " + ("geçti." if sek["gecti"] else
+                   "tutmadı" + (f"; aylık fark S&P 500'e göre {_yz(dg['gelistirme']['fazla_idx'])} / {_yz(dg['dogrulama']['fazla_idx'])} / "
+                                f"{_yz(dg['son_sinav']['fazla_idx'])}." if all(k in dg for k in ("gelistirme", "dogrulama", "son_sinav")) else ".")))
     return " ".join(par)

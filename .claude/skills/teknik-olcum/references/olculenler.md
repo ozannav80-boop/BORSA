@@ -29,6 +29,8 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_19_SIRA | Aylık sıralamada sıra grupları (1–5 … 26+), sonraki ay XU100'e göre; Spearman | GEÇTİ, zayıf: ilk 5 ve en alt grup belirgin, orta gruplar düzensiz |
 | RAPOR_20_SIRALAMA_IYILESTIRME | Sıralamaya artık momentum, kanıtlı uyarı filtresi, tutma tamponu (iki evren) | GEÇMEDİ: artık momentum dar evrende iyi, geniş evrende doğrulamada kötü |
 | RAPOR_21_ABD_SIRALAMA | Aynı sıralama S&P 100'de | GEÇMEDİ: endeks ve eşit ağırlık civarı |
+| RAPOR_22_SAGLAMLIK | Sıralamanın ilk 5'i, aynı evrenden rastgele 5'e karşı (5000 yol) | SAĞLAM: yüzdelik %99,6 / %98,6 / %99,3 |
+| RAPOR_23_SEKTOR_ROTASYON | ABD sektör ETF'leri, aynı beş işaret, ilk 3 | GEÇMEDİ: üç dönemde de endeksin gerisinde |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.

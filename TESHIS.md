@@ -47,7 +47,11 @@ Araçlar sekmesinin içinde. Kullanıcı doğal olarak üstteki kararı izledi v
    Sonuç **GEÇTİ, zayıf**: ilk grup üç dönemde de endeksin üstünde (%+2,47 / %+1,93 / %+3,23 aylık, maliyetsiz), son
    grup altında ya da yakınında; ama ara gruplar düzenli sıralanmıyor ve doğrulamada farkın %90 aralığı sıfırı az farkla
    içeriyor. Dürüst okuma: **ilk 5 belirgin biçimde iyi, son 5–6 belirgin biçimde zayıf; ortası endeks gibi.**
-3. **Eski "Net karar"ın adının değişmesi:** "Grafik planı (testte tutmadı)". Sayıları duruyor ama karar gibi görünmüyor.
+3. **Başarının şans ya da evren etkisi olup olmadığı (RAPOR_22):** aynı 31 hisseden her ay rastgele 5 seçen 5000
+   portföye karşı sıralama üç dönemde de en iyi %1–2'lik dilimde (yüzdelik %99,6 / %98,6 / %99,3). Başarı seçimden geliyor.
+4. **Güçlendirme denemeleri (RAPOR_20, 21, 23):** artık momentum, uyarı filtresi, tutma tamponu kuralı iyileştirmedi;
+   aynı kural ABD hisselerinde ve ABD sektör ETF'lerinde tutmadı. Kural olduğu gibi kaldı; ABD için kanıtlı alım kuralı yok.
+5. **Eski "Net karar"ın adının değişmesi:** "Grafik planı (testte tutmadı)". Sayıları duruyor ama karar gibi görünmüyor.
    `motor.karar()` değişmedi.
 
 ## 5. Bundan sonra "tutuyor mu" nasıl anlaşılacak

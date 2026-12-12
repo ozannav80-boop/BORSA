@@ -4092,6 +4092,9 @@ def siralama_goster():
     _ro = _tr.rejim_ozeti().get("siralama")
     if _ro:
         st.caption(_ro)
+    _sg = ha.guvenli(lambda: _kanit.saglamlik_cumlesi())
+    if _sg:
+        st.caption(_sg)
     _dn = ha.guvenli(lambda: _kanit.siralama_denemeleri_notu())
     if _dn:
         st.caption(_dn)
@@ -5329,6 +5332,9 @@ def portfoy_karti_goster(sembol):
                 st.badge(f"{i + 1}. {s}", color="green" if s == kod else "gray")
         renk = {"poz": "green", "neg": "red", "ai": "gray"}[o["renk"]]
         st.markdown(f":{renk}[{o['cumle']}]" if o["renk"] != "ai" else o["cumle"])
+        sg = ha.guvenli(lambda: _kanit.saglamlik_cumlesi()) if o.get("piyasa") != "ABD" and o["sira"] is not None else ""
+        if sg:
+            st.markdown(f":material/shuffle: {sg}")
         st.caption(f"Kural: her ayın son iş günü kapanışında 31 büyük BIST hissesi beş işarete göre sıralanır (12 aylık momentum, "
                    f"6 aylık endekse göre güç, 200 gün ortalama eğimi, trend gücü, düşük oynaklık); ilk {o['ilk_n']} ertesi gün "
                    f"açılışta eşit ağırlıkla alınır, bir ay tutulur. Sonraki değişim {o['degisim']} kapanışından sonra. "

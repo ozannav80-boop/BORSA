@@ -614,6 +614,9 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **"Sağlam" ancak** geliştirme, doğrulama ve son 12 ayın üçünde de yüzdelik ≥ %95. Değilse "rastgele seçimden
       belirgin ayrılmıyor" (hangi dönemde olduğu yazılır).
     - Panel: Karar sekmesindeki portföy kartı ve Araçlar → Sıralama bu sonucu gösterir. Kural değişmez.
+    - **Sonuç (12.12.2026): SAĞLAM.** Sıralamanın ilk 5'i aylık %5,93 / %3,29 / %3,44, rastgele 5'in ortalaması %4,65 /
+      %1,50 / %−0,04 (maliyetsiz); yüzdelik %99,6 / %98,6 / %99,3. Başarı evrenin iyi olmasından değil seçimden geliyor.
+      Panel: portföy kartında ve Araçlar → Sıralama'da (kanit.saglamlik_cumlesi).
 
 23. **ABD için sektör ETF rotasyonu** (`olcum/sektor_rotasyon_testi.py` → `RAPOR_23_SEKTOR_ROTASYON.md`). Şartlar
     ölçümden ÖNCE, 12.12.2026'da yazıldı. RAPOR_21'de hisse sıralaması ABD'de tutmadı. Sektör ETF'leri hayatta kalma
@@ -626,6 +629,8 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       doğrulamada yıllık getiri ^GSPC'den yüksek.
     - Geçerse: ABD hisselerinde portföy kartı bu ayın 3 sektör ETF'ini gösterir (`sonuclar/sektor_rotasyon.json`).
       Geçmezse kart "ABD'de sektör rotasyonu da tutmadı" der.
+    - **Sonuç (12.12.2026): GEÇMEDİ.** 11 ETF. Aylık fazla getiri ^GSPC'ye göre %−0,09 / %−0,41 / %−0,52, eşit ağırlığa
+      göre %−0,10 / %−0,11 / %−1,00. ABD için panelde hâlâ testte tutan bir alım kuralı yok; kart bunu söyler.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

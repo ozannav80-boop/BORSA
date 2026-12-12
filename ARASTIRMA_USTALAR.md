@@ -58,6 +58,8 @@ tek şeyin hisseler arası sıralama olması ve motorun "güvenilir sinyal yok" 
 | Artık (piyasadan arındırılmış) momentum, Blitz vd. (RAPOR_20) | GEÇMEDİ | 31 hissede üç dönemde de biraz daha iyi, ama en likit 100'de doğrulamada aylık %3 kötü. Literatürde güçlü; burada sağlam değil. |
 | Tutma tamponu, Novy-Marx & Velikov (RAPOR_20) | GEÇMEDİ | Maliyet düştü ama BIST'te momentum bir ayda sönüyor; eski kazananı tutmak getiriyi düşürdü. |
 | Aynı sıralama ABD'de (RAPOR_21) | GEÇMEDİ | S&P 100'de endeksi geçmiyor; momentum etkisi ABD büyük hisselerinde BIST'tekinden zayıf. |
+| ABD sektör ETF rotasyonu (RAPOR_23) | GEÇMEDİ | En güçlü 3 sektör üç dönemde de S&P 500'ün gerisinde. |
+| Sıralama rastgele seçime karşı (RAPOR_22) | SAĞLAM | Aynı evrenden rastgele 5 hisseye karşı üç dönemde de en iyi %1–2'lik dilimde. |
 
 Sonuç: ustaların yaptığı şeylerden bu projede testte tutan, zaten var olan **göreli güç / momentum sıralaması**dır. Risk
 tarafındaki en işe yarar bulgu oynaklık yönetiminin düşüşü azaltmasıdır; bu bir kural olarak eklenmedi (ön kayıtlı şart

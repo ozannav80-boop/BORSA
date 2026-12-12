@@ -90,5 +90,21 @@ def test_siralama_denemeleri_notu():
     n = K.siralama_denemeleri_notu(iyi, abd)
     assert "RAPOR_20" in n and "kural değişmedi" in n and "RAPOR_21" in n and "tutmadı" in n and "%+0,47" in n
     iyi["karar"]["artik"]["gecti"], iyi["secilen"] = True, "artik"
-    assert "kurala eklenen: piyasadan arındırılmış momentum" in K.siralama_denemeleri_notu(iyi, {})
-    assert K.siralama_denemeleri_notu({}, {}) == ""
+    assert "kurala eklenen: piyasadan arındırılmış momentum" in K.siralama_denemeleri_notu(iyi, {}, {})
+    assert K.siralama_denemeleri_notu({}, {}, {}) == ""
+
+
+def test_saglamlik_cumlesi():
+    k = {"gecti": True, "yol": 5000, "donem": {d: {"yuzdelik": x} for d, x in
+                                               (("gelistirme", 0.996), ("dogrulama", 0.986), ("son_sinav", 0.993))}}
+    c = K.saglamlik_cumlesi(k)
+    assert "%99,6 / %98,6 / %99,3" in c and "seçimden geliyor" in c
+    k["gecti"] = False
+    assert "belirgin ayrılmıyor" in K.saglamlik_cumlesi(k)
+    assert K.saglamlik_cumlesi({}) == ""
+
+
+def test_denemeler_notu_sektor():
+    sek = {"gecti": False, "donem": {d: {"fazla_idx": -0.001} for d in ("gelistirme", "dogrulama", "son_sinav")}}
+    n = K.siralama_denemeleri_notu({}, {}, sek)
+    assert "RAPOR_23" in n and "tutmadı" in n and "%-0,10" in n
