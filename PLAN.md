@@ -546,6 +546,19 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     %34, ortalama kazanç %32 / %17 / %17, ortalama kayıp −%5,6 / −%5,1 / −%5,9: ustaların tarif ettiği yapı (az isabet,
     büyük kazanç) var, ama 2024–2025'te kenar kalmadı. Panel değişmedi.
 
+19. **Teşhis: panelin ana kararı yanlış sorudan geliyor; sıranın kendisi hisse başına karar olarak kullanılabilir mi?**
+    (`olcum/sira_testi.py` → `RAPOR_19_SIRA.md`; teşhis notu `TESHIS.md`). Şartlar ölçümden ÖNCE, 12.12.2026'da yazıldı.
+    Panelin büyük harfli "Net karar"ı alım bölgesi planından gelir (RAPOR_4: endekse göre −%0,09 / −%0,17, kanıtsız);
+    testte tutan tek kural sıralamadır ama yalnızca ilk 5 portföyü ölçüldü. Yeni ana ekran her BIST hissesi için "sıralamada
+    kaçıncı, hangi grupta" diyecekse sıranın her seviyede bilgi taşıdığı gösterilmeli.
+    - Her ay sonunda 31 hisse puan sırasına göre altı gruba ayrılır: 1–5, 6–10, 11–15, 16–20, 21–25, 26–31. Ölçü: her
+      grubun bir sonraki ayki eşit ağırlıklı getirisi − XU100 (açılıştan açılışa, maliyetsiz; siralama_testi ile aynı).
+    - **Geçer ancak** üç dönemde de (geliştirme / doğrulama / son 12 ay): ilk grup > 0 ve son grubun üstünde, ve her ay
+      hesaplanan sıra ile sonraki ay getirisi arasındaki Spearman korelasyonunun ortalaması < 0 (iyi sıra = yüksek getiri).
+    - Geçerse: Karar sekmesinin en üstüne "Bu ayın portföyü" kartı ve her BIST hissesi için sıra grubu, ana karar olarak;
+      eski "Net karar" "grafik planı (testte tutmadı)" diye adlandırılır. Geçmezse: kart yalnızca ilk 5 portföyünü
+      gösterir (RAPOR_5 zaten geçti), sıra grubu gösterilmez. Her iki durumda motor.karar() değişmez.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
