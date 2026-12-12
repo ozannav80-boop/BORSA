@@ -650,6 +650,30 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       Rastgele yürüyüşte beklenen yukarı oranı = (fiyat − alım alt) / (satış − alım alt); gerçekleşen oranla yan yana
       gösterilir. Fark kural yapılmaz.
 
+25. **Grafik okuması alım kurulumu, geçmiş veride** (`olcum/grafik_okuma_testi.py` → `RAPOR_24_GRAFIK_OKUMA.md`).
+    Şartlar ölçümden ÖNCE, 12.12.2026'da yazıldı. Madde 24'teki canlı karnenin cevabını beklemeden ön fikir almak için
+    aynı kurulum geçmişte ölçülür. Canlı karne (madde 24) bundan bağımsız sürer ve son sözü o söyler. RAPOR_4'teki "plan
+    (alım bölgesi)" kuralından farkı: seviyeler `ozet.grafik_okuma()` ile (ortalamalar, Bollinger, trend çizgileri dahil,
+    4 ATR içinde), momentum şartı var, çıkış satış yerinde.
+    - Evren: standart (31 BIST + 10 ABD), 2018 – bugün; geliştirme / doğrulama / son 12 ay.
+    - Her gün t için okuma yalnızca t kapanışına kadarki veriyle yapılır: `grafik_okuma(x.iloc[:t+1], trend_cizgileri(...))`,
+      panelde gösterildiği gibi (aynı fonksiyon).
+    - **Olay:** `alim_sinyali` (kod = alim_yerinde ve momentum alıcı; kartın "alım düşünülebilir" dediği gün).
+    - **Kontrol (bilgi):** kod = alim_yerinde, momentum şartı yok. **Taban:** okumanın alım yeri ve satış yeri olan bütün
+      günler, aynı giriş/çıkış kuralıyla.
+    - Giriş t+1 açılış; çıkış `olcum.altyapi.simule` (zarar kes = plan stop, hedef = satış yeri; aynı gün ikisi → zarar kes;
+      gelmezse 10. işlem günü kapanışı). Maliyet gidiş-dönüş %0,30 (bütün raporlarla aynı; canlıdaki %0,2'den temkinli).
+      Endekse göre: giriş gününden çıkış gününe XU100 / ^GSPC (kapanıştan kapanışa) düşülür. Veri hatası şüpheli
+      pencereler atılır.
+    - **Geçer ancak** üç dönemin hepsinde n ≥ 30 / 10 / 10, maliyet sonrası ortalama getiri > 0, endekse göre ortalama
+      fark > 0 **ve** endekse göre fark tabanınkinden büyük. Kontrolle karşılaştırma şart değildir (gerekçe: kullanıcının
+      sorusu kartın alım cümlesinin işe yarayıp yaramadığı; momentum şartının ayrıca katkısı bilgi olarak yazılır).
+    - Bilgi (şart değil): senaryo isabeti (madde 24 Ölçüm B tanımıyla, 5 gün; yukarı / aşağı / yatay ve rastgele yürüyüş
+      beklentisi), %0,2 maliyetle sonuç, hedefe / zarar kese / süreye çıkış oranları.
+    - Geçerse: kartın "alım düşünülebilir" cümlesine "geçmişte tuttu (üç dönem, n işlem)" eklenir. Geçmezse: aynı yerde
+      "geçmişte ölçüldü, tutmadı" uyarısı çıkar; seviyeler tarif olarak kalır. Her iki durumda canlı karne sürer,
+      motor.karar() değişmez.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
