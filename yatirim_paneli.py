@@ -5465,8 +5465,10 @@ def karar_verisi(mk, sembol, hist, dtum, vturu, info=None):
             py_ist, py_uy = r_
     # Tek gerçek kaynak: üst etiket motor kararını aşamaz; kanıtsız ek modüller kararı değiştirmez (PLAN.md 5.4)
     nk = _anl.motorla_uzlastir(_anl.karari_ayarla(_anl.net_karar(p, karne_iyi, trend), et, py_uy, py_ist), mk, karne_iyi)
+    import ozet as _oz
+    yp = ha.guvenli(lambda: _oz.yakin_plan(dtum, sembol.endswith(".IS") and vturu == "hisse")) or {}
     return dict(son_gun=son_gun, p=p, karne=karne, trend=trend, karne_cumle=karne_cumle, karne_iyi=karne_iyi, et=et,
-                py_ist=py_ist, py_uy=py_uy, nk=nk)
+                py_ist=py_ist, py_uy=py_uy, nk=nk, yp=yp)
 
 
 def _not_satiri(n):
@@ -5497,7 +5499,7 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
     """Açılış ekranı: grafik, net çıkarım, trendler, bölgeler; altta notlar ve flaş haberler."""
     import ozet as _oz
     kod = sembol.replace(".IS", "")
-    p, nk, et = kv["p"], kv["nk"], kv["et"]
+    p, nk, et = kv["yp"], kv["nk"], kv["et"]
     kisa, uzun = _oz.kisa_trend(dtum), _oz.UZUN_ESLE.get(kv["trend"], "belirsiz")
     b = _oz.bolgeler(p)
     kanitli = []
@@ -5514,7 +5516,8 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
     with sol:
         olaylar = {k: v["tarihler"] for k, v in (kv["py_ist"] or {}).items()}
         ta = ha.guvenli(lambda: trader_onbellek(sembol, kv["son_gun"], dtum))
-        tv_grafik(dtum, p, olaylar, sembol, para, ta=(ta or {}).get("grafik"), yukseklik=330)
+        cz = dict(p, hedef2=p.get("hedef2") or p.get("hedef1")) if p.get("hedef1") else {k: p.get(k) for k in ("kirilim", "atr")}
+        tv_grafik(dtum, cz, olaylar, sembol, para, ta=(ta or {}).get("grafik"), yukseklik=330)
     with sag:
         renk = {"poz": UI["poz"], "neg": UI["neg"]}.get(c["renk"], "#A5B4FC")
         with st.container(border=True):
@@ -5556,7 +5559,7 @@ def analiz_ekrani(kv, mk, sembol, dtum, vturu, haber_ak=None):
     ta = ha.guvenli(lambda: trader_onbellek(sembol, kv["son_gun"], dtum))
     kisa, uzun = _oz.kisa_trend(dtum), _oz.UZUN_ESLE.get(kv["trend"], "belirsiz")
     sira = ha.guvenli(lambda: _kanit.portfoy_ozeti(sembol)) if vturu == "hisse" else None
-    r = _oz.trader_raporu(kv["nk"], kisa, uzun, _oz.bolgeler(kv["p"]), ta, mk, kv["et"], kv["py_uy"], sira,
+    r = _oz.trader_raporu(kv["nk"], kisa, uzun, _oz.bolgeler(kv["yp"]), ta, mk, kv["et"], kv["py_uy"], sira,
                           sembol.replace(".IS", ""))
     renk = {_oz.KARAR_VAR: UI["poz"], _oz.KARAR_ONAY: "#F59E0B", _oz.KARAR_YOK: "#A5B4FC"}[r["karar"]]
 

@@ -50,10 +50,13 @@ def bolgeler(p):
     alim = (p["alim_alt"], p["alim_ust"]) if p.get("alim_ust") is not None else None
     h1, h2 = p.get("hedef1"), p.get("hedef2")
     satis = (h1, h2) if h1 is not None and h2 is not None else ((h1, h1) if h1 is not None else None)
+    if not p.get("alim_ust"):
+        satis = None
     fiyat = p.get("fiyat")
     uz = (fiyat / alim[1] - 1) if alim and fiyat else None
     return {"alim": alim, "satis": satis, "stop": p.get("stop"), "fiyat": fiyat, "uzaklik": uz, "kirilim": p.get("kirilim"),
-            "risk_odul": p.get("risk_odul")}
+            "risk_odul": p.get("risk_odul"), "engel": p.get("engel"), "destek_kaynak": p.get("destek_kaynak") or [],
+            "direnc_kaynak": p.get("direnc_kaynak") or []}
 
 
 def etken_notlari(kod, et, esik20=0.03, esik5=0.02):
@@ -152,7 +155,14 @@ def cikarim(nk, kisa, uzun, b, not_listesi):
         par.append("Dış etken ve uyarılar destekliyor.")
     elif neg and poz:
         par.append("Olumlu ve olumsuz notlar karışık.")
-    return {"baslik": BASLIK.get(etiket, etiket.capitalize()), "etiket": etiket, "renk": renk, "metin": " ".join(par)}
+    tk, neden = trader_karari(nk, kisa, uzun, b)
+    baslik, renk = {KARAR_VAR: ("Alım yapılabilir", "poz"), KARAR_ONAY: ("Onay bekle", "ai"),
+                    KARAR_YOK: ("İşlem yok, bekle", "neg" if etiket in ("SAT", "UZAK DUR") else "ai")}[tk]
+    if etiket == "SAT":
+        baslik, renk = "Satış sinyali", "neg"
+    if b.get("engel") and tk != KARAR_VAR:
+        par.append(f"Yukarıda ilk engel {_f(b['engel'])}; bunun üstünde günlük kapanış görünümü güçlendirir.")
+    return {"baslik": baslik, "etiket": etiket, "karar": tk, "neden": neden, "renk": renk, "metin": " ".join(par)}
 
 
 # ---------------------------------------------------------------- trader koçu raporu (Analiz sekmesi)
@@ -205,6 +215,10 @@ def trader_raporu(nk, kisa, uzun, b, ta=None, mk=None, et=None, py_uy=None, sira
     rejim = ((mk or {}).get("uzun") or {}).get("rejim") or ((mk or {}).get("kisa") or {}).get("rejim")
     gorunum = [("Rejim ve ana yapı", (f"{rejim}. " if rejim else "[EKSIK VERİ] rejim hesaplanamadı. ")
                 + f"Uzun vadede yön {uzun}, kısa vadede {kisa}.")]
+    if al:
+        gorunum.append(("Destek / direnç", f"Destek {_f(al[0])}–{_f(al[1])} ({', '.join(b['destek_kaynak'][:3])})"
+                        + (f"; ilk direnç {_f(b['engel'])}" if b.get("engel") else "")
+                        + (f"; sonra {_f(sat[0])} ({', '.join(b['direnc_kaynak'][:2])})" if sat else "") + "."))
     gorunum.append(("Hacim / momentum", py_uy[0]["metin"] if py_uy else "Hacimde belirgin bir büyük oyuncu izi yok."))
     en = etken_notlari(kod or "Hisse", et)          # Özet ekranındaki notla aynı kaynak
     if en:
@@ -220,9 +234,13 @@ def trader_raporu(nk, kisa, uzun, b, ta=None, mk=None, et=None, py_uy=None, sira
         plan.append(("Giriş ve onay", f"{_f(al[0])}–{_f(al[1])} bölgesi. Bölgeye dokunması yetmez: bölgede günlük kapanışın bir önceki "
                                       "günün tepesinin üstünde olması gerekir (yapısal onay = fiyatın gerçekten döndüğünü kapanışla "
                                       "göstermesi)."))
-        risk = (al[1] - st_) / al[1] if st_ else None
-        plan.append(("Zarar kes", f"{_f(st_)}" + (f"; bölgenin üstünden yaklaşık {_y(risk)} risk." if risk else ".")
+        giris = min(b["fiyat"], al[1]) if b.get("fiyat") else al[1]
+        risk = (giris - st_) / giris if st_ else None
+        plan.append(("Zarar kes", f"{_f(st_)}" + (f"; girişten yaklaşık {_y(risk)} risk." if risk else ".")
                      + " Bunun altında günlük kapanış = plan yanlış."))
+        if b.get("engel"):
+            plan.append(("İlk engel", f"{_f(b['engel'])}: hedeften önce bu direncin kapanışla geçilmesi gerekir; geçemezse "
+                                      "kârın bir kısmını burada al."))
         if sat:
             plan.append(("Hedefler", f"İlk hedef {_f(sat[0])}: yarısını sat, zarar kesi giriş fiyatına çek (kâr kilitlenir). "
                                      f"Ana hedef {_f(sat[1])}: kalanını sat."))
@@ -257,3 +275,80 @@ def trader_raporu(nk, kisa, uzun, b, ta=None, mk=None, et=None, py_uy=None, sira
         kural = "Girişten önce zarar kesi yaz ve sonradan aşağı çekme."
     return dict(karar=karar, ozet=ozet_, gurultu=gurultu, gorunum=gorunum, plan=plan, iptal=iptal, tuzak=tuzak,
                 arastirma=arastirma, kural=kural)
+
+
+# ---------------------------------------------------------------- fiyata en yakın gerçek seviyeler
+YAKIN_PIVOT_N = 3        # tepe/dip: sağında ve solunda 3 mum
+YAKIN_BAKIS = 120        # son ~6 ay
+YAKIN_KUME_ATR = 0.4     # bu kadar yakın seviyeler tek bölge sayılır
+YAKIN_MAKS_ATR = 3.0     # alım bölgesi en fazla 3 ATR aşağıda aranır
+YAKIN_GENIS_ATR = 0.8    # bir bölge en fazla bu kadar geniş olur (zincirleme birleşmeyi önler)
+HEDEF_MIN_ATR = 1.0      # ilk hedef girişten en az 1 ATR yukarıda
+STOP_PAY_ATR = 0.5       # zarar kes: bölgenin yarım ATR altı
+
+
+def _yuvarla(x, adim):
+    return round(round(x / adim) * adim, 4) if adim else x
+
+
+def yakin_seviyeler(d, n=YAKIN_PIVOT_N, bakis=YAKIN_BAKIS):
+    """Fiyata yakın destek ve dirençler: son tepe/dipler, son 20 günün dibi/tepesi, 20/50/200 günlük ortalamalar.
+    Yakın olanlar tek bölgede birleşir. Dönüş: (destekler yakından uzağa, dirençler yakından uzağa, atr, fiyat);
+    her bölge {alt, ust, kaynak[]}. Yalnızca son kapanışa kadarki veri kullanılır."""
+    from seviyeler import _pivotlar
+    x = d.tail(bakis)
+    h, l = x["High"].to_numpy(float), x["Low"].to_numpy(float)
+    c = float(x["Close"].iloc[-1])
+    a = float(d["ATR"].iloc[-1]) if "ATR" in d and np.isfinite(d["ATR"].iloc[-1]) else float((x["High"] - x["Low"]).tail(14).mean())
+    aday = []
+    ph, pl = _pivotlar(h, l, n)
+    tarih = x.index
+    aday += [(h[i], f"{tarih[i]:%d.%m} tepesi") for i in ph]
+    aday += [(l[i], f"{tarih[i]:%d.%m} dibi") for i in pl]
+    dip20, tepe20 = float(x["Low"].tail(20).min()), float(x["High"].tail(20).max())
+    aday += [(dip20, "son 1 ayın dibi")] if dip20 < c else []
+    aday += [(tepe20, "son 1 ayın tepesi")] if tepe20 > c else []
+    for k, ad in (("SMA20", "20 günlük ort."), ("SMA50", "50 günlük ort."), ("SMA200", "200 günlük ort.")):
+        if k in d and np.isfinite(d[k].iloc[-1]):
+            aday.append((float(d[k].iloc[-1]), ad))
+    aday = sorted((p, k) for p, k in aday if np.isfinite(p))
+    kume = []
+    for p, k in aday:
+        if kume and p - kume[-1]["ust"] <= YAKIN_KUME_ATR * a and p - kume[-1]["alt"] <= YAKIN_GENIS_ATR * a:
+            kume[-1]["ust"] = p
+            if k not in kume[-1]["kaynak"]:
+                kume[-1]["kaynak"].append(k)
+        else:
+            kume.append({"alt": p, "ust": p, "kaynak": [k]})
+    des = sorted([m for m in kume if m["alt"] <= c], key=lambda m: -m["ust"])
+    dir_ = sorted([m for m in kume if m["alt"] > c], key=lambda m: m["alt"])
+    return des, dir_, a, c
+
+
+def yakin_plan(d, bist=True):
+    """Fiyata en yakın destekten alım planı; bolgeler() ile aynı biçimde (grafik çizgileri için alim_alt, stop, hedef1...).
+    Destek 3 ATR'den uzaksa alım bölgesi yok; ilk direnç kırılım seviyesi olur."""
+    des, dir_, a, c = yakin_seviyeler(d)
+    from plan import fiyat_adimi
+    adim = fiyat_adimi(c, bist)
+    p = {"fiyat": c, "atr": a, "alim_alt": None, "alim_ust": None, "stop": None, "hedef1": None, "hedef2": None,
+         "kirilim": _yuvarla(dir_[0]["alt"], adim) if dir_ else None, "risk_odul": None, "destek_kaynak": [], "direnc_kaynak": [], "engel": None}
+    # yalnız ortalamadan oluşan bölge alım bölgesi sayılmaz: içinde gerçek bir tepe/dip olmalı
+    s = next((m for m in des if c - m["ust"] <= YAKIN_MAKS_ATR * a and any(k.endswith(("dibi", "tepesi")) for k in m["kaynak"])),
+             None)
+    if s is None:
+        return p
+    alt, ust = s["alt"], min(max(s["ust"], s["alt"] + 0.3 * a), c)
+    if dir_ and dir_[0]["alt"] < min(c, ust) + HEDEF_MIN_ATR * a:
+        p["engel"] = _yuvarla(dir_[0]["alt"], adim)   # hedeften önceki ilk direnç: önce bunun geçilmesi gerekir
+    p.update(alim_alt=_yuvarla(alt, adim), alim_ust=_yuvarla(ust, adim), stop=_yuvarla(alt - STOP_PAY_ATR * a, adim),
+             destek_kaynak=s["kaynak"])
+    ust_sinir = min(c, ust) + HEDEF_MIN_ATR * a
+    hed = [m for m in dir_ if m["alt"] >= ust_sinir]
+    if hed:
+        p["hedef1"], p["direnc_kaynak"] = _yuvarla(hed[0]["alt"], adim), hed[0]["kaynak"]
+        p["hedef2"] = _yuvarla(hed[1]["alt"], adim) if len(hed) > 1 else None
+        giris = min(c, p["alim_ust"])
+        if giris > p["stop"]:
+            p["risk_odul"] = round((p["hedef1"] - giris) / (giris - p["stop"]), 2)
+    return p

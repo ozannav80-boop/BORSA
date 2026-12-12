@@ -66,14 +66,14 @@ def test_notlar_sirasi_ve_siniri():
 def test_cikarim_bekle_ve_kosullu():
     b = O.bolgeler(_plan())
     c = O.cikarim({"etiket": "BEKLE", "renk": "ai", "kosullu": True}, "aşağı", "yukarı", b, [])
-    assert c["baslik"] == "Bekle"
+    assert c["baslik"] == "İşlem yok, bekle" and c["karar"] == O.KARAR_YOK
     assert "kısa vadede aşağı" in c["metin"] and "%13,6 üstünde" in c["metin"] and "kanıtlı bir alım sinyali yok" in c["metin"]
 
 
 def test_cikarim_ayni_yon_ve_bolgede():
     b = O.bolgeler(_plan(fiyat=278.0))
     c = O.cikarim({"etiket": "AL", "renk": "poz"}, "yukarı", "yukarı", b, [{"renk": "poz", "metin": "x"}])
-    assert c["baslik"] == "Alım bölgesinde" and "Kısa ve uzun vadede yön yukarı" in c["metin"]
+    assert c["baslik"] == "Alım yapılabilir" and "Kısa ve uzun vadede yön yukarı" in c["metin"]
     assert "Fiyat alım bölgesinde" in c["metin"] and "destekliyor" in c["metin"]
 
 
@@ -125,3 +125,28 @@ def test_trader_raporu_etken_notu_ozetle_ayni():
     r = O.trader_raporu({"etiket": "BEKLE"}, "aşağı", "yukarı", O.bolgeler(_plan()), et={"satirlar": [PETROL], "ozet": "yok"},
                         kod="TUPRS")
     assert "Brent petrol son 1 ayda %11,5 düştü" in dict(r["gorunum"])["Dış etken"]
+
+
+def _ohlc(kapanis):
+    c = np.asarray(kapanis, float)
+    d = pd.DataFrame({"Open": c, "High": c + 1, "Low": c - 1, "Close": c}, index=pd.bdate_range("2026-01-01", periods=len(c)))
+    d["ATR"] = 2.0
+    for k in (20, 50, 200):
+        d[f"SMA{k}"] = d["Close"].rolling(k, min_periods=1).mean()
+    return d
+
+
+def test_yakin_plan_en_yakin_dibi_secer():
+    # 100'e kadar düş, 120'ye çık, 110'da dip yap, 118'e çık, şimdi 112: en yakın destek 110 dibi (eski 100 dibi değil)
+    yol = list(np.linspace(130, 100, 20)) + list(np.linspace(100, 120, 20)) + list(np.linspace(120, 110, 10)) \
+        + list(np.linspace(110, 118, 10)) + list(np.linspace(118, 112, 6))
+    p = O.yakin_plan(_ohlc(yol), bist=False)
+    assert 108 <= p["alim_alt"] <= 110 and p["alim_ust"] <= 112
+    assert p["stop"] < p["alim_alt"] and p["hedef1"] > 113
+    assert p["risk_odul"] is not None and p["risk_odul"] > 0
+
+
+def test_yakin_plan_gelecegi_gormuyor():
+    yol = list(np.linspace(130, 100, 30)) + list(np.linspace(100, 125, 30)) + list(np.linspace(125, 105, 30))
+    d = _ohlc(yol)
+    assert O.yakin_plan(d.iloc[:70], bist=False) == O.yakin_plan(_ohlc(yol[:70]), bist=False)
