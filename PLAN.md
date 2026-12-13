@@ -724,6 +724,41 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       aynı) ve trend / tepki ayrımı bir şey eklemiyor. Panel: v2 ekrana alınmadı; Canlı karne'de tek satır
       (senaryo.v2_cumlesi). Fonksiyon `ozet.grafik_okuma_v2` kodda ve testli duruyor.
 
+27. **Grafik okuması v3 (kırılım, sert mum, güçlü destek)** (`ozet.grafik_okuma_v3`, `olcum/grafik_okuma_v3_testi.py` →
+    `RAPOR_26_GRAFIK_OKUMA_V3.md`). Şartlar ölçümden ÖNCE, 13.12.2026'da yazıldı. Kaynak: kullanıcının TUPRS vakası
+    (11.12.2026, kapanış 317,50, gün −%4,44): v1 kırılım gününde "fiyat alım yerinde" dedi. v1 (`grafik_okuma`, canlı
+    karne) ve v2 (`grafik_okuma_v2`, RAPOR_25) değişmez; v3 ayrı fonksiyon, v2'nin seviyeleri üstüne kurulur.
+    Not: grafik okuması üçüncü kez ölçülüyor (RAPOR_24, 25); deneme sayısı arttıkça şansla geçme olasılığı artar, bu
+    yüzden v3 v1 ve v2'den de iyi olmalı ve son 12 ay şarttır. Bütün sayılar sabit; sonuca bakarak değiştirilmez.
+    - **Seviyeler:** madde 26'daki v2 adayları + yuvarlak sayılar (adım = 5 × 10^(basamak − 1); 317 → 50'nin katları,
+      138 → 50, 1,29 → 0,5) ayrı kaynak türü olarak. Güç puanı madde 26'daki gibi; **güçlü bölge** = puan ≥ 6.
+    - **Alım yeri** = fiyatın altındaki (ya da fiyatı içeren) ilk güçlü bölge (4 ATR içinde). Aradaki daha zayıf
+      bölgeler "ilk durak (zayıf)". **Satış yeri** = en az 1 ATR yukarıdaki ilk bölge (v2 gibi); daha yakın bölge "ilk
+      direnç". **Zarar kes** = güçlü bölgedeki en alçak dip (yoksa alt kenar) − 0,4 ATR, girişe en az 1 ATR.
+    - **Kırılım aşağı:** son 3 günden birinde (k = 0, 1, 2), bir önceki günün okumasında fiyatın altındaki ya da fiyatı
+      içeren ilk bölgenin (güç şartı yok) alt kenarının altında kapanış olduysa ve o günden bugüne kapanış bölgenin üst
+      kenarını geçmediyse → kod `kirilim_asagi`, "destek kırıldı, X geri alınmadıkça alım yok" (X = bölgenin üst kenarı).
+      Kırılan bölge ilk direnç olarak yazılır (rol değişimi).
+    - **Sert satış mumu:** bugün ya da dün: kırmızı mum, (gövde ≥ 1,5 ATR ya da günlük düşüş ≥ %3), kapanış gün
+      aralığının alt %25'inde, hacim ≥ 1,2 × önceki 20 gün ortalaması → "sert satış mumu, düşen bıçak"; alım sinyali yok.
+    - **Uzun vade etiketi** (bilgi, ekran): kapanış < SMA200 → "aşağı"; değilse SMA20 < SMA50 ya da SMA50'nin 10 günlük
+      eğimi < 0 → "yukarı ama bozuluyor"; değilse "yukarı". Trend / tepki alımı etiketi madde 26'daki gibi.
+    - **Olay (v3, "alım düşünülebilir"):** kırılım yok, sert mum yok, v2 tanımıyla alım yerinde (güçlü bölgeye değdi,
+      üstünde kapandı, en fazla 0,5 ATR yukarıda) + v2 onayı (üç şarttan ikisi) + satış yeri var + risk/ödül ≥ 1,5.
+      **Kontrol (bilgi):** aynı ama risk/ödül şartı yok. **Taban (rastgele gün):** v3'ün güçlü alım yeri ve satış yeri
+      olan bütün günleri, aynı kural. **v1 ve v2 olayları:** RAPOR_24 / RAPOR_25 JSON'larından (aynı evren, dönem, giriş /
+      çıkış ve maliyet; yeniden hesaplanmaz). **Bilgi:** kırılım günleri ve sert mum günlerinden sonraki 10 günün endekse
+      göre getirisi (t+1 açılış → t+10 kapanış), bütün günlerle yan yana.
+    - Evren standart (31 BIST + 10 ABD), 2018 – bugün; giriş t+1 açılış, `olcum.altyapi.simule` (zarar kes / satış yeri,
+      aynı gün ikisi → zarar kes, en geç 10 gün), gidiş-dönüş %0,30, endekse göre XU100 / ^GSPC, şüpheli veri atılır.
+    - **Geçer ancak** üç dönemin hepsinde: n ≥ 30 / 10 / 10, maliyet sonrası ortalama > 0, endekse göre > 0, endekse
+      göre tabandan, v1 olayından ve v2 olayından büyük.
+    - Geçerse: Özet kartı v3 okumasını "alım düşünülebilir" cümlesiyle ve "geçmişte tuttu" notuyla gösterir.
+      **Geçmezse: kart v3'ü yalnızca harita olarak gösterir** (destek / direnç / zarar kes yerleri, kırılım ve sert mum
+      uyarıları, uzun vade etiketi, risk/ödül; "alım düşünülebilir" denmez, "geçmişte ölçüldü, tutmadı" yazılır).
+      Uyarılar (kırılım, sert mum) alım demediği için iki durumda da gösterilir. Canlı karne v1'i ölçmeye devam eder.
+      motor.karar() değişmez; ters bulgu kural yapılmaz.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
