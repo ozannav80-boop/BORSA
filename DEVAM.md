@@ -2,6 +2,12 @@
 
 Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son ölçüm RAPOR_28, PLAN.md 29).
 
+## 13.12.2026 öğleden sonra: işlem planı motoru v2 (PLAN.md 29, RAPOR_28)
+- `islem_plani.py`: kısa vade (1–5 gün) ve uzun vade (haftalar–aylar) ayrı plan, kart ve analist anlatımı. Özet ekranında
+  iki kart yan yana; canlı defter `islem_defteri.py` → `islem_plani_defteri.csv` (akşam defteri, Canlı karne bölüm 5).
+- RAPOR_28: yedi durumun hiçbiri geçmedi; kartlar "ölçüldü, tutmadı – yalnızca harita" etiketiyle gösteriliyor.
+  Testte tutan tek alım kuralı hâlâ aylık sıralama.
+
 ## Bu oturumda yapılanlar
 - **Teşhis (TESHIS.md, RAPOR_19):** veri sağlam. Testte tutan tek alım kuralı **aylık sıralama**: her ay sonu
   31 BIST hissesinden ilk 5 alınır. Ayrıca rastgele seçime karşı sağlam (RAPOR_22, yüzdelik dilim %99).

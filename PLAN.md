@@ -872,6 +872,14 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       veride ölçülmedi / deneysel". "Fikrimi değiştirecek şey", "Elinde varsa", lot ve analist anlatımı ölçülmez.
       Kararlar ayrı bir canlı deftere (`islem_plani_defteri.csv`, akşam defteri) yazılır ve Canlı karne'de aynı kurallarla
       puanlanır (en az 30 tamamlanmış işlem olmadan sonuç söylenmez). motor.karar() değişmez; ters bulgu kural yapılmaz.
+    - **Sonuç (13.12.2026): yedi durumun hiçbiri GEÇMEDİ** (RAPOR_28). Endekse göre işlem başı (geliştirme / doğrulama /
+      son 12 ay). Kısa: şimdi al %−0,42 / %−0,43 / %−0,75; şu olursa al %−0,37 / %−0,40 / %−0,43; kırılımda al %−0,43 /
+      %−0,31 / %−0,44; açığa satış %−0,12 / %−0,08 / %−0,02 (rastgele gün %−0,38 / %−0,44 / %−0,45; açığa satış tabanı
+      %−0,20 / %−0,16 / %−0,14). Uzun: şimdi al %+1,01 / %−1,27 / %−3,53; şu olursa al %+0,67 / %−0,54 / %−0,92; kırılımda
+      al %−0,47 / %−0,44 / %−1,14 (rastgele gün %−0,04 / %−0,50 / %−0,58). Uzun vadede geliştirmede iyi olan iki durum
+      sonraki iki dönemde endeksin gerisinde kaldı. Elle kontrol: TUPRS uzun şu olursa al, 07.07.2022 tetik, 08.07 açılış
+      22,04, 14.07 (15.07 tatil, haftanın son günü) kapanışta stop, %−6,82 (betikle aynı). Panel: kart gösterilir, yanında
+      "ölçüldü, tutmadı – yalnızca harita".
     - **Sonuç (13.12.2026): iki vadede de bütün durumlar GEÇMEDİ** (RAPOR_28, 41 hisse). Endekse göre işlem başı
       (geliştirme / doğrulama / son 12 ay):
       - Kısa vade: şimdi al %−0,42 / %−0,43 / %−0,75 (3355 / 1217 / 566 işlem); şu olursa al %−0,37 / %−0,40 / %−0,43;
