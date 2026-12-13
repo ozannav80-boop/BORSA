@@ -4337,6 +4337,9 @@ def canli_karne_goster():
     st.markdown("##### 4. Grafik okuması senaryoları · canlıda puanlanıyor (PLAN.md 24), geçmişte ölçüldü (RAPOR_24)")
     import senaryo as _sn
     st.caption(_sn.gecmis_cumlesi(_sn.gecmis_oku()))
+    _v2 = _sn.v2_cumlesi(_sn.gecmis_oku(_sn.GECMIS_V2))
+    if _v2:
+        st.caption(_v2)
     st.caption(_sn.karne_cumlesi(k.get("senaryo")))
     st.caption("Alım kurulumu: kart 'alım düşünülebilir' dediğinde ertesi gün açılıştan giriş, zarar kes ya da satış yeri ya da "
                "10 gün. Karar için en az 30 işlem gerekir; şart: maliyet sonrası ortalama > 0 ve endeksi geçmesi.")

@@ -222,3 +222,19 @@ def ozet_satiri(g, k):
     elif A:
         par.append(f"Canlı karne: {A.get('n', 0)}/{A.get('min_n', 30)} işlem, veri birikiyor.")
     return " ".join(par)
+
+
+GECMIS_V2 = Path(__file__).with_name("olcum") / "sonuclar" / "grafik_okuma_v2_istatistik.json"
+
+
+def v2_cumlesi(g):
+    """Canlı karne için tek satır: v2 (güçlü seviye + onay, PLAN.md 26, RAPOR_25) geçmişte ne yaptı. Yoksa ""."""
+    if not g or "gecti" not in g:
+        return ""
+    z = [g[d]["olay"] for d in _GECMIS_DON]
+    fz = " / ".join(_yz(x["fazla"]) for x in z)
+    tb = " / ".join(_yz(g[d]["taban"]["fazla"]) for d in _GECMIS_DON)
+    v1 = " / ".join(_yz(g[d]["v1"]["fazla"]) for d in _GECMIS_DON)
+    bas = "geçti, ekrana alındı" if g["gecti"] else "geçmedi, ekrana alınmadı"
+    return (f"Güçlendirilmiş okuma (v2: güçlü seviye + tutunma onayı) {bas} (RAPOR_25, {sum(x['n'] for x in z)} işlem): "
+            f"endekse göre {fz}; rastgele gün {tb}; eski okuma {v1} (2018–2023 / 2024–2025 / son 12 ay).")

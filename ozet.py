@@ -517,3 +517,231 @@ def grafik_okuma(d, trend=None, bist=True):
     return {"plan": p, "durum": ortalama_durumu(d), "momentum": mom, "mom_yon": mom_yon, "senaryolar": sen, "ne_yapmali": ne,
             "kod": kod, "alim_sinyali": kod == "alim_yerinde" and mom_yon == "alıcı",
             "alim": alim, "satis": satis, "alim2": alim2, "satis2": satis2}
+
+
+# ---------------------------------------------------------------- grafik okuması v2 (PLAN.md madde 26)
+# v1 (grafik_okuma) değişmez; canlı karne onu ölçer. Bütün eşikler ön kayıtta sabitlendi (commit 18c9727).
+V2_BAKIS = 250           # günlük tepe/dip ve hacim profili bakışı
+V2_HAFTA = 104           # haftalık tepe/dip bakışı (hafta)
+V2_HAFTA_N = 2
+V2_ASAGI_ATR = 4.0       # destek en fazla 4 ATR aşağıda
+V2_YUKARI_ATR = 6.0      # direnç en fazla 6 ATR yukarıda
+V2_SATIS_MIN_ATR = 1.0   # satış yeri fiyatın en az 1 ATR üstünde
+V2_ESIK = 4              # yalnızca günlük pivotlardan oluşan bölge bu puanın altındaysa elenir
+V2_TAZE = 60             # son 60 gün
+V2_HACIM_KUTU_ATR = 0.5
+V2_HACIM_YUZDELIK = 70
+V2_STOP_PAY_ATR = 0.4
+V2_STOP_MIN_ATR = 1.0
+V2_DOKUNMA_ATR = 0.1
+V2_IGNE = 0.40
+V2_HACIM_KAT = 1.2
+
+
+def haftalik(d):
+    """Günlük OHLCV → haftalık (cuma kapanışlı). Son hafta o güne kadarki veriyle (yarım hafta)."""
+    k = {"Open": "first", "High": "max", "Low": "min", "Close": "last"}
+    if "Volume" in d:
+        k["Volume"] = "sum"
+    return d[list(k)].resample("W-FRI").agg(k).dropna(subset=["Close"])
+
+
+def _hacim_profili(x, a):
+    """Son V2_BAKIS günün hacmi tipik fiyata göre a*0,5 genişliğinde kutulara. Dönüş: (alt sınır, kutu, hacimler) ya da None."""
+    if "Volume" not in x:
+        return None
+    v = x["Volume"].to_numpy(float)
+    tp = ((x["High"] + x["Low"] + x["Close"]) / 3).to_numpy(float)
+    m = np.isfinite(v) & np.isfinite(tp) & (v > 0)
+    if m.sum() < 20 or not np.isfinite(a) or a <= 0:
+        return None
+    kutu = V2_HACIM_KUTU_ATR * a
+    lo = float(tp[m].min())
+    i = ((tp[m] - lo) // kutu).astype(int)
+    hv = np.bincount(i, weights=v[m])
+    return lo, kutu, hv
+
+
+def _bolge_hacmi_yuksek(prof, alt, ust):
+    if prof is None:
+        return False
+    lo, kutu, hv = prof
+    dolu = hv[hv > 0]
+    if not len(dolu):
+        return False
+    i0, i1 = int((alt - lo) // kutu), int((ust - lo) // kutu)
+    i0, i1 = max(i0, 0), min(i1, len(hv) - 1)
+    if i1 < i0:
+        return False
+    return float(hv[i0:i1 + 1].mean()) >= float(np.percentile(dolu, V2_HACIM_YUZDELIK))
+
+
+def okuma_seviyeleri_v2(d, trend=None):
+    """v2 aday seviyeleri ve güç puanı. Dönüş: (destekler yakından uzağa, dirençler yakından uzağa, atr, fiyat, haftalık)
+    Bölge: {alt, ust, kaynak[ad], tur{tür}, tepe, dip, son_pivot (gün önce), puan}. haftalık: {alt: (fiyat, ad), ust: ...}."""
+    from seviyeler import _pivotlar
+    x = d.tail(V2_BAKIS)
+    h, l = x["High"].to_numpy(float), x["Low"].to_numpy(float)
+    c = float(x["Close"].iloc[-1])
+    a = float(d["ATR"].iloc[-1]) if "ATR" in d and np.isfinite(d["ATR"].iloc[-1]) else float((x["High"] - x["Low"]).tail(14).mean())
+    N = len(x)
+    ph, pl = _pivotlar(h, l, YAKIN_PIVOT_N)
+    aday = [(h[i], f"{x.index[i]:%d.%m} tepesi", "pivot", "tepe", N - 1 - i) for i in ph]
+    aday += [(l[i], f"{x.index[i]:%d.%m} dibi", "pivot", "dip", N - 1 - i) for i in pl]
+    for k in ("SMA20", "SMA50", "SMA100", "SMA200"):
+        if k in d and np.isfinite(d[k].iloc[-1]):
+            aday.append((float(d[k].iloc[-1]), ORT_AD[k], k, None, None))
+    if all(k in d for k in ("BBu", "BBl")):
+        bu, bl = float(d["BBu"].iloc[-1]), float(d["BBl"].iloc[-1])
+        if np.isfinite(bu) and np.isfinite(bl) and bl <= c <= bu:     # yalnızca fiyat bandın içindeyken, doğru rolde
+            aday += [(bl, ORT_AD["BBl"], "BBl", None, None), (bu, ORT_AD["BBu"], "BBu", None, None)]
+    for tc in trend or []:
+        if not tc.get("kirildi") and np.isfinite(tc.get("bugun", np.nan)):
+            aday.append((float(tc["bugun"]), "düşen trend çizgisi" if tc.get("yon", -1) < 0 else "yükselen trend çizgisi",
+                         "trend", None, None))
+    hf = {"alt": None, "ust": None}
+    w = haftalik(d.tail(V2_HAFTA * 5 + 10)).tail(V2_HAFTA)
+    if len(w) >= 2 * V2_HAFTA_N + 1:
+        wh, wl = w["High"].to_numpy(float), w["Low"].to_numpy(float)
+        wph, wpl = _pivotlar(wh, wl, V2_HAFTA_N)
+        wd = [(wh[i], f"haftalık tepe ({w.index[i]:%d.%m.%Y} haftası)") for i in wph]
+        wd += [(wl[i], f"haftalık dip ({w.index[i]:%d.%m.%Y} haftası)") for i in wpl]
+        alt_ = [z for z in wd if z[0] <= c - a]       # cümle için: en az 1 ATR uzaktaki en yakın haftalık seviye
+        ust_ = [z for z in wd if z[0] >= c + a]
+        hf = {"alt": max(alt_) if alt_ else None, "ust": min(ust_) if ust_ else None}
+        aday += [(p, ad, "haftalik", None, None) for p, ad in wd]
+    aday = [z for z in aday if np.isfinite(z[0]) and c - V2_ASAGI_ATR * a <= z[0] <= c + V2_YUKARI_ATR * a]
+    aday.sort(key=lambda z: z[0])
+    kume = []
+    for p, ad, tur, rol, yas in aday:
+        if kume and p - kume[-1]["ust"] <= YAKIN_KUME_ATR * a and p - kume[-1]["alt"] <= YAKIN_GENIS_ATR * a:
+            m = kume[-1]
+            m["ust"] = p
+        else:
+            m = {"alt": p, "ust": p, "kaynak": [], "tur": set(), "tepe": 0, "dip": 0, "son_pivot": None, "dipler": []}
+            kume.append(m)
+        if ad not in m["kaynak"]:
+            m["kaynak"].append(ad)
+        m["tur"].add(tur)
+        if rol == "tepe":
+            m["tepe"] += 1
+        elif rol == "dip":
+            m["dip"] += 1
+            m["dipler"].append(p)
+        if yas is not None:
+            m["son_pivot"] = yas if m["son_pivot"] is None else min(m["son_pivot"], yas)
+    prof = _hacim_profili(x, a)
+    kalan = []
+    for m in kume:
+        m["puan"] = (min(m["tepe"] + m["dip"], 4) + len(m["tur"])
+                     + int(m["son_pivot"] is not None and m["son_pivot"] <= V2_TAZE)
+                     + int(_bolge_hacmi_yuksek(prof, m["alt"], m["ust"]))
+                     + int(m["tepe"] > 0 and m["dip"] > 0))
+        if m["tur"] == {"pivot"} and m["puan"] < V2_ESIK:
+            continue
+        kalan.append(m)
+    des = sorted([m for m in kalan if m["ust"] < c], key=lambda m: -m["ust"])
+    dir_ = sorted([m for m in kalan if m["alt"] > c], key=lambda m: m["alt"])
+    ici = [m for m in kalan if m["alt"] <= c <= m["ust"]]
+    if ici:
+        des = ici + des
+    return des, dir_, a, c, hf
+
+
+def onay_v2(d):
+    """Son mumda tutunma onayı: (geçti mi, [gerekçeler]). Üç şarttan en az ikisi: boğa mumu, alt iğne ≥ %40, hacim ≥ 1,2×."""
+    o, h, l, c = (float(d[k].iloc[-1]) for k in ("Open", "High", "Low", "Close"))
+    boy = h - l
+    gerekce = []
+    if c > o:
+        gerekce.append("yeşil mum")
+    if boy > 0 and (min(o, c) - l) / boy >= V2_IGNE:
+        gerekce.append("uzun alt iğne")
+    if "Volume" in d:
+        v = d["Volume"].astype(float)
+        ort = v.iloc[-21:-1].mean() if len(v) > 21 else np.nan
+        if np.isfinite(ort) and ort > 0 and v.iloc[-1] >= V2_HACIM_KAT * ort:
+            gerekce.append("hacim yüksek")
+    return len(gerekce) >= 2, gerekce
+
+
+def trend_etiketi(d):
+    """'trend alımı' (kapanış > SMA200 ve SMA50 > SMA200) ya da 'tepki alımı'."""
+    c = float(d["Close"].iloc[-1])
+    s50 = float(d["SMA50"].iloc[-1]) if "SMA50" in d else np.nan
+    s200 = float(d["SMA200"].iloc[-1]) if "SMA200" in d else np.nan
+    return "trend alımı" if np.isfinite(s200) and np.isfinite(s50) and c > s200 and s50 > s200 else "tepki alımı"
+
+
+def grafik_okuma_v2(d, trend=None, bist=True):
+    """v2 okuma (PLAN.md madde 26). Dönüş grafik_okuma ile aynı anahtarlar + etiket, onay, onay_gerekce, engel_once,
+    haftalik, alim_yerinde. kod: alim_onayli / alim_onaysiz / satis_yakin / orta / destek_yok / hedef_yok."""
+    des, dir_, a, c, hf = okuma_seviyeleri_v2(d, trend)
+    from plan import fiyat_adimi
+    adim = fiyat_adimi(c, bist)
+    y = lambda v: _yuvarla(v, adim)
+    p = {"fiyat": c, "atr": a, "alim_alt": None, "alim_ust": None, "stop": None, "hedef1": None, "hedef2": None,
+         "kirilim": None, "risk_odul": None, "destek_kaynak": [], "direnc_kaynak": [], "engel": None}
+    alim = des[0] if des else None
+    alim2 = des[1] if len(des) > 1 else None
+    uzak = [m for m in dir_ if m["alt"] >= c + V2_SATIS_MIN_ATR * a]
+    yakin = [m for m in dir_ if m["alt"] < c + V2_SATIS_MIN_ATR * a]
+    satis = uzak[0] if uzak else None
+    satis2 = uzak[1] if len(uzak) > 1 else None
+    engel = yakin[0] if yakin else None
+    if satis:
+        p["kirilim"] = y(satis["ust"])
+        p["hedef1"], p["direnc_kaynak"] = y(satis["alt"]), satis["kaynak"]
+        p["hedef2"] = y(satis2["alt"]) if satis2 else None
+    if engel:
+        p["engel"] = y(engel["ust"])
+    if alim:
+        giris = min(c, alim["ust"])
+        dip = min(alim["dipler"]) if alim["dipler"] else alim["alt"]
+        stop = min(dip - V2_STOP_PAY_ATR * a, giris - V2_STOP_MIN_ATR * a)
+        p.update(alim_alt=y(alim["alt"]), alim_ust=y(min(alim["ust"], c)), destek_kaynak=alim["kaynak"], stop=y(stop))
+        if p["hedef1"] and giris > p["stop"]:
+            p["risk_odul"] = round((p["hedef1"] - giris) / (giris - p["stop"]), 2)
+    lo = float(d["Low"].iloc[-1])
+    yerinde = bool(alim and lo <= alim["ust"] + V2_DOKUNMA_ATR * a and c >= alim["alt"] and c - alim["ust"] <= 0.5 * a)
+    onay, gerekce = onay_v2(d) if yerinde else (False, [])
+    etiket = trend_etiketi(d)
+    mom_yon, mom = momentum(d)
+    sen = []
+    hf_yazi = []
+    if hf["ust"]:
+        hf_yazi.append(f"haftalık grafikte üstte {_f(hf['ust'][0])}")
+    if hf["alt"]:
+        hf_yazi.append(f"altta {_f(hf['alt'][0])}")
+    hf_cumle = (" Haftalık büyük seviye: " + ", ".join(hf_yazi) + ".") if hf_yazi else ""
+    if alim and satis:
+        on = f" Önce {_bolge_yazi(engel)} ({_kaynak_yazi(engel)}) geçilmeli." if engel else ""
+        sen.append(("Yukarı", f"{_bolge_yazi(alim)} ({_kaynak_yazi(alim)}) üstünde kaldıkça hedef {_bolge_yazi(satis)} "
+                              f"({_kaynak_yazi(satis)}).{on}"))
+    if satis:
+        sonra = f"sıradaki hedef {_bolge_yazi(satis2)} ({_kaynak_yazi(satis2)})" if satis2 else "yakında güçlü engel kalmıyor"
+        sen.append(("Kırılım", f"{_f(satis['ust'])} üstünde günlük kapanış gelirse {sonra}.{hf_cumle}"))
+    if alim:
+        sonra = f"{_bolge_yazi(alim2)} ({_kaynak_yazi(alim2)}) görülebilir" if alim2 else "yakında güçlü destek yok"
+        sen.append(("Aşağı", f"{_f(alim['alt'])} altında günlük kapanış senaryoyu bozar; {sonra}. Zarar kes: {_f(p['stop'])}."))
+    if not alim:
+        kod, ne = "destek_yok", "Altta güçlü destek yok: düşen bıçak tutulmaz, dip oluşmasını bekle."
+    elif not satis:
+        kod, ne = "hedef_yok", "Yukarıda 1 ATR'den uzakta güçlü engel yok; hedef belirsiz, plan kurulamıyor."
+    elif yerinde and onay:
+        kod = "alim_onayli"
+        ne = (f"Fiyat güçlü alım yerinde ({_bolge_yazi(alim)}) ve tutunma onayı var ({', '.join(gerekce)}): {etiket}. "
+              f"Zarar kes {_f(p['stop'])}, hedef {_bolge_yazi(satis)}.")
+    elif yerinde:
+        kod = "alim_onaysiz"
+        ne = f"Fiyat alım yerinde ({_bolge_yazi(alim)}) ama tutunma onayı yok: yeşil mum, alt iğne ya da yüksek hacim bekle."
+    elif c - alim["ust"] > 0.5 * a:
+        kod = "orta"
+        ne = f"Fiyat alım yerinin {_y(c / alim['ust'] - 1)} üstünde: kovalamak yerine {_bolge_yazi(alim)} civarını bekle."
+    elif c < alim["alt"]:
+        kod, ne = "orta", f"Fiyat alım yerinin ({_bolge_yazi(alim)}) altına sarktı; üstünde kapanış bekle."
+    else:
+        kod, ne = "orta", f"Fiyat alım yerinin ({_bolge_yazi(alim)}) hemen üstünde: seviyeye değip tutunmasını bekle."
+    return {"plan": p, "durum": ortalama_durumu(d), "momentum": mom, "mom_yon": mom_yon, "senaryolar": sen, "ne_yapmali": ne,
+            "kod": kod, "alim_sinyali": kod == "alim_onayli", "alim_yerinde": yerinde, "onay": onay, "onay_gerekce": gerekce,
+            "etiket": etiket, "engel_once": engel, "haftalik": hf, "alim": alim, "satis": satis, "alim2": alim2, "satis2": satis2}

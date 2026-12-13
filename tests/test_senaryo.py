@@ -58,3 +58,12 @@ def test_ozet_satiri_kisa():
     import senaryo as SN
     t = SN.ozet_satiri({"gecti": False}, {"A": {"n": 3, "min_n": 30, "gecti": None}})
     assert "geçmedi" in t and "3/30" in t and "%" not in t
+
+
+def test_v2_cumlesi():
+    import senaryo as SN
+    z = {"n": 10, "fazla": -0.004}
+    g = {"gecti": False, **{d: {"olay": z, "taban": z, "v1": z} for d in ("gelistirme", "dogrulama", "son_sinav")}}
+    t = SN.v2_cumlesi(g)
+    assert "geçmedi" in t and "30 işlem" in t and "%-0,40" in t
+    assert SN.v2_cumlesi(None) == ""
