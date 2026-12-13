@@ -1050,6 +1050,50 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       sekmesinde, gri ve küçük, "HARİTA — geçmiş testte rastgeleden farksız" notuyla; asla al/sat önerisi gibi değil.
       Ters çıkan bulgu (ör. bir kural tabanın belirgin altında) kurala çevrilmez.
 
+33. **Aşama 3: olasılık + aralık motoru** (`olasilik/` paketi; `olcum/olasilik_testi.py` → `olcum/RAPOR_31_OLASILIK.md`,
+    `olcum/sonuclar/olasilik.json`, canlı model `olasilik/model.json`). Şartlar ölçümden ÖNCE, 13.12.2026'da yazıldı (H1–H5
+    sonuçlarından bağımsız; model tanımı H sonuçlarına göre değiştirilmez). motor.karar() ve canlı karne değişmez.
+    - **Örnekler:** tarihsel likit-30 evrenindeki her hisse-gün t (düzeltilmiş veri). Geçersiz: t+1 açılış ≤ stop, [t, t+10]
+      içinde ±%10,5 gün, özellik eksik.
+    - **Etiket (üçlü bariyer, ufuk 10 işlem günü):** E = t+1 açılış, stop S = son 10 günün (t dahil) en düşüğü − 0,5 ATR(14)
+      (H kurallarıyla aynı yapısal stop), R = E − S, üst bariyer U = E + R, alt bariyer S. j = t+1 … t+10: (j > t+1 ve açılış ≤ S)
+      ya da düşük ≤ S → "alt önce" (çıkış min(açılış, S)); değilse açılış ≥ U ya da yüksek ≥ U → "üst önce" (çıkış
+      max(açılış, U)); aynı gün ikisi → alt; hiçbiri → "süre doldu" (çıkış t+10 kapanış). İkili hedef y = üst önce.
+      Gerçekleşen net R = maliyet.net_getiri(E, çıkış) / ((alış dolumu − S) / alış dolumu).
+    - **Ek hedefler:** 5 ve 10 günlük XU100'e göre fazla getiri (t+1 açılış → t+5 / t+10 kapanış, aynı pencerede XU100) ve
+      ekrandaki TL aralığı için 5 günlük ham getiri (t kapanışı → t+5 kapanış); %10 / %50 / %90 kantilleri.
+    - **Özellikler (hepsi t kapanışına kadar):** 1/3/6/12 ay getiri; son ay hariç 3/6/12 ay; evren içi sıra (o günün likit-30'unda
+      siralama'nın beş işaretinin yüzdelik ortalaması ve 12−1 momentum yüzdeliği); 52 hafta zirve ve dip uzaklığı; fiyat/SMA50,
+      fiyat/SMA200, SMA200 20 günlük eğimi; 1–5 günlük getiriler; RSI(2); ATR%; ATR(5)/ATR(50); NR7; göreli hacim; XU100 dolar
+      rejimi (0/1); XU100 20 günlük oynaklığının 500 günlük yüzdeliği; USDTRY 20 günlük değişim; mevcut kural bayrakları (H1, H2,
+      H3, H5 × 8, momentum ilk-5'te olmak); stopa uzaklık (ATR cinsinden, bariyer genişliği). İşlem: eğitim verisinde %1 / %99
+      kırpma, medyanla doldurma, standartlaştırma.
+    - **Modeller:** (1) L2 düzenlileştirilmiş lojistik regresyon, C = 0,1 sabit (ayar araması YOK). (2) Kantil regresyon
+      (sklearn QuantileRegressor, L1 alpha = 0,0001, highs), eğitimden en fazla 20 000 rastgele örnek (tohum 0). (3) Sığ
+      LightGBM YALNIZ lojistik doğrulamada geçerse: num_leaves 7, max_depth 3, learning_rate 0,05, 200 ağaç,
+      min_child_samples 200, subsample 0,8, colsample 0,8, tohum 0; lojistiğin yerine geçmesi için aynı şartları geçmeli ve
+      doğrulama Brier beceri skoru lojistikten yüksek olmalı.
+    - **Doğrulama düzeni:** yıllık walk-forward (`dogrulama.walk_forward`): test yılı Y; eğitim = etiketi Y−1 başından 10 iş
+      günü önce biten örnekler (purge + embargo), kalibrasyon = Y−1 (etiketi Y'den önce biten); izotonik kalibrasyon
+      kalibrasyon yılında. Test yılları 2020–2022 (geliştirme), 2023–2024 (doğrulama), 2025–2026 (son sınav, tek kez).
+    - **Eşik (canlı ve değerlendirmede aynı):** "yüksek olasılık dilimi" = kalibre olasılık ≥ kalibrasyon yılındaki kalibre
+      olasılıkların %90 dilimi (her yıl kendi eşiği; test verisine bakılmadan).
+    - **Meta-etiket:** aday = H1, H2, H3 ya da H5 kurallarından biri o gün tetiklendi (uygun evrende). Model "işlem yap" =
+      aday ve olasılık ≥ eşik; "yapma" = değil; boyut yalnız bilgi (yarım Kelly). Rapor: adayların hepsi vs model "yap"
+      dediği adaylar (beklenti R, XU100'e göre).
+    - **Olasılık motoru geçer ancak** doğrulamada (2023–2024, birleşik): Brier beceri skoru > 0 (taban = o katın eğitim
+      verisindeki sınıf oranı), yüksek olasılık dilimindeki örnek ≥ 100, bu dilimin maliyet sonrası ortalama net R'si > 0 VE
+      ortalama XU100'e göre fazla getirisi aynı dönemde momentum ilk-5 hisse-günlerinin aynı bariyer işlemlerinin
+      ortalamasından yüksek; VE son sınavda (2025–2026) aynı üç şart (Brier beceri > 0, dilim net R > 0, ilk-5'ten iyi).
+      Doğrulamada geçip son sınavda kalırsa GEÇMEDİ. Güvenilirlik (kalibrasyon) tablosu her dönem raporlanır.
+    - **Aralık (kantil) modeli geçer ancak** doğrulamada ve son sınavda: [%10, %90] aralığının gerçekleşen kapsama oranı
+      %75–%85 arasında VE ortalama kantil kaybı (pinball) koşulsuz tabandan (eğitim döneminin sabit kantilleri) düşük; üç
+      hedefte ayrı ayrı karar.
+    - **Panel:** olasılık ve aralık her hisse kartında gösterilir; geçen model "ONAYLI", geçmeyen "HARİTA" (gri, küçük,
+      "geçmiş testte tabandan farksız"). Senaryo satırları her durumda HARİTA etiketli. "İŞLEM YOK" kutusu: rejim kötü,
+      olasılık eşiğin altında, beklenen değer ≤ 0, düşük likidite (o yılın likit-50'si dışında), 2 gün içinde bilanço/KAP
+      (takvim varsa), düşüş freni aktif. Model geçmezse olasılık hiçbir zaman al/sat önerisi gibi sunulmaz.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
