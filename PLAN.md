@@ -768,6 +768,40 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       278,41, 14.03'te zarar kes 265,25, %−5,03 (betikle aynı). Panel: Özet kartı v3'ü "harita" olarak gösteriyor
       (alım denmez, "geçmişte ölçüldü, endeksi geçmedi"); kırılım / sert mum uyarıları risk notu olarak, geçmiş
       sonucuyla birlikte. Canlı karne v1'i ölçmeye devam ediyor.
+28. **Dört durumlu plan kartı** (`plan_karti.plan_karti`, `olcum/plan_karti_testi.py` → `RAPOR_27_PLAN_KARTI.md`).
+    Şartlar ölçümden ÖNCE, 13.12.2026'da yazıldı. Kaynak: kullanıcının kuralı (13.12.2026) "çıktı hiçbir zaman boş
+    olmaz": her hisse için dört durumdan biri, somut sayılarla. Seviyeler v3'ün (madde 27: v2 adayları + yuvarlak sayı,
+    güç puanı, güçlü = puan ≥ 6, kırılım, sert mum, uzun vade etiketi). Bütün sayılar sabit; sonuca bakarak değiştirilmez.
+    TUPRS beklentisi (bant 301,5–304, stop 297, TP1 ~317) kural yazılırken hedef alınmadı.
+    - **Sıra:** uzun vade "aşağı" (kapanış < SMA200) → 4. Değilse 1 uygunsa 1; değilse 3 uygunsa 3; değilse 2 uygunsa
+      2; değilse 4. Bütün alım durumlarında R/Ö ≥ 2.
+    - **1 ŞİMDİ ALINABİLİR:** kırılım yok, sert mum yok, v3 alım yerinde (güçlü bölge) + v2 onayı (üçten ikisi);
+      giriş = kapanış (ölçümde t+1 açılış), stop = v3 zarar kesi, TP1 = v3 satış yeri (≥ 1 ATR yukarıdaki ilk bölge),
+      TP2 = sonraki bölge; R/Ö = (TP1 − giriş) / (giriş − stop) ≥ 2.
+    - **3 KIRILIMDA AL:** sert mum yok; fiyatın üstündeki ilk güçlü direnç (puan ≥ 6) için alt kenar − kapanış ≤ 0,5 ATR;
+      Z = bölgenin üst kenarı; stop = Z − 1 ATR; TP = Z'nin en az 1 ATR üstündeki ilk güçlü direncin alt kenarı (6 ATR
+      içinde); R/Ö = (TP − Z) / (Z − stop) ≥ 2. Tetik: sonraki 10 iş gününde Z üstünde günlük kapanış ve hacim ≥ 1,2 ×
+      önceki 20 gün ortalaması → ertesi gün açılışta giriş.
+    - **2 ŞU OLURSA AL (bekleme emri):** fiyatın altındaki (ya da fiyatı içeren) v3 destek bölgeleri (puan ≥ 4, 4 ATR
+      içinde), yakından uzağa; her bölge için giriş = bölgenin üst kenarı (kapanıştan yüksekse kapanış), stop = bölgedeki
+      en alçak dip (yoksa alt kenar) − 0,4 ATR, girişe en az 0,5 ATR; TP1 = girişin en az 1 ATR üstündeki ilk bölge
+      (destek ya da direnç, kırılan destek dahil) alt kenarı, TP2 = sonraki; R/Ö ≥ 2 sağlayan ilk bölge seçilir. Tetik:
+      sonraki 10 iş gününde düşük ≤ üst kenar ve kapanış ≥ alt kenar → ertesi gün açılışta giriş. "10 günde banda gelme
+      olasılığı" = hissenin son 500 gününde, kapanıştan aynı ATR uzaklığına 10 gün içinde inme oranı (bilgi).
+    - **4 UZAK DUR:** neden (düşüş trendi / sert satış mumu / R/Ö < 2 ve uygun bant yok) + "şu olursa tekrar bakılır" =
+      ilk direncin üst kenarı üstünde günlük kapanış (düşüş trendinde SMA200 üstünde kapanış).
+    - "Fikrimi değiştirecek şey", "Elinde varsa" (tut / azalt / sat + seviye) ve lot (hesap × %1 risk / (giriş − stop))
+      ekran bilgisidir, ölçülmez; kartta "ölçülmedi" yazar.
+    - **Ölçüm:** evren standart (31 BIST + 10 ABD), 2018 – bugün, her gün yalnızca o güne kadarki veri; çıkış
+      `olcum.altyapi.simule` (stop / TP1, aynı gün ikisi → stop, en geç 10 gün), gidiş-dönüş %0,30, endekse göre XU100 /
+      ^GSPC, şüpheli veri atılır. Durum 1, 2 (tetiklenenler) ve 3 (tetiklenenler) ayrı ayrı. Taban: RAPOR_26 JSON'undaki
+      taban (v3'ün güçlü alım ve satış yeri olan bütün günleri). Bilgi: tetiklenme oranı (2, 3), durum 4 günlerinden
+      sonraki 10 günün endekse göre getirisi bütün günlerle yan yana.
+    - **Bir durum geçer ancak** üç dönemin hepsinde: n ≥ 30 / 10 / 10, maliyet sonrası ortalama > 0, endekse göre > 0
+      ve endekse göre tabandan büyük.
+    - Kart her durumda gösterilir (kullanıcının kuralı). Geçen durumun yanında "geçmişte ölçüldü, tuttu", geçmeyenin
+      yanında "geçmişte ölçüldü, endeksi geçmedi: tek başına sinyal değil" yazar. Canlı karne v1'i ölçmeye devam eder;
+      motor.karar() değişmez; ters bulgu kural yapılmaz.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
