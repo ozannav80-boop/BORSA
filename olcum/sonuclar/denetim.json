@@ -1,0 +1,877 @@
+{
+ "tarih": "2026-12-13 22:49",
+ "hisse_sayisi": 417,
+ "ortusme": [
+  {
+   "yil": 2018,
+   "bugunku_31_icinden": 19,
+   "o_yil_listede_olmayan": [
+    "ALARK",
+    "ASTOR",
+    "DOAS",
+    "ENKAI",
+    "FROTO",
+    "GUBRF",
+    "HEKTS",
+    "KONTR",
+    "MGROS",
+    "OYAKC",
+    "SISE",
+    "TOASO"
+   ]
+  },
+  {
+   "yil": 2019,
+   "bugunku_31_icinden": 21,
+   "o_yil_listede_olmayan": [
+    "ALARK",
+    "ASTOR",
+    "DOAS",
+    "ENKAI",
+    "FROTO",
+    "GUBRF",
+    "HEKTS",
+    "KONTR",
+    "OYAKC",
+    "TOASO"
+   ]
+  },
+  {
+   "yil": 2020,
+   "bugunku_31_icinden": 19,
+   "o_yil_listede_olmayan": [
+    "ARCLK",
+    "ASTOR",
+    "DOAS",
+    "ENKAI",
+    "FROTO",
+    "GUBRF",
+    "HEKTS",
+    "KONTR",
+    "MGROS",
+    "OYAKC",
+    "TAVHL",
+    "TOASO"
+   ]
+  },
+  {
+   "yil": 2021,
+   "bugunku_31_icinden": 19,
+   "o_yil_listede_olmayan": [
+    "ALARK",
+    "ASTOR",
+    "DOAS",
+    "ENKAI",
+    "FROTO",
+    "HEKTS",
+    "KONTR",
+    "MGROS",
+    "OYAKC",
+    "SAHOL",
+    "SASA",
+    "TOASO"
+   ]
+  },
+  {
+   "yil": 2022,
+   "bugunku_31_icinden": 24,
+   "o_yil_listede_olmayan": [
+    "ALARK",
+    "ASTOR",
+    "DOAS",
+    "ENKAI",
+    "KONTR",
+    "MGROS",
+    "OYAKC"
+   ]
+  },
+  {
+   "yil": 2023,
+   "bugunku_31_icinden": 23,
+   "o_yil_listede_olmayan": [
+    "ARCLK",
+    "ASTOR",
+    "DOAS",
+    "ENKAI",
+    "KONTR",
+    "MGROS",
+    "OYAKC",
+    "TAVHL"
+   ]
+  },
+  {
+   "yil": 2024,
+   "bugunku_31_icinden": 24,
+   "o_yil_listede_olmayan": [
+    "ALARK",
+    "ARCLK",
+    "ASTOR",
+    "DOAS",
+    "MGROS",
+    "OYAKC",
+    "TAVHL"
+   ]
+  },
+  {
+   "yil": 2025,
+   "bugunku_31_icinden": 25,
+   "o_yil_listede_olmayan": [
+    "ALARK",
+    "ARCLK",
+    "DOAS",
+    "KONTR",
+    "OYAKC",
+    "TAVHL"
+   ]
+  },
+  {
+   "yil": 2026,
+   "bugunku_31_icinden": 23,
+   "o_yil_listede_olmayan": [
+    "ALARK",
+    "ARCLK",
+    "DOAS",
+    "ENKAI",
+    "GUBRF",
+    "HEKTS",
+    "OYAKC",
+    "TAVHL"
+   ]
+  }
+ ],
+ "tarihce_bist30_birlesim": 61,
+ "sicramalar": [
+  {
+   "sembol": "ADEL.IS",
+   "tarih": "2024-01-02",
+   "getiri": -0.9083457508252682,
+   "kalici": true,
+   "oran": 0.09165424917473171,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "AYGAZ.IS",
+   "tarih": "2022-09-01",
+   "getiri": 0.7252954908155582,
+   "kalici": true,
+   "oran": 1.7252954908155582,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "BAKAB.IS",
+   "tarih": "2024-02-01",
+   "getiri": -0.4862433943168196,
+   "kalici": true,
+   "oran": 0.5137566056831804,
+   "yf_bolunme": "2024-02-07 ×2",
+   "teshis": "bölünme yanlış güne düzeltilmiş",
+   "evrende": false
+  },
+  {
+   "sembol": "BFREN.IS",
+   "tarih": "2025-04-28",
+   "getiri": -0.7484861045529991,
+   "kalici": true,
+   "oran": 0.2515138954470009,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "BJKAS.IS",
+   "tarih": "2024-07-03",
+   "getiri": -0.7671641734108996,
+   "kalici": true,
+   "oran": 0.2328358265891004,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": true
+  },
+  {
+   "sembol": "BNTAS.IS",
+   "tarih": "2025-02-18",
+   "getiri": -0.47410262305942585,
+   "kalici": true,
+   "oran": 0.5258973769405741,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "BSOKE.IS",
+   "tarih": "2024-12-02",
+   "getiri": -0.7422039826711019,
+   "kalici": true,
+   "oran": 0.2577960173288981,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": true
+  },
+  {
+   "sembol": "CCOLA.IS",
+   "tarih": "2024-08-01",
+   "getiri": -0.9074790446119574,
+   "kalici": true,
+   "oran": 0.0925209553880426,
+   "yf_bolunme": "2024-08-13 ×11",
+   "teshis": "bölünme yanlış güne düzeltilmiş",
+   "evrende": true
+  },
+  {
+   "sembol": "CELHA.IS",
+   "tarih": "2025-07-16",
+   "getiri": -0.6437037966709691,
+   "kalici": true,
+   "oran": 0.35629620332903095,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "CRFSA.IS",
+   "tarih": "2020-11-24",
+   "getiri": 4.586779917317003,
+   "kalici": true,
+   "oran": 5.586779917317003,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "CVKMD.IS",
+   "tarih": "2026-08-03",
+   "getiri": -0.6187973344726994,
+   "kalici": true,
+   "oran": 0.3812026655273007,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": true
+  },
+  {
+   "sembol": "DARDL.IS",
+   "tarih": "2025-05-07",
+   "getiri": -0.597180215935958,
+   "kalici": true,
+   "oran": 0.40281978406404195,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "DITAS.IS",
+   "tarih": "2025-12-24",
+   "getiri": -0.4413758432137054,
+   "kalici": true,
+   "oran": 0.5586241567862946,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "DMSAS.IS",
+   "tarih": "2024-02-19",
+   "getiri": -0.4540580587375703,
+   "kalici": true,
+   "oran": 0.5459419412624297,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "EGSER.IS",
+   "tarih": "2023-05-04",
+   "getiri": 0.5484996615661109,
+   "kalici": true,
+   "oran": 1.5484996615661109,
+   "yf_bolunme": "2023-05-04 ×3.8",
+   "teshis": "bölünme kaydı var ama fiyat düzeltilmemiş",
+   "evrende": false
+  },
+  {
+   "sembol": "EUREN.IS",
+   "tarih": "2024-12-02",
+   "getiri": -0.6354774937612371,
+   "kalici": true,
+   "oran": 0.364522506238763,
+   "yf_bolunme": "2024-12-05 ×2.76316",
+   "teshis": "bölünme kaydı var ama fiyat düzeltilmemiş",
+   "evrende": false
+  },
+  {
+   "sembol": "FENER.IS",
+   "tarih": "2024-12-09",
+   "getiri": -0.5949516640053139,
+   "kalici": true,
+   "oran": 0.4050483359946861,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": true
+  },
+  {
+   "sembol": "FENER.IS",
+   "tarih": "2025-06-23",
+   "getiri": -0.7862760338744479,
+   "kalici": true,
+   "oran": 0.21372396612555208,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": true
+  },
+  {
+   "sembol": "FENER.IS",
+   "tarih": "2025-12-29",
+   "getiri": -0.6368363703795155,
+   "kalici": true,
+   "oran": 0.3631636296204846,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": true
+  },
+  {
+   "sembol": "FORMT.IS",
+   "tarih": "2025-05-07",
+   "getiri": -0.4064934898176553,
+   "kalici": true,
+   "oran": 0.5935065101823447,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "GSRAY.IS",
+   "tarih": "2024-12-23",
+   "getiri": -0.6778324146088854,
+   "kalici": true,
+   "oran": 0.32216758539111456,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": true
+  },
+  {
+   "sembol": "HEKTS.IS",
+   "tarih": "2024-09-09",
+   "getiri": -0.6484668550335595,
+   "kalici": true,
+   "oran": 0.35153314496644056,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": true
+  },
+  {
+   "sembol": "INFO.IS",
+   "tarih": "2020-11-24",
+   "getiri": -0.6082568110510331,
+   "kalici": true,
+   "oran": 0.3917431889489669,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "KGYO.IS",
+   "tarih": "2025-07-01",
+   "getiri": 9.523159723379415,
+   "kalici": true,
+   "oran": 10.523159723379415,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "KONTR.IS",
+   "tarih": "2025-12-01",
+   "getiri": -0.4855870693189852,
+   "kalici": true,
+   "oran": 0.5144129306810148,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": true
+  },
+  {
+   "sembol": "KRGYO.IS",
+   "tarih": "2025-07-14",
+   "getiri": -0.5776993901754648,
+   "kalici": true,
+   "oran": 0.42230060982453516,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "MANAS.IS",
+   "tarih": "2024-11-18",
+   "getiri": -0.4554525196507573,
+   "kalici": true,
+   "oran": 0.5445474803492427,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "MANAS.IS",
+   "tarih": "2026-01-20",
+   "getiri": -0.4646906704008992,
+   "kalici": true,
+   "oran": 0.5353093295991008,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "MARTI.IS",
+   "tarih": "2026-02-17",
+   "getiri": -0.36651116128358285,
+   "kalici": true,
+   "oran": 0.6334888387164171,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "MERKO.IS",
+   "tarih": "2020-12-21",
+   "getiri": -0.5018654656631174,
+   "kalici": true,
+   "oran": 0.49813453433688254,
+   "yf_bolunme": "2020-12-21 ×0.101752",
+   "teshis": "bölünme kaydı var ama fiyat düzeltilmemiş",
+   "evrende": false
+  },
+  {
+   "sembol": "MERKO.IS",
+   "tarih": "2026-05-04",
+   "getiri": -0.8646483850302742,
+   "kalici": true,
+   "oran": 0.13535161496972578,
+   "yf_bolunme": "2026-05-05 ×7.38338",
+   "teshis": "bölünme kaydı var ama fiyat düzeltilmemiş",
+   "evrende": false
+  },
+  {
+   "sembol": "OSMEN.IS",
+   "tarih": "2024-08-01",
+   "getiri": -0.9424123628456371,
+   "kalici": true,
+   "oran": 0.05758763715436285,
+   "yf_bolunme": "2024-08-09 ×19.0998",
+   "teshis": "bölünme yanlış güne düzeltilmiş",
+   "evrende": false
+  },
+  {
+   "sembol": "PKART.IS",
+   "tarih": "2026-11-27",
+   "getiri": -0.9289024399548043,
+   "kalici": true,
+   "oran": 0.0710975600451958,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "POLHO.IS",
+   "tarih": "2025-09-16",
+   "getiri": 3.19325857240735,
+   "kalici": true,
+   "oran": 4.19325857240735,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": true
+  },
+  {
+   "sembol": "SEKFK.IS",
+   "tarih": "2026-07-13",
+   "getiri": -0.4472634647005491,
+   "kalici": true,
+   "oran": 0.5527365352994509,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "SELVA.IS",
+   "tarih": "2025-10-22",
+   "getiri": -0.41935975316030194,
+   "kalici": true,
+   "oran": 0.5806402468396981,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "SKTAS.IS",
+   "tarih": "2025-08-13",
+   "getiri": -0.4216269917090143,
+   "kalici": true,
+   "oran": 0.5783730082909857,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "TATGD.IS",
+   "tarih": "2024-12-18",
+   "getiri": -0.4430737549320528,
+   "kalici": true,
+   "oran": 0.5569262450679472,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "TSPOR.IS",
+   "tarih": "2025-06-19",
+   "getiri": 0.9459459981925293,
+   "kalici": true,
+   "oran": 1.9459459981925293,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": true
+  },
+  {
+   "sembol": "TUCLK.IS",
+   "tarih": "2025-12-02",
+   "getiri": -0.4198900786263331,
+   "kalici": true,
+   "oran": 0.5801099213736669,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "TUKAS.IS",
+   "tarih": "2025-02-03",
+   "getiri": -0.6743880259947843,
+   "kalici": true,
+   "oran": 0.32561197400521563,
+   "yf_bolunme": "2025-02-04 ×3.05642",
+   "teshis": "bölünme kaydı var ama fiyat düzeltilmemiş",
+   "evrende": true
+  },
+  {
+   "sembol": "USAK.IS",
+   "tarih": "2026-01-26",
+   "getiri": -0.3732441373129123,
+   "kalici": true,
+   "oran": 0.6267558626870877,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": true
+  },
+  {
+   "sembol": "VKING.IS",
+   "tarih": "2017-08-29",
+   "getiri": 0.5652174589088601,
+   "kalici": true,
+   "oran": 1.56521745890886,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  },
+  {
+   "sembol": "YKSLN.IS",
+   "tarih": "2025-12-01",
+   "getiri": -0.4092896391559204,
+   "kalici": true,
+   "oran": 0.5907103608440796,
+   "yf_bolunme": "yok",
+   "teshis": "kayıtsız bedelsiz/bölünme (düzeltilmemiş)",
+   "evrende": false
+  }
+ ],
+ "sinir_asim_toplam": 4619,
+ "sinir_asim_evren": {
+  "ADESE.IS": 65,
+  "AEFES.IS": 3,
+  "AKBNK.IS": 1,
+  "ALARK.IS": 2,
+  "ALBRK.IS": 13,
+  "ARCLK.IS": 5,
+  "ASELS.IS": 5,
+  "ASTOR.IS": 0,
+  "BIMAS.IS": 1,
+  "BRSAN.IS": 8,
+  "DOHOL.IS": 8,
+  "ECILC.IS": 5,
+  "EKGYO.IS": 3,
+  "ENKAI.IS": 2,
+  "EREGL.IS": 1,
+  "FENER.IS": 11,
+  "FROTO.IS": 3,
+  "GARAN.IS": 3,
+  "GLYHO.IS": 8,
+  "GOODY.IS": 2,
+  "GSDHO.IS": 4,
+  "GSRAY.IS": 22,
+  "GUBRF.IS": 5,
+  "HALKB.IS": 4,
+  "HEKTS.IS": 6,
+  "ICBCT.IS": 39,
+  "IEYHO.IS": 31,
+  "ISCTR.IS": 3,
+  "ISFIN.IS": 31,
+  "KARSN.IS": 10,
+  "KCHOL.IS": 2,
+  "KONTR.IS": 5,
+  "KRDMD.IS": 3,
+  "LRSHO.IS": 23,
+  "MGROS.IS": 2,
+  "MIATK.IS": 0,
+  "NETAS.IS": 12,
+  "ODAS.IS": 9,
+  "PEKGY.IS": 23,
+  "PETKM.IS": 3,
+  "PGSUS.IS": 6,
+  "SAHOL.IS": 1,
+  "SASA.IS": 15,
+  "SISE.IS": 3,
+  "SKBNK.IS": 8,
+  "TAVHL.IS": 2,
+  "TCELL.IS": 2,
+  "TERA.IS": 1,
+  "THYAO.IS": 3,
+  "TKFEN.IS": 1,
+  "TMSN.IS": 9,
+  "TOASO.IS": 2,
+  "TSKB.IS": 3,
+  "TSPOR.IS": 23,
+  "TTKOM.IS": 4,
+  "TUPRS.IS": 1,
+  "ULKER.IS": 1,
+  "VAKBN.IS": 4,
+  "VESTL.IS": 13,
+  "YKBNK.IS": 3,
+  "ZOREN.IS": 5
+ },
+ "sinamalar": [
+  {
+   "ad": "ozellikler.hazirla (motorun/kurulumların bütün kolonları, S1/R1 dahil)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "THYAO.IS"
+  },
+  {
+   "ad": "seviyeler.seviye_serisi (destek/direnç, pivot onayı)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "THYAO.IS"
+  },
+  {
+   "ad": "kurulumlar.tara (RAPOR_2 kurulumları)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "THYAO.IS"
+  },
+  {
+   "ad": "trader.olay_serileri (kırılım, tuzak, geri test, BOS/CHoCH, uyumsuzluk)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "THYAO.IS"
+  },
+  {
+   "ad": "trader_kurulum.hazirla (K1–K4 ön şartları)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "THYAO.IS"
+  },
+  {
+   "ad": "zaman_dilimi.haftalik_yon_serisi (önceki biten hafta)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "THYAO.IS"
+  },
+  {
+   "ad": "zaman_dilimi.haftalik_yuksek_dusuk (önceki biten hafta)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "THYAO.IS"
+  },
+  {
+   "ad": "hipotez2.likidite_olaylari (eşit tepe/dip, pivot i+5'te)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "THYAO.IS"
+  },
+  {
+   "ad": "trader_kurulum.kurulumlar_t (K1–K4, seviye haritası)",
+   "kesim": 9,
+   "sorun": [],
+   "sembol": "THYAO.IS"
+  },
+  {
+   "ad": "trader.swingler (tepe/dip etiketleri)",
+   "kesim": 9,
+   "sorun": [],
+   "sembol": "THYAO.IS"
+  },
+  {
+   "ad": "seviyeler.trend_cizgileri",
+   "kesim": 9,
+   "sorun": [],
+   "sembol": "THYAO.IS"
+  },
+  {
+   "ad": "seviyeler._pivotlar (i+n onayı, alt küme)",
+   "kesim": 7,
+   "sorun": [],
+   "sembol": "THYAO.IS"
+  },
+  {
+   "ad": "ozellikler.hazirla (motorun/kurulumların bütün kolonları, S1/R1 dahil)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "HEKTS.IS"
+  },
+  {
+   "ad": "seviyeler.seviye_serisi (destek/direnç, pivot onayı)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "HEKTS.IS"
+  },
+  {
+   "ad": "kurulumlar.tara (RAPOR_2 kurulumları)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "HEKTS.IS"
+  },
+  {
+   "ad": "trader.olay_serileri (kırılım, tuzak, geri test, BOS/CHoCH, uyumsuzluk)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "HEKTS.IS"
+  },
+  {
+   "ad": "trader_kurulum.hazirla (K1–K4 ön şartları)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "HEKTS.IS"
+  },
+  {
+   "ad": "zaman_dilimi.haftalik_yon_serisi (önceki biten hafta)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "HEKTS.IS"
+  },
+  {
+   "ad": "zaman_dilimi.haftalik_yuksek_dusuk (önceki biten hafta)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "HEKTS.IS"
+  },
+  {
+   "ad": "hipotez2.likidite_olaylari (eşit tepe/dip, pivot i+5'te)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "HEKTS.IS"
+  },
+  {
+   "ad": "trader_kurulum.kurulumlar_t (K1–K4, seviye haritası)",
+   "kesim": 9,
+   "sorun": [],
+   "sembol": "HEKTS.IS"
+  },
+  {
+   "ad": "trader.swingler (tepe/dip etiketleri)",
+   "kesim": 9,
+   "sorun": [],
+   "sembol": "HEKTS.IS"
+  },
+  {
+   "ad": "seviyeler.trend_cizgileri",
+   "kesim": 9,
+   "sorun": [],
+   "sembol": "HEKTS.IS"
+  },
+  {
+   "ad": "seviyeler._pivotlar (i+n onayı, alt küme)",
+   "kesim": 7,
+   "sorun": [],
+   "sembol": "HEKTS.IS"
+  },
+  {
+   "ad": "ozellikler.hazirla (motorun/kurulumların bütün kolonları, S1/R1 dahil)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "SASA.IS"
+  },
+  {
+   "ad": "seviyeler.seviye_serisi (destek/direnç, pivot onayı)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "SASA.IS"
+  },
+  {
+   "ad": "kurulumlar.tara (RAPOR_2 kurulumları)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "SASA.IS"
+  },
+  {
+   "ad": "trader.olay_serileri (kırılım, tuzak, geri test, BOS/CHoCH, uyumsuzluk)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "SASA.IS"
+  },
+  {
+   "ad": "trader_kurulum.hazirla (K1–K4 ön şartları)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "SASA.IS"
+  },
+  {
+   "ad": "zaman_dilimi.haftalik_yon_serisi (önceki biten hafta)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "SASA.IS"
+  },
+  {
+   "ad": "zaman_dilimi.haftalik_yuksek_dusuk (önceki biten hafta)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "SASA.IS"
+  },
+  {
+   "ad": "hipotez2.likidite_olaylari (eşit tepe/dip, pivot i+5'te)",
+   "kesim": 5,
+   "sorun": [],
+   "sembol": "SASA.IS"
+  },
+  {
+   "ad": "trader_kurulum.kurulumlar_t (K1–K4, seviye haritası)",
+   "kesim": 9,
+   "sorun": [],
+   "sembol": "SASA.IS"
+  },
+  {
+   "ad": "trader.swingler (tepe/dip etiketleri)",
+   "kesim": 9,
+   "sorun": [],
+   "sembol": "SASA.IS"
+  },
+  {
+   "ad": "seviyeler.trend_cizgileri",
+   "kesim": 9,
+   "sorun": [],
+   "sembol": "SASA.IS"
+  },
+  {
+   "ad": "seviyeler._pivotlar (i+n onayı, alt küme)",
+   "kesim": 7,
+   "sorun": [],
+   "sembol": "SASA.IS"
+  }
+ ],
+ "yarim_hafta": {
+  "THYAO.IS": {
+   "farkli_gun": 50,
+   "hafta_ici_gun": 321
+  },
+  "SASA.IS": {
+   "farkli_gun": 62,
+   "hafta_ici_gun": 321
+  }
+ }
+}
