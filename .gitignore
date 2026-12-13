@@ -24,3 +24,6 @@ gercek_islemler.csv
 analist_cagrilari.csv
 trader_ayar.json
 olcum/onbellek/trader_kurulum_islemler.parquet
+
+# Olasılık ölçümü tahmin dökümü (yeniden üretilebilir, büyük)
+olcum/sonuclar/olasilik_tahminler.parquet

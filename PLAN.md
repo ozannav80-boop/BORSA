@@ -1102,6 +1102,15 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       "geçmiş testte tabandan farksız"). Senaryo satırları her durumda HARİTA etiketli. "İŞLEM YOK" kutusu: rejim kötü,
       olasılık eşiğin altında, beklenen değer ≤ 0, düşük likidite (o yılın likit-50'si dışında), 2 gün içinde bilanço/KAP
       (takvim varsa), düşüş freni aktif. Model geçmezse olasılık hiçbir zaman al/sat önerisi gibi sunulmaz.
+    - **Ara sonuç (13.12.2026, geliştirme + doğrulama; son sınav kapalı)** (RAPOR_31, 147 deneme):
+      **Olasılık modeli GEÇMEDİ.** Doğrulamada Brier beceri 0,053 (> 0, sıralama bilgisi var), yüksek dilim 3764 örnek, üst önce
+      oranı %46,7 (taban %33,2) AMA dilimin maliyet sonrası net R'si −0,145 ve XU100'e göre %−0,38 (ilk-5 hisse-günleri %−0,80;
+      bu karşılaştırmayı geçiyor, net R şartını geçmiyor). Neden: modelin en güçlü işareti "stopa uzaklık" (negatif katsayı);
+      yüksek olasılık dar stoplu günlerde çıkıyor, orada R küçük olduğu için maliyet ve fiyat adımı R cinsinden büyüyor. Geliştirmede
+      de aynı (net R −0,234). Meta-etiket: model süzmesi adayları iyileştirmedi (doğrulama aday −0,054 R, "yap" −0,121 R).
+      LightGBM ön kayıt gereği denenmedi. **Aralık modeli üç hedefte doğrulamada geçti** (kapsama %76,0 / %80,7 / %81,9,
+      kayıp sabitten düşük); son sınav bekliyor. Not: ham 5 günlük aralıkta geliştirme kaybı sabitten yüksekti (şart yalnız
+      doğrulama + son sınav).
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

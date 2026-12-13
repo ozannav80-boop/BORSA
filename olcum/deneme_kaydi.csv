@@ -41,3 +41,7 @@ asama2:H5_td9,2026-12-13 22:52,2,H1-H5,H5_td9,DeMark TD9 alış,1,2,dogrulama,23
 asama2:H5_elder,2026-12-13 22:52,2,H1-H5,H5_elder,Elder impulse yeşile dönüş,1,2,dogrulama,132.0,-0.005681102547740298,0.7475,1.0,-0.05426739165862216,0.0,GEÇMEDİ
 asama2:H5_weinstein2,2026-12-13 22:52,2,H1-H5,H5_weinstein2,Weinstein evre 2'ye giriş,1,2,dogrulama,16.0,0.056072632095841686,0.19499999999999995,1.0,0.23714535695761696,1.0376341372797526e-06,KARAR VERİLEMEZ
 asama2:H5_altin_kesisim,2026-12-13 22:52,2,H1-H5,H5_altin_kesisim,50/200 altın kesişim,1,2,dogrulama,0.0,,,1.0,,,KARAR VERİLEMEZ
+asama3:lojistik,2026-12-13 23:02,3,olasilik,lojistik,"lojistik (C=0,1) + izotonik",1,1,dogrulama,14553.0,-0.0038054187236657407,,,,,GEÇMEDİ
+asama3:HAM5,2026-12-13 23:02,3,olasilik,HAM5,kantil: 5 günlük fiyat aralığı (ham),1,1,dogrulama,14553.0,,,,,,DOĞRULAMADA GEÇTİ – SON SINAV BEKLİYOR
+asama3:FAZLA5,2026-12-13 23:02,3,olasilik,FAZLA5,kantil: 5 gün XU100'e göre,1,1,dogrulama,14553.0,,,,,,DOĞRULAMADA GEÇTİ – SON SINAV BEKLİYOR
+asama3:FAZLA10,2026-12-13 23:02,3,olasilik,FAZLA10,kantil: 10 gün XU100'e göre,1,1,dogrulama,14553.0,,,,,,DOĞRULAMADA GEÇTİ – SON SINAV BEKLİYOR
