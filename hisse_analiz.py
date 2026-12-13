@@ -28,6 +28,16 @@ def f(x, d=2, suffix=""):
     return f"{x:,.{d}f}{suffix}" if ok(x) else YOK
 
 
+def buyuk(x):
+    """-5404714000 → '-5,4 milyar' (okunur büyük sayı)."""
+    if not ok(x):
+        return YOK
+    for b, ad in ((1e12, "trilyon"), (1e9, "milyar"), (1e6, "milyon")):
+        if abs(x) >= b:
+            return f"{x / b:.1f} {ad}".replace(".", ",")
+    return f"{x:,.0f}".replace(",", ".")
+
+
 def pct(x):
     return f"{x * 100:.1f}%" if ok(x) else YOK
 
@@ -184,7 +194,7 @@ def bayraklar(m, t):
     if m["ni"] is not None and m["ni"] < 0:
         r.append(("KRİTİK", f"Son yıl net zarar: {f(m['ni'], 0)}"))
     if m["fcf"] is not None and m["fcf"] < 0 and (m["rev_g"] or 0) > 0:
-        r.append(("KRİTİK", f"Gelir %{(m['rev_g'] or 0) * 100:.1f} büyürken serbest nakit akışı negatif ({f(m['fcf'], 0)})"))
+        r.append(("KRİTİK", f"Gelir %{str(round((m['rev_g'] or 0) * 100, 1)).replace('.', ',')} büyürken serbest nakit akışı negatif ({buyuk(m['fcf'])})"))
     elif m["ocf_ni"] is not None and m["ni"] and m["ni"] > 0 and m["ocf_ni"] < .5:
         r.append(("ORTA", f"Kâr kalitesi zayıf: faaliyet nakit akışı net kârın yalnızca {m['ocf_ni']:.2f} katı"))
     nd = m["nd_ebitda"]

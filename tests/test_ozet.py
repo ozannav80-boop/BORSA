@@ -184,3 +184,23 @@ def test_grafik_okuma_gelecegi_gormuyor():
     a = O.grafik_okuma(_ohlc_tam(yol).iloc[:70], bist=False)["plan"]
     b = O.grafik_okuma(_ohlc_tam(yol[:70]), bist=False)["plan"]
     assert {k: a[k] for k in ("alim_alt", "alim_ust", "stop", "hedef1")} == {k: b[k] for k in ("alim_alt", "alim_ust", "stop", "hedef1")}
+
+
+def test_cikarim_grafik_okumasiyla_celismez():
+    b = O.bolgeler({"fiyat": 100, "atr": 2, "alim_alt": 98, "alim_ust": 99.5, "stop": 96, "hedef1": 101, "hedef2": None,
+                    "kirilim": 101, "risk_odul": 0.3, "destek_kaynak": [], "direnc_kaynak": [], "engel": 101})
+    c = O.cikarim({"etiket": "BEKLE", "renk": "ai"}, "aşağı", "yukarı", b, [], "satis_yakin")
+    assert "satış yerine yakın" in c["metin"] and "alım bölgesine" not in c["metin"]
+
+
+def test_momentum_kisa_gosterge_adi_yok():
+    t = O.momentum_kisa("kararsız", "Kararsız: RSI 48, MACD çubukları büyüyor")
+    assert "RSI" not in t and "MACD" not in t
+    assert "şişkin" in O.momentum_kisa("alıcı", "... RSI 70 üstü: ...")
+
+
+def test_grafik_cizgi_ele():
+    import yatirim_paneli as YP
+    c = [{"p": 100, "t": "ALIM"}, {"p": 99, "t": ""}, {"p": 110, "t": "SATIŞ"}, {"p": 110.3, "t": "PİVOT"}, {"p": 115, "t": "POC"}]
+    k = YP.cizgi_ele(c, atr=2)
+    assert [x["t"] for x in k] == ["ALIM", "", "SATIŞ", "POC"]

@@ -52,3 +52,9 @@ def test_puanla_uctan_uca(tmp_path):
     assert k["A"]["n"] == 1 and k["A"]["fark"] > 0 and k["A"]["gecti"] is None
     assert k["B"]["n"] == 1 and k["B"]["yukari"] == 1
     assert "1/30" in S.karne_cumlesi(k)
+
+
+def test_ozet_satiri_kisa():
+    import senaryo as SN
+    t = SN.ozet_satiri({"gecti": False}, {"A": {"n": 3, "min_n": 30, "gecti": None}})
+    assert "geçmedi" in t and "3/30" in t and "%" not in t

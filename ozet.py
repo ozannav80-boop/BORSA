@@ -76,7 +76,7 @@ def etken_notlari(kod, et, esik20=0.03, esik5=0.02):
         etki = np.sign(hareket) * np.sign(s.get("beta") or s["beklenen"])
         neden = s.get("neden", "")
         out.append({"renk": "neg" if etki < 0 else "poz",
-                    "metin": f"{kod}, {s['ad']} ile birlikte hareket ediyor" + (f" ({neden})" if neden else "")
+                    "metin": f"{kod}, {s['ad']} ile birlikte hareket ediyor" + (f" ({neden})" if neden and "birlikte hareket" not in neden else "")
                              + f". {s['ad']} {donem} {_y(abs(hareket))} " + ("düştü" if hareket < 0 else "yükseldi")
                              + f": hisse için {'olumsuz' if etki < 0 else 'olumlu'}."})
     return out[:2]
@@ -121,8 +121,25 @@ def notlar(kod, et=None, haber_ak=None, kanitli_uyari=None, sira_ozeti=None, kri
     return out[:5]
 
 
-def cikarim(nk, kisa, uzun, b, not_listesi):
-    """Tek net çıkarım: {baslik, renk, metin}. Başlık panelin net kararıdır; metin trend, bölge ve notları birleştirir."""
+KONUM_CUMLE = {"alim_yerinde": "Fiyat alım yerinde.",
+               "satis_yakin": "Fiyat satış yerine yakın; yeni alım için geç.",
+               "orta": "Fiyat alım yeri ile satış yeri arasında.",
+               "destek_yok": "Altta yakın destek yok."}
+
+
+def momentum_kisa(mom_yon, mom_cumle=""):
+    """Özet kartı için göstergesiz tek cümle (RSI/MACD adı geçmez)."""
+    t = {"alıcı": "Güç: alıcılar güçleniyor.", "satıcı": "Güç: satıcılar baskın."}.get(mom_yon, "Güç: kararsız, iki yön de zayıf.")
+    if "70 üstü" in (mom_cumle or ""):
+        t += " Kısa vadede şişkin; geri çekilme olabilir."
+    elif "30 altı" in (mom_cumle or ""):
+        t += " Çok satılmış; tepki gelebilir."
+    return t
+
+
+def cikarim(nk, kisa, uzun, b, not_listesi, okuma_kod=None):
+    """Tek net çıkarım: {baslik, renk, metin}. Başlık panelin net kararıdır; metin trend, bölge ve notları birleştirir.
+    okuma_kod verilirse (grafik_okuma()['kod']) fiyatın konumu grafik okumasıyla aynı cümleyle söylenir (çelişmesin diye)."""
     etiket = (nk or {}).get("etiket", "BEKLE")
     renk = (nk or {}).get("renk", "ai")
     par = []
@@ -130,7 +147,9 @@ def cikarim(nk, kisa, uzun, b, not_listesi):
         par.append(f"Kısa ve uzun vadede yön {uzun}.")
     else:
         par.append(f"Uzun vadede yön {uzun}, kısa vadede {kisa}.")
-    if b.get("alim") and b.get("uzaklik") is not None:
+    if okuma_kod in KONUM_CUMLE:
+        par.append(KONUM_CUMLE[okuma_kod])
+    elif b.get("alim") and b.get("uzaklik") is not None:
         if b["uzaklik"] > 0.01:
             par.append(f"Fiyat alım bölgesinin {_y(b['uzaklik'])} üstünde; şimdiden kovalamak yerine {_f(b['alim'][1])} civarı beklenir.")
         elif b["uzaklik"] > 0:
@@ -160,7 +179,7 @@ def cikarim(nk, kisa, uzun, b, not_listesi):
                     KARAR_YOK: ("İşlem yok, bekle", "neg" if etiket in ("SAT", "UZAK DUR") else "ai")}[tk]
     if etiket == "SAT":
         baslik, renk = "Satış sinyali", "neg"
-    if b.get("engel") and tk != KARAR_VAR:
+    if b.get("engel") and tk != KARAR_VAR and okuma_kod is None:
         par.append(f"Yukarıda ilk engel {_f(b['engel'])}; bunun üstünde günlük kapanış görünümü güçlendirir.")
     return {"baslik": baslik, "etiket": etiket, "karar": tk, "neden": neden, "renk": renk, "metin": " ".join(par)}
 

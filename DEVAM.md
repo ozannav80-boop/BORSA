@@ -35,10 +35,19 @@ Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son 
 - 8501 ve 8510 panelleri yeni kodla yeniden başlatıldı.
 
 ## Yapılacaklar
-1. **Kullanıcı geri bildirimi:**
-   - Yeni Özet ve Analiz ekranını başka hisselerde de (SASA, ASELS, GARAN, AAPL) gerçek grafikle karşılaştır.
-   - Seviyeler mantıklı mı, kontrol et.
-   - Ekran hâlâ kalabalıksa kısalt.
+1. ~~Kullanıcı geri bildirimi~~ yapıldı (13.12.2026): SASA, ASELS, GARAN, THYAO, AAPL, EUPWR gerçek veriyle kontrol edildi.
+   - Seviyeler fiyata gerçekçi uzaklıkta (alım yeri %0–4 altında, satış yeri %0–8 üstünde, zarar kes ~1 ATR). SASA'daki
+     2,4 → 1,29 düşüşü gerçek (veri hatası değil).
+   - Düzeltilenler (yalnızca ekran; `grafik_okuma()` seviyeleri değişmedi, canlı senaryo karnesi bozulmasın diye):
+     üst kart artık grafik okumasıyla aynı konum cümlesini söylüyor (önce "alım bölgesine çok yakın" ↔ "yeni alım için
+     geç" çelişkisi vardı, `ozet.KONUM_CUMLE`); RSI/MACD cümlesi yerine "Güç: …" (`ozet.momentum_kisa`); tekrarlanan
+     uyarılar ve uzun yüzde satırı tek kısa satır oldu (`senaryo.ozet_satiri`, ayrıntı Canlı karne'de); grafikte birbirine
+     0,25 ATR'den yakın etiketlerden önemsiz olan çizilmiyor (`cizgi_ele`); "GARAN" gibi `.IS`'siz BIST kodu açılıyor
+     (`bist_sembolu` + bilinmeyen kodda .IS ile yeniden deneme); bilanço notunda "-5,4 milyar", "%42,9".
+   - **Gözlem (değiştirilmedi, ölçmeden kural yapılmaz):** seviyeler sık olduğu için çoğu hissede satış yeri 0,5 ATR
+     içinde kalıyor ve kart "yeni alım için geç, kazanç/risk zayıf" diyor; Bollinger bandı fiyat bandın dışındayken ters
+     rolde (alt bant direnç, üst bant destek) seviye olarak seçilebiliyor. Değiştirmek için önce PLAN.md'ye yazılmalı;
+     canlı karne aynı fonksiyonu ölçtüğü için değişiklik yeni tanımla ayrı sayılmalı.
 2. ~~Ay sonu değişim ekranı~~ yapıldı (13.12.2026): Araçlar → **Ay sonu**. `degisim.degisim_plani`:
    - Nakit + (isteğe bağlı) Takip'teki hisseler; testteki kural gibi listede kalana dokunulmaz, çıkan satılır,
      boşalan yerlere eşit para; "eşit ağırlığa getir" anahtarı isteğe bağlı. Masraf tek yön %0,15 (değiştirilebilir).

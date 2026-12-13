@@ -204,3 +204,21 @@ def gecmis_cumlesi(g):
     bas = "geçmişte tuttu" if g["gecti"] else "geçmişte ölçüldü, tutmadı"
     return (f"Alım kurulumu {bas} (2018'den beri {n} işlem, RAPOR_24): işlem başı ortalama {ort}, endekse göre {fz} "
             f"(2018–2023 / 2024–2025 / son 12 ay; maliyet sonrası).")
+
+
+def ozet_satiri(g, k):
+    """Özet ekranı için kısa tek satır: geçmiş ölçüm ve canlı karnenin durumu (sayı yığını yok; ayrıntı Canlı karne'de)."""
+    if g and g.get("gecti") is False:
+        par = ["Bu okumayla alım geçmişte ölçüldü, endeksi geçmedi: çizgileri harita olarak kullan."]
+    elif g and g.get("gecti"):
+        par = ["Bu okumayla alım geçmişte endeksi geçti."]
+    else:
+        par = ["Bu okuma henüz ölçülmedi."]
+    A = (k or {}).get("A") or {}
+    if A.get("gecti") is True:
+        par.append(f"Canlıda tuttu ({A['n']} işlem).")
+    elif A.get("gecti") is False:
+        par.append(f"Canlıda tutmadı ({A['n']} işlem).")
+    elif A:
+        par.append(f"Canlı karne: {A.get('n', 0)}/{A.get('min_n', 30)} işlem, veri birikiyor.")
+    return " ".join(par)

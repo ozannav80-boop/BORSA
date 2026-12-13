@@ -5102,6 +5102,17 @@ import trader as _trader  # noqa: E402
 TV_CDN = "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"
 
 
+def cizgi_ele(cizgi, atr, pay=0.25):
+    """Sağ eksende üst üste binen etiketleri azaltır: listede önce gelen (daha önemli) çizgiye `pay` ATR'den yakın olan
+    etiketli çizgi atılır. Etiketsiz çizgiler (ör. alım bölgesinin alt kenarı) olduğu gibi kalır."""
+    kalan = []
+    for c in cizgi:
+        if c["t"] and any(k["t"] and abs(k["p"] - c["p"]) < pay * atr for k in kalan):
+            continue
+        kalan.append(c)
+    return kalan
+
+
 def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik=470, ta=None):
     """TradingView Lightweight Charts: mumlar, hacim, Bollinger, 20/50/100/200 günlük ortalamalar, trend çizgileri,
     işlem planı çizgileri, büyük oyuncu izleri; altta MACD ve RSI. Ortalamaların güncel değeri sağ eksende yazar.
@@ -5165,6 +5176,7 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
         cizgi.append({"p": r_(tg["pivot"]), "c": "#A5B4FC", "t": "PİVOT", "s": 2})
     if tg.get("poc") and abs(tg["poc"] / fiyat - 1) <= 0.15:
         cizgi.append({"p": r_(tg["poc"]), "c": "#64748B", "t": "POC", "s": 1})
+    cizgi = cizgi_ele(cizgi, p.get("atr") or 0.005 * fiyat)
     isaret.sort(key=lambda m: m["time"])
     alt_p = {"h": [{"time": t[i], "value": round(float(v), 4), "color": ("rgba(16,185,129,0.65)" if v >= 0 else "rgba(239,68,68,0.65)")}
                    for i, v in enumerate(x["MACDh"]) if pd.notna(v)],
@@ -5628,7 +5640,7 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
     sira = ha.guvenli(lambda: _kanit.portfoy_ozeti(sembol)) if vturu == "hisse" else None
     kritik = [x for s_, x in (flags or []) if s_ == "KRİTİK"]
     notlar = _oz.notlar(kod, et, haber_ak, kanitli, sira, kritik)
-    c = _oz.cikarim(nk, kisa, uzun, b, notlar)
+    c = _oz.cikarim(nk, kisa, uzun, b, notlar, (kv.get("okuma") or {}).get("kod"))
 
     sol, sag = st.columns([3, 2], gap="medium")
     with sol:
@@ -5658,8 +5670,6 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
                 st.markdown(f"<div style='display:flex;justify-content:space-between;align-items:baseline;padding:3px 0'>"
                             f"<span style='color:#9CA3AF'>{et_}</span><span class='mono' style='font-size:1.15rem;"
                             f"font-weight:600;color:{rk}'>{_e(deg_)}</span></div>", unsafe_allow_html=True)
-        st.caption("Bölgeler ve trend geçmiş fiyattan çıkar; yön tahmini olarak testte tutmadı. Testte tutan: aylık sıralama "
-                   "ve zayıflık uyarıları. Yatırım tavsiyesi değildir.")
     okuma_karti(kv.get("okuma"))
     n1, n2 = st.columns([1, 1], gap="medium")
     with n1:
@@ -5678,6 +5688,7 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
 
 def okuma_karti(ok):
     """Grafik okuması: trader gibi 'nerede alınır, nerede satılır' ve üç senaryo."""
+    import ozet as _oz
     if not ok:
         return
     renk = {"Yukarı": UI["poz"], "Kırılım": "#F59E0B", "Aşağı": UI["neg"]}
@@ -5686,7 +5697,8 @@ def okuma_karti(ok):
     with st.container(border=True):
         st.markdown(f"<div style='color:#9CA3AF;font-size:.8rem'>GRAFİK OKUMASI</div>"
                     f"<div style='font-size:1.05rem;font-weight:600;margin:4px 0 8px'>{_e(ok['ne_yapmali'])}</div>"
-                    f"<div style='color:#D1D5DB'>• {_e(ok['durum'])}</div><div style='color:#D1D5DB'>• {_e(ok['momentum'])}</div>"
+                    f"<div style='color:#D1D5DB'>• {_e(ok['durum'])}</div>"
+                    f"<div style='color:#D1D5DB'>• {_e(_oz.momentum_kisa(ok.get('mom_yon'), ok.get('momentum')))}</div>"
                     f"<div style='margin-top:8px'>{sen}</div>", unsafe_allow_html=True)
         st.caption("Alım yeri: fiyatın hemen altındaki ilk sağlam çizgi. Satış yeri: hemen üstündeki ilk engel. "
                    "'Günlük kapanış' = günün son fiyatı; gün içi iğneler sayılmaz.")
@@ -5698,8 +5710,7 @@ def okuma_karti(ok):
         elif ok.get("alim_sinyali") and gm and gm.get("gecti") is False:
             st.warning("Bu 'alım' okuması geçmiş veride ölçüldü ve tutmadı (RAPOR_24); çizgileri harita olarak kullan, "
                        "alım için tek başına yeterli sayma.")
-        st.caption(_sn.gecmis_cumlesi(gm))
-        st.caption(_sn.karne_cumlesi(kr))
+        st.caption(_sn.ozet_satiri(gm, kr) + " Ayrıntı: Araçlar → Canlı karne.")
 
 
 def analiz_ekrani(kv, mk, sembol, dtum, vturu, haber_ak=None):
@@ -6059,6 +6070,12 @@ def pozisyon_goster(dtum, son, mk, kripto):
         st.write(f"Risk/ödül oranı: **{(hedef - giris) / (giris - stop):.2f}** (1'in altı: beklenen kazanç kayıptan küçük)")
 
 
+def bist_sembolu(sembol):
+    """THYAO → THYAO.IS (bilinen BIST hisseleri için). Diğerleri olduğu gibi."""
+    from olcum.evren import BIST as _B
+    return sembol + ".IS" if sembol and "." not in sembol and sembol + ".IS" in _B else sembol
+
+
 def main():
     st.set_page_config(page_title="Yatırım Paneli", page_icon="📊", layout="wide")
     tema_uygula()
@@ -6068,7 +6085,8 @@ def main():
         tur_sec = st.selectbox("Varlık türü", ["Hisse (BIST / ABD)", "Altın & Emtia", "Döviz", "Endeksler", "Kripto"])
     with ust2:
         if tur_sec.startswith("Hisse"):
-            sembol = st.text_input("Sembol", "AAPL", placeholder="THYAO.IS ya da AAPL").strip().upper()
+            sembol = st.text_input("Sembol", "AAPL", placeholder="THYAO ya da AAPL").strip().upper()
+            sembol = bist_sembolu(sembol)
         else:
             _ad = st.selectbox("Varlık", [a for a, _ in VARLIKLAR[tur_sec]])
             sembol = dict(VARLIKLAR[tur_sec])[_ad]
@@ -6085,6 +6103,11 @@ def main():
     on = _on_yukle([(haberleri_yukle, haber_sembol)] + ([(benchmark_yukle, MOTOR_ENDEKS[sembol.endswith(".IS")]),
                                                         (saatlik_yukle, sembol)] if vturu == "hisse" else []))
     hist, v = yukle_varlik(sembol)
+    if (hist is None or hist.empty) and tur_sec.startswith("Hisse") and "." not in sembol and sembol.isalnum():
+        h2, v2 = yukle_varlik(sembol + ".IS")          # bilinmeyen BIST kodu: .IS ile bir kez daha dene
+        if h2 is not None and not h2.empty:
+            sembol, hist, v = sembol + ".IS", h2, v2
+            vturu = varlik_turu(sembol)
     if hist is None or hist.empty:
         iskelet.empty()
         st.error(f"'{sembol}' için veri bulunamadı. Sembolü kontrol et (BIST için sonuna .IS ekle).")
