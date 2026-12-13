@@ -811,6 +811,67 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       54,70–55,05, 07.03 tetik, 08.03 açılış 55,14, 11.03 açılış TP1 üstü, %+6,45 (betikle aynı). Kontrolde ekrandaki
       "bant altında kapanırsa emir iptal" cümlesinin ölçülen kuralda olmadığı görüldü; ekran cümlesi ölçülen kurala
       uyduruldu (kural değişmedi). Panel: kart her durumda gösterilir, yanında "geçmişte ölçüldü, endeksi geçmedi".
+29. **İşlem planı motoru v2: kısa vade ve uzun vade ayrı** (`islem_plani.py`: `kisa_vade_plani`, `uzun_vade_plani`,
+    `analist_anlatimi`; `olcum/islem_plani_testi.py` → `RAPOR_28_ISLEM_PLANI.md`). Şartlar ölçümden ÖNCE, 13.12.2026'da
+    yazıldı. Kaynak: kullanıcının 13.12.2026 isteği (TUPRS vakası; çelişkisiz, iki vadeli, senaryolu kart). v1
+    (`grafik_okuma`, canlı karne), v2, v3, plan kartı (madde 28) ve motor.karar() değişmez. Bütün eşikler `islem_plani.py`
+    başındaki sabitlerdir; sonuca bakarak değiştirilmez. Grafik okumasının beşinci ölçümü: şansla geçme olasılığı artıyor,
+    bu yüzden v1 olayından da iyi olmak şart.
+    - **Seviyeler (iki vade ortak):** günlük tepe/dip (n = 3, 250 gün), SMA20/50/100/200, Bollinger (fiyat bandın içindeyken;
+      alt bant yalnızca SMA20 5 günde yükselen/yatayken destek, üst bant yalnızca düşen/yatayken direnç), kırılmamış trend
+      çizgileri, yuvarlak sayılar (adım 5 × 10^(basamak − 1)), haftalık tepe/dip (n = 3, 156 hafta), hacim profilinin en
+      yoğun fiyatı (250 gün, 0,5 ATR kutu), kırılan seviye (rol değişimi). Kısa vadeye ek: önceki günün yükseği/düşüğü,
+      günlük pivot P/R1/S1, son 10 günün kısa tepe/dipleri (n = 2), son 21 günün tepesi/dibi. 0,25 ATR içindekiler tek
+      bölge (en geniş 0,6 ATR). **Güçlü** = ≥ 3 ayrı tepe/dip teması ya da ≥ 2 farklı kaynak türü (ya da kırılan seviye);
+      değilse "zayıf ara durak", alım/satış yeri seçilmez. Arama aralığı kısa 4 ATR aşağı / 4 yukarı, uzun 6 / 8.
+    - **Sert hareket günü:** günlük ≤ −%3 (≥ +%3) ya da gövde ≥ 1,5 ATR + kapanış gün aralığının dip (tepe) %25'inde +
+      hacim ≥ 1,2 × önceki 20 gün. Son 5 günde sert gün varsa ve durulmadıysa (sonraki bir günde yeni dip/tepe yok ya da
+      gün aralığı < sert günün %70'i) ters yönde "şimdi al / şimdi sat" yazılmaz; ölçümde tetik günü ters yönde sert
+      gün olamaz.
+    - **Kırılım:** son 3 günde (k = 0, 1, 2), bir önceki günün ilk güçlü desteğinin alt kenarının altında kapanış ve o
+      günden bugüne kapanış bölgenin üst kenarını geçmediyse: o vadede alım durumu yok, "destek kırıldı, X geri
+      alınmadıkça alım yok"; kırılan bölge güçlü direnç olur.
+    - **Alım bandı** = güçlü destek ile destek + 0,3 ATR (destek = bölgenin üst kenarı; fiyat bölgenin içindeyse alt
+      kenarı). R/Ö = (TP1 − bandın üst ucu) / (bandın üst ucu − stop), bant üst ucu fiyatı geçmez; **R/Ö ≥ 2** şart.
+    - **Kısa vade (1–5 gün):** yön = fiyatın SMA5/10/20'ye göre konumu (≥ 2'sinin üstü yukarı, ≤ 1 aşağı) + son 3 günün
+      tepe/dibi önceki 3 güne göre. Stop = bant içindeki ya da 0,5 ATR altındaki son kısa dip (yoksa bant alt ucu) −
+      0,3 ATR, girişe en az 0,5, en çok 1,2 ATR (aşarsa işlem yok). TP1 = önündeki ilk güçlü direncin 0,1 ATR altı,
+      girişten 1–2 ATR (ilk uygun güçlü direnç 2 ATR'den uzaksa hedef yok); TP2 sonraki güçlü direnç. Yön aşağıysa alım
+      durumu (2, 3) yazılmaz. **Açığa satış** (yalnızca VİOP listesindeki hisseler, yön aşağı ya da kırılım varsa, alım
+      durumu yoksa): bant = ilk güçlü direncin alt kenarı − 0,3 ATR ile alt kenar; stop bant üstü (ya da bölgedeki son
+      kısa tepe) + 0,3 ATR, girişe 0,5–1,2 ATR; TP1 ilk güçlü desteğin 0,1 ATR üstü, 1–2 ATR; R/Ö ≥ 2. Risk %0,5.
+    - **Uzun vade (haftalar–aylar):** yön etiketi: fiyat ≥ SMA200 iken SMA20 < 50 < 100 ya da SMA50 10 günde düşüyorsa
+      "yukarı ama bozuluyor", SMA50 > SMA200 ve SMA200 20 günde düşmüyorsa "yukarı", değilse "yatay"; fiyat < SMA200 iken
+      SMA50 < SMA200 ya da SMA200 düşüyorsa "aşağı", değilse "yatay". "Aşağı" ve fiyat SMA20 ile SMA50'nin altındaysa
+      yalnızca istisna: güçlü tarihi destek (≥ 3 temas ya da haftalık seviye) + hacimli yeşil dönüş mumu + R/Ö ≥ 3 ile
+      "şimdi al". Stop = destek bölgesindeki ya da 1 ATR altındaki en alçak dip (yoksa bölge alt kenarı) − 0,5 ATR,
+      girişe 1,5–2,5 ATR. TP1 = ilk güçlü direncin 0,2 ATR altı, bant üstünden ≥ 1,5 ATR; TP2 sonraki. Risk %1.
+    - **Durumlar ve sıra:** 1 ŞİMDİ ALINABİLİR (ilk güçlü destek bandında: düşük ≤ bant üstü, kapanış bant içinde ya da
+      en fazla 0,1 ATR üstünde; onay mumu: yeşil, alt iğne ≥ %40, hacim ≥ 1,2 × üçten ikisi; R/Ö ≥ 2; kırılım yok; sert
+      satış durulmuş) → 3 KIRILIMDA AL (ilk güçlü direncin alt kenarı fiyata ≤ 0,5 ATR; Z = üst kenar; stop kısa Z'nin
+      altında 0,5–1,2 ATR / uzun 1,5–2,5 ATR; R/Ö ≥ 2) → 2 ŞU OLURSA AL (güçlü destekler yakından uzağa, R/Ö ≥ 2 veren
+      ilk bant) → kısa vadede AÇIĞA SATIŞ → 4 UZAK DUR (neden + tekrar bakılacak seviye). Kart hiçbir zaman boş değil.
+    - **Ölçüm:** evren standart (31 BIST + 10 ABD), 2018 – bugün, her gün yalnızca o güne kadarki veri (kırılım için
+      önceki günlerin ilk güçlü desteği o günlerin verisiyle). Giriş: durum 1 → t+1 açılış; durum 2 → tetik (sonraki
+      kısa 5 / uzun 10 iş gününde düşük ≤ bant üstü ve kapanış ≥ bant altı, o gün sert satış günü değil) → ertesi açılış;
+      durum 3 → tetik (aynı sürede kapanış > Z ve hacim ≥ 1,2 × önceki 20 gün) → ertesi açılış; açığa satış → tetik (5 gün
+      içinde yüksek ≥ bant altı ve kapanış ≤ bant üstü, o gün sert alış günü değil) → ertesi açılış. Çıkış **kısa**:
+      `olcum.altyapi.simule` (stop / TP1 gün içinde, açılış stop ötesindeyse açılışta, aynı gün ikisi → stop, en geç 5.
+      gün kapanışı). Çıkış **uzun**: TP1 gün içinde (açılış üstündeyse açılışta); stop yalnızca haftanın son işlem
+      gününde kapanış stop altındaysa o kapanıştan (giriş günü açılışı stop altındaysa açılışta); en geç 40. gün kapanışı.
+      Maliyet gidiş-dönüş %0,30. Endekse göre: aynı pencerede XU100 / ^GSPC (açığa satışta getiri + endeks getirisi, yani
+      endekse karşı korumalı satış). Şüpheli veri pencereleri atılır. **Taban (rastgele gün)**: her vade için en yakın
+      güçlü desteğin alım adayının stop ve TP1'i olan bütün günler, t+1 açılış, aynı çıkış; açığa satış için satış
+      adayının stop ve TP1'i olan bütün günler. **v1**: RAPOR_24 JSON'undaki "alım düşünülebilir" (endekse göre).
+      Bilgi: TP1'e stoptan önce varma oranı, tetiklenme oranı, durum günlerinin sıklığı, %0,2 maliyet.
+    - **Bir durum geçer ancak** üç dönemin (geliştirme 2018–2023, doğrulama 2024 – 10.12.2025, son 12 ay) hepsinde:
+      n ≥ 30 / 10 / 10, maliyet sonrası ortalama > 0, endekse göre > 0, endekse göre tabandan büyük **ve** (alım
+      durumlarında) v1 olayından büyük. Kısa vade ve uzun vade ayrı ayrı değerlendirilir; her vadede durumlar ayrı.
+    - Kart her durumda gösterilir. Geçen durumun yanında "geçmiş veride ölçüldü: tuttu (… işlem, endekse göre …)",
+      geçmeyenin yanında "ölçüldü, tutmadı – yalnızca harita". Kartın kısa vade etiketi ölçüm gelene kadar "geçmiş
+      veride ölçülmedi / deneysel". "Fikrimi değiştirecek şey", "Elinde varsa", lot ve analist anlatımı ölçülmez.
+      Kararlar ayrı bir canlı deftere (`islem_plani_defteri.csv`, akşam defteri) yazılır ve Canlı karne'de aynı kurallarla
+      puanlanır (en az 30 tamamlanmış işlem olmadan sonuç söylenmez). motor.karar() değişmez; ters bulgu kural yapılmaz.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
