@@ -911,6 +911,71 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
         Sonuç: tek hissenin kendi grafiğinden alım/satım yeri okuması beşinci kez de rastgele günden ayrışmadı; tutan tek
         alım kuralı aylık sıralama.
 
+30. **TRADER sekmesi: dört swing kurulumu, piyasa filtresi, sabit işlem yönetimi** (`trader_kurulum.py`,
+    `olcum/trader_kurulum_testi.py` → `olcum/RAPOR_TRADER.md`, `olcum/sonuclar/trader_kurulum_istatistik.json`). Şartlar
+    ölçümden ÖNCE, 13.12.2026'da yazıldı. Kaynak: kullanıcının 13.12.2026 "iyi swing trader gibi çalışsın" isteği.
+    **Uyarı (ölçülenler tablosu):** bunlara çok yakın fikirler ölçüldü ve tutmadı: trendde geri çekilme, VCP/sıkışma
+    kırılımı, Wyckoff (RAPOR_2), sıkışma sonrası kırılım (RAPOR_11), geri test (RAPOR_6, 13), destekten alım (RAPOR_24–28).
+    Farkı: kurulumlar birlikte trend şartı + hacim + R/Ö ≥ 2 + TP1'de yarım satış / başa baş stop / 10 günlük ortalamayla
+    takip eden sabit yönetimle ve piyasa filtresiyle ölçülüyor. Önceki sonuçlar yüzünden geçme ihtimali düşük; yine de
+    kullanıcının tanımı olduğu için ayrı sürüm olarak ölçülür. Gün içi işlem yok. motor.karar() ve canlı karne değişmez.
+    - **Evren:** 31 BIST hissesi (`olcum.evren.BIST`), endeks XU100. ABD ölçülmez (piyasa filtresi XU100). 2018 – 11.12.2026.
+      Her gün t yalnızca t'ye kadarki veriyle. ATR = `gostergeler` ATR (14). Hacim ortalaması = önceki 20 gün (t hariç).
+    - **Piyasa filtresi (t günü XU100):** kapanış > SMA50 ve SMA50 > SMA50[t−10] → yeşil; değilse kapanış > SMA200 → sarı
+      (yarım risk); değilse kırmızı (yeni alım yok).
+    - **Ortak:** trend şartı T = kapanış > SMA50 > SMA200 ve SMA200 > SMA200[t−20] (K4 hariç). Hacim teyidi V = hacim ≥ 1,2 ×
+      ortalama. Güçlü seviye = `islem_plani.seviye_haritasi(d, trend_cizgileri(d), islem_plani.UZUN)` bölgelerinden
+      `guclu` olanlar (panelin seviyeleriyle aynı kaynak). R/Ö = (TP1 − kapanış_t) / (kapanış_t − zarar kes); **R/Ö < 2
+      ise kurulum yok**. TP2 (hepsinde) = TP1'in üstündeki ilk güçlü direncin alt kenarı, kapanış_t + 3 ATR'yi geçmiyorsa;
+      yoksa TP2 yok (kalan yarı yalnızca 10 günlük ortalama / süre / başa baş stopla çıkar).
+    - **K1 geri çekilmede alım:** T; son 20 günün (t dahil) en yükseği − düşük_t ≥ 1 ATR; güçlü bir destek bölgesi Z
+      (alt kenarı ≤ kapanış) için Z.alt − 0,5 ATR ≤ düşük_t ≤ Z.ust + 0,5 ATR (birden çoksa en üstteki); kapanış > açılış,
+      kapanış > yüksek_{t−1}; V. Zarar kes = Z.alt − 0,5 ATR. TP1 = son 20 günün (t dahil) en yükseği.
+    - **K2 sıkışmadan kırılım:** T; bant = t−15 … t−1 (15 gün), tepe = en yüksek, dip = en düşük; bant yüksekliği ≤ 3,5 ATR_{t−1}
+      ve |kapanış_{t−1} − kapanış_{t−15}| ≤ 0,6 × yükseklik (yatay, panelin bant tanımıyla aynı eşikler); üç 5 günlük
+      dilimin aralığı (en yüksek − en düşük) her biri bir öncekinden küçük; son dilimin ortalama hacmi < ilk dilimin;
+      kapanış_t > bant tepesi ve hacim ≥ 1,5 × ortalama. Zarar kes = son dilimin dibi − 0,3 ATR; kapanıştan uzaklık
+      2 ATR'yi geçerse kapanış − 2 ATR. TP1 = kapanış + 2 × (kapanış − zarar kes) (R/Ö tanımdan 2).
+    - **K3 kırılan direncin testi:** T; t−10 … t−1 arasında bir k gününde kapanış_k > D = k'dan önceki 60 günün en
+      yükseği (ilk böyle gün; birden çok k varsa en yakını); t'de düşük_t ≤ D + 0,5 ATR, kapanış_t > D, kapanış > açılış.
+      Zarar kes = D − 0,7 ATR. TP1 = k … t−1 arasındaki en yüksek.
+    - **K4 sahte kırılım (spring):** trend şartı yok; kapanış_t ≥ SMA200 − 1 ATR; S = önceki 60 günün en düşüğü
+      (aynı gün: t−60 … t−1; ertesi gün: t−61 … t−2). Aynı gün: düşük_t < S ve kapanış_t > S. Ertesi gün: düşük_{t−1} < S,
+      kapanış_{t−1} ≤ S, kapanış_t > S. V (t günü). İğne dibi = olaydaki en düşük. Zarar kes = iğne dibi − 0,3 ATR.
+      TP1 = kapanışın üstündeki ilk güçlü direncin alt kenarı (yoksa kurulum yok).
+    - **İşlem yönetimi (hepsinde aynı):** giriş t+1 açılış (açılış ≤ zarar kes ya da ≥ TP1 ise işlem açılmaz, sayılır).
+      Her gün j: açılış ≤ stop → açılıştan çık; düşük ≤ stop → stoptan; (TP1 alınmadıysa) açılış ≥ TP1 → yarısı açılıştan,
+      yüksek ≥ TP1 → yarısı TP1'den; aynı gün stop ve TP1 → stop. TP1'den sonra stop = giriş; TP1 günü düşük ≤ giriş ise
+      kalan yarı girişten çıkar. Kalan yarı: TP2 (açılış ≥ TP2 → açılış, yüksek ≥ TP2 → TP2), sonra kapanış < SMA10 →
+      kapanıştan. 20. işlem günü (t+20) kapanışında hepsi kapanır. Maliyet tek yön %0,15 (gidiş-dönüş %0,30, parçalı
+      satışlar dahil). Getiri = iki yarının ortalaması − %0,30; R = getiri / ((giriş − zarar kes) / giriş).
+      Endekse göre = getiri − aynı pencerede XU100 (giriş açılışından son çıkış gününün kapanışına). Şüpheli veri günü
+      (±%10,5) pencereye düşerse işlem sayılmaz.
+    - **Güç puanı (0–100, yalnızca sıralama; şartı etkilemez):** aylık sırada ilk 5: 30, 6–10: 15 (sıra bir önceki ay
+      sonunun `siralama` puanıyla); haftalık uyum: haftalık kapanış > 10 haftalık ortalama 10 + ortalama 4 hafta öncesinden
+      yüksek 10; hacim 20 × kırp((hacim/ort − 1), 0, 1); endekse göre 63 günlük fark 15 × kırp(fark / %10, 0, 1); R/Ö
+      15 × kırp((R/Ö − 2) / 2, 0, 1).
+    - **Kıyaslar:** (a) rastgele giriş: her işlem için aynı hissede aynı dönemden rastgele bir gün, aynı tutma süresi
+      (işlemin gün sayısı), t+1 açılış al, süre sonu kapanış sat, %0,30, endekse göre; 1000 tekrar → ortalamaların
+      dağılımı (tohum 0). (b) XU100 al-tut, dönemde yıllık. (c) aylık ilk 5'i ay sonu almak (`siralama_testi.portfoy`),
+      dönemde yıllık. Portföy (bilgi): sermayenin %1'i risk (sarıda %0,5), lot = risk / (giriş − zarar kes), pozisyon
+      değeri en fazla sermayenin 1/5'i (kaldıraç yok), aynı anda en fazla 5 işlem (aynı gün güç puanı sırasıyla),
+      gerçekleşen sonuçla sermaye eğrisi → yıllık getiri ve en büyük düşüş. %10 düşüşte durma kuralı ölçümde uygulanmaz
+      (yeniden başlama tanımı yok); panelde uyarıdır.
+    - **Varyantlar (16):** K1–K4 × piyasa filtresi kapalı / açık (açık: kırmızı günlerde işlem yok) × bütün hisseler /
+      yalnız aylık ilk 5. **Ana varyant = filtre açık, bütün hisseler**; rozet yalnızca ana varyanttan gelir. Alt grupta
+      geçip ana varyantta geçmeyen kurulum "alt grupta geçti, yeni ön kayıt + canlı defter gerekir" diye yazılır, rozeti
+      değişmez.
+    - **Bir kurulum geçer ancak** doğrulama (2024 – 10.12.2025) VE son 12 ay (11.12.2025 – 11.12.2026) dönemlerinin
+      ikisinde de: işlem ≥ 30, endekse göre ortalama > 0 ve > rastgele girişin 1000 ortalamasının %95 dilimi. İki dönemden
+      birinde işlem < 30 ise **KARAR VERİLEMEZ** (sarı "Henüz kanıt yok"). Geliştirme (2018–2023) yalnızca rapor edilir.
+      Bilgi: işlem sayısı, yılda fırsat, kazanma oranı, ortalama R, işlem başı getiri, endekse göre, %90 aralık (haftaya
+      göre kümelenmiş bootstrap), portföy yıllık getiri / en büyük düşüş, XU100 al-tut, aylık ilk 5.
+    - **Panel (her sonuçta):** TRADER sekmesi kurulumları gösterir; rozet GEÇTİ → yeşil "Geçmişte tuttu", GEÇMEDİ → gri
+      "Geçmişte tutmadı – yalnız harita", KARAR VERİLEMEZ → sarı "Henüz kanıt yok". Geçmeyen kurulum hiçbir zaman "ŞİMDİ
+      AL" diye büyük gösterilmez. "Yarın izle", güç puanı, analist anlatımı ve analist karnesi ölçülmez. Sanal işlemler
+      yukarıdaki yönetimle (aynı fonksiyon) yürür ve kendi karnesi 30 işlemden önce "henüz karar için az" der.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
