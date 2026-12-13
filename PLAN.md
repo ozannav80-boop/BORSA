@@ -1049,6 +1049,15 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Panel:** geçen kural "ONAYLI" etiketli gösterilir; geçmeyen (ve KARAR VERİLEMEZ) kurallar yalnız "Harita"
       sekmesinde, gri ve küçük, "HARİTA — geçmiş testte rastgeleden farksız" notuyla; asla al/sat önerisi gibi değil.
       Ters çıkan bulgu (ör. bir kural tabanın belirgin altında) kurala çevrilmez.
+    - **Ara sonuç (13.12.2026, geliştirme + doğrulama; son sınav kapalı): hiçbiri doğrulamada geçmedi** (RAPOR_30).
+      Doğrulamada (2023–2024) XU100'e göre işlem başı: H1 %+0,08 (118 işlem; rastgele %95 dilimi %+0,12), H1f %+0,28 (78; %95
+      dilimi %+0,28), H3 %−0,33 (146), H3f %−0,39, pocket pivot %+0,46 (89; %95 dilimi %+1,03), Elder %−0,57 (132), spring
+      %−1,02 (83); H2, H2f, holy grail, VCP, TD9, Weinstein evre 2 (16 işlem, %+5,61), altın kesişim < 30 işlem → KARAR
+      VERİLEMEZ. Bütün q = 1,00, DSR ≈ 0 (143 deneme). H4 filtresi doğrulamada 3 kuralın 2'sinde biraz iyi, son sınav bekliyor.
+      **Yan bulgu (önemli):** momentum ilk-5 tarihsel evrende geliştirmede yıllık %+55,6 (XU100 %+33,0), doğrulamada %+37,4
+      (XU100 %+40,9; aylık fark ≈ 0). Eski 31 hisselik evrende geliştirme %+91,3 idi: hayatta kalma yanlılığı sıralamanın
+      geçmiş başarısının büyük kısmını şişirmiş. Elle kontrol: AKBNK H3, 21.03.2024 sinyal (kapanış 40,91 ≥ 0,95 × 41,87; hacim
+      197 M > 1,5 × 77 M), 22.03 açılış 41,07, 20. gün (25.04) kapanış 54,45 → net %+31,99, XU100 %+6,05 (betikle aynı).
 
 33. **Aşama 3: olasılık + aralık motoru** (`olasilik/` paketi; `olcum/olasilik_testi.py` → `olcum/RAPOR_31_OLASILIK.md`,
     `olcum/sonuclar/olasilik.json`, canlı model `olasilik/model.json`). Şartlar ölçümden ÖNCE, 13.12.2026'da yazıldı (H1–H5
