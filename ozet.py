@@ -970,7 +970,8 @@ def grafik_okuma_v3(d, trend=None, bist=True, onceki=None):
             "etiket": etiket, "uzun_vade": uzun, "kirilim": kir, "sert_mum": sert, "risk_odul": rr,
             "rr_zayif": rr is not None and rr < V3_RR_MIN, "gun_degisim": gun_deg, "sert_hareket": abs(gun_deg) >= V3_SERT_DUSUS,
             "engel_once": engel, "durak": durak, "haftalik": hf, "alim": alim, "satis": satis, "alim2": alim2, "satis2": satis2,
-            "ilk_bolge": (des[0]["alt"], des[0]["ust"]) if des else None}
+            "ilk_bolge": (des[0]["alt"], des[0]["ust"]) if des else None,
+            "destekler": des, "direncler": dir_, "adim": adim}
 
 
 # ---- v3 ekran yardımcıları (ölçüme girmez)

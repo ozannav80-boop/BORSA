@@ -802,6 +802,15 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - Kart her durumda gösterilir (kullanıcının kuralı). Geçen durumun yanında "geçmişte ölçüldü, tuttu", geçmeyenin
       yanında "geçmişte ölçüldü, endeksi geçmedi: tek başına sinyal değil" yazar. Canlı karne v1'i ölçmeye devam eder;
       motor.karar() değişmez; ters bulgu kural yapılmaz.
+    - **Sonuç (13.12.2026): üç durum da GEÇMEDİ** (RAPOR_27). Endekse göre işlem başı: durum 1 (şimdi al) %−0,13 /
+      %+0,08 / %−1,30 (581 / 175 / 91 işlem); durum 2 (bekleme emri, tetiklenen) %−0,32 / %−0,34 / %−0,45 (22.793 /
+      7.086 / 3.630); durum 3 (kırılımda al, tetiklenen) %−0,71 / %−1,35 / %−1,35 (270 / 122 / 31). Rastgele gün
+      %−0,26 / %−0,37 / %−0,55. R/Ö ≥ 2 planlansa da TP1 stoptan önce yalnızca %20–59 oranında geliyor. Kart günlerin
+      çoğunda "şu olursa al" gösteriyor (geliştirmede 40.472 / 59.810 gün); bekleme emri %58–63 tetikleniyor. "Uzak dur"
+      günleri sonrası 10 gün bütün günlerden farksız (%+0,19 / %−0,02 / %−0,11). Elle kontrol: GARAN 01.03.2024, bant
+      54,70–55,05, 07.03 tetik, 08.03 açılış 55,14, 11.03 açılış TP1 üstü, %+6,45 (betikle aynı). Kontrolde ekrandaki
+      "bant altında kapanırsa emir iptal" cümlesinin ölçülen kuralda olmadığı görüldü; ekran cümlesi ölçülen kurala
+      uyduruldu (kural değişmedi). Panel: kart her durumda gösterilir, yanında "geçmişte ölçüldü, endeksi geçmedi".
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

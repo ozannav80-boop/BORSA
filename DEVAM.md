@@ -85,6 +85,12 @@ Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son 
    v3'ü harita olarak gösteriyor (güçlü destek, ilk durak, ilk direnç, satış, zarar kes, risk/ödül, uzun vade "yukarı ama
    bozuluyor" etiketi, momentum + hacim cümlesi, ≥ %3 günlerde haber / emtia notu, sade grafik + "Grafikte ayrıntı"
    düğmesi). TUPRS vakası `tests/test_grafik_okuma_v3.py` (veri `tests/veri/TUPRS_IS_20261211.csv`). Canlı karne v1.
+10. ~~Dört durumlu plan kartı~~ ölçüldü (13.12.2026, PLAN.md 28, ön kayıt 5a2c392): **üç alım durumu da GEÇMEDİ**
+   (RAPOR_27). Kullanıcının kuralıyla Özet'in üst kartı artık her hissede ŞİMDİ ALINABİLİR / ŞU OLURSA AL / KIRILIMDA AL /
+   UZAK DUR'dan birini somut sayılarla gösteriyor (`plan_karti.py`): giriş, zarar kes, TP1/TP2, R/Ö ≥ 2, 10 günde banda
+   gelme olasılığı, lot (hesap girilirse, %1 risk), fikrimi değiştirecek şey, elinde varsa, aylık sıra ve "geçmişte
+   ölçüldü, endeksi geçmedi" satırı. TUPRS: ŞU OLURSA AL, bant 310,50–314,50, stop 308,50, TP1 333, R/Ö 3,1
+   (`tests/test_plan_karti.py`).
 6. **İsteğe bağlı:** `karar_sekmesi` artık ekranda kullanılmıyor; ileride kaldırılabilir.
 
 ## Kurallar (değişmez)

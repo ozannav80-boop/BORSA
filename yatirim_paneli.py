@@ -5076,6 +5076,7 @@ def ui_motor_karti(baslik, k):
 
 import anlatim as _anl  # noqa: E402
 import plan as _plan  # noqa: E402
+import plan_karti as _pk  # noqa: E402
 
 
 @st.cache_data(ttl=900, show_spinner="Alım-satım planı hesaplanıyor...")
@@ -5663,19 +5664,33 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
         if sn_:   # sert harekette not ve dış etken notları en üstte
             notlar = [sn_] + sorted(notlar, key=lambda n: 0 if "birlikte hareket" in n["metin"] else 1)
     c = _oz.cikarim(nk, kisa, uzun, b, notlar, (g3 or kv.get("okuma") or {}).get("kod"))
+    pk = ha.guvenli(lambda: _pk.plan_karti(dtum, g=g3)) if g3 else None
+    if pk:   # dört durumlu plan kartı (PLAN.md 28): üst kart onun başlığını taşır, çelişki olmaz
+        km = _pk.kart_metni(pk, st.session_state.get("hesap_lot"), _json_oku(Path(__file__).with_name("olcum") / "sonuclar"
+                                                                            / _pk.SONUC_JSON), sira)
+        c = {"baslik": km["baslik"], "metin": km["ana"], "renk": km["renk"]}
+        if pk["plan"]:   # grafik kartın sayılarını çizer
+            pp = pk["plan"]
+            p = dict(p, alim_alt=pp["bolge"][0] if pk["durum"] != 3 else None, alim_ust=pp["bolge"][1] if pk["durum"] != 3 else None,
+                     stop=pp["stop"], hedef1=pp["tp1"], hedef2=pp.get("tp2"), kirilim=pp["giris"] if pk["durum"] == 3 else None)
+            if pk["durum"] == 3:
+                p.update(alim_alt=pp["giris"], alim_ust=pp["giris"])
 
     sol, sag = st.columns([3, 2], gap="medium")
     with sol:
         olaylar = {k: v["tarihler"] for k, v in (kv["py_ist"] or {}).items()}
         ta = ha.guvenli(lambda: trader_onbellek(sembol, kv["son_gun"], dtum))
-        cz = dict(p, hedef_ad="SATIŞ", hedef2_ad="KIRILIRSA HEDEF", alim_ad="GÜÇLÜ DESTEK" if g3 else "ALIM") if p.get("alim_ust") is not None else {k: p.get(k) for k in ("kirilim", "atr", "durak_ust")}
+        alim_ad = ({1: "ALIM", 2: "BEKLEME BANDI", 3: "KIRILIM (AL)"}.get(pk["durum"], "GÜÇLÜ DESTEK") if pk
+                   else ("GÜÇLÜ DESTEK" if g3 else "ALIM"))
+        h_ad = ("TP1", "TP2") if pk and pk["plan"] else ("SATIŞ", "KIRILIRSA HEDEF")
+        cz = dict(p, hedef_ad=h_ad[0], hedef2_ad=h_ad[1], alim_ad=alim_ad) if p.get("alim_ust") is not None else {k: p.get(k) for k in ("kirilim", "atr", "durak_ust")}
         ayrinti = st.toggle("Grafikte ayrıntı", False, key="grafik_ayrinti",
                             help="Kapalıyken yalnızca güçlü destek, ilk durak, satış, kırılırsa hedef, zarar kes ve 20/50/200 "
                                  "günlük ortalamalar çizilir. Açınca Bollinger, 100 günlük ortalama, trend çizgileri, izler ve pivot da gelir.")
         tv_grafik(dtum, cz, olaylar if ayrinti else None, sembol, para, ta=(ta or {}).get("grafik") if ayrinti else None,
                   yukseklik=330, sade=not ayrinti)
     with sag:
-        renk = {"poz": UI["poz"], "neg": UI["neg"]}.get(c["renk"], "#A5B4FC")
+        renk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(c["renk"], "#A5B4FC")
         with st.container(border=True):
             st.markdown(f"<div style='font-size:1.7rem;font-weight:700;color:{renk};line-height:1.2'>{_e(c['baslik'])}</div>"
                         f"<div style='color:#D1D5DB;margin-top:6px'>{_e(c['metin'])}</div>", unsafe_allow_html=True)
@@ -5687,6 +5702,9 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
                              color={"yukarı": "green", "aşağı": "red", "yukarı ama bozuluyor": "orange"}.get(y, "gray"))
         if g3:
             hr = _oz.harita_v3(g3, v3_gecti())
+        if pk:
+            plan_kutusu(km)
+        elif g3:
             rk_ = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B", "gri": "#9CA3AF"}
             with st.container(border=True):
                 for et_, deg_, rk in hr["satirlar"]:
@@ -5696,7 +5714,7 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
                 if hr["rr_uyari"]:
                     st.warning(hr["rr_uyari"])
     if g3:
-        okuma_karti_v3(g3, hr)
+        okuma_karti_v3(g3, hr, plan_var=bool(pk))
     else:
         _okuma_v1_kutusu(kv, b, sag)
     n1, n2 = st.columns([1, 1], gap="medium")
@@ -5714,18 +5732,38 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
             flas_haberler(haber_ak, et)
 
 
+def plan_kutusu(km):
+    """Plan kartının sayıları, 'fikrimi değiştirecek şey', 'elinde varsa', aylık sıra ve ölçüm bilgisi."""
+    with st.container(border=True):
+        for et_, deg_ in km["satirlar"]:
+            rk = {"Zarar kes": UI["neg"], "TP1": "#F59E0B", "TP2": "#F59E0B"}.get(et_, "#E5E7EB")
+            st.markdown(f"<div style='display:flex;justify-content:space-between;align-items:baseline;padding:2px 0'>"
+                        f"<span style='color:#9CA3AF'>{_e(et_)}</span><span class='mono' style='font-size:1.05rem;"
+                        f"font-weight:600;color:{rk}'>{_e(deg_)}</span></div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='margin-top:8px;color:#D1D5DB'><b>Fikrimi değiştirecek şey:</b> {_e(km['fikir'])}</div>"
+                    f"<div style='color:#D1D5DB'><b>Elinde varsa:</b> {_e(km['elinde'][0])}. {_e(km['elinde'][1])}</div>"
+                    + (f"<div style='color:#D1D5DB'><b>Aylık güç sırası:</b> {_e(km['sira'])}</div>" if km["sira"] else ""),
+                    unsafe_allow_html=True)
+        st.caption(km["olcum"] + " 'Fikrimi değiştirecek şey', 'Elinde varsa' ve lot ölçülmedi. Yatırım tavsiyesi değildir.")
+        st.session_state.setdefault("hesap_lot", 0)
+        st.number_input("Hesap büyüklüğü (lot için)", min_value=0, step=10_000,
+                        key="hesap_lot", help="Girersen lot, hesabın %1'i riske girecek şekilde hesaplanır: "
+                                              "hesap × %1 / (giriş − zarar kes).")
+
+
 def v3_gecti():
     """RAPOR_26 (PLAN.md 27) sonucu: True ise kart 'alım düşünülebilir' der; yoksa harita."""
     j = _json_oku(Path(__file__).with_name("olcum") / "sonuclar" / "grafik_okuma_v3_istatistik.json") or {}
     return bool(j.get("gecti"))
 
 
-def okuma_karti_v3(g, hr):
+def okuma_karti_v3(g, hr, plan_var=False):
     """Grafik okuması v3: tek cümle, ortalama durumu, momentum ve hacim, senaryolar."""
     renk = {"Yukarı": UI["poz"], "Kırılım": "#F59E0B", "Aşağı": UI["neg"], "Tepki": "#A5B4FC",
             "Sahte kırılım": "#F59E0B", "Haftalık": "#9CA3AF"}
     sen = "".join(f"<div style='padding:4px 0'><span style='color:{renk.get(e, '#9CA3AF')};font-weight:600;display:inline-block;"
-                  f"min-width:110px'>{_e(e)}</span>{_e(m)}</div>" for e, m in g["senaryolar"])
+                  f"min-width:110px'>{_e(e)}</span>{_e(m)}</div>" for e, m in g["senaryolar"]
+                  if not (plan_var and e in ("Tepki", "Yukarı")))   # alım planı yukarıdaki kartta, tek plan
     with st.container(border=True):
         st.markdown(f"<div style='color:#9CA3AF;font-size:.8rem'>GRAFİK OKUMASI · HARİTA</div>"
                     f"<div style='font-size:1.05rem;font-weight:600;margin:4px 0 8px'>{_e(hr['ne'])}</div>"
