@@ -2,6 +2,16 @@
 
 Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son ölçüm RAPOR_28, PLAN.md 29).
 
+## 13.12.2026 akşam: TRADER sekmesi (PLAN.md 30, RAPOR_TRADER)
+- Üst menüde **TRADER** (`trader_ekran.py`; hesaplar `trader_kurulum.py`): piyasa ışığı (XU100 / 50 ve 200 günlük),
+  bugün tetiklenen K1–K4 kartları (giriş, zarar kes, TP1, TP2, R/Ö, lot, güç puanı, kanıt rozeti), yarın izle, analist
+  anlatımı + grafik, sanal işlemler (`sanal_islemler.csv`, ölçümle aynı `islem_yonet`), karne (sanal + elle gerçek
+  işlemler, `gercek_islemler.csv`), analist karnesi (`analist_cagrilari.csv`, kanal bazında). Kayıtlar gitignore'da.
+- Ölçüm (ön kayıt 7c8c292): dördü de **KARAR VERİLEMEZ**; kurulumlar çok seyrek (31 hissede yılda ~12–20), çıkan az işlem
+  endeksin gerisinde. Rozetler sarı; hiçbiri "ŞİMDİ AL" değil. Testler `tests/test_trader_kurulum.py` (TUPRS vakası dahil).
+- Sonraki adım: canlıda sanal işlemlerle 30 işlem birikince karne bakılır; tanım değişikliği ancak yeni ön kayıtla.
+- Panel denemesi için `.claude/launch.json`'a `panel-trader` (port 8512) eklendi (8510 başka bir panelde açıktı).
+
 ## 13.12.2026 öğleden sonra: işlem planı motoru v2 (PLAN.md 29, RAPOR_28)
 - `islem_plani.py`: kısa vade (1–5 gün) ve uzun vade (haftalar–aylar) ayrı plan, kart ve analist anlatımı. Özet ekranında
   iki kart yan yana; canlı defter `islem_defteri.py` → `islem_plani_defteri.csv` (akşam defteri, Canlı karne bölüm 5).

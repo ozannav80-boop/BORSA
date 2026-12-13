@@ -975,6 +975,15 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       "Geçmişte tutmadı – yalnız harita", KARAR VERİLEMEZ → sarı "Henüz kanıt yok". Geçmeyen kurulum hiçbir zaman "ŞİMDİ
       AL" diye büyük gösterilmez. "Yarın izle", güç puanı, analist anlatımı ve analist karnesi ölçülmez. Sanal işlemler
       yukarıdaki yönetimle (aynı fonksiyon) yürür ve kendi karnesi 30 işlemden önce "henüz karar için az" der.
+    - **Sonuç (13.12.2026): dördü de KARAR VERİLEMEZ** (RAPOR_TRADER, ana varyant). Kurulumlar çok seyrek: 31 hissede
+      doğrulama / son 12 ayda K1 12 / 9, K2 4 / 3, K3 7 / 7, K4 0 / 1 işlem (hepsi birlikte yılda ~12–20). Çıkan az işlem de
+      endekse göre eksi: K1 %−1,02 / %−2,05, K2 %−1,08 / %−5,90, K3 %−1,68 / %−1,63 (rastgele girişin %95 dilimi %+2 … %+5).
+      Geliştirmede (2018–2023) K1 %+0,59 (80 işlem; rastgele %95 dilimi %+1,20'nin altında), K2 %−1,51, K3 %−3,03.
+      Bütün kurulumlar birlikte portföy: yıllık %+3,0 / %−2,4 / %−5,9; aynı dönemlerde XU100 %+36,5 / %+22,6 / %−4,0,
+      aylık ilk 5 %+83,3 / %+42,4 / %+39,9. Hiçbir alt grup (filtre kapalı, yalnız ilk 5) geçmedi. Elle kontrol: BIMAS K1,
+      02.06.2026 sinyal, 03.06 açılış 375,26, zarar kes / TP1 görülmedi, 20. gün (30.06) kapanış 363,05 → %−3,55, XU100
+      %−0,49 (betikle aynı). Panel: rozetler sarı "Henüz kanıt yok" + "az sayıdaki işlem de endeksin gerisinde kaldı";
+      hiçbir kurulum "ŞİMDİ AL" olarak gösterilmiyor. Tutan tek alım kuralı hâlâ aylık sıralama.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

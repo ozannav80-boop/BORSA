@@ -17,3 +17,10 @@ siralama_defteri.csv
 olcum/gunluk_defter.log
 olay_defteri.csv
 olcum/sonuclar/canli_karne.json
+
+# TRADER sekmesi kişisel kayıtları
+sanal_islemler.csv
+gercek_islemler.csv
+analist_cagrilari.csv
+trader_ayar.json
+olcum/onbellek/trader_kurulum_islemler.parquet

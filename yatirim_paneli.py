@@ -6457,12 +6457,15 @@ def main():
     haber_ak = ha.guvenli(lambda: haber_akisi(sembol, info, haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])))
     kv = karar_verisi(mk, sembol, hist, dtum, vturu, info)
     plan_, nk_ = kv["p"], kv["nk"]
-    daha = st.segmented_control("Görünüm", ["Özet", "Analiz", "Araçlar"], default="Özet", key="gorunum",
+    daha = st.segmented_control("Görünüm", ["Özet", "Analiz", "TRADER", "Araçlar"], default="Özet", key="gorunum",
                                 label_visibility="collapsed") or "Özet"
     if daha == "Özet":
         ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
     elif daha == "Analiz":
         analiz_ekrani(kv, mk, sembol, dtum, vturu, haber_ak)
+    elif daha == "TRADER":
+        import trader_ekran as _tre
+        _guvenli(_tre.trader_ekrani, "TRADER")
     elif daha == "Araçlar":
         arac = st.segmented_control("Araç", ["Sıralama", "Ay sonu", "Takip", "Canlı karne", "Portföy", "Tarayıcı", "VİOP", "Teknik ve temel", "Diğer"],
                                     default="Sıralama", key="arac_sec", label_visibility="collapsed")
