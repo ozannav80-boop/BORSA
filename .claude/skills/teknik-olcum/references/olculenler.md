@@ -33,6 +33,7 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_23_SEKTOR_ROTASYON | ABD sektör ETF'leri, aynı beş işaret, ilk 3 | GEÇMEDİ: üç dönemde de endeksin gerisinde |
 | RAPOR_24_GRAFIK_OKUMA | Özet kartının grafik okuması: "alım düşünülebilir" (fiyat alım yerinde + momentum alıcı), zarar kes / satış yeri / 10 gün; kontrol momentumsuz | GEÇMEDİ: endekse göre %−0,4 civarı, rastgele günden farksız; momentum bir şey eklemiyor |
 | RAPOR_25_GRAFIK_OKUMA_V2 | Grafik okuması v2: güç puanlı seviyeler, satış yeri ≥ 1 ATR, doğru roldeki Bollinger, haftalık seviye, tutunma onayı (yeşil mum / alt iğne / hacim, ikisi); kontrol onaysız; v1 ve rastgele günle | GEÇMEDİ: endekse göre %−0,3 / %−0,4 / %−0,6, rastgele günden farksız; v1'den biraz iyi; onay ve trend ayrımı bir şey eklemiyor |
+| RAPOR_26_GRAFIK_OKUMA_V3 | Grafik okuması v3: kırılım (son 3 gün ilk destek altında kapanış) ve sert satış mumu günlerinde alım yok, alım yeri ilk güçlü bölge (puan ≥ 6, yuvarlak sayı dahil), risk/ödül ≥ 1,5; v1, v2 ve rastgele günle | GEÇMEDİ: endekse göre %−0,30 / %−0,29 / %−1,03; son 12 ayda rastgele günden kötü. Kırılım (günlerin yaklaşık %41) ve sert mum sonrası 10 gün ortalamadan farksız: uyarılar düşüşü öngörmüyor |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.

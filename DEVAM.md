@@ -79,6 +79,12 @@ Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son 
    gerçek hisse vakaları VAKALAR listesinde); ekranda v1 kalıyor, Canlı karne'de v2 sonucu tek satır.
    Sonuç: bu evrende tek hissenin kendi grafiğinden "nereden alınır" okuması, nasıl kurulursa kurulsun, rastgele alım
    gününden ayrışmıyor (RAPOR_4, 24, 25). Seviyeler harita; tutan tek alım kuralı aylık sıralama.
+9. ~~Grafik okuması v3~~ ölçüldü (13.12.2026, PLAN.md 27, ön kayıt fb1ee5e): **GEÇMEDİ** (RAPOR_26). Kullanıcının TUPRS
+   vakasından (11.12.2026) doğan kırılım / sert mum filtresi, güçlü destek, yuvarlak sayı, risk/ödül ≥ 1,5 ile alım günleri
+   endekse göre %−0,30 / %−0,29 / %−1,03. Kırılım ve sert mum uyarıları sonraki düşüşü öngörmüyor. Özet ekranı artık
+   v3'ü harita olarak gösteriyor (güçlü destek, ilk durak, ilk direnç, satış, zarar kes, risk/ödül, uzun vade "yukarı ama
+   bozuluyor" etiketi, momentum + hacim cümlesi, ≥ %3 günlerde haber / emtia notu, sade grafik + "Grafikte ayrıntı"
+   düğmesi). TUPRS vakası `tests/test_grafik_okuma_v3.py` (veri `tests/veri/TUPRS_IS_20261211.csv`). Canlı karne v1.
 6. **İsteğe bağlı:** `karar_sekmesi` artık ekranda kullanılmıyor; ileride kaldırılabilir.
 
 ## Kurallar (değişmez)

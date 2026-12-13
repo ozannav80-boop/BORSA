@@ -5116,8 +5116,9 @@ def cizgi_ele(cizgi, atr, pay=0.25):
     return kalan
 
 
-def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik=470, ta=None):
-    """TradingView Lightweight Charts: mumlar, hacim, Bollinger, 20/50/100/200 günlük ortalamalar, trend çizgileri,
+def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik=470, ta=None, sade=False):
+    """sade=True: yalnızca SMA20/50/200 ve plan çizgileri (Bollinger, SMA100, trend çizgisi, izler, pivot gizli).
+    TradingView Lightweight Charts: mumlar, hacim, Bollinger, 20/50/100/200 günlük ortalamalar, trend çizgileri,
     işlem planı çizgileri, büyük oyuncu izleri; altta MACD ve RSI. Ortalamaların güncel değeri sağ eksende yazar.
     ta: trader.analiz()['grafik'] → yatay bant kutusu, tepe/dip etiketleri (YT/AT/YD/AD), pivot ve POC çizgisi."""
     x = d.tail(max(int(gun), 60))
@@ -5135,11 +5136,11 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
     for kol, renk, kal, ad in (("BBu", "#3B82F6", 1, "Bollinger bantları"), ("BBl", "#3B82F6", 1, ""),
                                ("SMA20", "#E5E7EB", 1, "20g ort."), ("SMA50", "#FACC15", 2, "50g ort."),
                                ("SMA100", "#22C55E", 1.5, "100g ort."), ("SMA200", "#EF4444", 2, "200g ort.")):
-        if kol in x:
+        if kol in x and not (sade and kol in ("BBu", "BBl", "SMA100")):
             seri = [{"time": t[i], "value": r_(v)} for i, v in enumerate(x[kol]) if pd.notna(v)]
             if seri:
                 ort.append({"d": seri, "c": renk, "w": kal, "ad": ad, "son": True})
-    for tc in (ha.guvenli(lambda: trend_cizgileri(d)) or []):
+    for tc in ([] if sade else (ha.guvenli(lambda: trend_cizgileri(d)) or [])):
         # fiyattan çok uzak çizgi ölçeği sıkıştırır ve bugün için anlamsızdır
         if tc["t0"] >= x.index[0] and abs(tc["y1"] / fiyat - 1) <= 0.12:
             ort.append({"d": [{"time": tc["t0"].strftime("%Y-%m-%d"), "value": r_(tc["y0"])}, {"time": t[-1], "value": r_(tc["y1"])}],
@@ -5148,12 +5149,14 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
     cizgi = []
     p = plan or {}
     if p.get("alim_ust") is not None:
-        cizgi += [{"p": r_(p["alim_ust"]), "c": "#10B981", "t": "ALIM", "s": 0}, {"p": r_(p["alim_alt"]), "c": "#10B981", "t": "", "s": 2},
+        cizgi += [{"p": r_(p["alim_ust"]), "c": "#10B981", "t": p.get("alim_ad", "ALIM"), "s": 0}, {"p": r_(p["alim_alt"]), "c": "#10B981", "t": "", "s": 2},
                   {"p": r_(p["stop"]), "c": "#F87171", "t": "ZARAR KES", "s": 0}]
         if p.get("hedef1") is not None:
             cizgi.append({"p": r_(p["hedef1"]), "c": "#F59E0B", "t": p.get("hedef_ad", "HEDEF 1"), "s": 0})
         if p.get("hedef2") is not None:
             cizgi.append({"p": r_(p["hedef2"]), "c": "#34D399", "t": p.get("hedef2_ad", "HEDEF 2"), "s": 2})
+    if p.get("durak_ust") is not None:
+        cizgi.append({"p": r_(p["durak_ust"]), "c": "#9CA3AF", "t": "İLK DURAK", "s": 2})
     if p.get("kirilim") and not (p.get("hedef1") and abs(p["kirilim"] - p["hedef1"]) < 0.3 * p.get("atr", 0)):
         cizgi.append({"p": r_(p["kirilim"]), "c": "#F59E0B", "t": "KIRILIM", "s": 2})
     isaret = []
@@ -5188,9 +5191,9 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
              "r": [{"time": t[i], "value": round(float(v), 2)} for i, v in enumerate(x["RSI"]) if pd.notna(v)]}
     veri = {"mum": mum, "hacim": hacim, "ort": ort, "cizgi": cizgi, "isaret": isaret, "prec": prec, "mm": 10 ** -prec, "alt": alt_p}
     lejant = " · ".join([f"<span style='color:{o['c']}'>━</span> {o['ad']}" for o in ort if o["ad"]] +
-                        ["<span style='color:#10B981'>━</span> alım bölgesi", "<span style='color:#F87171'>━</span> zarar kes",
-                         "<span style='color:#A78BFA'>●</span>/<span style='color:#F472B6'>●</span> büyük oyuncu izi "
-                         "(T toplama, K kırılım, S silkeleme, D mal boşaltma)"]
+                        ["<span style='color:#10B981'>━</span> alım bölgesi", "<span style='color:#F87171'>━</span> zarar kes"]
+                        + ([] if sade else ["<span style='color:#A78BFA'>●</span>/<span style='color:#F472B6'>●</span> büyük oyuncu izi "
+                                            "(T toplama, K kırılım, S silkeleme, D mal boşaltma)"])
                         + (["<span style='color:#34D399'>■</span>/<span style='color:#F87171'>■</span> YT yükselen tepe, YD yükselen dip, "
                             "AT alçalan tepe, AD alçalan dip", "<span style='color:#A5B4FC'>┅</span> pivot (karar seviyesi)",
                             "<span style='color:#64748B'>┄</span> POC (en çok işlem gören fiyat)"] if tg else [])
@@ -5600,8 +5603,16 @@ def karar_verisi(mk, sembol, hist, dtum, vturu, info=None):
     ok = ha.guvenli(lambda: _oz.grafik_okuma(dtum, ha.guvenli(lambda: trend_cizgileri(dtum)),
                                              sembol.endswith(".IS") and vturu == "hisse"))
     yp = (ok or {}).get("plan") or ha.guvenli(lambda: _oz.yakin_plan(dtum, sembol.endswith(".IS") and vturu == "hisse")) or {}
+    # v3 (PLAN.md 27): Özet ekranı bunu harita olarak gösterir; v1 (ok) canlı karne ve Analiz sekmesi için kalır
+    ok3 = ha.guvenli(lambda: v3_onbellek(sembol, son_gun, dtum, sembol.endswith(".IS") and vturu == "hisse"))
     return dict(son_gun=son_gun, p=p, karne=karne, trend=trend, karne_cumle=karne_cumle, karne_iyi=karne_iyi, et=et,
-                py_ist=py_ist, py_uy=py_uy, nk=nk, yp=yp, okuma=ok)
+                py_ist=py_ist, py_uy=py_uy, nk=nk, yp=yp, okuma=ok, okuma3=ok3)
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def v3_onbellek(sembol, son_gun, dtum, bist):
+    import ozet as _oz
+    return _oz.grafik_okuma_v3(dtum, trend_cizgileri(dtum), bist)
 
 
 def _not_satiri(n):
@@ -5643,14 +5654,26 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
     sira = ha.guvenli(lambda: _kanit.portfoy_ozeti(sembol)) if vturu == "hisse" else None
     kritik = [x for s_, x in (flags or []) if s_ == "KRİTİK"]
     notlar = _oz.notlar(kod, et, haber_ak, kanitli, sira, kritik)
-    c = _oz.cikarim(nk, kisa, uzun, b, notlar, (kv.get("okuma") or {}).get("kod"))
+    g3 = kv.get("okuma3")
+    if g3:   # v3 haritası: Özet'in bölgeleri ve uzun vade etiketi buradan
+        p = dict(g3["plan"])
+        b = _oz.bolgeler(p)
+        uzun = g3["uzun_vade"]
+        sn_ = _oz.sert_hareket_notu(g3, kod, bool(et))
+        if sn_:   # sert harekette not ve dış etken notları en üstte
+            notlar = [sn_] + sorted(notlar, key=lambda n: 0 if "birlikte hareket" in n["metin"] else 1)
+    c = _oz.cikarim(nk, kisa, uzun, b, notlar, (g3 or kv.get("okuma") or {}).get("kod"))
 
     sol, sag = st.columns([3, 2], gap="medium")
     with sol:
         olaylar = {k: v["tarihler"] for k, v in (kv["py_ist"] or {}).items()}
         ta = ha.guvenli(lambda: trader_onbellek(sembol, kv["son_gun"], dtum))
-        cz = dict(p, hedef_ad="SATIŞ", hedef2_ad="KIRILIRSA HEDEF") if p.get("alim_ust") is not None else {k: p.get(k) for k in ("kirilim", "atr")}
-        tv_grafik(dtum, cz, olaylar, sembol, para, ta=(ta or {}).get("grafik"), yukseklik=330)
+        cz = dict(p, hedef_ad="SATIŞ", hedef2_ad="KIRILIRSA HEDEF", alim_ad="GÜÇLÜ DESTEK" if g3 else "ALIM") if p.get("alim_ust") is not None else {k: p.get(k) for k in ("kirilim", "atr", "durak_ust")}
+        ayrinti = st.toggle("Grafikte ayrıntı", False, key="grafik_ayrinti",
+                            help="Kapalıyken yalnızca güçlü destek, ilk durak, satış, kırılırsa hedef, zarar kes ve 20/50/200 "
+                                 "günlük ortalamalar çizilir. Açınca Bollinger, 100 günlük ortalama, trend çizgileri, izler ve pivot da gelir.")
+        tv_grafik(dtum, cz, olaylar if ayrinti else None, sembol, para, ta=(ta or {}).get("grafik") if ayrinti else None,
+                  yukseklik=330, sade=not ayrinti)
     with sag:
         renk = {"poz": UI["poz"], "neg": UI["neg"]}.get(c["renk"], "#A5B4FC")
         with st.container(border=True):
@@ -5658,8 +5681,70 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
                         f"<div style='color:#D1D5DB;margin-top:6px'>{_e(c['metin'])}</div>", unsafe_allow_html=True)
             with st.container(horizontal=True, gap="small"):
                 for ad, y in (("Kısa vade", kisa), ("Uzun vade", uzun)):
-                    st.badge(f"{ad}: {_oz.YON_AD[y]}", icon={"yukarı": ":material/arrow_upward:", "aşağı": ":material/arrow_downward:"}
-                             .get(y, ":material/arrow_forward:"), color={"yukarı": "green", "aşağı": "red"}.get(y, "gray"))
+                    st.badge(f"{ad}: {_oz.UZUN_AD.get(y, _oz.YON_AD.get(y, y))}",
+                             icon={"yukarı": ":material/arrow_upward:", "aşağı": ":material/arrow_downward:",
+                                   "yukarı ama bozuluyor": ":material/trending_down:"}.get(y, ":material/arrow_forward:"),
+                             color={"yukarı": "green", "aşağı": "red", "yukarı ama bozuluyor": "orange"}.get(y, "gray"))
+        if g3:
+            hr = _oz.harita_v3(g3, v3_gecti())
+            rk_ = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B", "gri": "#9CA3AF"}
+            with st.container(border=True):
+                for et_, deg_, rk in hr["satirlar"]:
+                    st.markdown(f"<div style='display:flex;justify-content:space-between;align-items:baseline;padding:3px 0'>"
+                                f"<span style='color:#9CA3AF'>{_e(et_)}</span><span class='mono' style='font-size:1.1rem;"
+                                f"font-weight:600;color:{rk_[rk]}'>{_e(deg_)}</span></div>", unsafe_allow_html=True)
+                if hr["rr_uyari"]:
+                    st.warning(hr["rr_uyari"])
+    if g3:
+        okuma_karti_v3(g3, hr)
+    else:
+        _okuma_v1_kutusu(kv, b, sag)
+    n1, n2 = st.columns([1, 1], gap="medium")
+    with n1:
+        with st.container(border=True):
+            st.markdown("**Notlar**")
+            if notlar:
+                for n in notlar:
+                    st.markdown(_not_satiri(n))
+            else:
+                st.caption("Şu an öne çıkan bir uyarı yok.")
+    with n2:
+        with st.container(border=True):
+            st.markdown("**Flaş haberler**")
+            flas_haberler(haber_ak, et)
+
+
+def v3_gecti():
+    """RAPOR_26 (PLAN.md 27) sonucu: True ise kart 'alım düşünülebilir' der; yoksa harita."""
+    j = _json_oku(Path(__file__).with_name("olcum") / "sonuclar" / "grafik_okuma_v3_istatistik.json") or {}
+    return bool(j.get("gecti"))
+
+
+def okuma_karti_v3(g, hr):
+    """Grafik okuması v3: tek cümle, ortalama durumu, momentum ve hacim, senaryolar."""
+    renk = {"Yukarı": UI["poz"], "Kırılım": "#F59E0B", "Aşağı": UI["neg"], "Tepki": "#A5B4FC",
+            "Sahte kırılım": "#F59E0B", "Haftalık": "#9CA3AF"}
+    sen = "".join(f"<div style='padding:4px 0'><span style='color:{renk.get(e, '#9CA3AF')};font-weight:600;display:inline-block;"
+                  f"min-width:110px'>{_e(e)}</span>{_e(m)}</div>" for e, m in g["senaryolar"])
+    with st.container(border=True):
+        st.markdown(f"<div style='color:#9CA3AF;font-size:.8rem'>GRAFİK OKUMASI · HARİTA</div>"
+                    f"<div style='font-size:1.05rem;font-weight:600;margin:4px 0 8px'>{_e(hr['ne'])}</div>"
+                    f"<div style='color:#D1D5DB'>• {_e(g['durum'])}</div>"
+                    + (f"<div style='color:#D1D5DB'>• {_e(g['momentum_hacim'])}</div>" if g.get("momentum_hacim") else "")
+                    + f"<div style='margin-top:8px'>{sen}</div>", unsafe_allow_html=True)
+        import senaryo as _sn
+        st.caption("Güçlü destek: birkaç kez dönüş yapılmış ya da birden çok çizginin (ortalama, eski tepe/dip, yuvarlak sayı, "
+                   "haftalık seviye) üst üste geldiği yer. 'Günlük kapanış' = günün son fiyatı. "
+                   + (_sn.v3_cumlesi(_sn.gecmis_oku(_sn.GECMIS_V3)) or "Bu okuma geçmiş veride ölçülüyor.")
+                   + (" Kırılım ve sert mum uyarıları risk notudur: geçmişte sonraki 10 günü ortalamadan kötü yapmadılar "
+                      "(RAPOR_26), yani 'düşecek' demek değil, 'şimdi alma, bekle' demek." if g.get("kirilim") or g.get("sert_mum") else "")
+                   + " Yatırım tavsiyesi değildir.")
+
+
+def _okuma_v1_kutusu(kv, b, sag):
+    """v3 hesaplanamazsa eski (v1) bölge kutusu ve kartı."""
+    import ozet as _oz
+    with sag:
         with st.container(border=True):
             alim = f"{_oz._f(b['alim'][0])} – {_oz._f(b['alim'][1])}" if b["alim"] else "—"
             satis = (f"{_oz._f(b['satis'][0])} – {_oz._f(b['satis'][1])}" if b["satis"] and b["satis"][0] != b["satis"][1]
@@ -5674,19 +5759,6 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
                             f"<span style='color:#9CA3AF'>{et_}</span><span class='mono' style='font-size:1.15rem;"
                             f"font-weight:600;color:{rk}'>{_e(deg_)}</span></div>", unsafe_allow_html=True)
     okuma_karti(kv.get("okuma"))
-    n1, n2 = st.columns([1, 1], gap="medium")
-    with n1:
-        with st.container(border=True):
-            st.markdown("**Notlar**")
-            if notlar:
-                for n in notlar:
-                    st.markdown(_not_satiri(n))
-            else:
-                st.caption("Şu an öne çıkan bir uyarı yok.")
-    with n2:
-        with st.container(border=True):
-            st.markdown("**Flaş haberler**")
-            flas_haberler(haber_ak, et)
 
 
 def okuma_karti(ok):

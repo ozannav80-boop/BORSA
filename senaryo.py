@@ -238,3 +238,18 @@ def v2_cumlesi(g):
     bas = "geçti, ekrana alındı" if g["gecti"] else "geçmedi, ekrana alınmadı"
     return (f"Güçlendirilmiş okuma (v2: güçlü seviye + tutunma onayı) {bas} (RAPOR_25, {sum(x['n'] for x in z)} işlem): "
             f"endekse göre {fz}; rastgele gün {tb}; eski okuma {v1} (2018–2023 / 2024–2025 / son 12 ay).")
+
+
+GECMIS_V3 = Path(__file__).with_name("olcum") / "sonuclar" / "grafik_okuma_v3_istatistik.json"
+
+
+def v3_cumlesi(g):
+    """Özet kartı için: v3 (PLAN.md 27, RAPOR_26) geçmişte ne yaptı. Yoksa ""."""
+    if not g or "gecti" not in g:
+        return ""
+    z = [g[d]["olay"] for d in _GECMIS_DON]
+    fz = " / ".join(_yz(x["fazla"]) for x in z)
+    if g["gecti"]:
+        return f"Bu alım kurulumu geçmişte tuttu (RAPOR_26, {sum(x['n'] for x in z)} işlem; endekse göre {fz})."
+    return (f"Bu okumayla alım geçmişte ölçüldü, endeksi geçmedi (RAPOR_26, endekse göre {fz}): seviyeleri harita olarak "
+            "kullan.")

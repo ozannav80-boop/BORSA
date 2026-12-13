@@ -758,6 +758,16 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       uyarıları, uzun vade etiketi, risk/ödül; "alım düşünülebilir" denmez, "geçmişte ölçüldü, tutmadı" yazılır).
       Uyarılar (kırılım, sert mum) alım demediği için iki durumda da gösterilir. Canlı karne v1'i ölçmeye devam eder.
       motor.karar() değişmez; ters bulgu kural yapılmaz.
+    - **Sonuç (13.12.2026): GEÇMEDİ.** 41 hisse, 90.051 okuma günü; v3 alım 2480 / 978 / 412 işlem. Ortalama getiri
+      (maliyet sonrası) %+0,35 / %+0,09 / %−0,72; endekse göre %−0,30 / %−0,29 / %−1,03 (%90 aralıkların hepsi sıfırın
+      altında). Rastgele gün %−0,26 / %−0,37 / %−0,55; v1 %−0,41 / %−0,40 / %−0,70; v2 %−0,32 / %−0,40 / %−0,62.
+      Satış yerine zarar kesten önce varma %46 / %44 / %37. Geliştirme ve doğrulamada v1/v2'den biraz iyi, son 12 ayda
+      hepsinden kötü. Bilgi: kırılım günlerin %41'inde çıkıyor ve sonraki 10 gün bütün günlerden farksız (%+0,30 / %−0,11
+      / %+0,07 ile %+0,32 / %−0,03 / %−0,13); sert satış mumu sonrası da farksız ya da biraz iyi (%+0,51 / %−0,05 /
+      %+0,23). Yani uyarılar düşüşü öngörmüyor; ters bulgu kural yapılmadı. Elle kontrol: THYAO 08.03.2024, giriş
+      278,41, 14.03'te zarar kes 265,25, %−5,03 (betikle aynı). Panel: Özet kartı v3'ü "harita" olarak gösteriyor
+      (alım denmez, "geçmişte ölçüldü, endeksi geçmedi"); kırılım / sert mum uyarıları risk notu olarak, geçmiş
+      sonucuyla birlikte. Canlı karne v1'i ölçmeye devam ediyor.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

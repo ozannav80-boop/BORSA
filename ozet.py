@@ -175,6 +175,8 @@ def cikarim(nk, kisa, uzun, b, not_listesi, okuma_kod=None):
     elif neg and poz:
         par.append("Olumlu ve olumsuz notlar karışık.")
     tk, neden = trader_karari(nk, kisa, uzun, b)
+    if okuma_kod in ("kirilim_asagi", "sert_mum") and tk == KARAR_VAR:     # kırılım / sert mum gününde alım denmez
+        tk, neden = KARAR_YOK, KONUM_CUMLE[okuma_kod]
     baslik, renk = {KARAR_VAR: ("Alım yapılabilir", "poz"), KARAR_ONAY: ("Onay bekle", "ai"),
                     KARAR_YOK: ("İşlem yok, bekle", "neg" if etiket in ("SAT", "UZAK DUR") else "ai")}[tk]
     if etiket == "SAT":
@@ -576,7 +578,12 @@ def _bolge_hacmi_yuksek(prof, alt, ust):
     return float(hv[i0:i1 + 1].mean()) >= float(np.percentile(dolu, V2_HACIM_YUZDELIK))
 
 
-def okuma_seviyeleri_v2(d, trend=None):
+def yuvarlak_adim(c):
+    """Yuvarlak sayı adımı: 5 × 10^(basamak − 1). 317 → 50, 138 → 50, 1,29 → 0,5."""
+    return 5 * 10 ** (int(np.floor(np.log10(c))) - 1) if c > 0 else None
+
+
+def okuma_seviyeleri_v2(d, trend=None, yuvarlak=False):
     """v2 aday seviyeleri ve güç puanı. Dönüş: (destekler yakından uzağa, dirençler yakından uzağa, atr, fiyat, haftalık)
     Bölge: {alt, ust, kaynak[ad], tur{tür}, tepe, dip, son_pivot (gün önce), puan}. haftalık: {alt: (fiyat, ad), ust: ...}."""
     from seviyeler import _pivotlar
@@ -610,6 +617,12 @@ def okuma_seviyeleri_v2(d, trend=None):
         ust_ = [z for z in wd if z[0] >= c + a]
         hf = {"alt": max(alt_) if alt_ else None, "ust": min(ust_) if ust_ else None}
         aday += [(p, ad, "haftalik", None, None) for p, ad in wd]
+    if yuvarlak:            # v3 (madde 27): yuvarlak sayılar ayrı kaynak türü; v2'de kapalı
+        st = yuvarlak_adim(c)
+        if st:
+            for k in range(int(np.floor((c - V2_ASAGI_ATR * a) / st)), int(np.ceil((c + V2_YUKARI_ATR * a) / st)) + 1):
+                if k > 0:
+                    aday.append((k * st, f"yuvarlak sayı {_f(k * st)}", "yuvarlak", None, None))
     aday = [z for z in aday if np.isfinite(z[0]) and c - V2_ASAGI_ATR * a <= z[0] <= c + V2_YUKARI_ATR * a]
     aday.sort(key=lambda z: z[0])
     kume = []
@@ -745,3 +758,262 @@ def grafik_okuma_v2(d, trend=None, bist=True):
     return {"plan": p, "durum": ortalama_durumu(d), "momentum": mom, "mom_yon": mom_yon, "senaryolar": sen, "ne_yapmali": ne,
             "kod": kod, "alim_sinyali": kod == "alim_onayli", "alim_yerinde": yerinde, "onay": onay, "onay_gerekce": gerekce,
             "etiket": etiket, "engel_once": engel, "haftalik": hf, "alim": alim, "satis": satis, "alim2": alim2, "satis2": satis2}
+
+
+# ---------------------------------------------------------------- grafik okuması v3 (PLAN.md madde 27)
+# v1 ve v2 değişmez. Eşikler ön kayıtta sabitlendi (commit fb1ee5e).
+V3_GUCLU = 6             # güçlü bölge: puan ≥ 6
+V3_KIRILIM_GUN = 3       # kırılım son 3 gün içinde (k = 0, 1, 2)
+V3_SERT_GOVDE_ATR = 1.5
+V3_SERT_DUSUS = 0.03
+V3_SERT_ALT = 0.25
+V3_RR_MIN = 1.5
+V3_EGIM_GUN = 10
+
+
+def sert_satis_mumu(d):
+    """Son mum: kırmızı, (gövde ≥ 1,5 ATR ya da günlük düşüş ≥ %3), kapanış gün aralığının alt %25'inde,
+    hacim ≥ 1,2 × önceki 20 gün ortalaması."""
+    if len(d) < 22:
+        return False
+    o, h, l, c = (float(d[k].iloc[-1]) for k in ("Open", "High", "Low", "Close"))
+    c0 = float(d["Close"].iloc[-2])
+    a = float(d["ATR"].iloc[-1]) if "ATR" in d and np.isfinite(d["ATR"].iloc[-1]) else np.nan
+    if not (c < o) or h <= l:
+        return False
+    buyuk = (np.isfinite(a) and o - c >= V3_SERT_GOVDE_ATR * a) or (c0 > 0 and c / c0 - 1 <= -V3_SERT_DUSUS)
+    dipte = (c - l) / (h - l) <= V3_SERT_ALT
+    v = d["Volume"].astype(float) if "Volume" in d else None
+    ort = v.iloc[-21:-1].mean() if v is not None else np.nan
+    hacim = bool(np.isfinite(ort) and ort > 0 and v.iloc[-1] >= V2_HACIM_KAT * ort)
+    return bool(buyuk and dipte and hacim)
+
+
+def uzun_vade_v3(d):
+    """'aşağı' / 'yukarı ama bozuluyor' / 'yukarı' (madde 27)."""
+    g = lambda k, i=-1: float(d[k].iloc[i]) if k in d and len(d) > abs(i) and np.isfinite(d[k].iloc[i]) else np.nan
+    c, s20, s50, s200 = g("Close"), g("SMA20"), g("SMA50"), g("SMA200")
+    if not np.isfinite(s200):
+        return "belirsiz"
+    if c < s200:
+        return "aşağı"
+    s50_eski = g("SMA50", -1 - V3_EGIM_GUN)
+    if (np.isfinite(s20) and np.isfinite(s50) and s20 < s50) or (np.isfinite(s50_eski) and s50 < s50_eski):
+        return "yukarı ama bozuluyor"
+    return "yukarı"
+
+
+def ilk_destek_v3(d, trend=None):
+    """O günün okumasında fiyatın altındaki ya da fiyatı içeren ilk bölge (güç şartı yok): (alt, ust) ya da None."""
+    des = okuma_seviyeleri_v2(d, trend, yuvarlak=True)[0]
+    return (des[0]["alt"], des[0]["ust"]) if des else None
+
+
+def kirilim_v3(d, onceki):
+    """onceki: {k: ilk_destek(t−k)} (k = 1..3). Son 3 günde ilk destek kapanışla kırıldıysa ve geri alınmadıysa
+    (alt, ust, kac_gun_once), yoksa None."""
+    c = d["Close"].to_numpy(float)
+    for k in range(V3_KIRILIM_GUN):              # en yeni kırılım önce
+        z = onceki.get(k + 1)
+        if not z or len(c) < k + 2:
+            continue
+        alt, ust = z
+        if c[-1 - k] < alt and c[-2 - k] >= alt and c[len(c) - 1 - k:].max() <= ust:
+            return alt, ust, k
+    return None
+
+
+def onceki_destekler(d, trend_f=None):
+    """Panel için: t−1, t−2, t−3 günlerinin ilk desteği (o günlerin verisiyle)."""
+    from seviyeler import trend_cizgileri
+    trend_f = trend_f or trend_cizgileri
+    out = {}
+    for k in range(1, V3_KIRILIM_GUN + 1):
+        x = d.iloc[:-k]
+        if len(x) < 60:
+            continue
+        try:
+            tc = trend_f(x)
+        except Exception:
+            tc = None
+        out[k] = ilk_destek_v3(x, tc)
+    return out
+
+
+def momentum_hacim_v3(d):
+    """Kısa cümle: RSI yönü, MACD kesişimine yakınlık, hacim (ekran; ölçüme girmez)."""
+    par = []
+    if "RSI" in d and len(d) > 6 and np.isfinite(d["RSI"].iloc[-1]) and np.isfinite(d["RSI"].iloc[-6]):
+        r, r5 = float(d["RSI"].iloc[-1]), float(d["RSI"].iloc[-6])
+        par.append(f"güç göstergesi {r:.0f}, {'yükseliyor' if r > r5 + 1 else 'düşüyor' if r < r5 - 1 else 'yatay'}")
+    if "MACDh" in d and "ATR" in d and len(d) > 2:
+        h0, h1, a = float(d["MACDh"].iloc[-1]), float(d["MACDh"].iloc[-2]), float(d["ATR"].iloc[-1])
+        if np.isfinite(h0) and np.isfinite(h1) and np.isfinite(a) and a > 0:
+            if h0 < 0 and h0 > h1 and abs(h0) <= 0.05 * a:
+                par.append("yukarı dönüşe (MACD kesişimi) yakın")
+            elif h0 > 0 and h0 < h1 and abs(h0) <= 0.05 * a:
+                par.append("aşağı dönüşe (MACD kesişimi) yakın")
+            else:
+                par.append("kısa vadeli ivme " + ("aşağı" if h0 < 0 else "yukarı"))
+    if "Volume" in d and len(d) > 21:
+        v = d["Volume"].astype(float)
+        ort = v.iloc[-21:-1].mean()
+        if np.isfinite(ort) and ort > 0:
+            k = v.iloc[-1] / ort
+            par.append(f"hacim ortalamanın {_o(k)} katı" if k >= V2_HACIM_KAT else "hacim normal")
+    return ("Momentum ve hacim: " + ", ".join(par) + ".") if par else ""
+
+
+def grafik_okuma_v3(d, trend=None, bist=True, onceki=None):
+    """v3 okuma (PLAN.md madde 27). onceki: {k: ilk_destek_v3(t−k)}; None ise hesaplanır (panel).
+    kod: kirilim_asagi / sert_mum / alim_onayli / alim_rr_zayif / alim_onaysiz / orta / destek_yok / hedef_yok."""
+    des, dir_, a, c, hf = okuma_seviyeleri_v2(d, trend, yuvarlak=True)
+    if onceki is None:
+        onceki = onceki_destekler(d)
+    from plan import fiyat_adimi
+    adim = fiyat_adimi(c, bist)
+    y = lambda v: _yuvarla(v, adim)
+    guclu = [m for m in des if m["puan"] >= V3_GUCLU]
+    alim = guclu[0] if guclu else None
+    alim2 = guclu[1] if len(guclu) > 1 else None
+    durak = [m for m in des if alim is None or m["ust"] > alim["ust"]][:1]
+    durak = durak[0] if durak and durak[0] is not alim else None
+    kir = kirilim_v3(d, onceki)
+    if kir:   # rol değişimi: kırılan bölge ilk direnç
+        kb = {"alt": kir[0], "ust": kir[1], "kaynak": ["kırılan destek"], "tur": {"rol"}, "puan": 0}
+        dir_ = [kb] + [m for m in dir_ if m["alt"] > kir[1] or m["ust"] < kir[0]]
+        dir_.sort(key=lambda m: m["alt"])
+    uzak = [m for m in dir_ if m["alt"] >= c + V2_SATIS_MIN_ATR * a]
+    yakin = [m for m in dir_ if m["alt"] < c + V2_SATIS_MIN_ATR * a]
+    satis = uzak[0] if uzak else None
+    satis2 = uzak[1] if len(uzak) > 1 else None
+    engel = yakin[0] if yakin else None
+    p = {"fiyat": c, "atr": a, "alim_alt": None, "alim_ust": None, "stop": None, "hedef1": None, "hedef2": None,
+         "kirilim": None, "risk_odul": None, "destek_kaynak": [], "direnc_kaynak": [], "engel": None,
+         "durak_alt": None, "durak_ust": None}
+    if satis:
+        p["kirilim"] = y(satis["ust"])
+        p["hedef1"], p["direnc_kaynak"] = y(satis["alt"]), satis["kaynak"]
+        p["hedef2"] = y(satis2["alt"]) if satis2 else None
+    if engel:
+        p["engel"] = y(engel["ust"])
+    if durak:
+        p["durak_alt"], p["durak_ust"] = y(durak["alt"]), y(min(durak["ust"], c))
+    if alim:
+        giris = min(c, alim["ust"])
+        dip = min(alim["dipler"]) if alim["dipler"] else alim["alt"]
+        stop = min(dip - V2_STOP_PAY_ATR * a, giris - V2_STOP_MIN_ATR * a)
+        p.update(alim_alt=y(alim["alt"]), alim_ust=y(min(alim["ust"], c)), destek_kaynak=alim["kaynak"], stop=y(stop))
+        if p["hedef1"] and giris > p["stop"]:
+            p["risk_odul"] = round((p["hedef1"] - giris) / (giris - p["stop"]), 2)
+    sert = sert_satis_mumu(d) or (len(d) > 23 and sert_satis_mumu(d.iloc[:-1]))
+    lo = float(d["Low"].iloc[-1])
+    yerinde = bool(alim and lo <= alim["ust"] + V2_DOKUNMA_ATR * a and c >= alim["alt"] and c - alim["ust"] <= 0.5 * a)
+    onay, gerekce = onay_v2(d) if yerinde else (False, [])
+    etiket, uzun = trend_etiketi(d), uzun_vade_v3(d)
+    rr = p["risk_odul"]
+    # senaryolar
+    sen = []
+    if kir:
+        # ekran: aşağıdaki bölgeler sırayla, zayıflar işaretli (ölçüme girmez)
+        hedefler = [f"{_bolge_yazi(m)} ({_kaynak_yazi(m)}{'' if m['puan'] >= V3_GUCLU else '; zayıf'})" for m in des[:3]]
+        sen.append(("Aşağı", f"{_f(kir[0])} altında kaldıkça sırayla " + ", sonra ".join(hedefler) + " görülebilir."
+                    if hedefler else f"{_f(kir[0])} altında kaldıkça yakında güçlü destek yok."))
+        if alim:
+            sen.append(("Tepki", f"{_bolge_yazi(alim)} bölgesinde tutunma (yeşil mum, alt iğne, hacim) gelirse tepki alımı "
+                                 f"düşünülür; hedef {_bolge_yazi(satis) if satis else '—'}, zarar kes {_f(p['stop'])}."))
+        sen.append(("Sahte kırılım", f"{_f(kir[1])} üstünde günlük kapanış kırılımı boşa çıkarır; "
+                                      + (f"hedef {_bolge_yazi(satis)}." if satis else "yukarı yol açılır.")))
+    else:
+        if alim and satis:
+            on = f" Önce {_bolge_yazi(engel)} ({_kaynak_yazi(engel)}) geçilmeli." if engel else ""
+            sen.append(("Yukarı", f"{_bolge_yazi(alim)} ({_kaynak_yazi(alim)}) üstünde kaldıkça hedef {_bolge_yazi(satis)} "
+                                  f"({_kaynak_yazi(satis)}).{on}"))
+        if satis:
+            sonra = f"sıradaki hedef {_bolge_yazi(satis2)}" if satis2 else "yakında güçlü engel kalmıyor"
+            sen.append(("Kırılım", f"{_f(satis['ust'])} üstünde günlük kapanış gelirse {sonra}."))
+        if alim:
+            sonra = f"{_bolge_yazi(alim2)} ({_kaynak_yazi(alim2)}) görülebilir" if alim2 else "yakında güçlü destek yok"
+            sen.append(("Aşağı", (f"Önce ilk durak {_bolge_yazi(durak)} (zayıf). " if durak else "")
+                                 + f"{_f(alim['alt'])} altında günlük kapanış senaryoyu bozar; {sonra}. Zarar kes: {_f(p['stop'])}."))
+    if hf.get("ust") or hf.get("alt"):
+        hw = [f"üstte {_f(hf['ust'][0])}" for _ in [0] if hf.get("ust")] + [f"altta {_f(hf['alt'][0])}" for _ in [0] if hf.get("alt")]
+        sen.append(("Haftalık", "Haftalık grafikteki büyük seviyeler: " + ", ".join(hw) + "."))
+    # karar cümlesi
+    if kir:
+        kod = "kirilim_asagi"
+        ne = f"Destek kırıldı ({_f(kir[0])}–{_f(kir[1])}): {_f(kir[1])} geri alınmadıkça alım yok."
+        if sert:
+            ne += " Sert satış mumu: düşen bıçak, 1–2 gün bekle."
+    elif sert:
+        kod, ne = "sert_mum", "Sert satış mumu (geniş gövde, dipte kapanış, yüksek hacim): düşen bıçak, 1–2 gün alım yok."
+    elif not alim:
+        kod, ne = "destek_yok", "Altta güçlü destek yok: düşen bıçak tutulmaz, dip oluşmasını bekle."
+    elif not satis:
+        kod, ne = "hedef_yok", "Yukarıda 1 ATR'den uzakta engel yok; hedef belirsiz, plan kurulamıyor."
+    elif yerinde and onay and rr is not None and rr >= V3_RR_MIN:
+        kod = "alim_onayli"
+        ne = (f"Fiyat güçlü destekte ({_bolge_yazi(alim)}) ve tutunma onayı var ({', '.join(gerekce)}): {etiket}. "
+              f"Zarar kes {_f(p['stop'])}, hedef {_bolge_yazi(satis)}.")
+    elif yerinde and onay:
+        kod, ne = "alim_rr_zayif", f"Fiyat güçlü destekte ve tutundu, ama risk/ödül zayıf (1:{_o(rr) if rr is not None else '?'}): kazanç, riske değmiyor."
+    elif yerinde:
+        kod, ne = "alim_onaysiz", f"Fiyat güçlü destekte ({_bolge_yazi(alim)}) ama tutunma onayı yok: yeşil mum, alt iğne ya da yüksek hacim bekle."
+    else:
+        kod = "orta"
+        ne = (f"Güçlü destek {_bolge_yazi(alim)}" + (f", arada ilk durak {_bolge_yazi(durak)} (zayıf)" if durak else "")
+              + ": fiyat oraya inip tutunmadan alım yok.")
+    gun_deg = float(d["Close"].iloc[-1] / d["Close"].iloc[-2] - 1) if len(d) > 1 else 0.0
+    return {"plan": p, "durum": ortalama_durumu(d), "mom_yon": momentum(d)[0], "momentum": momentum(d)[1],
+            "momentum_hacim": momentum_hacim_v3(d), "senaryolar": sen, "ne_yapmali": ne, "kod": kod,
+            "alim_sinyali": kod == "alim_onayli", "alim_yerinde": yerinde, "onay": onay, "onay_gerekce": gerekce,
+            "etiket": etiket, "uzun_vade": uzun, "kirilim": kir, "sert_mum": sert, "risk_odul": rr,
+            "rr_zayif": rr is not None and rr < V3_RR_MIN, "gun_degisim": gun_deg, "sert_hareket": abs(gun_deg) >= V3_SERT_DUSUS,
+            "engel_once": engel, "durak": durak, "haftalik": hf, "alim": alim, "satis": satis, "alim2": alim2, "satis2": satis2,
+            "ilk_bolge": (des[0]["alt"], des[0]["ust"]) if des else None}
+
+
+# ---- v3 ekran yardımcıları (ölçüme girmez)
+KONUM_CUMLE.update({
+    "kirilim_asagi": "Destek kırıldı; geri alınmadıkça alım yok.",
+    "sert_mum": "Sert satış mumu: düşen bıçak, 1–2 gün alım yok.",
+    "alim_onayli": "Fiyat güçlü destekte tutundu.",
+    "alim_rr_zayif": "Fiyat güçlü destekte tutundu ama risk/ödül zayıf.",
+    "alim_onaysiz": "Fiyat güçlü destekte; tutunma onayı yok.",
+    "hedef_yok": "Yukarıda net bir hedef yok.",
+})
+UZUN_AD = {"yukarı": "Yukarı", "aşağı": "Aşağı", "yukarı ama bozuluyor": "Yukarı ama bozuluyor", "belirsiz": "Belirsiz"}
+
+
+def harita_v3(g, gecti=False):
+    """Özet kartı için v3 okumasının ekran hâli. gecti: RAPOR_26 sonucu. Geçmediyse 'alım' cümlesi harita diliyle
+    yazılır. Dönüş: {ne, satirlar [(ad, değer, renk_anahtarı)], rr_uyari}."""
+    p = g["plan"]
+    ne = g["ne_yapmali"]
+    if g["kod"] == "alim_onayli" and not gecti:
+        ne = (f"Fiyat güçlü destekte tutundu ({', '.join(g['onay_gerekce'])}); {g['etiket']} haritası: zarar kes "
+              f"{_f(p['stop'])}, hedef {_bolge_yazi(g['satis'])}. Bu kurulum geçmişte ölçüldü, endeksi geçmedi: "
+              "tek başına alım sinyali değil.")
+    bz = lambda m: _bolge_yazi(m).replace("–", " – ") if m else "—"
+    satir = [("Güçlü destek", bz(g["alim"]), "poz")]
+    if g.get("durak"):
+        satir.append(("İlk durak (zayıf)", bz(g["durak"]), "gri"))
+    if g.get("engel_once"):
+        satir.append(("İlk direnç", bz(g["engel_once"]), "turuncu"))
+    satir += [("Satış yeri", bz(g["satis"]), "turuncu"), ("Zarar kes", _f(p["stop"]) if p["stop"] else "—", "neg")]
+    rr = g.get("risk_odul")
+    if rr is not None:
+        satir.append(("Risk / ödül", f"1 : {_o(rr)}", "neg" if rr < V3_RR_MIN else "poz"))
+    uyari = (f"Risk/ödül zayıf (1:{_o(rr)}): hedefe kalan kazanç, zarar kese olan mesafenin 1,5 katından az."
+             if rr is not None and rr < V3_RR_MIN else "")
+    return {"ne": ne, "satirlar": satir, "rr_uyari": uyari}
+
+
+def sert_hareket_notu(g, kod, etken_var=False):
+    """|günlük değişim| ≥ %3 ise notlar listesinin başına konacak not ya da None."""
+    if not g or not g.get("sert_hareket"):
+        return None
+    yon = "düşüş" if g["gun_degisim"] < 0 else "yükseliş"
+    ek = " ve bağlı olduğu emtia / endeksi" if etken_var else ""
+    return {"renk": "neg" if g["gun_degisim"] < 0 else "poz",
+            "metin": f"Sert {yon} ({_y(g['gun_degisim'])} bugün): {kod} haberlerini{ek} kontrol et."}
