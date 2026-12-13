@@ -28,6 +28,7 @@ import pandas as pd
 import yfinance as yf
 
 import defter
+import islem_defteri as ID
 import senaryo as SN
 import motor
 import siralama as S
@@ -134,7 +135,7 @@ OLCUT_SIRALAMA_AY = 12     # sıralama: en az 12 ay; ortalama fark > 0 ve endeks
 
 
 def karne_ozeti(kapanislar, endeks_c_bist, endeks_by_sembol, pz=None, olay_dosya=None, siralama_dosya=SIRALAMA_DEFTER,
-                senaryo=None):
+                senaryo=None, islem=None):
     """Panelin 'Canlı karne' sekmesi için tek sözlük (JSON'a yazılabilir)."""
     import trader as T
     olay_dosya = olay_dosya if olay_dosya is not None else OLAY_DEFTER
@@ -159,6 +160,7 @@ def karne_ozeti(kapanislar, endeks_c_bist, endeks_by_sembol, pz=None, olay_dosya
         "olay": olay, "olay_ufuk": OLAY_UFUK,
         "tahmin": pz or {},
         "senaryo": senaryo or {},
+        "islem_plani": islem or {},
     }
 
 
@@ -275,7 +277,7 @@ def main():
     from gostergeler import gostergeler
     ist = T.istatistik_oku()
     yazilan, olay_n, hata, kapanislar, ozellik = 0, 0, [], {}, {}
-    senaryo_n, ohlc = 0, {}
+    senaryo_n, islem_n, ohlc = 0, 0, {}
     for s in EVREN:
         h = _kesinlesmemisi_at(_indir(s), s, simdi)
         if h is None or len(h) < 300:
@@ -301,6 +303,10 @@ def main():
             senaryo_n += SN.yaz(SN.kayit(s, gostergeler(hn), s.endswith(".IS"))) == 1
         except Exception as ex:
             hata.append(f"{s} senaryo ({ex})")
+        try:   # işlem planı v2 defteri (PLAN.md 29): kısa ve uzun vade kararı
+            islem_n += max(ID.yaz(ID.kayit(s, gostergeler(hn), s.endswith(".IS"))), 0)
+        except Exception as ex:
+            hata.append(f"{s} işlem planı ({ex})")
         if s in BIST:
             try:
                 ozellik[s] = hazirla(h, e, seviye=False)
@@ -309,6 +315,7 @@ def main():
     print(f"Tahmin defteri: {yazilan} yeni kayıt ({len(EVREN) - len(hata)} sembol işlendi).")
     print(f"Olay defteri: {olay_n} yeni olay kaydı.")
     print(f"Senaryo defteri: {senaryo_n} yeni okuma kaydı.")
+    print(f"İşlem planı v2 defteri: {islem_n} yeni karar kaydı.")
     if hata:
         print("Atlananlar:", ", ".join(hata))
 
@@ -351,12 +358,18 @@ def main():
         print(SN.karne_cumlesi(sk_))
     except Exception as ex:
         print("Senaryo karnesi puanlanamadı:", ex)
+    ik_ = None
+    try:
+        ik_ = ID.puanla(ohlc, endeks_by_s)
+        print(ID.karne_cumlesi(ik_))
+    except Exception as ex:
+        print("İşlem planı karnesi puanlanamadı:", ex)
     sk = siralama_karnesi(kapanislar, _norm(endeksler["BIST"])["Close"])
     if sk and sk["n"]:
         print(f"Sıralama karnesi: {sk['n']} ay, ilk {S.ILK_N}'in XU100'e göre ortalama farkı %{sk['ort_fark'] * 100:+.2f}, "
               f"endeksi geçtiği ay oranı %{sk['kazanan'] * 100:.0f}.")
     try:   # panelin 'Canlı karne' sekmesi bu dosyayı okur (ağ gerektirmez)
-        karne_json_yaz(karne_ozeti(kapanislar, _norm(endeksler["BIST"])["Close"], endeks_by_s, pz, senaryo=sk_))
+        karne_json_yaz(karne_ozeti(kapanislar, _norm(endeksler["BIST"])["Close"], endeks_by_s, pz, senaryo=sk_, islem=ik_))
         print(f"Canlı karne yazıldı: {CANLI_KARNE.relative_to(KOK)}")
     except Exception as ex:
         print("Canlı karne yazılamadı:", ex)

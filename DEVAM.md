@@ -1,6 +1,6 @@
 # Devam notu (13.12.2026)
 
-Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son commit e0d40d5).
+Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son ölçüm RAPOR_28, PLAN.md 29).
 
 ## Bu oturumda yapılanlar
 - **Teşhis (TESHIS.md, RAPOR_19):** veri sağlam. Testte tutan tek alım kuralı **aylık sıralama**: her ay sonu
@@ -91,6 +91,18 @@ Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son 
    gelme olasılığı, lot (hesap girilirse, %1 risk), fikrimi değiştirecek şey, elinde varsa, aylık sıra ve "geçmişte
    ölçüldü, endeksi geçmedi" satırı. TUPRS: ŞU OLURSA AL, bant 310,50–314,50, stop 308,50, TP1 333, R/Ö 3,1
    (`tests/test_plan_karti.py`).
+11. ~~İşlem planı motoru v2~~ ölçüldü (13.12.2026, PLAN.md 29, ön kayıt 73ba8e9): **iki vadede de bütün durumlar
+   GEÇMEDİ** (RAPOR_28). `islem_plani.py`: kısa vade (1–5 gün) ve uzun vade (haftalar–aylar) ayrı, çelişkisiz kart
+   (ŞİMDİ ALINABİLİR / ŞU OLURSA AL / KIRILIMDA AL / UZAK DUR / AÇIĞA SATIŞ FIRSATI), analist anlatımı (senaryolar).
+   - Özet ekranı artık bunu gösteriyor (`yatirim_paneli.py`: `islem_plani_onbellek`, `ozet_v2_ust`, `vade_karti`,
+     `analist_bolumu`); grafikte "Kısa vade / Uzun vade" seçimiyle yalnızca o vadenin bandı, zarar kes, TP1, TP2.
+     Kartların altında "ölçüldü, tutmadı – yalnızca harita" (JSON'dan, `olcum_cumlesi`).
+   - Canlı defter: `islem_defteri.py` → `islem_plani_defteri.csv` (akşam defteri yazar ve puanlar), Canlı karne bölüm 5.
+   - Rakamlar (endekse göre): kısa vade alımlar %−0,3 ile %−0,8 arası, açığa satış %−0,12 / %−0,08 / %−0,02; uzun vade
+     şimdi al %+1,01 / %−1,27 / %−3,53, şu olursa al %+0,67 / %−0,54 / %−0,92 (yalnız 2018–2023'te tuttu).
+   - TUPRS (11.12.2026, `tests/test_islem_plani.py`): kısa vade AÇIĞA SATIŞ FIRSATI 319,75–323,25, zarar kes 327, TP1
+     302,75, R/Ö 2,3; uzun vade ŞU OLURSA AL 301,50–305, zarar kes 287, TP1 345,25, R/Ö 2,2. Kullanıcının beklediği TP1
+     ~333 yalnız 20 günlük ortalama (tek kaynak, güçlü değil), kural bu yüzden 345'i seçiyor.
 6. **İsteğe bağlı:** `karar_sekmesi` artık ekranda kullanılmıyor; ileride kaldırılabilir.
 
 ## Kurallar (değişmez)

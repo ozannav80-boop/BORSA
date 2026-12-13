@@ -4343,6 +4343,19 @@ def canli_karne_goster():
     st.caption(_sn.karne_cumlesi(k.get("senaryo")))
     st.caption("Alım kurulumu: kart 'alım düşünülebilir' dediğinde ertesi gün açılıştan giriş, zarar kes ya da satış yeri ya da "
                "10 gün. Karar için en az 30 işlem gerekir; şart: maliyet sonrası ortalama > 0 ve endeksi geçmesi.")
+    st.markdown("##### 5. İşlem planı v2 · kısa ve uzun vade ayrı (PLAN.md 29) · canlıda puanlanıyor, geçmişte ölçüldü (RAPOR_28)")
+    import islem_defteri as _id
+    import islem_plani as _ip
+    ist_ = _json_oku(Path(__file__).with_name("olcum") / "sonuclar" / _ip.SONUC_JSON)
+    for v_, ad_ in (("kisa", "Kısa vade"), ("uzun", "Uzun vade")):
+        g_ = ((ist_ or {}).get("gecti") or {}).get(v_)
+        if g_:
+            st.caption(f"{ad_} (geçmiş veri): " + " · ".join(f"{_ip.DURUM_AD[d].lower()}: {'tuttu' if b else 'tutmadı'}"
+                                                             for d, b in g_.items()))
+    st.caption(_id.karne_cumlesi(k.get("islem_plani")))
+    st.caption("Her akşam iki vadenin kararı ayrı deftere yazılır. Şimdi al ertesi gün açılışta, bekleme / kırılım / açığa satış "
+               "emirleri yalnızca tetiklenirse sayılır; kısa vadede zarar kes / TP1 / 5 gün, uzun vadede TP1 / haftalık kapanışla "
+               "zarar kes / 40 gün. Karar için her vadede en az 30 işlem gerekir.")
     st.caption("Getiriler kapanıştan kapanışa ve maliyet öncesidir. Yatırım tavsiyesi değildir.")
 
 
@@ -5117,7 +5130,7 @@ def cizgi_ele(cizgi, atr, pay=0.25):
     return kalan
 
 
-def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik=470, ta=None, sade=False):
+def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik=470, ta=None, sade=False, ek_cizgi=None):
     """sade=True: yalnızca SMA20/50/200 ve plan çizgileri (Bollinger, SMA100, trend çizgisi, izler, pivot gizli).
     TradingView Lightweight Charts: mumlar, hacim, Bollinger, 20/50/100/200 günlük ortalamalar, trend çizgileri,
     işlem planı çizgileri, büyük oyuncu izleri; altta MACD ve RSI. Ortalamaların güncel değeri sağ eksende yazar.
@@ -5183,6 +5196,10 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
         cizgi.append({"p": r_(tg["pivot"]), "c": "#A5B4FC", "t": "PİVOT", "s": 2})
     if tg.get("poc") and abs(tg["poc"] / fiyat - 1) <= 0.15:
         cizgi.append({"p": r_(tg["poc"]), "c": "#64748B", "t": "POC", "s": 1})
+    # işlem planı v2 (PLAN.md 29): seçili vadenin bandı, zarar kes, TP1, TP2 (önce gelen daha önemli)
+    renk_ = {"poz": "#10B981", "neg": "#F87171", "turuncu": "#F59E0B"}
+    cizgi = [{"p": r_(v), "c": renk_.get(rk, "#A5B4FC"), "t": et, "s": 0 if et else 2}
+             for v, et, rk in (ek_cizgi or []) if v is not None] + cizgi
     cizgi = cizgi_ele(cizgi, p.get("atr") or 0.005 * fiyat)
     isaret.sort(key=lambda m: m["time"])
     alt_p = {"h": [{"time": t[i], "value": round(float(v), 4), "color": ("rgba(16,185,129,0.65)" if v >= 0 else "rgba(239,68,68,0.65)")}
@@ -5676,47 +5693,52 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
             if pk["durum"] == 3:
                 p.update(alim_alt=pp["giris"], alim_ust=pp["giris"])
 
-    sol, sag = st.columns([3, 2], gap="medium")
-    with sol:
-        olaylar = {k: v["tarihler"] for k, v in (kv["py_ist"] or {}).items()}
-        ta = ha.guvenli(lambda: trader_onbellek(sembol, kv["son_gun"], dtum))
-        alim_ad = ({1: "ALIM", 2: "BEKLEME BANDI", 3: "KIRILIM (AL)"}.get(pk["durum"], "GÜÇLÜ DESTEK") if pk
-                   else ("GÜÇLÜ DESTEK" if g3 else "ALIM"))
-        h_ad = ("TP1", "TP2") if pk and pk["plan"] else ("SATIŞ", "KIRILIRSA HEDEF")
-        cz = dict(p, hedef_ad=h_ad[0], hedef2_ad=h_ad[1], alim_ad=alim_ad) if p.get("alim_ust") is not None else {k: p.get(k) for k in ("kirilim", "atr", "durak_ust")}
-        ayrinti = st.toggle("Grafikte ayrıntı", False, key="grafik_ayrinti",
-                            help="Kapalıyken yalnızca güçlü destek, ilk durak, satış, kırılırsa hedef, zarar kes ve 20/50/200 "
-                                 "günlük ortalamalar çizilir. Açınca Bollinger, 100 günlük ortalama, trend çizgileri, izler ve pivot da gelir.")
-        tv_grafik(dtum, cz, olaylar if ayrinti else None, sembol, para, ta=(ta or {}).get("grafik") if ayrinti else None,
-                  yukseklik=330, sade=not ayrinti)
-    with sag:
-        renk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(c["renk"], "#A5B4FC")
-        with st.container(border=True):
-            st.markdown(f"<div style='font-size:1.7rem;font-weight:700;color:{renk};line-height:1.2'>{_e(c['baslik'])}</div>"
-                        f"<div style='color:#D1D5DB;margin-top:6px'>{_e(c['metin'])}</div>", unsafe_allow_html=True)
-            with st.container(horizontal=True, gap="small"):
-                for ad, y in (("Kısa vade", kisa), ("Uzun vade", uzun)):
-                    st.badge(f"{ad}: {_oz.UZUN_AD.get(y, _oz.YON_AD.get(y, y))}",
-                             icon={"yukarı": ":material/arrow_upward:", "aşağı": ":material/arrow_downward:",
-                                   "yukarı ama bozuluyor": ":material/trending_down:"}.get(y, ":material/arrow_forward:"),
-                             color={"yukarı": "green", "aşağı": "red", "yukarı ama bozuluyor": "orange"}.get(y, "gray"))
-        if g3:
-            hr = _oz.harita_v3(g3, v3_gecti())
-        if pk:
-            plan_kutusu(km)
-        elif g3:
-            rk_ = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B", "gri": "#9CA3AF"}
-            with st.container(border=True):
-                for et_, deg_, rk in hr["satirlar"]:
-                    st.markdown(f"<div style='display:flex;justify-content:space-between;align-items:baseline;padding:3px 0'>"
-                                f"<span style='color:#9CA3AF'>{_e(et_)}</span><span class='mono' style='font-size:1.1rem;"
-                                f"font-weight:600;color:{rk_[rk]}'>{_e(deg_)}</span></div>", unsafe_allow_html=True)
-                if hr["rr_uyari"]:
-                    st.warning(hr["rr_uyari"])
-    if g3:
-        okuma_karti_v3(g3, hr, plan_var=bool(pk))
+    ip = ha.guvenli(lambda: islem_plani_onbellek(sembol, kv["son_gun"], dtum, sembol.endswith(".IS") and vturu == "hisse",
+                                                  (haber_ak or {}).get("ton", 0) or 0))
+    if ip:   # işlem planı motoru v2 (PLAN.md 29): kısa ve uzun vade ayrı kart, analist anlatımı
+        ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira)
     else:
-        _okuma_v1_kutusu(kv, b, sag)
+        sol, sag = st.columns([3, 2], gap="medium")
+        with sol:
+            olaylar = {k: v["tarihler"] for k, v in (kv["py_ist"] or {}).items()}
+            ta = ha.guvenli(lambda: trader_onbellek(sembol, kv["son_gun"], dtum))
+            alim_ad = ({1: "ALIM", 2: "BEKLEME BANDI", 3: "KIRILIM (AL)"}.get(pk["durum"], "GÜÇLÜ DESTEK") if pk
+                       else ("GÜÇLÜ DESTEK" if g3 else "ALIM"))
+            h_ad = ("TP1", "TP2") if pk and pk["plan"] else ("SATIŞ", "KIRILIRSA HEDEF")
+            cz = dict(p, hedef_ad=h_ad[0], hedef2_ad=h_ad[1], alim_ad=alim_ad) if p.get("alim_ust") is not None else {k: p.get(k) for k in ("kirilim", "atr", "durak_ust")}
+            ayrinti = st.toggle("Grafikte ayrıntı", False, key="grafik_ayrinti",
+                                help="Kapalıyken yalnızca güçlü destek, ilk durak, satış, kırılırsa hedef, zarar kes ve 20/50/200 "
+                                     "günlük ortalamalar çizilir. Açınca Bollinger, 100 günlük ortalama, trend çizgileri, izler ve pivot da gelir.")
+            tv_grafik(dtum, cz, olaylar if ayrinti else None, sembol, para, ta=(ta or {}).get("grafik") if ayrinti else None,
+                      yukseklik=330, sade=not ayrinti)
+        with sag:
+            renk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(c["renk"], "#A5B4FC")
+            with st.container(border=True):
+                st.markdown(f"<div style='font-size:1.7rem;font-weight:700;color:{renk};line-height:1.2'>{_e(c['baslik'])}</div>"
+                            f"<div style='color:#D1D5DB;margin-top:6px'>{_e(c['metin'])}</div>", unsafe_allow_html=True)
+                with st.container(horizontal=True, gap="small"):
+                    for ad, y in (("Kısa vade", kisa), ("Uzun vade", uzun)):
+                        st.badge(f"{ad}: {_oz.UZUN_AD.get(y, _oz.YON_AD.get(y, y))}",
+                                 icon={"yukarı": ":material/arrow_upward:", "aşağı": ":material/arrow_downward:",
+                                       "yukarı ama bozuluyor": ":material/trending_down:"}.get(y, ":material/arrow_forward:"),
+                                 color={"yukarı": "green", "aşağı": "red", "yukarı ama bozuluyor": "orange"}.get(y, "gray"))
+            if g3:
+                hr = _oz.harita_v3(g3, v3_gecti())
+            if pk:
+                plan_kutusu(km)
+            elif g3:
+                rk_ = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B", "gri": "#9CA3AF"}
+                with st.container(border=True):
+                    for et_, deg_, rk in hr["satirlar"]:
+                        st.markdown(f"<div style='display:flex;justify-content:space-between;align-items:baseline;padding:3px 0'>"
+                                    f"<span style='color:#9CA3AF'>{_e(et_)}</span><span class='mono' style='font-size:1.1rem;"
+                                    f"font-weight:600;color:{rk_[rk]}'>{_e(deg_)}</span></div>", unsafe_allow_html=True)
+                    if hr["rr_uyari"]:
+                        st.warning(hr["rr_uyari"])
+        if g3:
+            okuma_karti_v3(g3, hr, plan_var=bool(pk))
+        else:
+            _okuma_v1_kutusu(kv, b, sag)
     n1, n2 = st.columns([1, 1], gap="medium")
     with n1:
         with st.container(border=True):
@@ -5730,6 +5752,138 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
         with st.container(border=True):
             st.markdown("**Flaş haberler**")
             flas_haberler(haber_ak, et)
+
+
+@st.cache_data(ttl=900, show_spinner="İşlem planı hesaplanıyor...")
+def islem_plani_onbellek(sembol, son_gun, dtum, bist, haber_ton=0):
+    """Kısa ve uzun vade kartları + analist anlatımı (islem_plani.py)."""
+    import islem_plani as _ip
+    tc = ha.guvenli(lambda: trend_cizgileri(dtum))
+    kh = _ip.plan_hesapla(dtum, tc, _ip.KISA, bist=bist, sembol=sembol)
+    uh = _ip.plan_hesapla(dtum, tc, _ip.UZUN, bist=bist, sembol=sembol)
+    k, u = _ip.kart(kh, dtum, bist, sembol), _ip.kart(uh, dtum, bist, sembol)
+    u["haftalik_yapi"], u["weinstein"] = _ip.haftalik_yapi(dtum), _ip.weinstein(dtum)
+    endeks = ha.guvenli(lambda: benchmark_yukle("XU100.IS" if sembol.endswith(".IS") else "^GSPC"))
+    ton = "olumsuz" if haber_ton <= -1.5 else "olumlu" if haber_ton >= 1.5 else "nötr"
+    an = _ip.analist_anlatimi(dtum, k, u, kh, uh, _ip.baglam_satiri(endeks, sembol, ton))
+    return {"kisa": k, "uzun": u, "anlatim": an}
+
+
+VADE_BASLIK = {"kisa": "KISA VADE · 1–5 GÜN", "uzun": "UZUN VADE · HAFTALAR–AYLAR"}
+
+
+def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
+    """Grafik (seçili vadenin çizgileri) + iki vade durumu; altında yan yana iki kart ve analist anlatımı."""
+    import islem_plani as _ip
+    import ozet as _oz
+    ist = _json_oku(Path(__file__).with_name("olcum") / "sonuclar" / _ip.SONUC_JSON)
+    sol, sag = st.columns([3, 2], gap="medium")
+    with sol:
+        olaylar = {k: v["tarihler"] for k, v in (kv["py_ist"] or {}).items()}
+        ta = ha.guvenli(lambda: trader_onbellek(sembol, kv["son_gun"], dtum))
+        with st.container(horizontal=True, gap="small", vertical_alignment="center"):
+            vs = st.segmented_control("Grafikte plan", ["Kısa vade", "Uzun vade"], default="Kısa vade", key="grafik_vade",
+                                      label_visibility="collapsed") or "Kısa vade"
+            ayrinti = st.toggle("Grafikte ayrıntı", False, key="grafik_ayrinti",
+                                help="Kapalıyken yalnızca seçili vadenin bandı, zarar kes, TP1, TP2 ve 20/50/200 günlük "
+                                     "ortalamalar çizilir. Açınca Bollinger, 100 günlük ortalama, trend çizgileri, izler ve pivot da gelir.")
+        kk = ip["kisa"] if vs == "Kısa vade" else ip["uzun"]
+        tv_grafik(dtum, {"atr": kk["atr"]}, olaylar if ayrinti else None, sembol, para,
+                  ta=(ta or {}).get("grafik") if ayrinti else None, yukseklik=330, sade=not ayrinti,
+                  ek_cizgi=_ip.grafik_cizgileri(kk))
+    with sag:
+        with st.container(border=True):
+            for v in ("kisa", "uzun"):
+                k = ip[v]
+                rk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(k["renk"], "#A5B4FC")
+                st.markdown(f"<div style='color:#9CA3AF;font-size:.78rem;margin-top:4px'>{VADE_BASLIK[v]}</div>"
+                            f"<div style='font-size:1.45rem;font-weight:700;color:{rk};line-height:1.2'>{_e(k['ad'])}</div>"
+                            f"<div style='color:#D1D5DB;margin:2px 0 6px'>{_e(k['metin']['alim'])}</div>", unsafe_allow_html=True)
+            with st.container(horizontal=True, gap="small"):
+                for ad, y in (("Kısa vade", ip["kisa"]["yon"]), ("Uzun vade", ip["uzun"]["yon"])):
+                    st.badge(f"{ad}: {_oz.UZUN_AD.get(y, _oz.YON_AD.get(y, y))}",
+                             icon={"yukarı": ":material/arrow_upward:", "aşağı": ":material/arrow_downward:",
+                                   "yukarı ama bozuluyor": ":material/trending_down:"}.get(y, ":material/arrow_forward:"),
+                             color={"yukarı": "green", "aşağı": "red", "yukarı ama bozuluyor": "orange"}.get(y, "gray"))
+            for u_ in ip["kisa"]["uyarilar"]:
+                st.markdown(f":orange[:material/warning:] {_e(u_)}")
+        st.session_state.setdefault("hesap_lot", 0)
+        st.number_input("Sermaye (lot hesabı için)", min_value=0, step=10_000, key="hesap_lot",
+                        help="Girersen lot: sermaye × risk / |giriş − zarar kes|. Risk kısa vadede %0,5, uzun vadede %1.")
+    hesap = st.session_state.get("hesap_lot") or 0
+    k1, k2 = st.columns(2, gap="medium")
+    with k1:
+        vade_karti(ip["kisa"], ist, hesap)
+    with k2:
+        vade_karti(ip["uzun"], ist, hesap, sira)
+    analist_bolumu(ip["anlatim"])
+
+
+def vade_karti(k, ist, hesap=0, sira=None):
+    """Bir vadenin kartı: 4 ana madde + fikrimi değiştirecek şey · elinde varsa · lot."""
+    import islem_plani as _ip
+    import ozet as _oz
+    m, p = k["metin"], k["plan"]
+    rk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(k["renk"], "#A5B4FC")
+    sat = k["durum"] == "aciga_satis"
+    satir = [("Durum", m["ozet"]), ("Satış yeri ve şartı" if sat else "Alım yeri ve şartı", m["alim"]),
+             ("Hedef", m["hedef"] + (f" · {m['hedef2']}" if m.get("hedef2") else "")), ("Zarar kes / iptal", m["zarar"])]
+    if k.get("olasilik") is not None:
+        gun = _ip.KISA["tetik"] if k["vade"] == "kisa" else _ip.UZUN["tetik"]
+        satir[1] = (satir[1][0], satir[1][1] + f" {gun} iş gününde banda gelme olasılığı: %{round(100 * k['olasilik'])} "
+                                               "(hissenin son 2 yılı).")
+    ek = [("Fikrimi değiştirecek şey", k["fikir"]), ("Elinde varsa", f"{k['elinde'][0]}. {k['elinde'][1]}")]
+    if p and hesap:
+        ek.append(("Lot", f"{_ip.lot(p['giris'], p['stop'], hesap, k['risk_orani']):,}".replace(",", ".")
+                   + f" (sermayenin %{_oz._o(100 * k['risk_orani']).replace(',0', '')}'i riskte)"))
+    bilgi = []
+    if k.get("tepki"):
+        t = k["tepki"]
+        bilgi.append(f"Tepki alımı {_oz._f(t['bant'][0])} – {_oz._f(t['bant'][1])}: "
+                     + (f"risk/ödül 1 : {_oz._o(t['rr'])} → zayıf risk/ödül, işlem önerilmez." if t["rr"] is not None
+                        else "1–2 ATR içinde hedef yok → işlem önerilmez."))
+    if k.get("ilk_direnc"):
+        bilgi.append(f"İlk direnç {k['ilk_direnc']}" + (f" · zayıf ara durak {', '.join(k['ara_duraklar'][:2])}"
+                                                         if k["ara_duraklar"] else ""))
+    if k["vade"] == "uzun":
+        w = {1: "1 (taban)", 2: "2 (yükseliş)", 3: "3 (tepe)", 4: "4 (düşüş)"}.get(k.get("weinstein"), "—")
+        bilgi.append(f"Haftalık yapı: {k.get('haftalik_yapi', '—')} · Weinstein evresi {w}")
+        if sira and sira.get("sira") is not None:
+            ilk5 = sira["sira"] <= sira.get("ilk_n", 5)
+            bilgi.append(("★ " if ilk5 else "") + f"Aylık güç sırası: {sira['liste_n']} hisse içinde {sira['sira']}. "
+                         f"(ilk {sira.get('ilk_n', 5)} alınır; testte tutan tek alım kuralı)")
+    with st.container(border=True):
+        st.markdown(f"<div style='color:#9CA3AF;font-size:.78rem'>{VADE_BASLIK[k['vade']]}</div>"
+                    f"<div style='font-size:1.3rem;font-weight:700;color:{rk};margin-bottom:6px'>{_e(k['ad'])}</div>"
+                    + "".join(f"<div style='padding:3px 0'><span style='color:#9CA3AF;font-size:.8rem'>{i}) {_e(a)}</span>"
+                              f"<div style='color:#E5E7EB'>{_e(b)}</div></div>" for i, (a, b) in enumerate(satir, 1))
+                    + "<div style='border-top:1px solid #1F2937;margin-top:6px;padding-top:6px'>"
+                    + "".join(f"<div style='color:#D1D5DB;font-size:.9rem'><b>{_e(a)}:</b> {_e(b)}</div>" for a, b in ek)
+                    + "</div>"
+                    + "".join(f"<div style='color:#9CA3AF;font-size:.82rem;margin-top:3px'>{_e(b)}</div>" for b in bilgi),
+                    unsafe_allow_html=True)
+        st.caption(_ip.olcum_cumlesi(k["vade"], k["durum"], ist) + " Fikrimi değiştirecek şey, elinde varsa ve lot "
+                   "ölçülmedi. Yatırım tavsiyesi değildir.")
+
+
+def analist_bolumu(an):
+    """YouTube analisti tarzı anlatım: giriş, kısa vadeci ve uzun vadeci için senaryolar, özet, bağlam."""
+    with st.container(border=True):
+        st.markdown(f"<div style='color:#9CA3AF;font-size:.8rem'>ANALİST ANLATIMI</div>"
+                    f"<div style='color:#E5E7EB;margin:4px 0 6px'>{_e(an['giris'])}</div>", unsafe_allow_html=True)
+        a1, a2 = st.columns(2, gap="medium")
+        for col, ad, v in ((a1, "Kısa vadeci için", "kisa"), (a2, "Uzun vadeci için", "uzun")):
+            with col:
+                renk = {"(öncelikli)": "#A5B4FC", "Fırsat": UI["poz"], "Sahte": "#F59E0B", "Tersine": "#F59E0B", "En kötü": UI["neg"]}
+                st.markdown(f"**{ad}**")
+                st.markdown("".join(f"<div style='padding:3px 0'><span style='color:"
+                                    f"{next((r for k_, r in renk.items() if b.startswith(k_) or b.endswith(k_)), '#9CA3AF')};font-weight:600'>"
+                                    f"{_e(b)}:</span> {_e(c)}</div>" for b, c in an[v]["senaryolar"])
+                            + f"<div style='color:#D1D5DB;margin-top:6px;font-style:italic'>{_e(an[v]['ozet'])}</div>",
+                            unsafe_allow_html=True)
+        if an.get("baglam"):
+            st.caption(an["baglam"])
+        st.caption(an["not"])
 
 
 def plan_kutusu(km):
