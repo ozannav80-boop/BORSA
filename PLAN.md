@@ -681,6 +681,43 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       Panel: alım cümlesinin altında "geçmiş veride ölçüldü ve tutmadı" uyarısı; kartta ve Araçlar → Canlı karne 4'te
       geçmiş sonuç satırı (senaryo.gecmis_cumlesi). Canlı karne sürüyor.
 
+26. **Grafik okuması v2 (güçlü seviye + onay)** (`ozet.grafik_okuma_v2`, `olcum/grafik_okuma_v2_testi.py` →
+    `RAPOR_25_GRAFIK_OKUMA_V2.md`). Şartlar ölçümden ÖNCE, 13.12.2026'da yazıldı. `ozet.grafik_okuma()` (v1) değişmez;
+    canlı karne (madde 24) onu ölçmeye devam eder. v2 ayrı fonksiyondur. Sorunlar (13.12.2026 gözden geçirme): her küçük
+    pivot seviye sayılıyor, satış yeri çoğu hissede 0,5 ATR içinde, Bollinger ters rolde seçilebiliyor, tutunma onayı ve
+    trend ayrımı yok. Bütün sayılar aşağıda sabit; sonuca bakarak değiştirilmez.
+    - **Seviye adayları** (t gününe kadarki veri): son 250 günün günlük tepe/dipleri (n = 3; i. gün pivotu i+3'te
+      bilinir), SMA20/50/100/200, kırılmamış trend çizgileri, haftalık tepe/dipler (son 104 hafta, n = 2; t'yi içeren
+      hafta o güne kadarki veriyle), Bollinger alt bandı yalnızca destek ve üst bandı yalnızca direnç olarak ve yalnızca
+      fiyat bandın içindeyken. Fiyattan en fazla 4 ATR aşağı / 6 ATR yukarı. 0,4 ATR içindekiler tek bölge (en geniş 0,8 ATR).
+    - **Güç puanı** = min(bölgedeki günlük tepe/dip sayısı, 4) + kaynak türü sayısı (günlük pivot, her ortalama, trend
+      çizgisi, haftalık pivot, Bollinger ayrı türler) + 1 (son 60 günde bölgede pivot varsa, tazelik) + 1 (hacim profili:
+      son 250 günün hacmi tipik fiyata göre 0,5 ATR'lik kutulara dağıtılır; bölgenin kutu ortalaması kutuların %70.
+      yüzdeliğinin üstündeyse) + 1 (bölgede hem tepe hem dip varsa, rol değişimi). Yalnızca günlük pivotlardan oluşan
+      bölge puanı 4'ün altındaysa elenir.
+    - **Alım yeri** = kalan bölgelerden fiyatın altındaki (ya da fiyatı içeren) en yakın. **Satış yeri** = fiyatın en az
+      1 ATR üstündeki en yakın bölge; 1 ATR'den yakın bölge "önce geçmesi gereken engel" notudur, hedef değildir.
+      **Kırılırsa hedef** = satış yerinin üstündeki sıradaki bölge. **Zarar kes** = alım bölgesindeki en alçak günlük dip
+      (yoksa bölgenin alt kenarı) − 0,4 ATR; giriş (min(fiyat, alım üst)) − zarar kes en az 1 ATR olacak şekilde aşağı
+      çekilir.
+    - **Alım yerinde (v2)**: t günü düşük ≤ alım üst + 0,1 ATR (seviyeye değdi), kapanış ≥ alım alt (üstünde kapandı),
+      kapanış − alım üst ≤ 0,5 ATR. **Onay**: üç şarttan en az ikisi: boğa mumu (kapanış > açılış), alt iğne ≥ mum
+      boyunun %40'ı, hacim ≥ 1,2 × 20 gün ortalaması. **Etiket** (bilgi): "trend alımı" (kapanış > SMA200 ve SMA50 >
+      SMA200), değilse "tepki alımı". Haftalık en yakın büyük seviye senaryo cümlesine eklenir (ölçüme girmez).
+    - **Olay (v2)**: alım yerinde + onay + satış yeri var. **Kontrol (bilgi)**: v2 alım yerinde, onay şartı yok.
+      **Taban (rastgele gün)**: v2'nin alım ve satış yeri olan bütün günleri, aynı kural. **v1 olayı**: aynı koşuda
+      `grafik_okuma()` "alım düşünülebilir" (RAPOR_24 tanımı, v1'in kendi seviyeleriyle).
+    - Evren standart (31 BIST + 10 ABD), 2018 – bugün; geliştirme / doğrulama / son 12 ay. Giriş t+1 açılış; çıkış
+      `olcum.altyapi.simule` (zarar kes / satış yeri, aynı gün ikisi → zarar kes, gelmezse 10. işlem günü kapanışı).
+      Maliyet gidiş-dönüş %0,30. Endekse göre: aynı pencerede XU100 / ^GSPC. Şüpheli veri pencereleri atılır.
+      Bilgi: satış yerine zarar kesten önce varma oranı, trend / tepki alımı ayrımı, %0,2 maliyet.
+    - **Geçer ancak** üç dönemin hepsinde: n ≥ 30 / 10 / 10, maliyet sonrası ortalama getiri > 0, endekse göre fark > 0,
+      endekse göre fark tabanınkinden (rastgele gün) büyük **ve** v1 olayınınkinden büyük.
+    - Geçerse: Özet'teki grafik okuması kartı v2'ye geçer (trend/tepki etiketi, onay, "önce geçmesi gereken engel",
+      haftalık seviye), "geçmişte tuttu (üç dönem, n işlem)" yazılır; canlı karne v1'i ölçmeyi bitirince v2 için ayrı
+      kayıt açılır. Geçmezse: ekrana geçmez, v1 ve uyarısı kalır; sonuç Canlı karne'deki geçmiş satırına ve
+      `references/olculenler.md`'ye yazılır. motor.karar() hiçbir durumda değişmez; ters bulgu kural yapılmaz.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
