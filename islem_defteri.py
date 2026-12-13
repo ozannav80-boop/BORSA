@@ -29,8 +29,9 @@ def kayit(sembol, d, bist=True):
     except Exception:
         tc = None
     out = []
+    har = P.ortak_harita(d, tc)
     for prm in (P.KISA, P.UZUN):
-        s = P.plan_hesapla(d, tc, prm, bist=bist, sembol=sembol)
+        s = P.plan_hesapla(d, tc, prm, bist=bist, sembol=sembol, harita=har)
         k = P.kart(s, d, bist, sembol, olasilik=False)
         p = k["plan"] or {}
         b = p.get("bant") or (None, None)
@@ -99,7 +100,7 @@ def puanla(ohlc, endeks, dosya=None):
         if r.durum == "simdi_al":
             j = t
         else:
-            j = int(tetik_gunleri(x, kart, sg, prm["tetik"])[0])
+            j = int(tetik_gunleri(x, kart, sg, prm["tetik"], kural=P.SURUM)[0])     # kartta yazan tetik
             if j < 0:
                 if t + prm["tetik"] < len(x) - 1:
                     z["tetiksiz"] += 1           # süresi içinde tetiklenmedi: işlem yok

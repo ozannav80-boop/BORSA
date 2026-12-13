@@ -5759,8 +5759,9 @@ def islem_plani_onbellek(sembol, son_gun, dtum, bist, haber_ton=0):
     """Kısa ve uzun vade kartları + analist anlatımı (islem_plani.py)."""
     import islem_plani as _ip
     tc = ha.guvenli(lambda: trend_cizgileri(dtum))
-    kh = _ip.plan_hesapla(dtum, tc, _ip.KISA, bist=bist, sembol=sembol)
-    uh = _ip.plan_hesapla(dtum, tc, _ip.UZUN, bist=bist, sembol=sembol)
+    har = _ip.ortak_harita(dtum, tc)                      # iki vade ve anlatım tek seviye listesi
+    kh = _ip.plan_hesapla(dtum, tc, _ip.KISA, bist=bist, sembol=sembol, harita=har)
+    uh = _ip.plan_hesapla(dtum, tc, _ip.UZUN, bist=bist, sembol=sembol, harita=har)
     k, u = _ip.kart(kh, dtum, bist, sembol), _ip.kart(uh, dtum, bist, sembol)
     u["haftalik_yapi"], u["weinstein"] = _ip.haftalik_yapi(dtum), _ip.weinstein(dtum)
     endeks = ha.guvenli(lambda: benchmark_yukle("XU100.IS" if sembol.endswith(".IS") else "^GSPC"))
@@ -5777,6 +5778,7 @@ def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
     import islem_plani as _ip
     import ozet as _oz
     ist = _json_oku(Path(__file__).with_name("olcum") / "sonuclar" / _ip.SONUC_JSON)
+    uyari = _ip.kanitli_uyari(ip["kisa"], sira)           # kanıtlı bilgi ölçülmemiş önerinin önünde
     sol, sag = st.columns([3, 2], gap="medium")
     with sol:
         olaylar = {k: v["tarihler"] for k, v in (kv["py_ist"] or {}).items()}
@@ -5793,6 +5795,8 @@ def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
                   ek_cizgi=_ip.grafik_cizgileri(kk))
     with sag:
         with st.container(border=True):
+            if uyari:
+                st.markdown(f":green[:material/verified:] **{_e(uyari)}**")
             for v in ("kisa", "uzun"):
                 k = ip[v]
                 rk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(k["renk"], "#A5B4FC")
@@ -5813,10 +5817,19 @@ def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
     hesap = st.session_state.get("hesap_lot") or 0
     k1, k2 = st.columns(2, gap="medium")
     with k1:
-        vade_karti(ip["kisa"], ist, hesap)
+        vade_karti(ip["kisa"], ist, hesap, sira)
     with k2:
         vade_karti(ip["uzun"], ist, hesap, sira)
-    analist_bolumu(ip["anlatim"])
+    elinde_kutusu(ip["anlatim"].get("elinde") or _ip.elinde_ortak(ip["kisa"], ip["uzun"]))
+    analist_bolumu(ip["anlatim"], uyari)
+
+
+def elinde_kutusu(satirlar):
+    """'Elinde varsa' tek yerde, amaca göre (iki kart birbiriyle çelişmesin)."""
+    with st.container(border=True):
+        st.markdown("<div style='color:#9CA3AF;font-size:.78rem'>ELİNDE VARSA (ölçülmedi)</div>"
+                    + "".join(f"<div style='color:#E5E7EB;padding:2px 0'><b>{_e(a)}:</b> {_e(b)}</div>" for a, b in satirlar),
+                    unsafe_allow_html=True)
 
 
 def vade_karti(k, ist, hesap=0, sira=None):
@@ -5832,7 +5845,10 @@ def vade_karti(k, ist, hesap=0, sira=None):
         gun = _ip.KISA["tetik"] if k["vade"] == "kisa" else _ip.UZUN["tetik"]
         satir[1] = (satir[1][0], satir[1][1] + f" {gun} iş gününde banda gelme olasılığı: %{round(100 * k['olasilik'])} "
                                                "(hissenin son 2 yılı).")
-    ek = [("Fikrimi değiştirecek şey", k["fikir"]), ("Elinde varsa", f"{k['elinde'][0]}. {k['elinde'][1]}")]
+    ek = [("Fikrimi değiştirecek şey", k["fikir"])]      # elinde varsa: kartların altında tek kutu
+    ks = k.get("kirilim_secenek")
+    if ks:
+        ek.append(("Alt seçenek – KIRILIMDA AL", _ip.kirilim_secenek_metni(ks).replace("Kırılımda al: ", "")))
     if p and hesap:
         ek.append(("Lot", f"{_ip.lot(p['giris'], p['stop'], hesap, k['risk_orani']):,}".replace(",", ".")
                    + f" (sermayenin %{_oz._o(100 * k['risk_orani']).replace(',0', '')}'i riskte)"))
@@ -5842,19 +5858,27 @@ def vade_karti(k, ist, hesap=0, sira=None):
         bilgi.append(f"Tepki alımı {_oz._f(t['bant'][0])} – {_oz._f(t['bant'][1])}: "
                      + (f"risk/ödül 1 : {_oz._o(t['rr'])} → zayıf risk/ödül, işlem önerilmez." if t["rr"] is not None
                         else "1–2 ATR içinde hedef yok → işlem önerilmez."))
-    if k.get("ilk_direnc"):
-        bilgi.append(f"İlk direnç {k['ilk_direnc']}" + (f" · zayıf ara durak {', '.join(k['ara_duraklar'][:2])}"
-                                                         if k["ara_duraklar"] else ""))
+    if k.get("direnc_listesi"):
+        bilgi.append("Dirençler (iki vade aynı liste): " + " · ".join(
+            z + (" kırılan destek, artık direnç" if r else " güçlü" if g else " zayıf ara durak")
+            for z, g, r in k["direnc_listesi"][:4]))
     if k["vade"] == "uzun":
         w = {1: "1 (taban)", 2: "2 (yükseliş)", 3: "3 (tepe)", 4: "4 (düşüş)"}.get(k.get("weinstein"), "—")
         bilgi.append(f"Haftalık yapı: {k.get('haftalik_yapi', '—')} · Weinstein evresi {w}")
-        if sira and sira.get("sira") is not None:
-            ilk5 = sira["sira"] <= sira.get("ilk_n", 5)
-            bilgi.append(("★ " if ilk5 else "") + f"Aylık güç sırası: {sira['liste_n']} hisse içinde {sira['sira']}. "
-                         f"(ilk {sira.get('ilk_n', 5)} alınır; testte tutan tek alım kuralı)")
+    ust = []                                             # kanıtlı bilgi en üstte
+    uy = _ip.kanitli_uyari(k, sira)
+    if uy:
+        ust.append(f"<div style='background:#064E3B;color:#D1FAE5;border-radius:6px;padding:6px 8px;margin-bottom:6px;"
+                   f"font-weight:600'>✔ {_e(uy)}</div>")
+    elif k["vade"] == "uzun" and sira and sira.get("sira") is not None:
+        ilk5 = sira["sira"] <= sira.get("ilk_n", 5)
+        ust.append(f"<div style='color:#A7F3D0;font-size:.85rem;margin-bottom:4px'>{'★ ' if ilk5 else ''}Aylık güç sırası: "
+                   f"{sira['liste_n']} hisse içinde {sira['sira']}. (ilk {sira.get('ilk_n', 5)} alınır; testte tutan tek alım "
+                   "kuralı)</div>")
     with st.container(border=True):
         st.markdown(f"<div style='color:#9CA3AF;font-size:.78rem'>{VADE_BASLIK[k['vade']]}</div>"
-                    f"<div style='font-size:1.3rem;font-weight:700;color:{rk};margin-bottom:6px'>{_e(k['ad'])}</div>"
+                    + "".join(ust)
+                    + f"<div style='font-size:1.3rem;font-weight:700;color:{rk};margin-bottom:6px'>{_e(k['ad'])}</div>"
                     + "".join(f"<div style='padding:3px 0'><span style='color:#9CA3AF;font-size:.8rem'>{i}) {_e(a)}</span>"
                               f"<div style='color:#E5E7EB'>{_e(b)}</div></div>" for i, (a, b) in enumerate(satir, 1))
                     + "<div style='border-top:1px solid #1F2937;margin-top:6px;padding-top:6px'>"
@@ -5862,12 +5886,14 @@ def vade_karti(k, ist, hesap=0, sira=None):
                     + "</div>"
                     + "".join(f"<div style='color:#9CA3AF;font-size:.82rem;margin-top:3px'>{_e(b)}</div>" for b in bilgi),
                     unsafe_allow_html=True)
-        st.caption(_ip.olcum_cumlesi(k["vade"], k["durum"], ist) + " Fikrimi değiştirecek şey, elinde varsa ve lot "
-                   "ölçülmedi. Yatırım tavsiyesi değildir.")
+        st.caption(_ip.olcum_cumlesi(k["vade"], k["durum"], ist) + " 13.12.2026 düzeltmeleri (tek seviye listesi, "
+                   "dönüş mumu tetiği, kırılan desteğin geri testi) ölçülmedi. Fikrimi değiştirecek şey ve lot ölçülmedi. "
+                   "Yatırım tavsiyesi değildir.")
 
 
-def analist_bolumu(an):
-    """YouTube analisti tarzı anlatım: giriş, kısa vadeci ve uzun vadeci için senaryolar, özet, bağlam."""
+def analist_bolumu(an, uyari=None):
+    """YouTube analisti tarzı anlatım: giriş, kısa vadeci ve uzun vadeci için senaryolar, özet, bağlam. uyari: kanıtlı
+    kural uyarısı (kısa vadeci bölümünün en üstünde)."""
     with st.container(border=True):
         st.markdown(f"<div style='color:#9CA3AF;font-size:.8rem'>ANALİST ANLATIMI</div>"
                     f"<div style='color:#E5E7EB;margin:4px 0 6px'>{_e(an['giris'])}</div>", unsafe_allow_html=True)
@@ -5876,6 +5902,8 @@ def analist_bolumu(an):
             with col:
                 renk = {"(öncelikli)": "#A5B4FC", "Fırsat": UI["poz"], "Sahte": "#F59E0B", "Tersine": "#F59E0B", "En kötü": UI["neg"]}
                 st.markdown(f"**{ad}**")
+                if v == "kisa" and uyari:
+                    st.markdown(f":green[:material/verified:] {_e(uyari)}")
                 st.markdown("".join(f"<div style='padding:3px 0'><span style='color:"
                                     f"{next((r for k_, r in renk.items() if b.startswith(k_) or b.endswith(k_)), '#9CA3AF')};font-weight:600'>"
                                     f"{_e(b)}:</span> {_e(c)}</div>" for b, c in an[v]["senaryolar"])

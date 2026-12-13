@@ -17,8 +17,9 @@ def tuprs():
     from seviyeler import trend_cizgileri
     d = gostergeler(pd.read_csv(VERI / "TUPRS_IS_20261211.csv", index_col=0, parse_dates=True))
     tc = trend_cizgileri(d)
-    kh = P.plan_hesapla(d, tc, P.KISA, sembol="TUPRS.IS")
-    uh = P.plan_hesapla(d, tc, P.UZUN, sembol="TUPRS.IS")
+    har = P.ortak_harita(d, tc)
+    kh = P.plan_hesapla(d, tc, P.KISA, sembol="TUPRS.IS", harita=har)
+    uh = P.plan_hesapla(d, tc, P.UZUN, sembol="TUPRS.IS", harita=har)
     k = P.kart(kh, d, True, "TUPRS.IS", hesap=100_000)
     u = P.kart(uh, d, True, "TUPRS.IS", hesap=100_000)
     return d, k, u, kh, uh
@@ -36,48 +37,117 @@ def test_tuprs_veri(tuprs):
     assert P.sert_gun(d) == -1                                     # −%4,44: sert satış günü
 
 
+def test_tuprs_tek_seviye_listesi(tuprs):
+    """v2.1: iki vade ve anlatım aynı listeyi kullanır; kırılan destek 329,25–333 rol değişimiyle direnç."""
+    d, k, u, kh, uh = tuprs
+    assert kh["destekler"] is uh["destekler"] and kh["direncler"] is uh["direncler"]
+    assert k["ilk_direnc"] == u["ilk_direnc"] == "323,25–325,50"                 # ilk GÜÇLÜ direnç
+    assert k["direnc_listesi"] == u["direnc_listesi"]
+    rol = [m for m in kh["direncler"] if "rol" in m["tur"]]
+    assert rol and rol[0]["guclu"] and abs(rol[0]["alt"] - 329.25) < 0.2          # kırılan destek artık direnç
+    an = P.analist_anlatimi(d, k, u, kh, uh)
+    assert "325,50 üstünde" in an["uzun"]["senaryolar"][0][1]                     # anlatımdaki ilk direnç de aynı
+
+
 def test_tuprs_kisa_vade(tuprs):
     d, k, _, kh, _ = tuprs
     a = k["atr"]
     assert k["yon"] == "aşağı"
-    assert k["kirilim"] is not None                                # bant kapanışla aşağı kırıldı → alım yok
+    assert k["kirilim"] is not None                                # destek kapanışla aşağı kırıldı → alım yok
     assert k["durum"] not in ("simdi_al", "bekleme_emri", "kirilimda_al")
-    assert "alım yeri" not in k["metin"]["ozet"].lower().replace("alım yeri yok", "")
-    # tepki alımı (313–314,6 civarı): R/Ö < 2 ya da hedef yok → önerilmez
-    t = k["tepki"]
-    assert t and _yakin(t["bant"][0], 313.25, a) and (t["rr"] is None or t["rr"] < P.RR_MIN)
-    # VİOP açığa satış: 318–320'ye tepki ve dönüş → stop ~323,5, hedef 313,5 → 304, R/Ö ≈ 3
+    t = k["tepki"]                                                   # tepki alımı 313,25: önerilmez
+    assert t and _yakin(t["bant"][0], 316, a) and (t["rr"] is None or t["rr"] < P.RR_MIN)
+    # açığa satış: önce kırılan desteğin geri testi (329,25 altı), R/Ö ≥ 2 verdiği için o seçildi
     assert k["durum"] == "aciga_satis" and k["ad"] == "AÇIĞA SATIŞ FIRSATI"
     p = k["plan"]
-    assert _yakin(p["bant"][0], 318, a) and _yakin(p["bant"][1], 320, a)
-    assert _yakin(p["stop"], 323.5, a) and p["stop"] > p["bant"][1]
-    assert _yakin(p["tp1"], 304, a) or _yakin(p["tp1"], 313.5, a)
-    assert p["rr"] >= P.RR_MIN and abs(p["rr"] - 3) <= 1
-    # ilk direnç 318–320 (kırılan bant tabanı)
-    assert kh["direncler"][0]["alt"] - 318 <= a
-    assert k["elinde"][0] == "Azalt" and k["lot"] > 0
+    assert p["geri_test"] and p["bant"] == (325.5, 329.25)
+    assert p["stop"] == 332.75 and p["tp1"] == 302.75 and p["rr"] >= P.RR_MIN
+    # tetik bandın dış ucunda (fiyat tarafı): kapanış 325,50 altında + dönüş mumu
+    assert "günlük kapanış 325,50 altında" in k["metin"]["alim"] and "dönüş mumu" in k["metin"]["alim"]
+    assert "geri testi" in k["metin"]["alim"]
+    # kısa vade TP2 girişten en fazla 3 ATR: 3 ATR içinde ikinci güçlü destek yok → TP2 yok
+    assert p["tp2"] is None and k["metin"]["hedef2"] is None
+    assert k["elinde"][0] == "Azalt" and "323,25" in k["elinde"][1] and k["lot"] > 0
     assert any("Brent" in u for u in k["uyarilar"])
 
 
+def test_satis_geri_test_yetmezse_alttaki_direnc():
+    """Kırılan desteğin geri testi R/Ö ≥ 2 vermezse bir alttaki güçlü direnç denenir."""
+    x = gostergeler(sabit_ohlcv())
+    d = x.iloc[:300]
+    a, c = P._atr(d), float(d["Close"].iloc[-1])
+    z = lambda lo, hi, tur: {"alt": lo, "ust": hi, "tur": set(tur), "guclu": True, "temas": 3, "dipler": [],
+                             "tepeler": [], "hdipler": [], "kaynak": ["x"]}
+    ust_rol = z(c + 1.5 * a, c + 1.6 * a, ["rol"])                  # geri test: hedef 2,9 ATR uzakta → plan yok
+    alt_dir = z(c + 0.5 * a, c + 0.6 * a, ["pivot", "SMA20"])        # bir alttaki güçlü direnç: hedef ~1,9 ATR
+    hedef = z(c - 1.9 * a, c - 1.8 * a, ["pivot", "SMA50"])
+    s = P.satis_adayi(d, [alt_dir, ust_rol], [hedef], c, a, P.KISA)
+    assert s is not None and not s["geri_test"] and s["bolge"] is alt_dir and s["rr"] >= P.RR_MIN
+
+
 def test_tuprs_uzun_vade(tuprs):
+    """v2.1: tek listede kırılan destek (329,25–333) uzun vadede de direnç; 301,50–305 alımının hedef yolunu kesiyor,
+    R/Ö 2'nin altına düşüyor → UZAK DUR (v2'de ŞU OLURSA AL, TP1 345,25, R/Ö 2,2 idi)."""
     d, _, u, _, uh = tuprs
-    a = u["atr"]
-    assert u["yon"] == "yukarı ama bozuluyor"                     # SMA20 < SMA50 < SMA100, fiyat SMA200 üstünde
+    assert u["yon"] == "yukarı ama bozuluyor"
     assert d["SMA20"].iloc[-1] < d["SMA50"].iloc[-1] < d["SMA100"].iloc[-1] and d["Close"].iloc[-1] > d["SMA200"].iloc[-1]
-    assert u["durum"] == "bekleme_emri" and u["ad"] == "ŞU OLURSA AL"
-    p = u["plan"]
-    assert _yakin(p["bant"][0], 301.5, a) and _yakin(p["bant"][1], 304, a)       # SMA200 + 300
-    assert _yakin(p["stop"], 293, a)
-    assert p["rr"] >= P.RR_MIN and abs(p["rr"] - 2.6) <= 0.6
-    # TP1: kullanıcının beklediği 333 yalnız 20 günlük ortalama (tek kaynak, güçlü değil); kurala göre ilk güçlü direnç
-    # 350 (50 günlük ort. + 350 + tepe). TP1 20 ile 50 günlük ortalama arasında, TP2 ~350 (±1 ATR)
-    assert d["SMA20"].iloc[-1] - a <= p["tp1"] <= d["SMA50"].iloc[-1]
-    assert _yakin(p["tp2"], 350, a)
-    # seviye sırası: fiyat > 313–314,6 zayıf ara durak > alım bandı; ilk direnç 318–320 civarı (±1 ATR)
-    assert u["ara_duraklar"] and _yakin(u["ara_durak_bolge"][0]["alt"], 313.0, a) and not u["ara_durak_bolge"][0]["guclu"]
-    assert p["bant"][1] < u["ara_durak_bolge"][0]["alt"] < d["Close"].iloc[-1]
-    assert uh["direncler"][0]["alt"] - 320 <= a and uh["direncler"][0]["alt"] > d["Close"].iloc[-1]
-    assert 0 < u["olasilik"] <= 1 and u["lot"] > 0
+    assert u["durum"] == "uzak_dur" and "329,25–333,00 (kırılan destek)" in u["neden"]
+    assert all(x["rr"] is None or x["rr"] < P.RR_MIN for x in uh["adaylar"])
+    assert u["tekrar_bak"] == 325.5
+    # öncelikli yukarı senaryonun alım karşılığı: KIRILIMDA AL alt seçeneği
+    ks = u["kirilim_secenek"]
+    assert ks["giris"] == 325.5 and ks["stop"] < ks["giris"] and ks["tp1"] == 345.25
+    assert ks["rr"] < P.RR_MIN and not ks["yeterli"]
+    assert "kırılım alımı için R/Ö yetersiz" in P.kirilim_secenek_metni(ks)
+
+
+def test_tuprs_weinstein(tuprs):
+    """Fiyat (317,50) yükselen 150 günlük ortalamanın (≈319,85, 20 günde +%3) hemen altında: evre 2 (geri çekilme),
+    evre 1 (taban) DEĞİL. Eski kod eğime bakmadan 'fiyat altında → 1' diyordu."""
+    d = tuprs[0]
+    assert P.weinstein(d) == 2 and P.haftalik_yapi(d) == "yükselen tepe-dip"
+
+
+def test_weinstein_evreleri():
+    i = pd.bdate_range("2020-01-01", periods=400)
+    yap = lambda c: pd.DataFrame({"Close": c}, index=i)
+    yuk = np.linspace(100, 200, 400)
+    assert P.weinstein(yap(yuk)) == 2
+    assert P.weinstein(yap(yuk[::-1].copy())) == 4
+    c = yuk.copy(); c[-1] = c[-1] * 0.9                              # yükselen ortalamanın altına sarkma → yine 2
+    assert P.weinstein(yap(c)) == 2
+    tepe = np.concatenate([np.linspace(100, 200, 200), np.full(200, 200.0)])   # yükselişten sonra yatay → 3
+    assert P.weinstein(yap(tepe)) == 3
+    taban = np.concatenate([np.linspace(200, 100, 200), np.full(200, 100.0)])  # düşüşten sonra yatay → 1
+    assert P.weinstein(yap(taban)) == 1
+    taban[-1] = 108.0                                                 # taban fiyatı ortalamanın üstünde de olsa → 1
+    assert P.weinstein(yap(taban)) == 1
+
+
+def test_elinde_tek_yerde_amaca_gore(tuprs):
+    d, k, u, kh, uh = tuprs
+    e = P.elinde_ortak(k, u)
+    assert [a for a, _ in e[:2]] == ["1–5 günlük işlem için aldıysan", "Uzun vadeli tutuyorsan"]
+    an = P.analist_anlatimi(d, k, u, kh, uh)
+    assert an["elinde"] == e
+    assert an["kisa"]["ozet"].count("1–5 günlük işlem için aldıysan") == 1
+    assert "Uzun vadeli tutuyorsan" in an["uzun"]["ozet"] and "Elinde olanlar" not in an["uzun"]["ozet"]
+    # zarar kes ile elindekinin çıkışı farklıysa nedeni tek cümle (v2 TUPRS: 287 / 297,75)
+    sahte = dict(u, durum="bekleme_emri", plan={"bant": (301.5, 305.0), "stop": 287.0}, elinde_seviye=297.75)
+    n = P.elinde_ortak(k, sahte)
+    assert n[-1][0] == "Neden iki ayrı seviye" and "287,00" in n[-1][1] and "297,75" in n[-1][1]
+    assert n[-1][1].count(".") <= 2
+    assert len(P.elinde_ortak(k, dict(sahte, elinde_seviye=287.0))) == 2   # aynıysa açıklama yok
+
+
+def test_kanitli_uyari_aciga_satis_ustunde(tuprs):
+    d, k, u, kh, uh = tuprs
+    sira = {"sira": 4, "ilk_n": 5, "liste_n": 31}
+    m = P.kanitli_uyari(k, sira)
+    assert m.startswith("Hisse aylık güç listesinde ilk 5'te") and "açığa satış bu kurala ters ve ölçülmedi" in m
+    assert P.kanitli_uyari(k, dict(sira, sira=9)) is None and P.kanitli_uyari(u, sira) is None
+    assert P.kanitli_uyari(k, None) is None
+    assert P.analist_anlatimi(d, k, u, kh, uh, sira=sira)["kisa"]["uyari"] == m
 
 
 def test_tuprs_anlatim(tuprs):
@@ -89,9 +159,19 @@ def test_tuprs_anlatim(tuprs):
         assert 3 <= len(S) <= 4
         assert "(öncelikli)" in S[0][0] and S[1][0].startswith("Fırsat") and S[-1][0] == "En kötü durum"
         assert all("Eğer" in s or "yok" in s for _, s in S)
-        assert "Ben" in an[v]["ozet"] and "Elinde olanlar için" in an[v]["ozet"]
+        assert "Ben" in an[v]["ozet"]
     assert "tahmin değil" in an["not"] and "Yatırım tavsiyesi değildir" in an["not"]
-    assert "323,25" in an["kisa"]["senaryolar"][1][1]                # açığa satış bandı aynı sayılarla
+    assert "325,50 – 329,25" in an["kisa"]["senaryolar"][1][1]          # açığa satış bandı kartla aynı sayılar
+    assert "Kırılımda al: 325,50 üstünde" in an["uzun"]["senaryolar"][0][1]
+
+
+def test_donus_mumu():
+    i = pd.bdate_range("2024-01-01", periods=25)
+    x = pd.DataFrame({"Open": 100.0, "High": 101.0, "Low": 99.0, "Close": 100.0, "Volume": 1000.0}, index=i)
+    x.iloc[-1] = [100.0, 102.0, 96.0, 101.5, 1000.0]                  # yeşil + uzun alt iğne
+    assert P.donus_mumu(x, -1, 1) and not P.donus_mumu(x, -1, -1)
+    x.iloc[-1] = [100.0, 104.0, 99.5, 99.0 + 0.6, 1500.0]             # kırmızı + uzun üst iğne + hacim
+    assert P.donus_mumu(x, -1, -1) and not P.donus_mumu(x, -1, 1)
 
 
 # ---------------------------------------------------------------- genel kurallar
@@ -117,6 +197,7 @@ def test_kart_hic_bos_degil_ve_kurallar():
                 assert not s["kirilim"]                              # kırılımda alım yok
             if prm["ad"] == "kisa":
                 assert prm["tp_min"] * a - 1e-6 <= (p["tp1"] - p["giris"]) * yon <= prm["tp_max"] * a + 1e-6
+                assert p["tp2"] is None or (p["tp2"] - p["giris"]) * yon <= prm["tp2_max"] * a + 1e-6
 
 
 def test_guclu_tanimi():
@@ -166,8 +247,9 @@ def test_gelecegi_gormuyor():
     tam = gostergeler(ham)
     for t in (300, 420):
         for prm in (P.KISA, P.UZUN):
-            a = P.plan_hesapla(tam.iloc[:t + 1], None, prm, onceki={})
-            b = P.plan_hesapla(gostergeler(ham.iloc[:t + 1]), None, prm, onceki={})
+            a = P.plan_hesapla(tam.iloc[:t + 1], None, prm, harita=P.ortak_harita(tam.iloc[:t + 1], None, {}, {}))
+            b = P.plan_hesapla(gostergeler(ham.iloc[:t + 1]), None, prm,
+                               harita=P.ortak_harita(gostergeler(ham.iloc[:t + 1]), None, {}, {}))
             assert a["durum"] == b["durum"] and a["yon"] == b["yon"]
             assert (a["plan"] is None) == (b["plan"] is None)
             if a["plan"]:
@@ -178,8 +260,8 @@ def test_grafik_cizgileri(tuprs):
     _, k, u, _, _ = tuprs
     ck = P.grafik_cizgileri(k)
     assert [e for _, e, _ in ck][:4] == ["SATIŞ BANDI", "", "ZARAR KES", "TP1"]
-    cu = P.grafik_cizgileri(u)
-    assert {e for _, e, _ in cu} >= {"ALIM BANDI", "ZARAR KES", "TP1", "TP2"}
+    cu = P.grafik_cizgileri(u)                                       # uzak dur: yalnızca "tekrar bak" çizgisi
+    assert [e for _, e, _ in cu] == ["TEKRAR BAK"]
 
 
 # ---------------------------------------------------------------- ölçüm betiği (olcum/islem_plani_testi.py)
@@ -206,6 +288,25 @@ def test_olcum_tetik_gunleri():
     assert list(tetik_gunleri(x, kart, sg, 5)) == [5, 25, -1, 12]
     sg[5] = -1                                                        # tetik günü sert satış günü → sayılmaz
     assert list(tetik_gunleri(x, kart, sg, 5))[0] == -1
+
+
+def test_olcum_tetik_v21_dis_uc_ve_donus_mumu():
+    """v2.1 (canlı defter): bekleme → bandın ÜST ucu üstünde kapanış + dönüş mumu; açığa satış → bandın ALT ucu altında
+    kapanış + dönüş mumu."""
+    from olcum.islem_plani_testi import tetik_gunleri
+    i = pd.date_range("2024-01-01", periods=40, freq="B")
+    x = pd.DataFrame({"Open": 101.0, "High": 102.0, "Low": 100.0, "Close": 101.0, "Volume": 1000.0}, index=i)
+    kart = pd.DataFrame({"durum": ["bekleme_emri", "aciga_satis"], "giris": [96.0, 105.0], "b_alt": [94.0, 105.0],
+                         "b_ust": [96.0, 107.0]}, index=[i[22], i[22]])
+    sg = np.zeros(40, int)
+    # 24: banda iniyor, kapanış bant içinde (95,5) → v2'de tetik, v2.1'de değil
+    x.iloc[24] = [96.5, 97.0, 94.5, 95.5, 1000.0]
+    # 26: banda iniyor, yeşil + uzun alt iğne, kapanış 96,5 > bant üstü → v2.1 tetik
+    x.iloc[26] = [95.5, 97.0, 94.0, 96.5, 1000.0]
+    # 25: bandına tepki, kırmızı + üst iğne, kapanış 104,5 < bant altı → açığa satış v2.1 tetik
+    x.iloc[25] = [104.8, 106.0, 104.0, 104.5, 1000.0]
+    assert list(tetik_gunleri(x, kart, sg, 5, kural="v2")) == [24, 25]
+    assert list(tetik_gunleri(x, kart, sg, 5, kural="v2.1")) == [26, 25]
 
 
 def test_olcum_uzun_cikis_haftalik_kapanis():

@@ -5,6 +5,9 @@ Kullanım: python -m olcum.islem_plani_testi            (bütün evren)
           python -m olcum.islem_plani_testi --hizli    (5 hisse; rapor yazmaz)
 
 Geçme şartları ölçümden ÖNCE yazıldı (PLAN.md Aşama 7 madde 29, 13.12.2026; ayrı commit 73ba8e9).
+Not: RAPOR_28 v2'yi ölçtü (kod commit 22149ef). Sonrasında islem_plani v2.1 oldu (tek seviye listesi, kırılan desteğin
+geri testi, dönüş mumu tetiği, kısa TP2 ≤ 3 ATR); bu betik bugün çalıştırılırsa planları v2.1'le üretir ama tetik "v2"
+kuralıyla sayılır. v2.1 geçmiş veride ölçülmedi (PLAN.md 29, "13.12.2026 düzeltmeleri").
 """
 import json
 import sys
@@ -55,10 +58,12 @@ def gunluk_planlar(x, sembol="", bas=None):
             tc = None
         for v in VADE:
             ilk[v][t] = P.ilk_guclu_destek(d, tc, prm[v])
-            if bas is not None and x.index[t] < bas:
-                continue
-            on = {k: ilk[v][t - k] for k in range(1, P.KIRILIM_GUN + 1) if t - k in ilk[v]}
-            s = P.plan_hesapla(d, tc, prm[v], onceki=on, sembol=sembol)
+        if bas is not None and x.index[t] < bas:
+            continue
+        on = {v: {k: ilk[v][t - k] for k in range(1, P.KIRILIM_GUN + 1) if t - k in ilk[v]} for v in VADE}
+        har = P.ortak_harita(d, tc, on["kisa"], on["uzun"]) if hasattr(P, "ortak_harita") else None
+        for v in VADE:
+            s = P.plan_hesapla(d, tc, prm[v], onceki=on[v], sembol=sembol, harita=har)
             p = s["plan"] or {}
             b = p.get("bant", (nan, nan))
             tb = next((a for a in s["adaylar"][:1] if a["tp1"] is not None), None)
@@ -76,8 +81,12 @@ def sert_dizisi(x):
     return np.array([P.sert_gun(x, i) if i >= 21 else 0 for i in range(len(x))])
 
 
-def tetik_gunleri(x, kart, sg, sure, v20=None):
-    """Durum 2, 3 ve açığa satış için tetik günü j (konum) ya da −1."""
+def tetik_gunleri(x, kart, sg, sure, v20=None, kural="v2"):
+    """Durum 2, 3 ve açığa satış için tetik günü j (konum) ya da −1.
+    kural "v2" (RAPOR_28'de ölçülen): bekleme → düşük ≤ bant üstü ve kapanış ≥ bant altı; açığa satış → yüksek ≥ bant
+    altı ve kapanış ≤ bant üstü. kural "v2.1" (13.12.2026, ölçülmedi; canlı defter): bekleme → düşük ≤ bant üstü,
+    kapanış ≥ bant ÜSTÜ ve dönüş mumu; açığa satış → yüksek ≥ bant altı, kapanış < bant ALTI ve dönüş mumu."""
+    import islem_plani as P
     lo, hi, c, vol = (x[k].to_numpy(float) for k in ("Low", "High", "Close", "Volume"))
     if v20 is None:
         v20 = pd.Series(vol).rolling(20).mean().shift(1).to_numpy()
@@ -88,6 +97,17 @@ def tetik_gunleri(x, kart, sg, sure, v20=None):
     N = len(c)
     for i, t in enumerate(pos):
         for j in range(t + 1, min(t + 1 + sure, N - 1)):
+            if kural != "v2":
+                if (du[i] == "bekleme_emri" and lo[j] <= ust[i] and c[j] >= ust[i] and sg[j] != -1
+                        and P.donus_mumu(x, j, 1)):
+                    out[i] = j
+                    break
+                if (du[i] == "aciga_satis" and hi[j] >= alt[i] and c[j] < alt[i] and sg[j] != 1
+                        and P.donus_mumu(x, j, -1)):
+                    out[i] = j
+                    break
+                if du[i] in ("bekleme_emri", "aciga_satis"):
+                    continue
             if du[i] == "bekleme_emri" and lo[j] <= ust[i] and c[j] >= alt[i] and sg[j] != -1:
                 out[i] = j
                 break

@@ -30,9 +30,13 @@ KIRILIM_YAKIN_ATR = 0.5
 OLASILIK_BAKIS = 500
 
 KISA = dict(ad="kisa", asagi=4.0, yukari=4.0, stop_pay=0.3, stop_min=0.5, stop_max=1.2, tp_pay=0.1, tp_min=1.0,
-            tp_max=2.0, sure=5, tetik=5, risk=0.005, mini_ara=0.5)
+            tp_max=2.0, tp2_max=3.0, sure=5, tetik=5, risk=0.005, mini_ara=0.5)
 UZUN = dict(ad="uzun", asagi=6.0, yukari=8.0, stop_pay=0.5, stop_min=1.5, stop_max=2.5, tp_pay=0.2, tp_min=1.5,
             tp_max=None, sure=40, tetik=10, risk=0.01, mini_ara=1.0, rr_asagi=3.0)
+# v2.1 (13.12.2026, RAPOR_28'den sonra; ölçülmedi): iki vade ve anlatım TEK seviye haritasını kullanır (kısa vadenin ek
+# kaynakları dahil, arama aralığı uzun vadeninki). Kısa vadede plan yalnızca 4 ATR içindeki desteklerden seçilir.
+ORTAK = dict(ad="ortak", asagi=6.0, yukari=8.0, kisa_ek=True)
+SURUM = "v2.1"
 
 # VİOP'ta pay vadeli sözleşmesi olan hisseler (elle girildi; BIST30 ağırlıklı; liste değişirse güncelle)
 VIOP = {s + ".IS" for s in (
@@ -44,7 +48,7 @@ VIOP = {s + ".IS" for s in (
 TUR_AD = {"pivot": "tepe/dip", "SMA20": "20 günlük ort.", "SMA50": "50 günlük ort.", "SMA100": "100 günlük ort.",
           "SMA200": "200 günlük ort.", "BBl": "Bollinger alt bandı", "BBu": "Bollinger üst bandı", "trend": "trend çizgisi",
           "yuvarlak": "yuvarlak sayı", "haftalik": "haftalık tepe/dip", "poc": "en çok işlem gören fiyat",
-          "rol": "kırılan seviye", "onceki_gun": "önceki gün", "gunluk_pivot": "günlük pivot", "ay": "son 1 ay"}
+          "rol": "kırılan destek, artık direnç", "onceki_gun": "önceki gün", "gunluk_pivot": "günlük pivot", "ay": "son 1 ay"}
 
 DURUM_AD = {"simdi_al": "ŞİMDİ ALINABİLİR", "bekleme_emri": "ŞU OLURSA AL", "kirilimda_al": "KIRILIMDA AL",
             "uzak_dur": "UZAK DUR", "aciga_satis": "AÇIĞA SATIŞ FIRSATI"}
@@ -111,9 +115,9 @@ def seviye_adaylari(d, trend, prm, kirik=None):
     poc = hacim_poc(x, a)
     if poc is not None:
         ad.append((poc, "en çok işlem gören fiyat", "poc", None, None))
-    if kirik:
-        ad += [(kirik[0], "kırılan seviye (alt)", "rol", None, None), (kirik[1], "kırılan seviye (üst)", "rol", None, None)]
-    if prm["ad"] == "kisa":
+    for kr in ([kirik] if kirik and not isinstance(kirik[0], (tuple, list)) else (kirik or [])):
+        ad += [(kr[0], "kırılan destek (alt)", "rol", None, None), (kr[1], "kırılan destek (üst)", "rol", None, None)]
+    if prm.get("kisa_ek", prm["ad"] == "kisa"):
         H, L, C = (float(d[k].iloc[-1]) for k in ("High", "Low", "Close"))
         P = (H + L + C) / 3
         ad += [(H, "önceki günün yükseği", "onceki_gun", None, None), (L, "önceki günün düşüğü", "onceki_gun", None, None),
@@ -217,6 +221,46 @@ def onceki_destekler(d, prm, trend_f=None):
     return out
 
 
+def ortak_harita(d, trend, onceki_k=None, onceki_u=None):
+    """v2.1: iki vadenin ve anlatımın kullandığı TEK seviye listesi. Kırılım her vade için kendi önceki günlerinin ilk
+    güçlü desteğiyle bulunur (vade kuralı değişmez); kırılan bölge(ler) listeye 'kırılan destek, artık direnç' olarak
+    girer. Dönüş: {destekler, direncler, atr, fiyat, kirilim: {kisa, uzun}}."""
+    if onceki_k is None:
+        onceki_k = onceki_destekler(d, KISA)
+    if onceki_u is None:
+        onceki_u = onceki_destekler(d, UZUN)
+    kir = {"kisa": kirilim(d, onceki_k), "uzun": kirilim(d, onceki_u)}
+    kr = []
+    for z in kir.values():
+        if z and tuple(z[:2]) not in kr:
+            kr.append(tuple(z[:2]))
+    des, dir_, a, c = seviye_haritasi(d, trend, ORTAK, kirik=kr)
+    if kr:   # kırılan bölge fiyatın üstündeyse yalnızca direnç
+        des = [m for m in des if not ("rol" in m["tur"] and m["alt"] > c)]
+    return {"destekler": des, "direncler": dir_, "atr": a, "fiyat": c, "kirilim": kir}
+
+
+def donus_mumu(d, i=-1, yon=1):
+    """i. günde dönüş mumu: üç şarttan en az ikisi. yon +1 (alım): yeşil mum, alt iğne ≥ %40, hacim ≥ 1,2 × önceki 20 gün;
+    yon −1 (satış): kırmızı mum, üst iğne ≥ %40, aynı hacim şartı."""
+    i = i % len(d)
+    o, h, l, c = (float(d[k].iloc[i]) for k in ("Open", "High", "Low", "Close"))
+    boy = h - l
+    n = 0
+    n += (c > o) if yon > 0 else (c < o)
+    if boy > 0:
+        n += ((min(o, c) - l) / boy >= 0.4) if yon > 0 else ((h - max(o, c)) / boy >= 0.4)
+    if "Volume" in d and i >= 20:
+        v = d["Volume"].astype(float).to_numpy()
+        ort = np.nanmean(v[i - 20:i])
+        n += bool(ort > 0 and v[i] >= HACIM_KAT * ort)
+    return n >= 2
+
+
+DONUS_ALIM = "dönüş mumu: yeşil mum, uzun alt iğne, yüksek hacimden en az ikisi"
+DONUS_SATIS = "dönüş mumu: kırmızı mum, uzun üst iğne, yüksek hacimden en az ikisi"
+
+
 # ---------------------------------------------------------------- sert hareket, yön
 def sert_gun(d, i=-1):
     """i. gün sert hareket mi: −1 (sert satış), +1 (sert alış), 0."""
@@ -313,18 +357,23 @@ def haftalik_yapi(d):
 
 
 def weinstein(d):
-    """Weinstein evresi (30 haftalık ≈ 150 günlük ortalama ve 20 günlük eğimi): 1 taban, 2 yükseliş, 3 tepe, 4 düşüş."""
+    """Weinstein evresi (30 haftalık ≈ 150 günlük ortalama ve 20 günlük eğimi): 1 taban, 2 yükseliş, 3 tepe, 4 düşüş.
+    Evreyi önce ortalamanın eğimi belirler: yükselen ortalama → 2 (fiyat ortalamanın hemen altına sarksa da; bu bir
+    geri çekilmedir, taban değil), düşen → 4. Ortalama yataysa (20 günde ±%1) önceki 100 günde nereden geldiğine bakılır:
+    yükselişten geldiyse 3 (tepe), düşüşten geldiyse 1 (taban).
+    Eski hata (13.12.2026 düzeltildi): yükselen ortalamanın altındaki fiyat '1 (taban)' sayılıyordu (TUPRS 11.12.2026)."""
     c = d["Close"].astype(float)
     if len(c) < 175:
         return None
     m = c.rolling(150).mean()
-    son, ms, me = float(c.iloc[-1]), float(m.iloc[-1]), float(m.iloc[-21])
+    ms, me = float(m.iloc[-1]), float(m.iloc[-21])
     eg = ms / me - 1
-    if son > ms and eg > 0.01:
+    if eg > 0.01:
         return 2
-    if son < ms and eg < -0.01:
+    if eg < -0.01:
         return 4
-    return 3 if son >= ms else 1
+    mo = float(m.iloc[-101]) if len(m) > 250 and np.isfinite(m.iloc[-101]) else me
+    return 3 if ms >= mo else 1
 
 
 # ---------------------------------------------------------------- planlar
@@ -372,6 +421,8 @@ def _hedefler(dir_, giris, a, prm, yon=1):
             if (t - tp1) * yon > 0:
                 tp2 = t
                 break
+        if tp2 is not None and prm.get("tp2_max") and (tp2 - giris) * yon > prm["tp2_max"] * a + 1e-9:
+            tp2 = None                      # kısa vadede TP2 girişten en fazla 3 ATR
     return tp1, tp2, z1
 
 
@@ -401,10 +452,11 @@ def alim_adayi(d, m, dir_all, c, a, prm, dipler=()):
             "bolge": m, "hedef_bolge": z1, "red": None if tp1 is not None else "hedef yok"}
 
 
-def kirilim_adayi(dir_, des_all, c, a, prm):
-    """Fiyat ilk güçlü dirence ≤ 0,5 ATR: Z = bölgenin üst kenarı; Z üstünde hacimli kapanışta al."""
+def kirilim_adayi(dir_, des_all, c, a, prm, yakin=True):
+    """Fiyat ilk güçlü dirence ≤ 0,5 ATR: Z = bölgenin üst kenarı; Z üstünde hacimli kapanışta al. yakin=False: uzaklık
+    şartı yok (uzun vadedeki 'kırılımda al' alt seçeneği, öncelikli yukarı senaryoyla aynı direnç)."""
     g = [m for m in dir_ if m["guclu"]]
-    if not g or g[0]["alt"] - c > KIRILIM_YAKIN_ATR * a:
+    if not g or (yakin and g[0]["alt"] - c > KIRILIM_YAKIN_ATR * a):
         return None
     r = g[0]
     z = r["ust"]
@@ -416,12 +468,30 @@ def kirilim_adayi(dir_, des_all, c, a, prm):
 
 
 def satis_adayi(d, dir_, des, c, a, prm):
-    """Açığa satış (ayna): ilk güçlü direnç − 0,3 ATR ile direnç arası bant; stop son kısa tepenin (yoksa bant üstünün)
-    0,3 ATR üstü, girişe 0,5–1,2 ATR; TP1 önündeki ilk güçlü desteğin 0,1 ATR üstü (1–2 ATR)."""
-    g = [m for m in dir_ if m["guclu"]]
+    """Açığa satış (ayna). v2.1: önce KIRILAN DESTEĞİN GERİ TESTİ aranır (rol değişimiyle direnç olan bölge); R/Ö ≥ 2
+    vermezse bir alttaki güçlü direnç, sonra onun altındaki... Hiçbiri vermezse ilk denenen (gösterim için) döner.
+    Kırılan destek yoksa güçlü dirençler yakından uzağa."""
+    g = [m for m in dir_ if m["guclu"] and m["alt"] - c <= prm["yukari"] * a]
     if not g:
         return None
-    r = g[0]
+    rol = [m for m in g if "rol" in m["tur"]]
+    sira = ([rol[0]] + sorted([m for m in g if m["alt"] < rol[0]["alt"]], key=lambda m: -m["alt"])) if rol else g
+    tum = des + dir_
+    ilk = None
+    for r in sira:
+        x = _satis_bandi(d, r, tum, c, a, prm)
+        if x is None:
+            continue
+        x["geri_test"] = "rol" in r["tur"]
+        ilk = ilk or x
+        if x["rr"] is not None and x["rr"] >= RR_MIN:
+            return x
+    return ilk
+
+
+def _satis_bandi(d, r, tum, c, a, prm):
+    """Bir direnç bölgesi için satış bandı: bölgenin alt kenarı − 0,3 ATR ile alt kenar; stop son kısa tepenin (yoksa
+    bant üstünün) 0,3 ATR üstü, girişe 0,5–1,2 ATR; TP1 aşağıdaki ilk güçlü desteğin 0,1 ATR üstü (1–2 ATR)."""
     b_ust = r["alt"]
     b_alt = max(b_ust - BANT_ATR * a, c)
     giris = b_alt
@@ -430,7 +500,7 @@ def satis_adayi(d, dir_, des, c, a, prm):
     stop = max(stop, giris + prm["stop_min"] * a)
     if stop - giris > prm["stop_max"] * a + 1e-9:
         return None
-    asg = [m for m in des if m["ust"] < giris]
+    asg = sorted([m for m in tum if m["ust"] < giris], key=lambda m: -m["ust"])
     tp1, tp2, z1 = _hedefler(asg, giris, a, prm, yon=-1)
     return {"bant": (b_alt, b_ust), "giris": giris, "stop": stop, "tp1": tp1, "tp2": tp2,
             "rr": _rr(giris, stop, tp1, -1), "bolge": r}
@@ -441,25 +511,24 @@ def onay_mumu(d):
     return O.onay_v2(d)
 
 
-def plan_hesapla(d, trend, prm, onceki=None, bist=True, sembol=""):
-    """Bir vade için plan (ham sayılar, yuvarlanmamış). onceki: {k: ilk_guclu_destek(t−k)} (None → hesaplanır)."""
-    if onceki is None:
-        onceki = onceki_destekler(d, prm)
-    kir = kirilim(d, onceki)
-    des, dir_, a, c = seviye_haritasi(d, trend, prm, kirik=kir[:2] if kir else None)
-    if kir:   # kırılan bölge fiyatın üstündeyse direnç sayılır
-        des = [m for m in des if not ("rol" in m["tur"] and m["alt"] > c)]
+def plan_hesapla(d, trend, prm, onceki=None, bist=True, sembol="", harita=None):
+    """Bir vade için plan (ham sayılar, yuvarlanmamış). onceki: bu vadenin {k: ilk_guclu_destek(t−k)} (None →
+    hesaplanır). harita: ortak_harita() (iki vade aynı listeyi kullansın diye bir kez hesaplanıp verilir)."""
+    if harita is None:
+        harita = ortak_harita(d, trend, **({"onceki_k": onceki} if prm["ad"] == "kisa" else {"onceki_u": onceki}))
+    kir = harita["kirilim"][prm["ad"]]
+    des, dir_, a, c = harita["destekler"], harita["direncler"], harita["atr"], harita["fiyat"]
     sert = sert_durum(d)
     lo = float(d["Low"].iloc[-1])
     yon = kisa_yon(d) if prm["ad"] == "kisa" else (uzun_yon(d), "")
     asagi_trend = prm["ad"] == "uzun" and yon[0] == "aşağı" and c < _son(d, "SMA20") and c < _son(d, "SMA50")
-    guclu_des = [m for m in des if m["guclu"]]
+    guclu_des = [m for m in des if m["guclu"] and m["ust"] >= c - prm["asagi"] * a]
     tum = des + dir_
     dipler = [p for m in tum for p in m["dipler"] + m["hdipler"]]
     adaylar = [alim_adayi(d, m, tum, c, a, prm, dipler) for m in guclu_des]
     sonuc = {"vade": prm["ad"], "yon": yon[0], "yon_neden": yon[1], "kirilim": kir, "sert": sert, "atr": a, "fiyat": c,
              "destekler": des, "direncler": dir_, "adaylar": adaylar, "durum": "uzak_dur", "plan": None, "neden": "",
-             "tekrar_bak": None, "aciga": None, "tepki": adaylar[0] if adaylar else None}
+             "tekrar_bak": None, "aciga": None, "tepki": adaylar[0] if adaylar else None, "kirilim_secenek": None}
     sert_alim_yasak = bool(sert and sert["yon"] < 0 and not sert["duruldu"])
     alim_serbest = not kir
     onay, gerekce = onay_mumu(d)
@@ -492,6 +561,8 @@ def plan_hesapla(d, trend, prm, onceki=None, bist=True, sembol=""):
                 and s["rr"] >= RR_MIN and not sert_satis_yasak):
             p, sonuc["durum"] = s, "aciga_satis"
     sonuc["plan"] = p
+    if prm["ad"] == "uzun" and sonuc["durum"] != "kirilimda_al":     # öncelikli yukarı senaryonun alım karşılığı
+        sonuc["kirilim_secenek"] = kirilim_adayi(dir_, des, c, a, prm, yakin=False)
     if p is None:
         if kir:
             sonuc["neden"] = f"Destek kırıldı: {O._f(kir[1])} geri alınmadıkça alım yok."
@@ -501,13 +572,17 @@ def plan_hesapla(d, trend, prm, onceki=None, bist=True, sembol=""):
             sonuc["tekrar_bak"] = _son(d, "SMA50")
         elif prm["ad"] == "kisa" and yon[0] == "aşağı":
             sonuc["neden"] = "Kısa vadede yön aşağı: dönüş görülmeden alım yok."
-            ilk = dir_[0] if dir_ else None
+            ilk = next((m for m in dir_ if m["guclu"]), None)
             sonuc["tekrar_bak"] = ilk["ust"] if ilk else None
         else:
             en = max((x for x in adaylar if x["rr"] is not None), key=lambda x: x["rr"], default=None)
+            from plan import fiyat_adimi
+            gd = [m for m in dir_ if m["guclu"]][:2]
+            ad_ = fiyat_adimi(c, bist)
+            yol = " ve ".join(_bz(m, ad_) + (" (kırılan destek)" if "rol" in m["tur"] else "") for m in gd)
             sonuc["neden"] = ("Zayıf risk/ödül – işlem önerilmez" + (f" (en iyi bant 1 : {O._o(en['rr'])})" if en else "")
-                              + ".")
-            ilk = dir_[0] if dir_ else None
+                              + "." + (f" Hedef yolunda güçlü dirençler var: {yol}." if gd and en else ""))
+            ilk = next((m for m in dir_ if m["guclu"]), None)
             sonuc["tekrar_bak"] = ilk["ust"] if ilk else None
         if sert_alim_yasak and not kir:
             sonuc["neden"] += " Sert satış günü: durulma görülmeden ters yönde işlem yazılmaz."
@@ -553,9 +628,11 @@ def kart(sonuc, d, bist=True, sembol="", hesap=None, olasilik=True):
          "tekrar_bak": y(sonuc["tekrar_bak"]) if sonuc["tekrar_bak"] is not None else None}
     # seviye listeleri
     guc_dir = [m for m in sonuc["direncler"] if m["guclu"]]
-    k["ilk_direnc"] = _bz(sonuc["direncler"][0], adim) if sonuc["direncler"] else None
-    k["ilk_direnc_bolge"] = sonuc["direncler"][0] if sonuc["direncler"] else None
-    k["ilk_guclu_direnc"] = _bz(guc_dir[0], adim) if guc_dir else None
+    # v2.1: "ilk direnç" her yerde (iki kart, anlatım) ortak listenin ilk GÜÇLÜ direnci; zayıflar "ara durak"
+    k["ilk_direnc"] = _bz(guc_dir[0], adim) if guc_dir else None
+    k["ilk_direnc_bolge"] = guc_dir[0] if guc_dir else None
+    k["ilk_guclu_direnc"] = k["ilk_direnc"]
+    k["direnc_listesi"] = [(_bz(m, adim), m["guclu"], "rol" in m["tur"]) for m in sonuc["direncler"][:5]]
     bant_alt = p["bant"][0] if p and du != "aciga_satis" else None
     ilk_guc = next((m for m in sonuc["destekler"] if m["guclu"]), None)
     sinir = bant_alt if bant_alt is not None else (ilk_guc["ust"] if ilk_guc else -np.inf)
@@ -573,7 +650,16 @@ def kart(sonuc, d, bist=True, sembol="", hesap=None, olasilik=True):
     if ac and sonuc["vade"] == "kisa":
         k["aciga"] = {"bant": (y(ac["bant"][0]), y(ac["bant"][1])), "giris": y(ac["giris"]), "stop": y(ac["stop"]),
                       "tp1": y(ac["tp1"]), "tp2": y(ac["tp2"]), "rr": _rr(y(ac["giris"]), y(ac["stop"]), y(ac["tp1"]), -1),
-                      "viop": sembol in VIOP}
+                      "viop": sembol in VIOP, "geri_test": ac.get("geri_test", False)}
+    if pl is not None and du == "aciga_satis":
+        pl["geri_test"] = p.get("geri_test", False)
+    ks = sonuc.get("kirilim_secenek")
+    k["kirilim_secenek"] = None
+    if ks:
+        g_, s_, t_ = y(ks["giris"]), y(ks["stop"]), y(ks["tp1"])
+        rr_ = _rr(g_, s_, t_) if t_ is not None else None
+        k["kirilim_secenek"] = {"giris": g_, "stop": s_, "tp1": t_, "tp2": y(ks["tp2"]), "rr": rr_,
+                                "yeterli": rr_ is not None and rr_ >= RR_MIN}
     # olasılık, lot
     k["olasilik"] = None
     if du == "bekleme_emri" and olasilik and a > 0:
@@ -583,6 +669,7 @@ def kart(sonuc, d, bist=True, sembol="", hesap=None, olasilik=True):
     k["lot"] = lot(pl["giris"], pl["stop"], hesap, prm["risk"]) if pl and hesap else None
     k["metin"] = kart_metni(k, sonuc)
     k["elinde"] = elinde_varsa(sonuc, y)
+    k["elinde_seviye"] = y(ilk_guc["alt"]) if ilk_guc else None
     k["fikir"] = fikir(k)
     k["gun_degisim"] = float(d["Close"].iloc[-1] / d["Close"].iloc[-2] - 1) if len(d) > 1 else 0.0
     k["uyarilar"] = []
@@ -612,15 +699,17 @@ def kart_metni(k, sonuc):
         alim = f"Alım bandı {f(p['bant'][0])} – {f(p['bant'][1])}: şimdi alınabilir (ertesi gün açılış)."
     elif du == "bekleme_emri":
         ozet = (f"Yön {yon_ad}. Fiyat alım bandının üstünde; kovalamak yerine banda gelmesini bekliyoruz.")
-        alim = (f"{f(p['bant'][0])} – {f(p['bant'][1])} bandına iner ve günlük kapanış {f(p['bant'][0])} üstünde olursa al"
-                + (" (emir 10 iş günü geçerli)." if uz else " (emir 5 iş günü geçerli)."))
+        alim = (f"{f(p['bant'][0])} – {f(p['bant'][1])} bandına iner, dönüş mumu yapar ve günlük kapanış "
+                f"{f(p['bant'][1])} üstünde olursa al" + (" (emir 10 iş günü geçerli; " if uz else " (emir 5 iş günü geçerli; ")
+                + DONUS_ALIM + ").")
     elif du == "kirilimda_al":
         ozet = f"Yön {yon_ad}. Fiyat güçlü dirence çok yakın; geçerse yol açılıyor."
         alim = f"{f(p['giris'])} üstünde hacimli (ortalamanın ≥ 1,2 katı) günlük kapanış gelirse al; gelmezse işlem yok."
     elif du == "aciga_satis":
         ozet = f"{on}kısa vadede yön aşağı; yukarı tepkiler satış fırsatı olarak okunuyor."
-        alim = (f"VİOP'ta açığa satış: {f(p['bant'][0])} – {f(p['bant'][1])} bandına tepki gelir ve günlük kapanış "
-                f"{f(p['bant'][1])} altında kalırsa (dönüş) sat.")
+        alim = (f"VİOP'ta açığa satış: {f(p['bant'][0])} – {f(p['bant'][1])} bandına tepki gelir"
+                + (" (kırılan desteğin geri testi)" if p.get("geri_test") else "")
+                + f", dönüş mumu yapar ve günlük kapanış {f(p['bant'][0])} altında olursa sat ({DONUS_SATIS}).")
     else:
         ozet = (on if kir else "") + (k["neden"] if not kir else k["neden"].replace("Destek kırıldı: ", ""))
         alim = "Şu an alım yeri yok." + (f" Tekrar bakılacak yer: {f(k['tekrar_bak'])} üstünde günlük kapanış."
@@ -665,7 +754,7 @@ def elinde_varsa(sonuc, y):
     if uz and sonuc["yon"] == "aşağı":
         return ("Sat", "Düşüş trendinde yükselişleri satış fırsatı say" + (f"; {f(alt)} altında {kap} kapanışta kalanını sat." if alt else "."))
     if sonuc["kirilim"] or (sonuc["vade"] == "kisa" and sonuc["yon"] == "aşağı"):
-        ilk = sonuc["direncler"][0] if sonuc["direncler"] else None
+        ilk = next((m for m in sonuc["direncler"] if m["guclu"]), None)
         return ("Azalt", (f"{f(y(ilk['alt']))} civarına tepkide bir kısmını sat; " if ilk else "Bir kısmını sat; ")
                 + (f"{f(alt)} altında {kap} kapanışta kalanını sat." if alt else "altta güçlü destek yok."))
     if uz and sonuc["yon"] == "yukarı ama bozuluyor":
@@ -673,15 +762,47 @@ def elinde_varsa(sonuc, y):
     return ("Tut", f"{f(alt)} altında {kap} kapanışta çık." if alt else "Altta net destek yok, sıkı izle.")
 
 
-def kisa_vade_plani(d, trend=None, bist=True, sembol="", onceki=None, hesap=None, olasilik=True):
+AMAC = {"kisa": "1–5 günlük işlem için aldıysan", "uzun": "Uzun vadeli tutuyorsan"}
+
+
+def elinde_ortak(kisa, uzun):
+    """v2.1: 'Elinde varsa' TEK yerde, amaca göre iki satır (iki kart birbiriyle çelişmesin diye) + uzun vadede zarar
+    kes ile elindekinin çıkış seviyesi farklıysa nedeni. Dönüş: [(başlık, metin)] (ölçülmedi)."""
+    f = O._f
+    out = [(AMAC[v], f"{k['elinde'][0]}. {k['elinde'][1]}") for v, k in (("kisa", kisa), ("uzun", uzun))]
+    p, sv = uzun.get("plan"), uzun.get("elinde_seviye")
+    if p and uzun["durum"] != "aciga_satis" and sv is not None and abs(p["stop"] - sv) > 1e-9:
+        out.append(("Neden iki ayrı seviye", (
+            f"{f(p['stop'])} yalnızca {f(p['bant'][0])} – {f(p['bant'][1])} bandından YENİ alanın zarar kesidir (destekteki "
+            f"son dibin altına pay bırakır, sahte kırılımda erken çıkarmaz); {f(sv)} ise daha yukarıdan elinde tutanın "
+            f"çıkışıdır: güçlü destek bölgesinin altına haftalık kapanış, yukarı trendin bozulduğunu gösterir."
+            if p["stop"] < sv else
+            f"Yeni alımın zarar kesi {f(p['stop'])}, elinde tutanın çıkışı {f(sv)} (güçlü destek bölgesinin altı); yeni "
+            f"alım daha sıkı tutuldu çünkü giriş desteğin üstünde.")))
+    return out
+
+
+def kanitli_uyari(k, sira):
+    """v2.1: kanıtlı bilgi ölçülmemiş önerinin önünde. Aylık güç sırası ilk N'deyken kısa vadede açığa satış öneriliyorsa
+    kartın en üstüne uyarı. sira: {sira, ilk_n, liste_n} ya da None."""
+    if not sira or sira.get("sira") is None or k.get("durum") != "aciga_satis":
+        return None
+    n = sira.get("ilk_n", 5)
+    if sira["sira"] > n:
+        return None
+    return (f"Hisse aylık güç listesinde ilk {n}'te ({sira.get('liste_n', '—')} hisse içinde {sira['sira']}.); kanıtlı "
+            "kural tutmayı söylüyor, açığa satış bu kurala ters ve ölçülmedi.")
+
+
+def kisa_vade_plani(d, trend=None, bist=True, sembol="", onceki=None, hesap=None, olasilik=True, harita=None):
     """Kısa vade (1–5 gün) kararı ve kartı."""
-    s = plan_hesapla(d, trend, KISA, onceki=onceki, bist=bist, sembol=sembol)
+    s = plan_hesapla(d, trend, KISA, onceki=onceki, bist=bist, sembol=sembol, harita=harita)
     return kart(s, d, bist, sembol, hesap, olasilik)
 
 
-def uzun_vade_plani(d, trend=None, bist=True, sembol="", onceki=None, hesap=None, olasilik=True):
+def uzun_vade_plani(d, trend=None, bist=True, sembol="", onceki=None, hesap=None, olasilik=True, harita=None):
     """Uzun vade (haftalar–aylar) kararı ve kartı."""
-    s = plan_hesapla(d, trend, UZUN, onceki=onceki, bist=bist, sembol=sembol)
+    s = plan_hesapla(d, trend, UZUN, onceki=onceki, bist=bist, sembol=sembol, harita=harita)
     k = kart(s, d, bist, sembol, hesap, olasilik)
     k["haftalik_yapi"] = haftalik_yapi(d)
     k["weinstein"] = weinstein(d)
@@ -762,7 +883,7 @@ def senaryolar(k, sonuc_des, sonuc_dir):
                       f"Eğer {f(y(x['alt']))} altında günlük kapanış olursa → hedef "
                       + (f"{_bz(sonra, adim)} ({_kaynak(sonra)})." if sonra else "yakında güçlü destek yok, düşüş derinleşebilir.")))
     else:
-        x = sonuc_dir[0] if sonuc_dir else None
+        x = gdir[0] if gdir else None              # ilk direnç = ortak listenin ilk güçlü direnci (kartlarla aynı)
         sonra = _sonraki(gdir, x["ust"], 1, adim) if x else None
         if x:
             S.append(("Yukarı senaryo (öncelikli)",
@@ -773,13 +894,14 @@ def senaryolar(k, sonuc_des, sonuc_dir):
         if du == "kirilimda_al":
             sart = f"{f(p['giris'])} üstünde hacimli günlük kapanış"
         else:
-            sart = f"{f(p['bant'][0])} – {f(p['bant'][1])} bandına inip {f(p['bant'][0])} üstünde günlük kapanış"
+            sart = (f"{f(p['bant'][0])} – {f(p['bant'][1])} bandına inip dönüş mumuyla {f(p['bant'][1])} üstünde günlük "
+                    "kapanış")
         S.append(("Fırsat senaryosu", f"Eğer {sart} olursa → hedef {f(p['tp1'])} (TP1), zarar kes {f(p['stop'])}, "
                                       f"risk/ödül 1 : {O._o(p['rr'])}."))
     elif du == "aciga_satis":
         S.append(("Fırsat senaryosu (açığa satış)",
-                  f"Eğer fiyat {f(p['bant'][0])} – {f(p['bant'][1])} bandına tepki verip {f(p['bant'][1])} altında günlük "
-                  f"kapanış yaparsa → hedef {f(p['tp1'])}" + (f", sonra {f(p['tp2'])}" if p.get("tp2") else "")
+                  f"Eğer fiyat {f(p['bant'][0])} – {f(p['bant'][1])} bandına tepki verip dönüş mumuyla {f(p['bant'][0])} altında "
+                  f"günlük kapanış yaparsa → hedef {f(p['tp1'])}" + (f", sonra {f(p['tp2'])}" if p.get("tp2") else "")
                   + f"; zarar kes {f(p['stop'])}, risk/ödül 1 : {O._o(p['rr'])}."))
     else:
         tp = k.get("tepki") if not uz else None
@@ -803,7 +925,7 @@ def senaryolar(k, sonuc_des, sonuc_dir):
         S.append(("Sahte kırılım senaryosu", f"Eğer {f(ku)} üstünde günlük kapanış olursa → kırılım sahte çıkar, hedef "
                                               + (f"{_bz(hed, adim)}." if hed else "yukarı yol açılır.")))
     elif k["yon"] == "aşağı":
-        x = sonuc_dir[0] if sonuc_dir else None
+        x = gdir[0] if gdir else None
         if x:
             hed = _sonraki(gdir, x["ust"], 1, adim)
             S.append(("Tersine dönüş senaryosu", f"Eğer {f(y(x['ust']))} üstünde günlük kapanış olursa → düşüş zayıflar, hedef "
@@ -831,7 +953,7 @@ def senaryolar(k, sonuc_des, sonuc_dir):
     return S
 
 
-def analist_anlatimi(d, kisa, uzun, kisa_ham=None, uzun_ham=None, baglam=None):
+def analist_anlatimi(d, kisa, uzun, kisa_ham=None, uzun_ham=None, baglam=None, sira=None):
     """YouTube analisti tarzı anlatım: giriş, 'Kısa vadeci için' ve 'Uzun vadeci için' senaryolar + özet, bağlam.
     kisa/uzun: kisa_vade_plani / uzun_vade_plani kartları; *_ham: plan_hesapla sonuçları (seviye listeleri için; None
     ise karttaki bölgelerden okunur). Yeni hesap yapılmaz: aynı sayılar kullanılır."""
@@ -844,9 +966,25 @@ def analist_anlatimi(d, kisa, uzun, kisa_ham=None, uzun_ham=None, baglam=None):
         des, dir_ = (ham["destekler"], ham["direncler"]) if ham else (k.get("_des", []), k.get("_dir", []))
         S = senaryolar(k, des, dir_)
         out[ad] = {"senaryolar": S, "ozet": ozet_cumlesi(k)}
+    out["kisa"]["uyari"] = kanitli_uyari(kisa, sira)
+    ks = uzun.get("kirilim_secenek")
+    if ks and out["uzun"]["senaryolar"] and out["uzun"]["senaryolar"][0][0].startswith("Yukarı"):
+        b, t = out["uzun"]["senaryolar"][0]
+        out["uzun"]["senaryolar"][0] = (b, t + " " + kirilim_secenek_metni(ks))
+    out["elinde"] = elinde_ortak(kisa, uzun)
     out["baglam"] = baglam or ""
     out["not"] = "Öncelikli senaryo tahmin değil, trend yönündeki harita. Yatırım tavsiyesi değildir."
     return out
+
+
+def kirilim_secenek_metni(ks):
+    """Uzun vade 'KIRILIMDA AL' alt seçeneğinin tek cümlesi."""
+    f = O._f
+    if ks["tp1"] is None:
+        return f"Kırılımda al: {f(ks['giris'])} üstünde hacimli kapanış → giriş {f(ks['giris'])}, zarar kes {f(ks['stop'])}; hedef yok → kırılım alımı için R/Ö yetersiz."
+    return (f"Kırılımda al: {f(ks['giris'])} üstünde hacimli (≥ 1,2 × ortalama) günlük kapanış → giriş {f(ks['giris'])}, "
+            f"zarar kes {f(ks['stop'])}, TP1 {f(ks['tp1'])}, risk/ödül 1 : {O._o(ks['rr'])}"
+            + (" → kırılım alımı için R/Ö yetersiz." if not ks["yeterli"] else "."))
 
 
 def ozet_cumlesi(k):
@@ -862,7 +1000,7 @@ def ozet_cumlesi(k):
     else:
         b = "Ben şu an işlem yapmayıp beklemeyi tercih ediyorum: " + k["neden"].rstrip(".") + "."
     el = k["elinde"]
-    return b + f" Elinde olanlar için: {el[0].lower()} – {el[1][:1].lower() + el[1][1:]}"
+    return b + f" {AMAC[k['vade']]}: {el[0].lower()} – {el[1][:1].lower() + el[1][1:]}"
 
 
 def baglam_satiri(endeks=None, sembol="", haber_ton=None):

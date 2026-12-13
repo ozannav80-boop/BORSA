@@ -880,6 +880,21 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       sonraki iki dönemde endeksin gerisinde kaldı. Elle kontrol: TUPRS uzun şu olursa al, 07.07.2022 tetik, 08.07 açılış
       22,04, 14.07 (15.07 tatil, haftanın son günü) kapanışta stop, %−6,82 (betikle aynı). Panel: kart gösterilir, yanında
       "ölçüldü, tutmadı – yalnızca harita".
+    - **13.12.2026 düzeltmeleri (v2.1, RAPOR_28'den SONRA, kullanıcının TUPRS kontrolü üzerine; geçmiş veride ölçülmedi):**
+      (a) iki vade ve anlatım TEK seviye listesini kullanır (`ortak_harita`: kısa vadenin ek kaynakları dahil, aralık 6
+      ATR aşağı / 8 yukarı; kırılım her vadenin kendi önceki günleriyle bulunur, kırılan bölge "kırılan destek, artık
+      direnç" olarak listeye girer); "ilk direnç" her yerde ilk güçlü direnç. (b) Açığa satış bandı önce kırılan desteğin
+      geri testinde aranır; R/Ö ≥ 2 vermezse bir alttaki güçlü direnç. (c) Tetik bandın fiyat tarafındaki (dış) ucunda:
+      şu olursa al → bant üstü üstünde kapanış + dönüş mumu; açığa satış → bant altı altında kapanış + dönüş mumu
+      (üçten ikisi: renk, ≥ %40 iğne, hacim ≥ 1,2×). (d) Kısa vadede TP2 girişten en fazla 3 ATR (yoksa TP2 yok).
+      (e) "Elinde varsa" tek kutuda, amaca göre iki satır; uzun vadede zarar kes ile elindekinin çıkışı farklıysa nedeni.
+      (f) Aylık güç sırası ilk 5'te iken kısa vadede açığa satış önerilirse kartın en üstünde kanıtlı kural uyarısı.
+      (g) Uzun vade kartında "kırılımda al" alt seçeneği (öncelikli yukarı senaryonun direnci; R/Ö < 2 ise "yetersiz").
+      (h) Weinstein hesap hatası düzeltildi: evreyi önce 150 günlük ortalamanın eğimi belirler; yükselen ortalamanın
+      altına sarkan fiyat artık "1 (taban)" değil "2" (TUPRS 11.12.2026). Canlı defter (`islem_plani_defteri.csv`) v2.1
+      kararlarını ve v2.1 tetiğini puanlar. TUPRS'ta sonuç: kısa vade açığa satış 325,50–329,25 (geri test), zarar kes
+      332,75, TP1 302,75, R/Ö 3,1, TP2 yok; uzun vade UZAK DUR (kırılan destek 329,25–333 hedef yolunu kesiyor, en iyi
+      bant R/Ö 1,8; kırılımda al 325,50 → R/Ö 1,1, yetersiz).
     - **Sonuç (13.12.2026): iki vadede de bütün durumlar GEÇMEDİ** (RAPOR_28, 41 hisse). Endekse göre işlem başı
       (geliştirme / doğrulama / son 12 ay):
       - Kısa vade: şimdi al %−0,42 / %−0,43 / %−0,75 (3355 / 1217 / 566 işlem); şu olursa al %−0,37 / %−0,40 / %−0,43;
