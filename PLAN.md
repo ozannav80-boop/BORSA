@@ -985,6 +985,71 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       %−0,49 (betikle aynı). Panel: rozetler sarı "Henüz kanıt yok" + "az sayıdaki işlem de endeksin gerisinde kaldı";
       hiçbir kurulum "ŞİMDİ AL" olarak gösterilmiyor. Tutan tek alım kuralı hâlâ aylık sıralama.
 
+31. **Olasılık + aralık motoruna geçiş — Aşama 0–1 (denetim ve altyapı)** (13.12.2026, kullanıcının "grafik okuma
+    kurallarından kanıta dayalı olasılık + aralık motoruna" isteği). `olcum/denetim.py` → `olcum/RAPOR_29_DENETIM.md`:
+    hayatta kalma yanlılığı VAR (evren bugünün listesi) → `olcum/evren_tarihce.csv` (her yıl başı o güne kadarki veriyle
+    en likit 30/50 hisse, BIST30/50'ye yakın, resmi liste değil); 44 düzeltilmemiş bedelsiz/bölünme günü (14'ü evrende)
+    ölçüm kopyasında düzeltildi (`olcum/veri_duzelt.py`); pivot ve seri fonksiyonlarında geleceği görme YOK; `ozet.haftalik`
+    yarım haftayı kullanıyor (sızıntı değil, yeniden boyanma); girişler ertesi gün açılışta. Altyapı: `olcum/maliyet.py`,
+    `tabanlar.py`, `dogrulama.py`, `istatistik.py`, `deneme_kaydi.csv`, `veri_paneli.py`.
+    **Bu ve sonraki maddelerin dönemleri farklıdır:** geliştirme 2018–2022, doğrulama 2023–2024, son sınav 2025 – 11.12.2026
+    (`olcum/dogrulama.py`). Son sınav bütün kurallar ve model dondurulduktan sonra TEK KEZ açılır (kilit dosyası
+    `olcum/sonuclar/son_sinav_kilidi.json`). Dürüstlük notu: 2025–2026 verisi önceki ölçümlerde (RAPOR_24–28, TRADER) "son 12
+    ay" olarak görüldü; tamamen temiz bir sınav değildir.
+
+32. **Aşama 2: aday kurallar H1–H5** (`olcum/h_kurallar.py`, `olcum/h_testi.py` → `olcum/RAPOR_30_KURALLAR.md`,
+    `olcum/sonuclar/h_kurallar.json`). Şartlar ölçümden ÖNCE, 13.12.2026'da yazıldı. motor.karar() ve canlı karne değişmez.
+    **Uyarı (ölçülenler tablosu):** H1 RSI(2) dönüşü, sıkışma kırılımı, holy grail, pocket pivot, TD9, başarısız kırılım
+    RAPOR_2'de 31 hissede (eski evren, eski maliyet, sabit 1,5R hedef) tutmadı. Fark: yalnız momentum ilk-5 hisselerde,
+    tarihsel evrende, yeni maliyetle ve zaman/dip kırılımı çıkışıyla ölçülüyor. Geçme ihtimali düşük.
+    - **Evren (ana):** tarihsel likit-30 (`evren_tarihce.csv`, o yılın listesi). **Momentum ilk-5:** her ay sonu o günün
+      likit-30'unda `siralama.puan_tablosu` ile en güçlü 5 (liste ay sonu kapanışında bilinir, sonraki ay sonuna kadar).
+      Veri: düzeltilmiş kopya. Endeks XU100. Sinyal t kapanışında, giriş t+1 açılış. Aynı hissede açık işlem varken yeni
+      sinyal alınmaz. ±%10,5'i aşan gün işlem penceresine düşerse işlem sayılmaz.
+    - **Maliyet:** her yönde %0,15 komisyon + BIST fiyat adımı tablosuna göre girişte ve çıkışta 1 adım kayma (adım gerçek
+      fiyata göre). Getiri = net getiri; **XU100'e göre fazla** = net − XU100 (giriş günü açılışından çıkış günü kapanışına);
+      USD bazı = (1 + net) × USDTRY_giriş / USDTRY_çıkış − 1.
+    - **Ortak stop/çıkış ("kırılım yönetimi", H2, H3, H5):** yapısal stop = son 10 günün (t dahil) en düşüğü − 0,5 ATR(14).
+      t+1 açılış ≤ stop ise işlem açılmaz. Her gün j: açılış ≤ stop → açılıştan; düşük ≤ stop → stoptan; kapanış < önceki
+      10 günün (j−10 … j−1) en düşüğü → kapanıştan; j = t+20 → kapanıştan. R = (net getiri) / ((giriş dolumu − stop) / giriş
+      dolumu).
+    - **H1:** ilk-5 hissede kapanış > SMA200 ve RSI(2) (Wilder) < 10 → t+1 açılış al; ilk kapanış > SMA5 olan günün
+      kapanışında ya da t+10 kapanışında çık. Stop yok. R için nominal risk = yukarıdaki yapısal stop (yalnız rapor).
+    - **H2:** ilk-5 hissede (t−1 günü ATR(5)/ATR(50) < 0,6 ya da t−1 günü NR7) ve kapanış_t > önceki 20 günün en yükseği →
+      kırılım yönetimi. ATR(5), ATR(50) = gerçek aralığın 5/50 günlük basit ortalaması; NR7 = günün aralığı son 7 günün en
+      darı.
+    - **H3:** (ilk-5 şartı YOK, bütün tarihsel likit-30) kapanış ≥ 0,95 × son 252 günün (t dahil) en yükseği ve hacim > 1,5 ×
+      önceki 20 günün ortalaması → kırılım yönetimi.
+    - **H4 rejim filtresi:** XU100 / USDTRY kapanışı 200 günlük ortalamasının üstünde değilse işlem yok. H1–H3'ün filtreli
+      sürümleri (H1f, H2f, H3f) ayrı deneme olarak aynı şartlarla ölçülür; ayrıca filtreli − filtresiz farkı (fazla getiri
+      ve işlem dizisinin en büyük düşüşü) raporlanır. **H4 faydalı sayılır ancak** doğrulamada ve son sınavda filtreli
+      sürümün ortalama fazla getirisi filtresizden yüksek VE en büyük düşüşü daha küçükse (üç kuralın en az ikisinde).
+    - **H5 mevcut kurallar** (ilk-5 hissede, olay günü, kırılım yönetimiyle): holy grail (`kurulumlar.holy_grail`), Wyckoff
+      spring yaklaşığı = 20 gün dibinin altına sarkıp geri dönüş (`kurulumlar.basarisiz_kirilim_asagi`), pocket pivot
+      (`kurulumlar.pocket_pivot`), VCP yaklaşığı = Bollinger daralması sonrası hacimli 20 gün zirve kırılımı
+      (`kurulumlar.sikisma_kirilim`), DeMark TD9 alış (`kurulumlar.td9_alis`), Elder impulse yeşile dönüş (EMA13 yükseliyor ve
+      MACD histogramı yükseliyor; dün değildi), Weinstein evre 2'ye giriş (SMA150'nin 20 günlük eğimi > %+1 ve kapanış >
+      SMA150; dün değildi), 50/200 altın kesişim (SMA50 bugün SMA200 üstünde, dün değildi).
+    - **Kıyaslar:** (a) rastgele giriş: aynı dönemde kuralın uygun olduğu hisse-günlerinden (H1/H2/H5: ilk-5 hisse-günleri;
+      H3: likit-30 hisse-günleri; filtreli sürümlerde ayrıca rejim uygun günler) işlem sayısı kadar rastgele gün, elde tutma
+      süreleri kuralın gerçek sürelerinden, aynı maliyet; 1000 tekrar, ortalamaların %95 dilimi (tohum 0). (b) XU100 tutmak
+      (fazla getiri tanımı + dönem yıllık getirisi). (c) momentum ilk-5'i tutmak: işlem penceresinde ilk-5 portföyünün günlük
+      eşit ağırlıklı getirisine göre fark + dönem yıllık getirisi (yalnızca rapor).
+    - **Çoklu test:** aile = bu maddenin 14 denemesi (H1, H2, H3, H1f, H2f, H3f, H5 × 8). p = doğrulamada ortalama fazla
+      getiri > 0 için haftaya göre kümelenmiş bootstrap (tek yönlü); BH ile q. DSR: işlem başı fazla getiri Sharpe'ı,
+      deneme sayısı N = `deneme_kaydi.csv` toplamı (önceki ~129 dahil), Sharpe varyansı = ailenin doğrulama Sharpe'larının
+      varyansı.
+    - **Bir kural geçer ancak** doğrulamada (2023–2024): işlem ≥ 30, maliyet sonrası ortalama XU100'e göre fazla getiri > 0,
+      bu ortalama rastgele tabanın %95 diliminin üstünde, BH q ≤ 0,10 ve DSR > 0,95; VE son sınavda (2025 – 11.12.2026)
+      işlem ≥ 10 ve ortalama fazla getiri > 0. Doğrulamada < 30 işlem → KARAR VERİLEMEZ. Geliştirme yalnızca rapor edilir.
+      Rapor her dönem için: işlem, isabet, beklenti R, ortalama net, XU100'e göre, rastgele taban %95 dilimi ve kuralın
+      yüzdeliği, ilk-5'e göre, USD bazı, en büyük düşüş, en uzun kayıp serisi, q, DSR.
+    - **Son sınav** Aşama 3 modeli de dondurulduktan sonra `olcum/son_sinav.py` ile tek kez açılır; o zamana kadar H
+      raporu yalnız geliştirme ve doğrulamayı gösterir.
+    - **Panel:** geçen kural "ONAYLI" etiketli gösterilir; geçmeyen (ve KARAR VERİLEMEZ) kurallar yalnız "Harita"
+      sekmesinde, gri ve küçük, "HARİTA — geçmiş testte rastgeleden farksız" notuyla; asla al/sat önerisi gibi değil.
+      Ters çıkan bulgu (ör. bir kural tabanın belirgin altında) kurala çevrilmez.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
