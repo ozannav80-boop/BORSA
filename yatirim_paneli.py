@@ -4072,6 +4072,153 @@ def siralama_goster():
                "Yatırım tavsiyesi değildir.")
 
 
+import degisim as _dg  # noqa: E402
+
+
+def _tl(x, nd=0):
+    return "—" if x is None else f"{x:,.{nd}f} TL".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _kisa(s):
+    return s.replace(".IS", "")
+
+
+def _siralama_defteri():
+    try:
+        return pd.read_csv(Path(__file__).with_name("siralama_defteri.csv"), dtype={"veri_gunu": str, "sembol": str},
+                           encoding="utf-8-sig")
+    except Exception:
+        return None
+
+
+def ay_sonu_goster():
+    """'Ay sonu' aracı: sermaye girilir, kuralın listesine göre hangi hisseden kaç adet satılıp alınacağı ve masraf."""
+    g = _dg.gecerli_liste(pd.Timestamp.now(), _siralama.son_siralama_oku(), _siralama_defteri())
+    if not g:
+        st.info("Sıralama henüz hesaplanmadı. Akşam defteri (python -m olcum.gunluk_defter) her iş günü günceller.")
+        return
+    liste = g["liste"]
+    st.markdown("**Ay sonu değişim** · sermayeni gir, kuralın listesine göre ne alıp satacağını gör")
+    if g["kesin"]:
+        st.success(f"Bu ayın listesi kesin: {g['tarih']:%d.%m.%Y} kapanışında seçildi. İşlemler ertesi iş günü açılışta yapılır; "
+                   f"liste {g['degisim']:%d.%m.%Y} kapanışına kadar değişmez.")
+    else:
+        st.info(f"Bu bir önizleme: liste {g['tarih']:%d.%m.%Y} kapanışına göre. Kesin liste **{g['degisim']:%d.%m.%Y}** kapanışında "
+                "belirlenir ve ertesi iş günü açılışta uygulanır. O güne kadar liste değişebilir; şimdi işlem yapma.")
+    elde_takip = _dg.eldekiler(_dg.takip_temizle(_dg.takip_oku()))
+    c1, c2 = st.columns(2, vertical_alignment="bottom")
+    nakit = c1.number_input("Eklenecek nakit (TL)", 0.0, 1e10, 100_000.0, 1000.0, format="%.0f", key="as_nakit")
+    tek_yon = c2.number_input("Masraf, tek yön (%)", 0.0, 2.0, _dg.TEK_YON * 100, 0.01, format="%.2f", key="as_masraf",
+                              help="Komisyon + alış/satış farkı (kayma). Testlerde %0,10 + %0,05 = %0,15 kullanıldı. "
+                                   "Kendi aracı kurumunun oranını yaz.") / 100
+    hesaba = False
+    if elde_takip:
+        hesaba = st.toggle(f"Takip ekranındaki hisselerimi hesaba kat ({', '.join(f'{_kisa(s)} {a}' for s, a in elde_takip.items())})",
+                           True, key="as_takip")
+    esitle = st.toggle("Listede kalan hisseleri de eşit ağırlığa getir", False, key="as_esitle",
+                       help="Kapalıyken testteki kural uygulanır: listede kalan hisseye dokunulmaz, yalnızca listeden çıkan satılır. "
+                            "Açıkken hepsi eşit tutara getirilir; daha çok işlem ve masraf demektir.")
+    mevcut = elde_takip if hesaba else {}
+    semboller = tuple(sorted(set(liste) | set(mevcut)))
+    kap = a3_fiyat_gecmisi(semboller, "1mo")
+    fiyat = {s: float(kap[s].dropna().iloc[-1]) for s in semboller if s in kap and kap[s].notna().any()}
+    if not kap.empty:
+        st.caption(f"Fiyatlar: {kap.index[-1]:%d.%m.%Y} son kapanış (Yahoo Finance, gecikmeli). Gerçek işlem fiyatı açılışta farklı olur; "
+                   "adetler bu yüzden yaklaşıktır.")
+    try:
+        p = _dg.degisim_plani(nakit, liste, fiyat, mevcut, tek_yon, esitle)
+    except ValueError as e:
+        st.error(f"Hesaplanamadı: {e}. Biraz sonra yeniden dene.")
+        return
+    if not p["satirlar"]:
+        st.info("Nakit ya da elde hisse yok; yapılacak işlem yok.")
+        return
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Toplam masraf", _tl(p["masraf"], 2))
+    m2.metric("Alış / satış", f"{_tl(p['alis'])} / {_tl(p['satis'])}")
+    m3.metric("Artan nakit", _tl(p["kalan_nakit"], 2))
+    ad = {"Sat": "Sat", "Al": "Al", "Tut": "Dokunma"}
+    df = pd.DataFrame([{"İşlem": ad[r["islem"]], "Hisse": _kisa(r["sembol"]), "Adet": r["adet"] or None, "Fiyat": r["fiyat"],
+                        "Tutar": r["tutar"] or None, "Masraf": r["masraf"] or None, "Sonra elde": r["sonra_adet"],
+                        "Sonra değer": r["sonra_deger"]} for r in p["satirlar"]])
+    st.dataframe(df, hide_index=True, width="stretch",
+                 column_config={"Fiyat": st.column_config.NumberColumn(format="%.2f"),
+                                "Tutar": st.column_config.NumberColumn(format="%.0f TL"),
+                                "Masraf": st.column_config.NumberColumn(format="%.2f TL"),
+                                "Sonra değer": st.column_config.NumberColumn(format="%.0f TL")})
+    st.caption("Sıra: önce satışlar, sonra alışlar. Satıştan gelen para yeni girenlere eşit bölünür. Bu bir hesap aracıdır: "
+               "kural geçmiş testte endeksi geçti ama her ay kazandırmaz; seçilen hisseler aynı ayda birlikte düşebilir. "
+               "İşlemi yaptıktan sonra Takip ekranına yaz. Yatırım tavsiyesi değildir.")
+
+
+def takip_goster():
+    """'Takip' aracı: gerçekte yapılan işlemler, kuralın seçtikleri ve XU100 kıyası (takip.csv)."""
+    st.markdown("**Takip** · gerçekte aldıkların, kuralın seçtikleri ve XU100 kıyası")
+    ham = _dg.takip_oku()
+    goster = ham.copy()
+    goster["tarih"] = pd.to_datetime(goster["tarih"], errors="coerce").dt.date
+    goster["sembol"] = goster["sembol"].astype("string").str.replace(".IS", "", regex=False)
+    for k in ("adet", "fiyat", "masraf"):
+        goster[k] = pd.to_numeric(goster[k], errors="coerce")
+    with st.form("takip_form", border=False):
+        yeni = st.data_editor(goster, num_rows="dynamic", hide_index=True, width="stretch", key="takip_tablo",
+                              column_config={
+                                  "tarih": st.column_config.DateColumn("Tarih", format="DD.MM.YYYY", required=True),
+                                  "sembol": st.column_config.TextColumn("Hisse", help="BIST için kod yeter (THYAO).", required=True),
+                                  "islem": st.column_config.SelectboxColumn("İşlem", options=["Al", "Sat"], required=True),
+                                  "adet": st.column_config.NumberColumn("Adet", min_value=0, step=1, required=True),
+                                  "fiyat": st.column_config.NumberColumn("Fiyat", min_value=0.0, format="%.2f", required=True),
+                                  "masraf": st.column_config.NumberColumn("Masraf (TL)", min_value=0.0, format="%.2f",
+                                                                          help="Boş bırakırsan tutarın %0,15'i sayılır.")})
+        if st.form_submit_button("Kaydet"):
+            n = _dg.takip_yaz(yeni)
+            st.toast(f"{n} işlem kaydedildi (takip.csv).")
+            ham = _dg.takip_oku()
+    isl = _dg.takip_temizle(ham)
+    g = _dg.gecerli_liste(pd.Timestamp.now(), _siralama.son_siralama_oku(), _siralama_defteri())
+    if isl.empty:
+        st.info("Henüz işlem yok. Ay sonu ekranındaki işlemleri yaptıktan sonra buraya tarih, hisse, adet ve fiyatı yaz.")
+        if g:
+            st.caption(f"Kuralın {'bu ayki' if g['kesin'] else 'şu anki (önizleme)'} listesi: " + ", ".join(_kisa(s) for s in g["liste"]))
+        return
+    elde = _dg.eldekiler(isl)
+    semboller = tuple(sorted(set(isl["sembol"]) | {"XU100.IS"}))
+    bas = isl["tarih"].min()
+    periyot = "5y" if (pd.Timestamp.now() - bas).days > 700 else "2y"
+    kap = a3_fiyat_gecmisi(semboller, periyot)
+    fiyat = {s: float(kap[s].dropna().iloc[-1]) for s in elde if s in kap and kap[s].notna().any()}
+    o = _dg.takip_ozeti(isl, fiyat, kap["XU100.IS"] if "XU100.IS" in kap else None)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Eldekilerin değeri", _tl(o["deger"]))
+    m2.metric("Kâr / zarar (masraf dahil)", _tl(o["kz"]),
+              f"%{o['kz_yuzde'] * 100:+.1f}".replace(".", ",") if o["kz_yuzde"] is not None else None)
+    m3.metric("Aynı parayla XU100", _tl(o["xu_kz"]) if o["xu_kz"] is not None else "—",
+              (f"fark %{o['fark_yuzde'] * 100:+.1f}".replace(".", ",")) if o["fark_yuzde"] is not None else None,
+              delta_color="normal")
+    st.caption("XU100 kıyası: her alışta aynı tutarla o günün kapanışından XU100 alınmış, her satışta aynı tutar çekilmiş sayılır "
+               "(masrafsız). Yüzdeler alışlara giden toplam paraya göredir.")
+    if elde:
+        st.dataframe(pd.DataFrame([{"Hisse": _kisa(s), "Adet": a, "Son fiyat": fiyat.get(s), "Değer": a * fiyat[s] if s in fiyat else None}
+                                   for s, a in elde.items()]), hide_index=True, width="stretch",
+                     column_config={"Son fiyat": st.column_config.NumberColumn(format="%.2f"),
+                                    "Değer": st.column_config.NumberColumn(format="%.0f TL")})
+    if g:
+        k = _dg.kural_kiyasi(elde, g["liste"])
+        baslik = "Kuralın bu ayki listesi" if g["kesin"] else f"Kuralın şu anki listesi (önizleme; {g['degisim']:%d.%m.%Y} kapanışında kesinleşir)"
+        satir = [f"{baslik}: " + ", ".join(_kisa(s) for s in g["liste"]) + "."]
+        if k["eksik"]:
+            satir.append("Sende olmayan: " + ", ".join(_kisa(s) for s in k["eksik"]) + ".")
+        if k["fazla"]:
+            satir.append("Listede olmayan ama sende olan: " + ", ".join(_kisa(s) for s in k["fazla"]) + ".")
+        if not k["eksik"] and not k["fazla"]:
+            satir.append("Eldekiler kuralla birebir aynı.")
+        st.markdown(" ".join(satir))
+    ay_satir, _ = _kanit.aylar_satirlari()
+    if ay_satir:
+        st.caption("Kuralın kendi sonucu (XU100'e göre, ay ay) Araçlar → Sıralama'da; canlı aylar 31.12.2026'dan itibaren "
+                   "Canlı karne'de. Yatırım tavsiyesi değildir.")
+
+
 def _yz(x, nd=2):
     return "—" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f"%{x * 100:+.{nd}f}".replace(".", ",")
 
@@ -5999,7 +6146,7 @@ def main():
     elif daha == "Analiz":
         analiz_ekrani(kv, mk, sembol, dtum, vturu, haber_ak)
     elif daha == "Araçlar":
-        arac = st.segmented_control("Araç", ["Sıralama", "Canlı karne", "Portföy", "Tarayıcı", "VİOP", "Teknik ve temel", "Diğer"],
+        arac = st.segmented_control("Araç", ["Sıralama", "Ay sonu", "Takip", "Canlı karne", "Portföy", "Tarayıcı", "VİOP", "Teknik ve temel", "Diğer"],
                                     default="Sıralama", key="arac_sec", label_visibility="collapsed")
         if arac == "Teknik ve temel":
             e1 = _acilir("Teknik göstergeler", "dt_teknik")
@@ -6016,6 +6163,10 @@ def main():
                     _guvenli(lambda: detay_haber(haber_ak, haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])), "Haberler")
         if arac == "Sıralama":
             _guvenli(siralama_goster, "Sıralama")
+        elif arac == "Ay sonu":
+            _guvenli(ay_sonu_goster, "Ay sonu")
+        elif arac == "Takip":
+            _guvenli(takip_goster, "Takip")
         elif arac == "Canlı karne":
             _guvenli(canli_karne_goster, "Canlı karne")
         elif arac == "Portföy":

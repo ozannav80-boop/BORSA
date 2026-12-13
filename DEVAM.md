@@ -1,4 +1,4 @@
-# Devam notu (12.12.2026)
+# Devam notu (13.12.2026)
 
 Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son commit e0d40d5).
 
@@ -39,9 +39,14 @@ Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son 
    - Yeni Özet ve Analiz ekranını başka hisselerde de (SASA, ASELS, GARAN, AAPL) gerçek grafikle karşılaştır.
    - Seviyeler mantıklı mı, kontrol et.
    - Ekran hâlâ kalabalıksa kısalt.
-2. **Ay sonu değişim ekranı:**
-   - Sermaye girilir; 31.12.2026 kapanışından sonra hangi hisseden kaç adet satılıp alınacağı ve masraf hesaplanır.
-3. **Takip ekranı:** gerçekte alınanlar, kuralın seçtikleri ve XU100 kıyası.
+2. ~~Ay sonu değişim ekranı~~ yapıldı (13.12.2026): Araçlar → **Ay sonu**. `degisim.degisim_plani`:
+   - Nakit + (isteğe bağlı) Takip'teki hisseler; testteki kural gibi listede kalana dokunulmaz, çıkan satılır,
+     boşalan yerlere eşit para; "eşit ağırlığa getir" anahtarı isteğe bağlı. Masraf tek yön %0,15 (değiştirilebilir).
+   - `degisim.gecerli_liste`: ay sonu kaydı `siralama_defteri.csv`'de varsa liste **kesin**, yoksa siralama.json'daki
+     son liste **önizleme** ("şimdi işlem yapma"). 31.12.2026 akşamından sonra kendiliğinden kesine döner.
+3. ~~Takip ekranı~~ yapıldı (13.12.2026): Araçlar → **Takip**. İşlemler `takip.csv`'ye (gitignore'da) yazılır;
+   değer, kâr/zarar (masraf dahil), aynı parayı aynı günlerde XU100'e yatırma kıyası, kuralın listesiyle fark.
+   Testler: `tests/test_degisim.py`. 31.12 sonrası gerçek ilk işlemlerle bir kez daha bak.
 4. **Takvim kontrolleri:**
    - **15.12.2026:** akşam defterinin 14.12 akşamı kendiliğinden çalışıp çalışmadığına bak.
    - **31.12.2026:** ilk canlı sıralama ayının deftere yazıldığını kontrol et.
