@@ -717,6 +717,12 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       haftalık seviye), "geçmişte tuttu (üç dönem, n işlem)" yazılır; canlı karne v1'i ölçmeyi bitirince v2 için ayrı
       kayıt açılır. Geçmezse: ekrana geçmez, v1 ve uyarısı kalır; sonuç Canlı karne'deki geçmiş satırına ve
       `references/olculenler.md`'ye yazılır. motor.karar() hiçbir durumda değişmez; ters bulgu kural yapılmaz.
+    - **Sonuç (13.12.2026): GEÇMEDİ.** 41 hisse; onaylı alım 8078 / 2953 / 1462 işlem. Ortalama getiri (maliyet sonrası)
+      %+0,15 / %−0,07 / %−0,60; endekse göre %−0,32 / %−0,40 / %−0,62. Rastgele gün (taban) %−0,28 / %−0,41 / %−0,65,
+      v1 %−0,41 / %−0,40 / %−0,70 (aynı koşuda; RAPOR_24 ile birebir aynı). v2 v1'den biraz iyi ama rastgele günden
+      farksız; geliştirmede tabandan kötü. Satış yerine zarar kesten önce varma %48 / %47 / %43. Onay şartı (kontrolle
+      aynı) ve trend / tepki ayrımı bir şey eklemiyor. Panel: v2 ekrana alınmadı; Canlı karne'de tek satır
+      (senaryo.v2_cumlesi). Fonksiyon `ozet.grafik_okuma_v2` kodda ve testli duruyor.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

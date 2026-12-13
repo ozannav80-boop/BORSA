@@ -73,6 +73,12 @@ Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son 
      sinyali değil" diye anlatıldı.
    - Not: senaryo isabetinde "yukarı" gün içi yüksekle, "aşağı" kapanışla sayıldığı için yukarı oranı rastgele beklenenden
      hep yüksek çıkar (tanımdan). Canlı karnedeki B satırını isabet gibi yorumlama.
+8. ~~Grafik okuması v2~~ ölçüldü (13.12.2026, PLAN.md 26, ön kayıt 18c9727): **GEÇMEDİ** (RAPOR_25). Güç puanlı seviyeler,
+   satış yeri ≥ 1 ATR, doğru roldeki Bollinger, haftalık seviye ve tutunma onayıyla da alım günleri endekse göre
+   %−0,3 / %−0,4 / %−0,6; rastgele günden farksız. `ozet.grafik_okuma_v2` kodda ve testli (`tests/test_grafik_okuma_v2.py`,
+   gerçek hisse vakaları VAKALAR listesinde); ekranda v1 kalıyor, Canlı karne'de v2 sonucu tek satır.
+   Sonuç: bu evrende tek hissenin kendi grafiğinden "nereden alınır" okuması, nasıl kurulursa kurulsun, rastgele alım
+   gününden ayrışmıyor (RAPOR_4, 24, 25). Seviyeler harita; tutan tek alım kuralı aylık sıralama.
 6. **İsteğe bağlı:** `karar_sekmesi` artık ekranda kullanılmıyor; ileride kaldırılabilir.
 
 ## Kurallar (değişmez)

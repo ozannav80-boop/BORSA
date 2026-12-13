@@ -32,6 +32,7 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_22_SAGLAMLIK | Sıralamanın ilk 5'i, aynı evrenden rastgele 5'e karşı (5000 yol) | SAĞLAM: yüzdelik %99,6 / %98,6 / %99,3 |
 | RAPOR_23_SEKTOR_ROTASYON | ABD sektör ETF'leri, aynı beş işaret, ilk 3 | GEÇMEDİ: üç dönemde de endeksin gerisinde |
 | RAPOR_24_GRAFIK_OKUMA | Özet kartının grafik okuması: "alım düşünülebilir" (fiyat alım yerinde + momentum alıcı), zarar kes / satış yeri / 10 gün; kontrol momentumsuz | GEÇMEDİ: endekse göre %−0,4 civarı, rastgele günden farksız; momentum bir şey eklemiyor |
+| RAPOR_25_GRAFIK_OKUMA_V2 | Grafik okuması v2: güç puanlı seviyeler, satış yeri ≥ 1 ATR, doğru roldeki Bollinger, haftalık seviye, tutunma onayı (yeşil mum / alt iğne / hacim, ikisi); kontrol onaysız; v1 ve rastgele günle | GEÇMEDİ: endekse göre %−0,3 / %−0,4 / %−0,6, rastgele günden farksız; v1'den biraz iyi; onay ve trend ayrımı bir şey eklemiyor |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.
