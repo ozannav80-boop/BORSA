@@ -6457,12 +6457,15 @@ def main():
     haber_ak = ha.guvenli(lambda: haber_akisi(sembol, info, haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])))
     kv = karar_verisi(mk, sembol, hist, dtum, vturu, info)
     plan_, nk_ = kv["p"], kv["nk"]
-    daha = st.segmented_control("Görünüm", ["Özet", "Analiz", "TRADER", "Araçlar"], default="Özet", key="gorunum",
+    daha = st.segmented_control("Görünüm", ["Özet", "Analiz", "Olasılık", "TRADER", "Araçlar"], default="Özet", key="gorunum",
                                 label_visibility="collapsed") or "Özet"
     if daha == "Özet":
         ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
     elif daha == "Analiz":
         analiz_ekrani(kv, mk, sembol, dtum, vturu, haber_ak)
+    elif daha == "Olasılık":
+        import olasilik_ekran as _ole
+        _guvenli(lambda: _ole.olasilik_ekrani(sembol, hist), "Olasılık")
     elif daha == "TRADER":
         import trader_ekran as _tre
         _guvenli(_tre.trader_ekrani, "TRADER")
@@ -6519,7 +6522,7 @@ def main():
     if mk:
         _defter.deftere_yaz(sembol, mk, son, plan=plan_, etiket=(nk_ or {}).get("etiket"))
 
-    st.caption("Yatırım tavsiyesi değildir. Veriler Yahoo Finance'ten gelir, gecikmeli olabilir.")
+    st.caption("Bu bir yatırım tavsiyesi değildir. Veriler Yahoo Finance'ten gelir, gecikmeli olabilir.")
 
 
 if __name__ == "__main__":

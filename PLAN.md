@@ -1058,6 +1058,12 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       (XU100 %+40,9; aylık fark ≈ 0). Eski 31 hisselik evrende geliştirme %+91,3 idi: hayatta kalma yanlılığı sıralamanın
       geçmiş başarısının büyük kısmını şişirmiş. Elle kontrol: AKBNK H3, 21.03.2024 sinyal (kapanış 40,91 ≥ 0,95 × 41,87; hacim
       197 M > 1,5 × 77 M), 22.03 açılış 41,07, 20. gün (25.04) kapanış 54,45 → net %+31,99, XU100 %+6,05 (betikle aynı).
+    - **Son sınav (13.12.2026, `olcum/son_sinav.py`, tek kez açıldı): sonuç değişmedi — H1–H5'ten hiçbiri GEÇMEDİ.**
+      Doğrulamada kalan kural son sınavda geçemez. Son sınavda iyi görünenler (H2 26 işlem XU100'e göre %+7,08, H2f %+8,06,
+      pocket pivot %+2,09, Elder %+1,98) doğrulamada az işlemli ya da rastgeleden farksızdı; ters/sonradan bulgu kural yapılmaz.
+      H4 rejim filtresi ön kayıtlı ölçüte göre FAYDALI (doğrulama ve son sınavda 3 kuralın 2'sinde getiri ve düşüş daha iyi):
+      ekranda "İŞLEM YOK" nedenlerinden biri olarak kalır. Momentum ilk-5 (tarihsel evren) son sınavda yıllık %+45,6, XU100
+      %+5,7 (aylık fark %+2,72); doğrulamadaki ≈ 0 farkla birlikte okununca sıralama yıllara göre çok dalgalı.
 
 33. **Aşama 3: olasılık + aralık motoru** (`olasilik/` paketi; `olcum/olasilik_testi.py` → `olcum/RAPOR_31_OLASILIK.md`,
     `olcum/sonuclar/olasilik.json`, canlı model `olasilik/model.json`). Şartlar ölçümden ÖNCE, 13.12.2026'da yazıldı (H1–H5
@@ -1111,6 +1117,13 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       LightGBM ön kayıt gereği denenmedi. **Aralık modeli üç hedefte doğrulamada geçti** (kapsama %76,0 / %80,7 / %81,9,
       kayıp sabitten düşük); son sınav bekliyor. Not: ham 5 günlük aralıkta geliştirme kaybı sabitten yüksekti (şart yalnız
       doğrulama + son sınav).
+    - **Son sınav (13.12.2026, tek kez):** Olasılık modeli **GEÇMEDİ** (Brier beceri 0,085, kalibrasyon iyi, ama yüksek dilim
+      2965 örnekte net R −0,219, XU100'e göre %−0,55; ilk-5 %+0,37). Meta-etiket son sınavda biraz iyi (aday 0,020 R → "yap"
+      0,037 R) ama ölçüt değil, bilgi. Aralık: **5 gün XU100'e göre GEÇTİ** (kapsama %76,9, kayıp 0,01201 < 0,01226),
+      **10 gün XU100'e göre GEÇTİ** (%76,5; 0,01805 < 0,01833), **5 günlük ham TL aralığı GEÇMEDİ** (kapsama %74,7 < %75 ve
+      kayıp sabitten yüksek). Canlı model 2026 kalibrasyonuyla yeniden kuruldu (eğitim sonu 03.12.2025). Panel: "Olasılık"
+      görünümü — olasılık ve TL aralığı HARİTA, 5 günlük endekse göre fark aralığı ONAYLI; İŞLEM YOK kutusu; risk kartı;
+      Harita bölümü (`olasilik_ekran.py`, `olasilik/canli.py`).
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
