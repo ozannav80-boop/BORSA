@@ -1,4 +1,12 @@
-# Devam notu (13.12.2026)
+# Devam notu (14.12.2026)
+
+## 14.12.2026: veri ve geleceği görme denetimi (PLAN.md 34, olcum/RAPOR_DENETIM.md)
+- Geleceği görme yok. Hatalar: hayatta kalma yanlılığı (31 hisse bugünün listesi), 44 düzeltilmemiş bedelsiz/bölünme günü,
+  eski altyapıda fiyat adımı yoktu (`olcum/altyapi.py`'ye `adim=` eklendi, varsayılan kapalı).
+- Aylık ilk-5: eski şartla hâlâ geçiyor (doğrulama aylık %+1,35; eskiden %+1,80), 2023–2024 doğrulamasıyla geçmiyor.
+- Ayrıca 13–14.12: olasılık motoru ve son sınav (PLAN 31–33, RAPOR_20261214); son sınav bir kez açıldı.
+- CLAUDE.md projede yok.
+
 
 Yeni oturumda bu dosyayı okuyup oradan devam et. Bütün işler kayıtlı (son ölçüm RAPOR_28, PLAN.md 29).
 

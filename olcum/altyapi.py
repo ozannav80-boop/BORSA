@@ -6,6 +6,9 @@
   - Açılış stopun/hedefin ötesinde açılırsa işlem açılış fiyatından kapanır.
   - Vade dolarsa vadenin son günü kapanışından çıkılır.
   - Maliyet: gidiş-dönüş %0,30 (tek yön %0,10 komisyon + %0,05 kayma).
+  - İsteğe bağlı fiyat adımı kayması (`adim`, 14.12.2026 denetimi): alış gerçek fiyat + 1 BIST fiyat adımı, satış − 1 adım
+    (`olcum.maliyet`). `adim` = gerçek fiyat çarpanı (skaler ya da gün dizisi; 1.0 = veri fiyatı gerçek fiyat). Varsayılan
+    None: eski raporlar aynen yeniden üretilir. Yalnız BIST hisseleri için anlamlıdır.
   - Veri hatası şüpheli günler (BIST'te ±%10,5'u aşan günlük hareket, ABD'de ±%35) işlem penceresindeyse işlem sayılmaz.
 """
 import numpy as np
@@ -20,20 +23,34 @@ def supheli_gunler(x, sembol):
     return (r > esik).to_numpy()
 
 
-def ileri_getiri(x, ufuk, supheli=None, maliyet=GIDIS_DONUS):
-    """Her gün için: t+1 açılışta al, t+ufuk kapanışta sat, maliyet sonrası getiri (stop yok)."""
+def adim_orani(fiyat, carpan=1.0):
+    """Veri ölçeğindeki fiyat için 1 fiyat adımının fiyata oranı (gerçek fiyat = fiyat × carpan)."""
+    from olcum.maliyet import fiyat_adimi
+    g = np.asarray(fiyat, float) * np.asarray(carpan, float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(g > 0, fiyat_adimi(np.where(g > 0, g, 1.0)) / np.where(g > 0, g, 1.0), np.nan)
+
+
+def ileri_getiri(x, ufuk, supheli=None, maliyet=GIDIS_DONUS, adim=None):
+    """Her gün için: t+1 açılışta al, t+ufuk kapanışta sat, maliyet sonrası getiri (stop yok).
+    adim verilirse alış 1 fiyat adımı yukarıdan, satış 1 adım aşağıdan dolar."""
     o, c = x["Open"].to_numpy(float), x["Close"].to_numpy(float)
     N = len(c)
     r = np.full(N, np.nan)
     if N > ufuk + 1:
-        r[:N - ufuk] = c[ufuk:] / o[1:N - ufuk + 1] - 1 - maliyet
+        g, k = o[1:N - ufuk + 1], c[ufuk:]
+        if adim is not None:
+            car = np.broadcast_to(np.asarray(adim, float), (N,))
+            g = g * (1 + adim_orani(g, car[1:N - ufuk + 1]))
+            k = k * (1 - adim_orani(k, car[ufuk:]))
+        r[:N - ufuk] = k / g - 1 - maliyet
     if supheli is not None:
         kotu = pd.Series(supheli).rolling(ufuk + 1).max().shift(-ufuk).fillna(1).astype(bool).to_numpy()
         r[kotu] = np.nan
     return r
 
 
-def simule(x, giris_gunleri, yon, stop, hedef, ufuk, supheli=None, maliyet=GIDIS_DONUS):
+def simule(x, giris_gunleri, yon, stop, hedef, ufuk, supheli=None, maliyet=GIDIS_DONUS, adim=None):
     """giris_gunleri: sinyal günlerinin konumları (t). yon/stop/hedef: aynı uzunlukta diziler (stop/hedef NaN olabilir).
     Dönüş: DataFrame(t, yon, giris, cikis, sonuc, gun, getiri, R)."""
     o, h, l, c = (x[k].to_numpy(float) for k in ("Open", "High", "Low", "Close"))
@@ -75,7 +92,12 @@ def simule(x, giris_gunleri, yon, stop, hedef, ufuk, supheli=None, maliyet=GIDIS
                 break
         if cikis is None:
             cikis = c[t + ufuk]
-        brut = y * (cikis / g - 1)
+        if adim is not None:            # alıcı yukarıdan, satıcı aşağıdan 1 fiyat adımı öder
+            car = np.broadcast_to(np.asarray(adim, float), (N,))
+            ag, ac = float(adim_orani(g, car[t + 1])), float(adim_orani(cikis, car[t + gun]))
+            brut = y * ((cikis * (1 - y * ac)) / (g * (1 + y * ag)) - 1)
+        else:
+            brut = y * (cikis / g - 1)
         risk = abs(g - s) / g if stoplu and s != g else np.nan
         satir.append((t, y, g, cikis, sonuc, gun, brut - maliyet, (brut - maliyet) / risk if risk else np.nan))
     return pd.DataFrame(satir, columns=["t", "yon", "giris", "cikis", "sonuc", "gun", "getiri", "R"])

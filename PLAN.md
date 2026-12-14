@@ -1140,6 +1140,13 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       maliyet sonrası aylık ortalama fark hem XU100'e hem eşit ağırlıklı evrene göre > 0 VE doğrulamada yıllık getiri XU100'den
       yüksek. Yeni dönem bölmesindeki sonuç ve diğer yedi yapılandırma yalnız bilgi (hangi düzeltmenin ne kadar etkilediği).
       Sonuç ne çıkarsa çıksın kural, ekran ve canlı defter bu denetimle değişmez; ters bulgu kural yapılmaz.
+    - **Sonuç (14.12.2026, RAPOR_DENETIM): GEÇİYOR, ama sağlam değil.** Ana yapılandırma eski bölmeyle: geliştirme
+      (2018–2023) yıllık %+54,9 / XU100 %+43,7, aylık fark %+0,78 (eşit ağırlığa göre %+0,60); doğrulama (2024 – 10.12.2025)
+      %+34,7 / %+15,9, aylık fark %+1,35 (%+1,11). Eski ölçüm birebir yeniden üretildi (doğrulama aylık %+1,80; RAPOR_5
+      %+1,81). Etkiler: evren (hayatta kalma) büyük — geliştirme aylık fark %+2,45 → %+0,92; fiyat adımı küçük (≈ %0,05–0,14
+      aylık); bedelsiz düzeltmesi sıfır (109 ayın hiçbirinde liste değişmedi; düzeltilen HEKTS/KONTR zaten 24–31. sıradaydı).
+      Aynı şart yeni bölmeyle (doğrulama 2023–2024) geçmiyor: aylık fark %−0,01, rastgele 5'e göre yüzdelik %56. Yıl yıl:
+      2019 ve 2023 eksi, diğer yedi yıl artı. Kural, ekran ve canlı defter değişmedi.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
