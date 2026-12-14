@@ -27,3 +27,37 @@ olcum/onbellek/trader_kurulum_islemler.parquet
 
 # Olasılık ölçümü tahmin dökümü (yeniden üretilebilir, büyük)
 olcum/sonuclar/olasilik_tahminler.parquet
+
+# Gizli bilgiler (depo herkese açık: bunlar asla gönderilmez)
+.env
+.env.*
+*.env
+.streamlit/secrets.toml
+secrets.toml
+*secret*
+*token*
+*.key
+*.pem
+*.p12
+credentials*.json
+service_account*.json
+telegram*.json
+telegram*.txt
+
+# Kişisel kayıt yedekleri ve canlı defterler
+*_onceki.csv
+*_yedek*
+yedek/
+islem_plani_defteri.csv
+*.log
+
+# Büyük veri / önbellek
+*.parquet
+*.pkl
+*.pickle
+*.db
+*.sqlite
+*.zip
+*.h5
+.venv/
+venv/
