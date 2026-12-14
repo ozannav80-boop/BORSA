@@ -1125,6 +1125,22 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       görünümü — olasılık ve TL aralığı HARİTA, 5 günlük endekse göre fark aralığı ONAYLI; İŞLEM YOK kutusu; risk kartı;
       Harita bölümü (`olasilik_ekran.py`, `olasilik/canli.py`).
 
+34. **Denetim: aylık ilk-5'in veri düzeltmeleriyle yeniden ölçümü** (14.12.2026, `olcum/denetim_ilk5.py` →
+    `olcum/RAPOR_DENETIM.md`, `olcum/sonuclar/denetim_ilk5.json`). Yeni kural değil; mevcut kural (`siralama.puan_tablosu`,
+    ay sonu ilk 5, ertesi gün açılış, yalnız değişen hisselere maliyet) aynen. Şart ölçümden ÖNCE yazıldı.
+    - **Sekiz yapılandırma:** evren {bugünkü 31 hisse, tarihsel likit-30} × veri {ham yfinance, bedelsiz/bölünme düzeltilmiş
+      kopya} × kayma {eski: tek yön %0,15 oransal, yeni: tek yön %0,15 komisyon + alış/satışta 1 fiyat adımı (gerçek fiyat)}.
+      Eski ölçümün (RAPOR_5/19) karşılığı = 31 hisse + ham + eski kayma.
+    - **Raporlanan:** TL yıllık bileşik, XU100 yıllık, aylık ortalama fark (XU100'e ve evrenin eşit ağırlıklı ortalamasına
+      göre), endeksi geçtiği ay oranı, USD bazında yıllık (portföy ve XU100), aynı evrenden her ay rastgele 5 hisse seçen
+      1000 portföye göre yüzdelik. İki dönem bölmesi: eski (2018–2023 / 2024 – 10.12.2025 / 11.12.2025 sonrası) ve yeni
+      (2018–2022 / 2023–2024 / 2025–2026).
+    - **"Hâlâ geçiyor" ancak** ana yapılandırmada (tarihsel likit-30 + düzeltilmiş veri + fiyat adımı) ESKİ ölçümün kendi
+      şartı eski dönem bölmesiyle sağlanırsa: geliştirme (2018–2023) VE doğrulama (2024 – 10.12.2025) dönemlerinin her birinde
+      maliyet sonrası aylık ortalama fark hem XU100'e hem eşit ağırlıklı evrene göre > 0 VE doğrulamada yıllık getiri XU100'den
+      yüksek. Yeni dönem bölmesindeki sonuç ve diğer yedi yapılandırma yalnız bilgi (hangi düzeltmenin ne kadar etkilediği).
+      Sonuç ne çıkarsa çıksın kural, ekran ve canlı defter bu denetimle değişmez; ters bulgu kural yapılmaz.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
