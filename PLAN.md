@@ -1148,6 +1148,69 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       Aynı şart yeni bölmeyle (doğrulama 2023–2024) geçmiyor: aylık fark %−0,01, rastgele 5'e göre yüzdelik %56. Yıl yıl:
       2019 ve 2023 eksi, diğer yedi yıl artı. Kural, ekran ve canlı defter değişmedi.
 
+35. **BIST 50 Tarayıcı** (`tarayici.py`, `olcum/tarayici_testi.py` → `olcum/RAPOR_32_TARAYICI.md`,
+    `olcum/sonuclar/tarayici.json`; canlı defter `tarayici_defteri.csv`). Şartlar ölçümden ve koddan ÖNCE, 15.12.2026'da
+    yazıldı. Kaynak: kullanıcının 15.12.2026 isteği ("tek düğmeyle BIST 50'yi tara, 1–5 iş gününde alıma uygun görüneni
+    söyle"). **Yeni sinyal yok:** islem_plani v2.1 kısa vade kartı (madde 29), trader_kurulum K1–K4 (madde 30) ve piyasa
+    ışığı (madde 30) aynen kullanılır; eşikleri değişmez. motor.karar(), aylık ilk-5, `olcum/evren.py` (31 hisse) ve mevcut
+    canlı defterlerin tanımı değişmez. Araçlar'daki eski tarayıcı (plan.py + motor) kaldırılır, yerine bu tarayıcı gelir.
+    **Uyarı:** bileşenler ayrı ayrı ölçüldü ve tutmadı (RAPOR_28: kısa vade "şimdi al" endekse göre %−0,42 / %−0,43 /
+    %−0,75; RAPOR_TRADER: K1–K4 karar verilemez, az işlem endeksin gerisinde). Birleşimin geçme ihtimali düşük.
+    - **Liste (canlı):** `bist50.json` — Borsa İstanbul'un resmî bileşen dosyası (`borsaistanbul.com/datum/hisse_endeks_ds.csv`,
+      endeks kodu XU050), semboller `.IS` ekli, kaynak, dosya tarihi ve geçerlilik sonu (endeks dönemi sonu). Geçerlilik
+      sonu geçtiyse ekranda "liste eski olabilir".
+    - **Veri:** yfinance toplu indirme (5 yıl, günlük), önbellek. Kapanmamış mum kullanılmaz (BIST: İstanbul saatiyle
+      18:30'dan önce bugünün mumu atılır, `gunluk_defter._kesinlesmemisi_at` ile aynı). Bir hissenin verisi yoksa ya da
+      260 günden kısaysa tarama durmaz, hisse "veri alınamadı" listesine yazılır.
+    - **Tarama kuralı (t günü, yalnız t kapanışına kadarki veri):** piyasa = `trader_kurulum.piyasa_isigi(XU100)`.
+      Adaylar: (a) `islem_plani.kisa_vade_plani` durumu "simdi_al" (giriş, zarar kes, TP1 kartın fiyat adımına yuvarlı
+      değerleri); (b) `trader_kurulum.kurulumlar_t(hazirla(x), t)` ile t günü tetiklenen her K1–K4 (giriş = kapanış_t,
+      zarar kes ve TP1 `plan.fiyat_adimi`'na en yakın adıma yuvarlanır). Aday geçerli ancak zarar kes var, zarar kes <
+      giriş < TP1 ve R/Ö = (TP1 − giriş) / (giriş − zarar kes) ≥ 1,5 (Decimal).
+      - **UYGUN GÖRÜNÜYOR:** en az bir geçerli aday VE piyasa yeşil ya da sarı. Birden çok aday varsa en yüksek R/Ö
+        (eşitse kısa vade planı, sonra K1, K2, K3, K4).
+      - **BEKLE:** UYGUN değil ve (i) geçerli aday var ama piyasa kırmızı ya da bilinmiyor ("BIST100 200 günlük ortalamayı
+        X geçerse"); ya da (ii) kısa vade kartı "bekleme_emri" ("A–B bandına gelip dönüş mumu yaparsa"); ya da (iii)
+        "kirilimda_al" ("Z üstünde hacimli kapanış yaparsa"). (ii) ve (iii)'te de zarar kes var ve R/Ö ≥ 1,5 şart.
+      - **UZAK DUR:** geri kalan hepsi; neden = kısa vade kartının nedeni (tek cümle). Kart "aciga_satis" ise UZAK DUR
+        ("kısa vadede yön aşağı"); açığa satış alım listesine karışmaz.
+      - **Sıralama:** UYGUN'lar R/Ö büyükten küçüğe (eşitse sembol); ekranda en fazla 5 kart. BEKLE: tetik fiyatına
+        uzaklık (ATR cinsinden) küçükten büyüğe. Uygun yoksa "Bugün uygun hisse yok, beklemek de bir karardır."
+    - **Geçmiş ölçüm:** evren = o yılın tarihsel likit-50'si (`olcum/evren_tarihce.csv`, sira ≤ 50; seçim önceki yılın son
+      günü o güne kadarki veriyle) — bugünün BIST 50 listesi geçmişte KULLANILMAZ. Veri: bedelsiz/bölünme düzeltilmiş kopya
+      (`veri_duzelt.temiz_veri`) + gerçek fiyat çarpanı; XU100 ham. 2018-01-01 – 11.12.2026. Tarama kuralı her gün
+      canlıdakiyle aynı fonksiyonla (`tarayici.hisse_tara`) yalnız t'ye kadarki veriyle çalıştırılır.
+      - **İşlem:** UYGUN günü t → t+1 açılış al (açılış ≤ zarar kes ya da ≥ TP1 ise işlem açılmaz, ayrıca sayılır).
+        j = t+1 … t+5: (j > t+1 ve açılış ≤ zarar kes) → açılıştan; düşük ≤ zarar kes → zarar kesten; (j > t+1 ve
+        açılış ≥ TP1) → açılıştan; yüksek ≥ TP1 → TP1'den; aynı gün ikisi → zarar kes; hiçbiri → t+5 kapanışı
+        (`altyapi.simule` ile aynı kural). Aynı hissede açık işlem varken yeni UYGUN işlem açılmaz. Penceresinde ±%10,5'i
+        aşan gün olan işlem sayılmaz.
+      - **Maliyet:** `olcum/maliyet`: her yönde %0,15 komisyon + gerçek fiyata göre 1 fiyat adımı kayma (alışta +,
+        satışta −). Net getiri ve fark Decimal ile hesaplanır. **XU100'e göre** = net − XU100 (t+1 açılış → çıkış günü
+        kapanışı).
+      - **Rastgele seçim:** her işlem için aynı t gününde aynı evrenden (o günün likit-50'si; verisi ve temiz penceresi
+        olan) rastgele bir hisse: t+1 açılış al, işlemin çıkış gününde kapanıştan sat, aynı maliyet; 1000 tekrar
+        (tohum 0) → ortalama XU100'e göre fazlanın dağılımı ve %95 dilimi.
+      - **Dönemler:** geliştirme 2018–2022, doğrulama 2023–2024 (`olcum/dogrulama.py`). 2025 – 11.12.2026 yalnız bilgi:
+        son sınav 13.12.2026'da açıldı ve bileşenler o dönemi gördü; yeniden temiz sınav SAYILMAZ.
+      - **Bilgi (karar vermez):** yalnız her günün ilk 5 kartı, kaynak bazında (kısa vade / K1–K4), piyasa yeşil / sarı,
+        TP1'e varma oranı, açılmayan işlem oranı, günde ortalama UYGUN sayısı ve "uygun yok" günlerinin oranı, haftaya göre
+        kümelenmiş bootstrap %90 aralığı, XU100 al-tut yıllık. Deneme kaydına 1 deneme.
+    - **Geçmiş test geçer ancak** geliştirme VE doğrulama dönemlerinin her birinde: açılan UYGUN işlem ≥ 30, maliyet
+      sonrası ortalama net getiri > 0, ortalama XU100'e göre fazla > 0 VE bu ortalama rastgele seçimin %95 diliminden büyük.
+    - **Canlı kayıt (son karar):** akşam defteri her iş günü (veri günü ≥ 15.12.2026) BIST 50'yi tarar ve her hissenin
+      sonucunu `tarayici_defteri.csv`'ye yazar (veri günü, sembol, sonuç, kaynak, giriş, zarar kes, TP1, R/Ö, piyasa).
+      UYGUN satırları 5 iş günü dolunca yukarıdaki işlem kuralıyla puanlanır (aynı maliyet, XU100'e göre, rastgele seçim
+      o günün defterdeki BIST 50 listesinden). **Tarayıcı kanıtlı sayılır ancak** geçmiş test geçti VE canlı defterde
+      ≥ 30 sonuçlanan UYGUN işlemde ortalama net > 0, XU100'e göre > 0 ve rastgele seçimin %95 diliminden büyük. Geçmiş test
+      geçmezse sonuç GEÇMEDİ; canlı defter bilgi için sürer, canlıda tutsa bile tek başına kanıt sayılmaz (yeni ön kayıt
+      gerekir). Şartlar sonuca bakılarak değiştirilmez; ters bulgu kural yapılmaz.
+    - **Ekran (TRADER sekmesinin en üstü; Araçlar → Tarayıcı aynı bileşen):** büyük "BIST 50'yi tara" düğmesi ve ilerleme
+      çubuğu, tek cümlelik özet ("50 hisseden 2'si uygun, 11'i beklemede."), verinin tarihi, en fazla 5 kart (hisse, giriş,
+      zarar kes, hedef, R/Ö, tek cümlelik neden; basınca o hissenin analizi açılır), kapalı "Tüm liste" (BEKLE, UZAK DUR,
+      veri alınamadı). Kanıtlı olana kadar her kartta "Geçmiş testte kanıtlanmadı, emir değil adaydır."; altta "Yatırım
+      tavsiyesi değildir."
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
