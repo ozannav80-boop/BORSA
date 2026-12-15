@@ -23,11 +23,11 @@
   değil · son kayıt: GG.AA.YYYY" + son hata; durum `olcum/sonuclar/aksam_durum.json` (yalnız tarih ve sayılar). BIST 50
   listesinin süresi dolunca (01.01.2027'den sonra) altına "python -m tarayici --liste" hatırlatması. Ay sonu ekranı
   "bugün"ü İstanbul saatiyle alır (site sunucusu UTC).
-- **GitHub'a gönderim: KAPALI** (`aksam_ayar.json`, gitignore). Açılırsa başarılı akşamdan sonra yalnızca
-  `siralama_defteri.csv`, `olcum/sonuclar/siralama.json`, `olcum/sonuclar/aksam_durum.json` commit edilip gönderilir;
-  yerelde gönderilmemiş kod commit'i varsa ya da depo geride ise hiç göndermez, kişisel veri denetimi geçmezse göndermez.
-  Açmak: `python -m olcum.aksam_gorevi --otomatik-gonder ac`; denemek: `--gonder-dene`. **Kullanıcı onayı bekliyor**
-  (hem ilk gönderim hem otomatik gönderim; depo herkese açık).
+- **GitHub'a gönderim: AÇIK** (kullanıcı onayıyla 15.12.2026; ilk gönderim 66ef5fe; ayar `aksam_ayar.json`, gitignore).
+  Başarılı akşamdan sonra yalnızca `siralama_defteri.csv`, `olcum/sonuclar/siralama.json`,
+  `olcum/sonuclar/aksam_durum.json` commit edilip gönderilir; yerelde gönderilmemiş kod commit'i varsa ya da depo geride
+  ise hiç göndermez (log'da "Gönderilmedi: ..."), kişisel veri denetimi geçmezse göndermez. **Kod commit'lerini elle
+  gönder.** Kapatmak: `python -m olcum.aksam_gorevi --otomatik-gonder kapat`; denemek: `--gonder-dene`.
 - Testler: `tests/test_aksam_gorevi.py` (31.12 akşamı, 01.01, 04.01.2027 akşamı ve 29.01'de liste kesin; panelin Ay sonu
   ekranı AppTest ile "kesin" diyor; uyarı; kilit; çift çalışmama; yerel sahte uzak depoyla gönderim).
 - **Takvim:** 31.12.2026 akşamı `siralama_defteri.csv` oluştu mu ve site "kesin" diyor mu bak. **Ocak 2027 başı:**
