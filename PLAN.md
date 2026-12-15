@@ -1216,6 +1216,32 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       ve XU100'e göre fazla sıfırın altında; doğrulamada rastgele seçimden de ayrışmıyor. 2025–2026 (yalnız bilgi): 962
       işlem, XU100'e göre %−0,54. Zarar kes oranı ~%59, TP1 ~%30. Şartlar değiştirilmedi; ekran kalır, kartlarda
       "kanıtlanmadı" notu sürer, canlı defter bilgi için yazılır (tek başına kanıt sayılmaz).
+36. **Risk hesabı: kaç lot almalıyım?** (`risk/boyut.py` → `risk_hesabi()`, ekran TRADER sekmesinde tarayıcının altı ve
+    Araçlar → Risk; Araçlar → Diğer'deki eski "Pozisyon hesabı (elle)" bunun yerine geçer). Ön kayıt 15.12.2026.
+    - **Ne yapar:** sermaye, işlem başı risk, giriş, zarar kes ve (varsa) hedef girilir; kaç lot alınacağı, pozisyon
+      tutarı, zarar keste ve hedefte kaç TL kaybedilip kazanılacağı gösterilir. **Tahmin yapmaz, al/sat demez;** girilen
+      fiyatların aritmetiğidir. Bu yüzden geçmiş veri ölçümü ve geçme şartı YOKTUR; "kanıtlı" diye sunulmaz.
+    - **Kurallar (mevcut `risk/boyut.py` ile aynı, değiştirilmez):** işlem başı risk varsayılan %0,5, seçenekler %0,25 /
+      %0,5 / %1, üst sınır %1. İşlem günlüğündeki açık işlemlerle toplam açık risk ≤ sermayenin %4'ü, aynı sektörde en
+      fazla 2 pozisyon, sermaye zirveden %10 aşağıdaysa risk yarıya, %15 aşağıdaysa yeni işlem yok. Kaldıraç yok:
+      pozisyon sermayeyi aşamaz.
+    - **Hesap (Decimal, tarayıcı ve RAPOR_32 ile aynı maliyet):** BIST'te fiyatlar fiyat adımına yuvarlanır. Alış birimi
+      = (giriş + 1 adım) × (1 + %0,15); zarar keste satış birimi = (zarar kes − 1 adım) × (1 − %0,15). Hisse başı kayıp =
+      alış birimi − satış birimi. Lot = aşağı yuvarla(risk bütçesi / hisse başı kayıp); sermayeyi aşarsa aşağı
+      yuvarla(sermaye / alış birimi). Hedefte kazanç aynı maliyetle; masraf sonrası R/Ö = hedefte kazanç / zarar keste
+      kayıp. BIST dışı: adım ve kayma yok, yalnız komisyon; kripto kesirli (6 hane).
+    - **Kötü gün satırı:** zarar kes girişten %10'dan yakınsa "fiyat bir günde %10 düşüp (BIST günlük alt sınırı) zarar
+      kesin altında açılırsa kayıp" gösterilir: zarar kes her zaman o fiyattan çalışmaz.
+    - **Uyarılar (eşikler şimdiden sabit):** 1 lot bile alınamıyorsa engel; pozisyon sermayenin %25'inden büyükse
+      yoğunluk uyarısı; masraf sonrası R/Ö < 1,5 ise "hedef riske göre küçük"; masraf hisse başı kaybın %20'sinden
+      büyükse "zarar kes girişe çok yakın, masraf kaybı büyütüyor"; zarar kes girişe 2 fiyat adımından yakınsa uyarı.
+    - **Bağlantılar:** tarayıcı kartında "Risk hesapla" düğmesi giriş / zarar kes / hedefi doldurur; Araçlar → Risk o
+      anki hissenin kısa vade planını doldurur (plan yoksa alanlar boş, kullanıcı girer). Sermaye yalnız oturumda tutulur,
+      dosyaya yazılmaz.
+    - **Doğrulama (geçme şartı yerine):** en az 3 elle hesaplanmış örnek kuruşu kuruşuna tutar; maliyet tarayıcının
+      `net_getiri()`'siyle aynı çıkar; mevcut `pozisyon()` ve testleri değişmez; sınır durumları (zarar kes ≥ giriş,
+      sıfır lot, sermaye sınırı, düşüş freni, sektör, %4 sınırı) test edilir. motor.karar(), aylık ilk-5, tarayıcı ve
+      canlı defterler değişmez.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
