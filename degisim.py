@@ -105,8 +105,17 @@ def degisim_plani(nakit, hedef, fiyatlar, mevcut=None, tek_yon=TEK_YON, esitle=F
 
 
 # ---------------------- takip ----------------------
-def takip_oku(dosya=TAKIP):
-    """takip.csv → DataFrame (TAKIP_KOLON). Yoksa boş."""
+def takip_oku(dosya=None):
+    """Takip kayıtları → DataFrame (TAKIP_KOLON). dosya verilmezse kişisel kayıt deposu (kayitlar.py: bilgisayarda
+    takip.csv, sitede kullanıcının kendi kayıtları; girişsiz kayitlar.GirisGerekli). Yoksa boş."""
+    if dosya is None:
+        import io
+
+        import kayitlar as K
+        tampon = io.StringIO()
+        K.oku("takip").to_csv(tampon, index=False)
+        tampon.seek(0)
+        dosya = tampon
     try:
         df = pd.read_csv(dosya, dtype={"sembol": str, "islem": str}, encoding="utf-8-sig")
     except FileNotFoundError:
@@ -132,10 +141,15 @@ def takip_temizle(df):
     return df.sort_values("tarih").reset_index(drop=True)
 
 
-def takip_yaz(df, dosya=TAKIP):
+def takip_yaz(df, dosya=None):
+    """Temiz satırları yazar (dosya verilmezse kişisel kayıt deposuna; hata: kayitlar.KayitHatasi). Dönüş: satır sayısı."""
     out = takip_temizle(df)
     out["tarih"] = out["tarih"].dt.strftime("%Y-%m-%d")
-    out.to_csv(dosya, index=False, encoding="utf-8-sig")
+    if dosya is None:
+        import kayitlar as K
+        K.yaz("takip", out)
+    else:
+        out.to_csv(dosya, index=False, encoding="utf-8-sig")
     return len(out)
 
 

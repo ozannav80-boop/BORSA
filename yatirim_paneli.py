@@ -2277,9 +2277,9 @@ from types import SimpleNamespace as _A3_NS
 from decimal import ROUND_DOWN as _A3_ROUND_DOWN
 from xml.sax.saxutils import escape as _a3_esc
 
-PORTFOY = Path(__file__).with_name("portfoy.csv")
-PORTFOY_YEDEK = Path(__file__).with_name("portfoy_yedek.csv")
-A3_KOLON = ["sembol", "adet", "maliyet", "hedef_pay", "para", "not"]
+import kayitlar as _kayit  # noqa: E402  (kişisel kayıtların tek kapısı: bilgisayarda CSV, sitede kullanıcının veritabanı kaydı)
+
+A3_KOLON = _kayit.TURLER["portfoy"]["kolon"]
 A3_KRIPTO_EK = ("-USD", "-EUR", "-TRY", "-USDT")
 A3_PENCE = {"GBp": ("GBP", Dc("0.01")), "GBX": ("GBP", Dc("0.01")), "ZAc": ("ZAR", Dc("0.01")), "ILA": ("ILS", Dc("0.01"))}
 A3_BENCH = {"TRY": "XU100.IS", "USD": "^GSPC", "EUR": "^STOXX50E"}
@@ -2338,24 +2338,23 @@ def a3_kripto_mu(sembol):
 
 # ---------------------- Portföy: dosya ----------------------
 def a3_portfoy_oku():
-    """portfoy.csv -> DataFrame (sayısal sütunlar float). Dosya yoksa boş tablo; okunamazsa None (üzerine yazılmasın diye)."""
+    """Portföy kayıtları -> DataFrame (sayısal sütunlar float). Kayıt yoksa ya da sitede giriş yoksa boş tablo;
+    okunamazsa None (üzerine yazılmasın diye)."""
     try:
-        if not PORTFOY.exists():
-            return pd.DataFrame({k: pd.Series(dtype="object" if k in ("sembol", "para", "not") else "float64") for k in A3_KOLON})
-        df = pd.read_csv(PORTFOY, dtype=str, encoding="utf-8-sig").fillna("")
-        for k in A3_KOLON:
-            if k not in df.columns:
-                df[k] = ""
-        df = df[A3_KOLON].copy()
-        for k in ("adet", "maliyet", "hedef_pay"):
-            df[k] = [float(a3_dec(x)) if a3_dec(x) is not None else np.nan for x in df[k]]
-        return df
+        df = _kayit.oku("portfoy")
+    except _kayit.GirisGerekli:
+        df = _kayit.df_satirlar([], "portfoy")
     except Exception:
         return None
+    df = df[A3_KOLON].copy()
+    for k in ("adet", "maliyet", "hedef_pay"):
+        df[k] = pd.Series([float(a3_dec(x)) if a3_dec(x) is not None else np.nan for x in df[k]], index=df.index,
+                          dtype="float64")
+    return df
 
 
 def a3_portfoy_yaz(df):
-    """Tabloyu kaydeder. Önce eski dosyayı portfoy_yedek.csv olarak saklar, sonra geçici dosyayla güvenli değiştirir."""
+    """Tabloyu kaydeder (kayitlar.py; bilgisayarda önceki sürüm portfoy_yedek.csv). Dönüş: (kaydedildi mi, hata mesajı)."""
     try:
         satir = []
         for _, r in df.iterrows():
@@ -2369,14 +2368,14 @@ def a3_portfoy_yaz(df):
                           "para": str(r.get("para") or "").strip() if str(r.get("para")) != "nan" else "",
                           "not": str(r.get("not") or "").strip() if str(r.get("not")) != "nan" else ""})
         cikti = pd.DataFrame(satir, columns=A3_KOLON)
-        if PORTFOY.exists():
-            shutil.copy2(PORTFOY, PORTFOY_YEDEK)
-        gecici = PORTFOY.with_suffix(".tmp")
-        cikti.to_csv(gecici, index=False, encoding="utf-8-sig")
-        os.replace(gecici, PORTFOY)
-        return True
+        _kayit.yaz("portfoy", cikti)
+        return True, ""
+    except _kayit.GirisGerekli:
+        return False, "Kaydetmek için giriş yap."
+    except _kayit.KayitHatasi as ex:
+        return False, str(ex)
     except Exception:
-        return False
+        return False, "Tablo kaydedilemedi."
 
 
 def a3_pozisyonlar(df):
@@ -2420,9 +2419,28 @@ def a3_pozisyonlar(df):
 
 
 # ---------------------- Portföy: veri ----------------------
-@st.cache_data(ttl=900, show_spinner="Portföy fiyatları çekiliyor...")
 def a3_fiyat_gecmisi(semboller, periyot="2y"):
-    """Toplu indirme (yf.download). Dönüş: kapanış DataFrame'i (kolon = sembol), tarih tz'siz ve gün başına normalize."""
+    """Kapanış DataFrame'i (kolon = sembol), tarih tz'siz ve gün başına normalize.
+    Önbellek hisse hissedir (_a3_fiyat_tek): kişinin elindeki hisselerin listesi ortak önbelleğe (st.cache_data) girmez."""
+    seriler = {}
+    for s_ in dict.fromkeys(semboller):
+        k = _a3_fiyat_tek(s_, periyot)
+        if k is not None and len(k):
+            seriler[s_] = k
+    if not seriler:
+        return pd.DataFrame()
+    return pd.DataFrame(seriler).sort_index().dropna(how="all")
+
+
+@st.cache_data(ttl=900, show_spinner="Fiyatlar çekiliyor...")
+def _a3_fiyat_tek(sembol, periyot="2y"):
+    """Tek sembolün kapanış serisi (herkese açık piyasa verisi; önbellekte yalnızca sembol + dönem anahtarı)."""
+    kap = _a3_fiyat_indir((sembol,), periyot)
+    return kap[sembol].dropna() if sembol in kap else None
+
+
+def _a3_fiyat_indir(semboller, periyot="2y"):
+    """Toplu indirme (yf.download), önbelleksiz."""
     try:
         ham = yf.download(list(semboller), period=periyot, auto_adjust=True, progress=False, group_by="column", threads=True)
     except Exception:
@@ -2686,17 +2704,18 @@ def a3_rebalance(satirlar):
 def a3_portfoy_goster():
     """'Portföy' sekmesi. Hesaplanan özeti PDF raporu için st.session_state['a3_pf_sonuc'] içine koyar."""
     st.session_state.pop("a3_pf_sonuc", None)
-    st.markdown(f"Pozisyonlarını aşağıdaki tabloya gir; **`{PORTFOY.name}`** dosyasına kaydedilir. Kaydederken önceki sürüm "
-                f"`{PORTFOY_YEDEK.name}` olarak saklanır. Maliyet, o sembolün kote olduğu para cinsinden **birim fiyat** olmalı.")
-    st.caption(f"Dosya konumu: {PORTFOY}")
+    if not kisisel_kapi("Portföy"):
+        return
+    st.markdown(f"Pozisyonlarını aşağıdaki tabloya gir; {kayit_yeri('portfoy')}. Maliyet, o sembolün kote olduğu para "
+                "cinsinden **birim fiyat** olmalı.")
     if "a3_pf_taban" not in st.session_state:
         d0 = a3_portfoy_oku()
+        if d0 is None:          # okunamadı: boş tablo gösterilmez (kaydedilince eskisinin üzerine yazılmasın)
+            st.error("Portföy okunamadı (dosya bozuk / başka programda açık ya da veritabanına ulaşılamadı). "
+                     "Okunana kadar tablo ve kaydetme kapalı.")
+            st.button("Yeniden dene", key="a3_pf_yeniden")
+            return
         st.session_state["a3_pf_taban"] = d0
-        st.session_state["a3_pf_okuma_hata"] = d0 is None
-        if d0 is None:
-            st.session_state["a3_pf_taban"] = pd.DataFrame({k: pd.Series(dtype="object" if k in ("sembol", "para", "not") else "float64") for k in A3_KOLON})
-    if st.session_state.get("a3_pf_okuma_hata"):
-        st.error("portfoy.csv okunamadı. Dosya bozuk ya da başka bir programda açık olabilir; kontrol edene kadar kaydetme kapalı.")
 
     c1, c2 = st.columns(2)
     baz = c1.selectbox("Baz para birimi (toplamlar bu cinsten gösterilir)", ["TRY", "USD", "EUR"], key="a3_baz")
@@ -2712,13 +2731,14 @@ def a3_portfoy_goster():
             "para": st.column_config.TextColumn("Para (boş = otomatik)", help="Otomatik bulunamazsa USD, TRY, EUR gibi yaz."),
             "not": st.column_config.TextColumn("Not")})
     k1, k2 = st.columns([1, 3])
-    if k1.button("Kaydet", disabled=bool(st.session_state.get("a3_pf_okuma_hata"))):
-        if a3_portfoy_yaz(ed):
+    if k1.button("Kaydet"):
+        ok, hata = a3_portfoy_yaz(ed)
+        if ok:
             yeni_df = a3_portfoy_oku()
             st.session_state["a3_pf_taban"] = yeni_df if yeni_df is not None else ed
-            k2.success("Kaydedildi (önceki sürüm yedeklendi).")
+            k2.success("Kaydedildi.")
         else:
-            k2.error("Kaydedilemedi: dosya başka bir programda açık ya da klasör yazmaya kapalı olabilir.")
+            k2.error(f"Kaydedilemedi: {hata} Değişiklik saklanmadı.")
 
     pozlar, uyar = a3_pozisyonlar(ed)
     for u in uyar:
@@ -4077,7 +4097,9 @@ def risk_formu(on, g0=None, s0=None, h0=None, bist=True, kesirli=False, sembol=N
                          placeholder="girişin altında", key=f"{on}_s")
     h = c5.number_input("Hedef (isteğe bağlı)", min_value=0.0, value=None if h0 is None else float(h0), format=fmt,
                         key=f"{on}_h")
-    gdf = G.oku()
+    gdf, g_uyari = G.oku_ekran()
+    if g_uyari:
+        st.caption(g_uyari)
     serm, zirve = G.sermaye_egrisi(gdf, bas) if len(gdf) else (bas, bas)
     acik = [{"sembol": r.sembol, "giris": float(r.giris), "stop": float(r.stop), "lot": float(r.lot or 0)}
             for r in gdf[gdf["cikis"].isna()].itertuples() if pd.notna(r.giris) and pd.notna(r.stop)]
@@ -4244,6 +4266,113 @@ def _bugun():
     return pd.Timestamp(_aksam.istanbul_simdi())
 
 
+# ======================= KİŞİSEL KAYITLAR: giriş, kapı, Verilerim (kayitlar.py) =======================
+def oturum_cubugu():
+    """Sitede (Streamlit Secrets'ta [auth] varsa) sağ üstte Google girişi / çıkışı. Bilgisayarda hiçbir şey göstermez."""
+    if _kayit.mod() == "csv":
+        return
+    c1, c2 = st.columns([6, 1], vertical_alignment="center")
+    if _kayit.giris_var_mi():
+        ad = st.user.get("name") or st.user.get("email") or "hesabın"
+        c1.caption(f":material/person: {ad} · kayıtların yalnızca sana görünür")
+        if c2.button("Çıkış", key="oturum_cikis", width="stretch"):
+            st.logout()
+    else:
+        c1.caption("Analizler herkese açık. Portföy, takip ve işlem kayıtların için giriş yap.")
+        if c2.button("Giriş yap", key="oturum_giris", icon=":material/login:", width="stretch"):
+            st.login()
+
+
+def kisisel_kapi(ad):
+    """Kişisel bölüm açılabilir mi. Sitede girişsiz ziyaretçi kayıt göremez/ekleyemez: yalnızca giriş daveti görür."""
+    m = _kayit.mod()
+    if m == "csv":
+        return True
+    if m == "kapali":
+        st.info(f"{ad}: sitede kişisel kayıt şu an kapalı (veritabanı ayarlanmamış). Analizler açık.")
+        return False
+    if not _kayit.yetkili():
+        st.info(f"{ad} kişiye özeldir: görmek ve kaydetmek için Google ile giriş yap. Analizler girişsiz de açık.")
+        if st.button("Google ile giriş yap", key=f"kapi_giris_{ad}", icon=":material/login:"):
+            st.login()
+        return False
+    return True
+
+
+def kayit_yeri(tur):
+    if _kayit.mod() == "csv":
+        return f"**`{_kayit.TURLER[tur]['dosya']}`** dosyasına kaydedilir (önceki sürüm `_yedek` adıyla saklanır)"
+    return "**hesabına** kaydedilir; yalnızca sen görürsün"
+
+
+def _kisisel_onbellek_temizle():
+    for k in ("a3_pf_taban", "a3_pf_sonuc"):
+        st.session_state.pop(k, None)
+
+
+def verilerim_goster():
+    """Verilerimi indir (bütün kişisel kayıtlar, tek ZIP), CSV'lerimi aktar (aynı kayıt iki kez eklenmez), Verilerimi sil."""
+    st.markdown("**Verilerim** · portföy, takip, işlem günlüğü, sanal/gerçek işlemler, analist çağrıları, trader ayarı")
+    if not kisisel_kapi("Verilerim"):
+        return
+    yerel = _kayit.mod() == "csv"
+    st.caption("Bilgisayarındaki panel: kayıtlar proje klasöründeki CSV dosyalarında." if yerel else
+               "Kayıtların veritabanında, yalnızca senin hesabına bağlı. Ücretsiz veritabanında otomatik yedek yok: "
+               "ara ara buradan indir.")
+    try:
+        zip_ = _kayit.disa_aktar()
+        st.download_button("Verilerimi indir (ZIP)", data=zip_, file_name=f"verilerim_{_bugun():%Y%m%d}.zip",
+                           mime="application/zip", icon=":material/download:", key="verilerim_indir")
+    except _kayit.KayitHatasi as ex:
+        st.error(f"Veriler okunamadı: {ex} İndirme şu an kapalı.")
+
+    st.markdown("**CSV'lerimi aktar**")
+    st.caption("Dosya adları: " + ", ".join(z["dosya"] for z in _kayit.TURLER.values()) + " (ya da buradan indirdiğin ZIP). "
+               "Zaten kayıtlı satırlar ikinci kez eklenmez.")
+    yuk = st.file_uploader("Dosya seç", type=["csv", "json", "zip"], accept_multiple_files=True, key="verilerim_yukle",
+                           label_visibility="collapsed")
+    if yuk and st.button("Seçilenleri aktar", key="verilerim_aktar"):
+        parca = []
+        for f in yuk:
+            if f.name.lower().endswith(".zip"):
+                import zipfile as _zf
+                try:
+                    with _zf.ZipFile(io.BytesIO(f.getvalue())) as z:
+                        parca += [(ad, z.read(ad)) for ad in z.namelist() if _kayit.tur_bul(ad)]
+                except _zf.BadZipFile:
+                    st.error(f"{f.name}: ZIP açılamadı.")
+            else:
+                parca.append((f.name, f.getvalue()))
+        for ad, veri in parca:
+            try:
+                tur, icerik = _kayit.dosya_oku(ad, veri)
+                n = _kayit.ice_aktar(tur, icerik)
+                toplam = 1 if _kayit.TURLER[tur].get("json") else len(_kayit.satirlar_df(icerik, tur))
+                st.success(f"{ad}: {n} yeni kayıt eklendi" + (f", {toplam - n} zaten vardı." if toplam - n else "."))
+            except ValueError as ex:
+                st.error(str(ex))
+            except (_kayit.KayitHatasi, _kayit.GirisGerekli) as ex:
+                st.error(f"{ad}: kaydedilemedi ({ex or 'giriş yap'}). Hiçbir satırı eklenmedi.")
+            except Exception:
+                st.error(f"{ad}: okunamadı (CSV / JSON biçimi bozuk).")
+        _kisisel_onbellek_temizle()
+
+    st.markdown("**Verilerimi sil**")
+    st.caption("Bütün kişisel kayıtların silinir; geri alınamaz. Önce yukarıdan indir." if not yerel else
+               "Bilgisayarda dosyalar silinmez, proje klasöründe yedek/ altına taşınır.")
+    c1, c2, c3 = st.columns([1.2, 1, 1], vertical_alignment="bottom")
+    onay = c1.checkbox("Bütün kayıtlarımın silineceğini anladım", key="verilerim_sil_onay")
+    yazi = c2.text_input("Onay için SİL yaz", key="verilerim_sil_yazi")
+    if c3.button("Verilerimi sil", key="verilerim_sil", type="primary",
+                 disabled=not (onay and yazi.strip().upper() in ("SİL", "SIL"))):
+        try:
+            n = _kayit.hepsini_sil()
+            _kisisel_onbellek_temizle()
+            st.success(f"Silindi ({n} kayıt)." if not yerel else f"{n} dosya yedek/ klasörüne taşındı.")
+        except (_kayit.KayitHatasi, _kayit.GirisGerekli) as ex:
+            st.error(f"Silinemedi: {ex or 'giriş yap.'} Kayıtların duruyor.")
+
+
 def aksam_uyarisi_goster():
     """Akşam defteri geride kaldıysa (çalışmadı / hata) en üstte tek satır 'son kayıt: tarih' uyarısı; BIST 50 listesinin
     süresi dolduysa (Ocak başı) yenileme hatırlatması. Durum olcum/sonuclar/aksam_durum.json'dan (olcum/aksam_gorevi.py)."""
@@ -4272,7 +4401,11 @@ def ay_sonu_goster():
     else:
         st.info(f"Bu bir önizleme: liste {g['tarih']:%d.%m.%Y} kapanışına göre. Kesin liste **{g['degisim']:%d.%m.%Y}** kapanışında "
                 "belirlenir ve ertesi iş günü açılışta uygulanır. O güne kadar liste değişebilir; şimdi işlem yapma.")
-    elde_takip = _dg.eldekiler(_dg.takip_temizle(_dg.takip_oku()))
+    try:
+        elde_takip = _dg.eldekiler(_dg.takip_temizle(_dg.takip_oku())) if _kayit.yetkili() else {}
+    except _kayit.KayitHatasi as ex:
+        elde_takip = {}
+        st.caption(f"Takip kayıtların okunamadı ({ex}); elindeki hisseler hesaba katılmadı.")
     c1, c2 = st.columns(2, vertical_alignment="bottom")
     nakit = c1.number_input("Eklenecek nakit (TL)", 0.0, 1e10, 100_000.0, 1000.0, format="%.0f", key="as_nakit")
     tek_yon = c2.number_input("Masraf, tek yön (%)", 0.0, 2.0, _dg.TEK_YON * 100, 0.01, format="%.2f", key="as_masraf",
@@ -4321,7 +4454,13 @@ def ay_sonu_goster():
 def takip_goster():
     """'Takip' aracı: gerçekte yapılan işlemler, kuralın seçtikleri ve XU100 kıyası (takip.csv)."""
     st.markdown("**Takip** · gerçekte aldıkların, kuralın seçtikleri ve XU100 kıyası")
-    ham = _dg.takip_oku()
+    if not kisisel_kapi("Takip"):
+        return
+    try:
+        ham = _dg.takip_oku()
+    except _kayit.KayitHatasi as ex:
+        st.error(f"Takip kayıtları okunamadı: {ex} Okunana kadar tablo ve kaydetme kapalı.")
+        return
     goster = ham.copy()
     goster["tarih"] = pd.to_datetime(goster["tarih"], errors="coerce").dt.date
     goster["sembol"] = goster["sembol"].astype("string").str.replace(".IS", "", regex=False)
@@ -4338,9 +4477,12 @@ def takip_goster():
                                   "masraf": st.column_config.NumberColumn("Masraf (TL)", min_value=0.0, format="%.2f",
                                                                           help="Boş bırakırsan tutarın %0,15'i sayılır.")})
         if st.form_submit_button("Kaydet"):
-            n = _dg.takip_yaz(yeni)
-            st.toast(f"{n} işlem kaydedildi (takip.csv).")
-            ham = _dg.takip_oku()
+            try:
+                n = _dg.takip_yaz(yeni)
+                st.toast(f"{n} işlem kaydedildi.")
+                ham = _dg.takip_oku()
+            except (_kayit.KayitHatasi, _kayit.GirisGerekli) as ex:
+                st.error(f"Kaydedilemedi: {ex or 'giriş yap.'} Değişiklik saklanmadı.")
     isl = _dg.takip_temizle(ham)
     g = _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())
     if isl.empty:
@@ -4759,23 +4901,17 @@ BAGLAM = {}
 
 
 # ======================= İŞLEM GÜNLÜĞÜ · YEDEKLE/GERİ YÜKLE (tahmin defteri: defter.py) =======================
-GUNLUK = Path(__file__).with_name("islem_gunlugu.csv")
-GUNLUK_KOLON = ["tarih", "sembol", "yon", "giris", "stop", "hedef", "adet", "cikis_tarihi", "cikis", "hata_etiketi", "not"]
+GUNLUK_KOLON = _kayit.TURLER["islem_gunlugu"]["kolon"]
 HATA_ETIKETLERI = ["", "Plana uydum", "Erken çıktım", "Geç çıktım", "Stop'u kaydırdım", "Kovaladım (plan dışı giriş)",
                    "Haberle işlem", "Fazla büyük pozisyon", "Stop koymadım"]
 
 
 def gunluk_oku():
+    """İşlem günlüğü (metin kolonlu). Okunamazsa kayitlar.KayitHatasi (boş tablo gösterilip üzerine yazılmasın)."""
     try:
-        if GUNLUK.exists():
-            df = pd.read_csv(GUNLUK, encoding="utf-8-sig", dtype=str).fillna("")
-            for k in GUNLUK_KOLON:
-                if k not in df:
-                    df[k] = ""
-            return df[GUNLUK_KOLON]
-    except Exception:
-        pass
-    return pd.DataFrame({k: pd.Series(dtype="object") for k in GUNLUK_KOLON})
+        return _kayit.oku("islem_gunlugu")
+    except _kayit.GirisGerekli:
+        return _kayit.df_satirlar([], "islem_gunlugu")
 
 
 def gunluk_istatistik(df):
@@ -4792,7 +4928,13 @@ def gunluk_istatistik(df):
 def gunluk_goster():
     st.markdown("Yaptığın her işlemi buraya yaz: **planın** (giriş, stop, hedef) ve **ne olduğu** (çıkış). Ustaların en önemli alışkanlığı budur: "
                 "hangi hatayı tekrar ettiğini görürsün. Kazanç TL ile değil **R** ile ölçülür: 1R = stop'ta kaybetmeyi göze aldığın tutar.")
-    df = gunluk_oku()
+    if not kisisel_kapi("İşlem günlüğü"):
+        return
+    try:
+        df = gunluk_oku()
+    except _kayit.KayitHatasi as ex:
+        st.error(f"İşlem günlüğü okunamadı: {ex} Okunana kadar tablo ve kaydetme kapalı.")
+        return
     duz = st.data_editor(df, num_rows="dynamic", width="stretch", key="gunluk_editor",
                          column_config={"yon": st.column_config.SelectboxColumn("Yön", options=["long", "short"]),
                                         "hata_etiketi": st.column_config.SelectboxColumn("Hata / not etiketi", options=HATA_ETIKETLERI),
@@ -4800,12 +4942,10 @@ def gunluk_goster():
                                         "cikis_tarihi": st.column_config.TextColumn("Çıkış tarihi")})
     if st.button("Günlüğü kaydet", key="gunluk_kaydet"):
         try:
-            if GUNLUK.exists():
-                shutil.copy2(GUNLUK, GUNLUK.with_name("islem_gunlugu_yedek.csv"))
-            duz.to_csv(GUNLUK, index=False, encoding="utf-8-sig")
+            _kayit.yaz("islem_gunlugu", duz)
             st.success("Kaydedildi.")
-        except Exception as e:
-            st.error(f"Kaydedilemedi: {e}")
+        except (_kayit.KayitHatasi, _kayit.GirisGerekli) as e:
+            st.error(f"Kaydedilemedi: {e or 'giriş yap.'} Değişiklik saklanmadı.")
     R = gunluk_istatistik(duz)
     if not R:
         st.info("Kapanmış (çıkış fiyatı girilmiş) işlem yok. Giriş, stop ve çıkış dolunca istatistik çıkar.")
@@ -4832,32 +4972,7 @@ def gunluk_goster():
 
 
 def yedek_goster():
-    st.markdown("Sitede (Streamlit Cloud) sunucu yeniden başlayınca kayıtlar silinebilir. Ara ara **yedeğini indir**; gerekince **geri yükle**.")
-    import defter as _df
-    dosyalar = [("Portföy", PORTFOY), ("Tahmin defteri", _df.DEFTER), ("İşlem günlüğü", GUNLUK)]
-    kol = st.columns(len(dosyalar))
-    for (ad, yol), c_ in zip(dosyalar, kol):
-        with c_:
-            if yol.exists():
-                st.download_button(f"⬇ {ad}", data=yol.read_bytes(), file_name=yol.name, mime="text/csv", key=f"ind_{yol.name}")
-            else:
-                st.caption(f"{ad}: henüz dosya yok")
-    yuk = st.file_uploader("Geri yükle (CSV seç: dosya adı aynı olmalı, ör. portfoy.csv)", type=["csv"], accept_multiple_files=True, key="geri_yukle")
-    if yuk and st.button("Seçilen dosyaları geri yükle", key="geri_yukle_btn"):
-        adlar = {yol.name: yol for _, yol in dosyalar}
-        for f in yuk:
-            hedef = adlar.get(f.name)
-            if not hedef:
-                st.error(f"{f.name}: tanınmayan dosya adı ({', '.join(adlar)} olmalı).")
-                continue
-            try:
-                pd.read_csv(io.BytesIO(f.getvalue()), encoding="utf-8-sig")
-                if hedef.exists():
-                    shutil.copy2(hedef, hedef.with_name(hedef.stem + "_onceki.csv"))
-                hedef.write_bytes(f.getvalue())
-                st.success(f"{f.name} geri yüklendi.")
-            except Exception as e:
-                st.error(f"{f.name} okunamadı: {e}")
+    verilerim_goster()
 
 
 # ======================= ÇOKLU VARLIK: ALTIN · EMTİA · DÖVİZ · ENDEKS · KRİPTO =======================
@@ -6460,6 +6575,7 @@ def bist_sembolu(sembol):
 def main():
     st.set_page_config(page_title="Yatırım Paneli", page_icon="📊", layout="wide")
     tema_uygula()
+    oturum_cubugu()
     aksam_uyarisi_goster()
     # BIST 50 tarayıcısındaki "Analizi aç" bu üç widget'ı Session State'ten değiştirir; varsayılanlar burada bir kez
     for _k, _v in (("tur_sec", "Hisse (BIST / ABD)"), ("sembol_girdi", "AAPL"), ("gorunum", "Özet")):
@@ -6563,7 +6679,7 @@ def main():
         _guvenli(_tre.trader_ekrani, "TRADER")
     elif daha == "Araçlar":
         arac = st.segmented_control("Araç", ["Sıralama", "Ay sonu", "Takip", "Canlı karne", "Portföy", "Tarayıcı", "Risk", "VİOP", "Teknik ve temel",
-                                     "Diğer"],
+                                     "Verilerim", "Diğer"],
                                     default="Sıralama", key="arac_sec", label_visibility="collapsed")
         if arac == "Teknik ve temel":
             e1 = _acilir("Teknik göstergeler", "dt_teknik")
@@ -6594,6 +6710,8 @@ def main():
             _guvenli(lambda: risk_goster(dtum, sembol, sembol.endswith(".IS") and vturu == "hisse", kripto), "Risk hesabı")
         elif arac == "VİOP":
             _guvenli(lambda: viop_goster(dtum, sembol, para, hist, mk), "VİOP")
+        elif arac == "Verilerim":
+            _guvenli(verilerim_goster, "Verilerim")
         elif arac == "Diğer":
             o2 = _acilir("İşlem günlüğü", "dg_gunluk")
             with o2:
@@ -6606,11 +6724,7 @@ def main():
                         sembol=sembol, ad=ad_, para=para, dtum=dtum, an_f=an_al, mk=mk, flags=flags, info=info, hist=hist, v=v, m=m,
                         son=son, onceki=onceki, fskor=fskor, kapsam=kapsam, gun=GUN, maliyet=MALIYET, gun_yil=gun_yil,
                         bench=MOTOR_ENDEKS[sembol.endswith(".IS")] if vturu == "hisse" else "", plan=plan_, net=nk_)), "PDF")
-            o4 = _acilir("Yedekleme", "dg_yedek")
-            with o4:
-                if o4.open:
-                    _guvenli(yedek_goster, "Yedekleme")
-    if mk:
+    if mk and _kayit.mod() == "csv":   # sitede yazılmaz: ziyaretçilerin baktığı hisseler birikmesin (defteri akşam defteri yazar)
         _defter.deftere_yaz(sembol, mk, son, plan=plan_, etiket=(nk_ or {}).get("etiket"))
 
     st.caption("Bu bir yatırım tavsiyesi değildir. Veriler Yahoo Finance'ten gelir, gecikmeli olabilir.")

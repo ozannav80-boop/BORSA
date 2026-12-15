@@ -120,6 +120,20 @@ def test_31_aralik_kayit_yokken_onizleme(tmp_path):
     assert not g["kesin"] and g["degisim"] == pd.Timestamp("2026-12-31")
 
 
+@pytest.fixture
+def _panel_geri_al():
+    """AppTest betikleri panel modülünü yerinde değiştirir; test bitince eski hâline döner."""
+    import yatirim_paneli as P
+    eski = {ad: getattr(P, ad) for ad in ("_bugun", "_siralama_defteri", "a3_fiyat_gecmisi")}
+    eski_takip = P._dg.takip_oku
+    eski_aksam = (P._aksam.durum_oku, P._aksam.istanbul_simdi)
+    yield
+    for ad, v in eski.items():
+        setattr(P, ad, v)
+    P._dg.takip_oku = eski_takip
+    P._aksam.durum_oku, P._aksam.istanbul_simdi = eski_aksam
+
+
 def _ekran(defter_yolu, an):
     import pandas as pd
 
@@ -133,7 +147,7 @@ def _ekran(defter_yolu, an):
 
 
 @pytest.mark.parametrize("an", ["2026-12-31 20:15", "2027-01-04 20:00"])
-def test_panel_ay_sonu_ekrani_kesin_der(piyasa, tmp_path, an):
+def test_panel_ay_sonu_ekrani_kesin_der(piyasa, tmp_path, an, _panel_geri_al):
     """Sitedeki Araçlar → Ay sonu ekranı: deftere 31.12 kaydı girince 'Bu ayın listesi kesin' yazar."""
     from streamlit.testing.v1 import AppTest
     f = tmp_path / "siralama_defteri.csv"
@@ -366,7 +380,7 @@ def _uyari_ekrani(durum, an):
 
 
 @pytest.mark.parametrize("an,uyari", [("2026-12-16 21:00", False), ("2026-12-17 10:00", True)])
-def test_panel_son_kayit_uyarisi(an, uyari):
+def test_panel_son_kayit_uyarisi(an, uyari, _panel_geri_al):
     from streamlit.testing.v1 import AppTest
     d = dict(_durum("2026-12-15 19:00"), son_hata="veri alınamadı: 2/41 sembol işlendi", son_hata_zaman="2026-12-16 23:00")
     at = AppTest.from_function(_uyari_ekrani, args=(d, an), default_timeout=120)

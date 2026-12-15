@@ -19,10 +19,25 @@ KOLON = ["tarih", "sembol", "yon", "giris", "stop", "cikis", "lot", "cikis_tarih
 ANLAMLI_N = 30
 
 
-def oku(dosya=DOSYA):
-    if not Path(dosya).exists():
-        return pd.DataFrame(columns=KOLON)
-    df = pd.read_csv(dosya, encoding="utf-8-sig")
+def oku(dosya=None):
+    """dosya verilirse o CSV; verilmezse kişisel kayıt deposu (kayitlar.py: bilgisayarda islem_gunlugu.csv, sitede
+    kullanıcının kendi veritabanı kayıtları). Sitede giriş yoksa boş tablo. Okunamazsa kayitlar.KayitHatasi."""
+    if dosya is None:
+        import io
+
+        import kayitlar as K
+        try:
+            ham = K.oku("islem_gunlugu")
+        except K.GirisGerekli:
+            return pd.DataFrame(columns=KOLON)
+        tampon = io.StringIO()
+        ham.to_csv(tampon, index=False)
+        tampon.seek(0)
+        df = pd.read_csv(tampon)
+    else:
+        if not Path(dosya).exists():
+            return pd.DataFrame(columns=KOLON)
+        df = pd.read_csv(dosya, encoding="utf-8-sig")
     df = df.rename(columns={"adet": "lot", "cikis_tarihi": "cikis_tarih"})
     if "yon" in df:
         df["yon"] = df["yon"].map(lambda v: -1 if str(v).strip().lower() in ("short", "-1", "sat") else 1)
@@ -30,6 +45,15 @@ def oku(dosya=DOSYA):
         if k not in df:
             df[k] = np.nan
     return df[KOLON]
+
+
+def oku_ekran():
+    """Ekranlar için: (günlük, uyarı ya da None). Okunamazsa boş günlük ve uyarı; risk sınırları o zaman eksik kalır."""
+    import kayitlar as K
+    try:
+        return oku(), (None if K.yetkili() else "İşlem günlüğün için giriş yapmadın; açık işlemler hesaba katılmadı.")
+    except K.KayitHatasi as ex:
+        return pd.DataFrame(columns=KOLON), f"İşlem günlüğü okunamadı ({ex}); açık işlemler hesaba katılmadı."
 
 
 def r_carpani(df):

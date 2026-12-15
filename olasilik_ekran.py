@@ -152,7 +152,9 @@ def olasilik_ekrani(sembol, hist):
     # risk: işlem günlüğü ve düşüş freni
     from risk import gunluk as G
     from risk.boyut import VARSAYILAN_RISK, UST_RISK, dusus_freni, pozisyon
-    gdf = G.oku()
+    gdf, g_uyari = G.oku_ekran()
+    if g_uyari:
+        st.caption(g_uyari)
     bas = st.session_state.get("ol_sermaye", 100_000.0)
     serm, zirve = G.sermaye_egrisi(gdf, bas) if len(gdf) else (bas, bas)
     _, durum, dusus = dusus_freni(serm, zirve)

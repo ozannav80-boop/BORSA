@@ -1,5 +1,40 @@
 # Devam notu (15.12.2026)
 
+## 15.12.2026 gece (2): sitede kişiye özel, kalıcı kayıt (Google girişi + Supabase)
+- **Neden:** site herkese açıktı; portföy/takip/işlem kayıtları sunucunun ortak CSV'lerine yazılıyordu (herkes
+  herkesinkini görüyordu, yeniden başlatmada siliniyordu).
+- **Tek kapı `kayitlar.py`:** kişisel türler `portfoy, takip, islem_gunlugu, sanal_islemler, gercek_islemler,
+  analist_cagrilari, trader_ayar` (kodda başka kişisel kayıt bulunmadı; `tahmin_defteri.csv` piyasa defteri ama sitede
+  artık yazılmıyor: ziyaretçilerin baktığı hisseler birikmesin, akşam defteri bilgisayarda yazar). Piyasa defterleri ortak.
+  - Bilgisayarda (Secrets'ta `[auth]` yok) → `CsvDepo`: eskisi gibi proje klasöründeki dosyalar, önceki sürüm `_yedek`.
+  - Sitede `[auth]` + `[kayit] db_url` → `PgDepo`: Supabase Postgres, tablo `panel.kayit`, rol `panel_app` (süper
+    kullanıcı değil), RLS + FORCE RLS; her işlemde `app.kullanici` = girişten gelen kimlik.
+  - Sitede ayar eksikse (ya da `/mount/src/` altında ve Secrets boşsa) → **kapalı**: kişisel bölümler açılmaz, ortak
+    diske asla yazılmaz.
+  - Kimlik yalnızca `st.user` (Google `iss` + `sub` → sha256); ekrandan, adresten, oturum durumundan alınmaz.
+  - Kişisel veri `st.cache_data`'ya girmez: portföy fiyatları artık hisse hisse önbelleklenir (`_a3_fiyat_tek`).
+  - Hata: okunamazsa tablo gösterilmez ("okunamadı"); yazılamazsa "Kaydedilemedi … Değişiklik saklanmadı", başarı
+    mesajı yok. Hata mesajında adres/şifre yok.
+- **Ekran:** üstte "Giriş yap" / "Çıkış" (yalnızca sitede). Girişsiz: analizler açık; Portföy, Takip, İşlem günlüğü,
+  Verilerim "giriş yap" der; TRADER'da "Sanal al" kapalı; risk/olasılık açık işlemleri hesaba katmaz (not düşer).
+  **Araçlar → Verilerim** (eski "Yedekleme"nin yerine): ZIP indir (7 türün hepsi), CSV/JSON/ZIP aktar (aynı satır
+  ikinci kez eklenmez), "SİL" yazarak sil (bilgisayarda dosyalar `yedek/silinen_<zaman>/`'a taşınır).
+- **Kurulum:** `SITE_KURULUM.md` (Supabase → Google → Streamlit Secrets → deneme, tıklanacak yerlerle). Şema
+  `kayit_semasi.sql` (şifre içermez; `panel_app` rolünü kullanıcı SQL Editor'de kendi şifresiyle açar).
+  `requirements.txt`: Authlib, psycopg[binary]. Secrets yalnızca Streamlit Cloud'da; `.streamlit/secrets.toml` gitignore.
+- **Supabase Free (resmî sayfa, 15.12.2026):** 500 MB, 2 proje, 5 GB çıkış, otomatik yedek yok, **7 gün az
+  kullanımda duraklar** (≈1 hafta önce e-posta; "Resume project" ile döner, 1 yıla kadar). Akşam defteri DB'ye
+  dokunmaz. Yedek = Verilerimi indir.
+- **Testler:** `tests/test_kayitlar.py` (gerçek Postgres 17 + RLS: iki kullanıcı birbirini göremez/değiştiremez/
+  silemez, ham SQL ile RLS aşma denemesi reddedilir, aktarımda çift kayıt yok, yeniden başlatma, bağlantı hatası, ZIP,
+  bulutta ayarsız → kapalı), `tests/test_kisisel_ekran.py` (AppTest: girişsiz kayıt yok, iki kullanıcı, kaydet →
+  yeni oturum, kayıt anında bağlantı kopması → "Kaydedilemedi", silme onayı, depoda gizli bilgi taraması).
+  Yerel test Postgres'i: `C:\Users\ozanalp\.panel_test_pg` (port 55432, yalnız 127.0.0.1). Açmak:
+  `bin\pg_ctl -D veri -l log.txt start`, kapatmak: `bin\pg_ctl -D veri stop`. Kapalıysa bu testler atlanır (skip).
+- **Dikkat:** bu iş commit edilip gönderilmeden akşam defterinin otomatik gönderimi "yerelde gönderilmemiş kod
+  commit'i var" diyerek gönderim yapmaz (tasarım gereği). Kod gönderilince kendiliğinden düzelir.
+- Al/sat kuralları değişmedi.
+
 ## 15.12.2026 gece: ay sonu listesi sitede "kesin" + güvenilir akşam defteri
 - **^C'nin nedeni:** görev sonucu 0xC000013A (STATUS_CONTROL_C_EXIT = Ctrl+C ya da konsol penceresi kapatıldı). Görev
   `cmd.exe` ile masaüstünde konsol penceresi açıyordu; log'da başlıktan hemen sonra `^C` var ve Python'un ilk satırı

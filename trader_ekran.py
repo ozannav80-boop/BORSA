@@ -1,8 +1,8 @@
 """Panelin TRADER sekmesi (Streamlit). Hesaplar trader_kurulum.py'de; burada yalnızca ekran, kayıtlar ve formlar.
-Kayıt dosyaları (kişisel, git'e girmez): sanal_islemler.csv, gercek_islemler.csv, analist_cagrilari.csv, trader_ayar.json.
+Kişisel kayıtlar (sanal/gerçek işlemler, analist çağrıları, trader ayarı) kayitlar.py'den geçer.
 Yatırım tavsiyesi değildir."""
 import html
-import json
+import io
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -11,14 +11,12 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+import kayitlar as K
 import trader_kurulum as T
 from olcum.evren import BIST
 
 KOK = Path(__file__).resolve().parent
-SANAL = KOK / "sanal_islemler.csv"
-GERCEK = KOK / "gercek_islemler.csv"
-CAGRI = KOK / "analist_cagrilari.csv"
-AYAR = KOK / "trader_ayar.json"
+SANAL, GERCEK, CAGRI = "sanal_islemler", "gercek_islemler", "analist_cagrilari"   # kayitlar.py türleri
 SANAL_ALAN = ["kayit", "sembol", "kod", "sinyal_tarih", "stop", "tp1", "tp2", "risk", "lot", "sermaye"]
 GERCEK_ALAN = ["tarih", "sembol", "alis", "adet", "zarar_kes", "satis_tarihi", "satis"]
 CAGRI_ALAN = ["tarih", "sembol", "kanal", "giris", "zarar_kes", "hedef1", "hedef2"]
@@ -96,30 +94,49 @@ def _tarama(_gun):
 
 
 # ---------------------------------------------------------------- kayıtlar
-def _oku(dosya, alan):
+# Kişisel kayıtlar kayitlar.py'den geçer (bilgisayarda CSV, sitede kullanıcının kendi veritabanı kayıtları).
+# Sitede girişsiz ziyaretçi: okuma boş, kaydetme "giriş yap" uyarısı. Okunamazsa KayitHatasi ekrana hata olarak çıkar.
+def _oku(tur, alan):
     try:
-        df = pd.read_csv(dosya, encoding="utf-8-sig")
-        for a in alan:
-            if a not in df:
-                df[a] = None
-        return df[alan]
-    except Exception:
+        ham = K.oku(tur)
+    except K.GirisGerekli:
         return pd.DataFrame(columns=alan)
+    tampon = io.StringIO()
+    ham.to_csv(tampon, index=False)
+    tampon.seek(0)
+    df = pd.read_csv(tampon)
+    for a in alan:
+        if a not in df:
+            df[a] = None
+    return df[alan]
 
 
-def _yaz(df, dosya):
-    df.to_csv(dosya, index=False, encoding="utf-8-sig")
+def _yaz(df, tur):
+    """True: kaydedildi. Değilse ekrana nedenini yazar ve False döner (kaydedilmiş gibi gösterilmez)."""
+    try:
+        K.yaz(tur, df)
+        return True
+    except K.GirisGerekli:
+        st.warning("Kaydetmek için giriş yap (Google). Analizler girişsiz de açık.")
+    except K.KayitHatasi as ex:
+        st.error(f"Kaydedilemedi: {ex} Değişiklik saklanmadı.")
+    return False
 
 
 def _ayar():
     try:
-        return json.loads(AYAR.read_text(encoding="utf-8"))
-    except Exception:
+        return K.ayar_oku("trader_ayar", {"sermaye": 100000.0})
+    except (K.GirisGerekli, K.KayitHatasi):
         return {"sermaye": 100000.0}
 
 
 def _ayar_yaz(a):
-    AYAR.write_text(json.dumps(a), encoding="utf-8")
+    try:
+        K.ayar_yaz("trader_ayar", a)
+    except K.GirisGerekli:
+        pass                                   # girişsiz: sermaye yalnızca bu oturumda kullanılır
+    except K.KayitHatasi as ex:
+        st.error(f"Sermaye ayarı kaydedilemedi: {ex}")
 
 
 def sanal_durumlar(veriler):
@@ -235,12 +252,14 @@ def _tetik_karti(i, k, piy, sermaye, hesap, sanal_acik_mi):
             engel = "Sanal hesap %10 düştü"
         elif sanal_acik_mi(k):
             engel = "Bu kurulum zaten sanal işlemde"
+        elif not K.yetkili():
+            engel = "Sanal işlem kaydetmek için giriş yap"
         if c2.button("Sanal al", key=f"tr_sanal_{i}", width="stretch", disabled=bool(engel), help=engel):
             df = _oku(SANAL, SANAL_ALAN)
             df.loc[len(df)] = [f"{_simdi():%Y-%m-%d %H:%M}", k["sembol"], k["kod"], f"{k['tarih']:%Y-%m-%d}", k["stop"],
                                k["tp1"], k.get("tp2"), risk, lot, sermaye]
-            _yaz(df, SANAL)
-            st.success("Sanal işlem kaydedildi: yarın açılışta alınmış sayılır, kurallarla kendiliğinden yönetilir.")
+            if _yaz(df, SANAL):
+                st.success("Sanal işlem kaydedildi: yarın açılışta alınmış sayılır, kurallarla kendiliğinden yönetilir.")
 
 
 def bugun_bolumu(tar, veriler, sermaye):
@@ -324,8 +343,8 @@ def sanal_bolumu(veriler, sermaye):
                "Geçmiş ölçümle aynı fonksiyon (trader_kurulum.islem_yonet).")
     if st.button("Son sanal işlemi sil", key="tr_sanal_sil"):
         df = _oku(SANAL, SANAL_ALAN)
-        _yaz(df.iloc[:-1], SANAL)
-        st.rerun()
+        if _yaz(df.iloc[:-1], SANAL):
+            st.rerun()
 
 
 def _karne_goster(baslik, k):
@@ -363,8 +382,8 @@ def karne_bolumu(veriler):
                                        "satis_tarihi": st.column_config.DateColumn("Satış tarihi"),
                                        "satis": st.column_config.NumberColumn("Satış fiyatı")})
     if st.button("Gerçek işlemleri kaydet", key="tr_gercek_kaydet"):
-        _yaz(ed, GERCEK)
-        st.success("Kaydedildi.")
+        if _yaz(ed, GERCEK):
+            st.success("Kaydedildi.")
     g = ed.dropna(subset=["tarih", "alis", "satis", "satis_tarihi"])
     if len(g):
         g = g.assign(giris_tarih=g["tarih"], cikis_tarih=g["satis_tarihi"],
@@ -389,8 +408,8 @@ def analist_bolumu(veriler):
                                        "hedef1": st.column_config.NumberColumn("Hedef 1"),
                                        "hedef2": st.column_config.NumberColumn("Hedef 2")})
     if st.button("Çağrıları kaydet", key="tr_cagri_kaydet"):
-        _yaz(ed, CAGRI)
-        st.success("Kaydedildi.")
+        if _yaz(ed, CAGRI):
+            st.success("Kaydedildi.")
     ed = ed.dropna(subset=["tarih", "sembol", "giris", "zarar_kes", "hedef1"])
     if not len(ed):
         st.caption("Kural: video tarihinden sonraki 10 iş gününde fiyat girişe gelirse girilmiş sayılır; sonra önce hedef 1 mi "
