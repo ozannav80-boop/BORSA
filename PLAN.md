@@ -1266,6 +1266,52 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       sözleşme sayısı (çarpan 100, teminat, sermayenin en fazla yarısı teminata, komisyon varsayımı tek yön %0,03), kasa riski.
       VİOP ekranının yönü artık `motor.karar()` değil kısa vade işlem planı (VİOP profiliyle). `motor.karar()` değişmedi.
     - Testler `tests/test_karar_katmani.py`.
+    **B. Yapı motoru (yeni alım sinyali; `yapi_motoru.py`, `olcum/yapi_testi.py` → `olcum/RAPOR_33_YAPI.md`,
+    `olcum/sonuclar/yapi.json`). Şartlar ölçümden ve koddan ÖNCE, 15.12.2026'da yazıldı.** Eşikler literatürden / panelde
+    zaten kullanılanlardan; veriye bakılarak seçilmedi. `motor.karar()`, aylık ilk-5, tarayıcı, K1–K4 ve canlı defterler
+    değişmez. **Uyarı (ölçülenler):** BOS/CHoCH ve süpürme tek başına (RAPOR_6), destekten / bölgeden alım (RAPOR_24–28),
+    K1–K4 (RAPOR_TRADER), tarayıcı (RAPOR_32) tutmadı. Fark: üst zaman dilimi yapısı + günlük yapı kırılımı + kırılımı
+    başlatan talep bölgesine ilk dönüş + mum + hacim birlikte zorunlu; zarar kes yapısal. Geçme ihtimali düşük.
+    - **Veri ve evren:** tarihsel likit-50 (`evren_tarihce.csv`, o yılın listesi), bedelsiz/bölünme düzeltilmiş kopya +
+      gerçek fiyat çarpanı, XU100 ham; 2018-01-01 – 11.12.2026; sinyal t kapanışında, yalnız t'ye kadarki veri. Yalnız ALIM
+      (uzun) ölçülür: açığa satış / VİOP / ABD / emtia ölçülmez (panelde "ölçülmedi" der).
+    - **Günlük swing (işlem zaman dilimi):** `seviyeler._pivotlar(n=3)`; i'deki tepe/dip i+3 gününde bilinir. ATR = ATR(14).
+    - **Üst zaman dilimi (haftalık):** günlükten haftalık mum (yalnız TAMAMLANMIŞ haftalar: t'nin haftası kullanılmaz),
+      haftalık pivot n = 2 (i+2. haftada bilinir). Son iki teyitli haftalık tepe ve dip: ikisi de yükseliyorsa **yükseliş
+      (HH-HL)**, ikisi de düşüyorsa **düşüş (LH-LL)**, değilse **yatay**. Alım şartı: HTF yükseliş.
+    - **Günlük yapı kırılımı:** b günü kapanış_b > o gün bilinen son teyitli günlük tepe (ve kapanış_{b−1} ≤ o tepe).
+      O an günlük yapı HH-HL ise "BOS", değilse "CHoCH" (ikisi de geçerli; tür bilgi için kaydedilir).
+    - **Talep bölgesi:** kırılımı başlatan dip: [b−15, b] içindeki en düşük düşüğün günü z; bölge = [Low_z, max(Open_z,
+      Close_z)]; genişlik < 0,25 ATR_b ise üst = Low_z + 0,25 ATR_b, > 1 ATR_b ise üst = Low_z + 1 ATR_b.
+    - **Sinyal (t), hepsi zorunlu:** (1) HTF yükseliş; (2) t−20 ≤ b < t kırılım var (en yakın b); (3) bölgeye İLK dönüş:
+      Low_t ≤ bölge üstü, Close_t > bölge altı, b+1 … t−1 arasında Low ≤ bölge üstü olmamış; (4) mum teyidi: Close_t >
+      Open_t ve Close_t ≥ Low_t + 0,5 × (High_t − Low_t); (5) hacim_t ≥ 1,2 × önceki 20 günün ortalama hacmi (t hariç;
+      panelin K1–K4 hacim şartıyla aynı); (6) 20 günlük medyan kapanış × hacim ≥ 20 milyon TL (A'daki filtre).
+      MA / RSI / MACD şartta YOK (ekranda yan bilgi).
+    - **Zarar kes (yapısal + ATR):** S = bölge altı − 0,25 ATR_t; Close_t − S < 0,5 ATR_t ise S = Close_t − 0,5 ATR_t;
+      Close_t − S > 2,5 ATR_t ise sinyal yok (yapı çok uzak).
+    - **Hedefler:** TP1 = son 250 günün teyitli günlük tepelerinden Close_t + 0,5 ATR_t'nin üstündeki en düşüğü (yoksa
+      sinyal yok); TP2 = TP1 + 0,5 ATR_t'nin üstündeki bir sonraki (yoksa yok). Fiyatlar BIST fiyat adımına yuvarlanır.
+      **R/Ö = (TP1 − Close_t) / (Close_t − S) ≥ 2** (panelin plan kartı eşiği), değilse sinyal yok.
+    - **İşlem:** t+1 açılış al (açılış ≤ S ya da ≥ TP1 ise açılmaz, sayılır); j = t+1 … t+10: (j > t+1 ve açılış ≤ S) →
+      açılıştan; düşük ≤ S → S'den; (j > t+1 ve açılış ≥ TP1) → açılıştan; yüksek ≥ TP1 → TP1'den; aynı gün ikisi → S;
+      hiçbiri → t+10 kapanış (`tarayici.islem_sonucu`, sure = 10). TP2 ölçülmez (ekranda bilgi). Aynı hissede açık işlem
+      varken yeni işlem yok. Penceresinde ±%10,5 gün olan işlem sayılmaz. Maliyet: her yönde %0,15 + 1 fiyat adımı (Decimal).
+      XU100'e göre = net − XU100 (t+1 açılış → çıkış kapanışı).
+    - **Rastgele seçim:** her işlem için aynı gün aynı evrenden rastgele hisse, aynı tutma süresi, aynı maliyet; 1000 tekrar
+      (tohum 0), %95 dilimi (RAPOR_32 ile aynı fonksiyon).
+    - **Kontrol (bilgi):** aynı sinyal HTF şartı olmadan (HTF'nin bir şey ekleyip eklemediği). Bilgi kırılımları: BOS /
+      CHoCH, bölgede likidite süpürmesi (Low_t < bölgedeki son teyitli dip ve Close_t > o dip) var / yok, piyasa ışığı.
+    - **Dönemler:** geliştirme 2018–2022, doğrulama 2023–2024; 2025 – 11.12.2026 yalnız bilgi (son sınav açıldı).
+    - **Geçer ancak** geliştirme VE doğrulamanın her birinde: açılan işlem ≥ 30, ortalama net > 0, ortalama XU100'e göre
+      > 0 VE rastgele seçimin %95 diliminden büyük. Geliştirmede ya da doğrulamada < 30 işlem → KARAR VERİLEMEZ.
+    - **Eski kartla kıyas (Özet'te hangisi karar verir):** aynı döngüde, aynı evren / gün / işlem kuralı / maliyetle eski kısa
+      vade kartının "ŞİMDİ ALINABİLİR" günleri (`tarayici._kisa_kart`, giriş/zarar kes/TP1 kartın kendisi) de simüle edilir.
+      Yapı motoru Özet kısa vade kartının kararının YERİNE geçer ancak: GEÇTİ; ya da (geçmese de) geliştirme VE doğrulamada
+      ≥ 30 işlem ve her ikisinde XU100'e göre ortalaması eski kartınkinden yüksek. Aksi halde eski kart karar verir, yapı
+      motoru kartın altında tek satır "Yapı" bilgisi olarak (yön ve yapı, bölge, kırılım) "ölçüldü, tutmadı" notuyla gösterilir.
+      Her iki durumda da ekranda kanıt notu sürer; geçmeyen model "kanıtlı" diye sunulmaz, şartlar sonuca bakılarak
+      değiştirilmez, ters bulgu kural yapılmaz.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
