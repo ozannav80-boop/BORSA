@@ -13,7 +13,8 @@ motor_defteri.csv
 
 # Ölçüm verisi önbelleği (yeniden indirilebilir)
 olcum/onbellek/
-siralama_defteri.csv
+# siralama_defteri.csv artık depoda: yalnızca piyasa verisi (veri_gunu, sira, sembol, puan, fiyat, kayit);
+# site ay sonu listesini bundan "kesin" gösterir.
 olcum/gunluk_defter.log
 olay_defteri.csv
 olcum/sonuclar/canli_karne.json
@@ -65,3 +66,8 @@ venv/
 # BIST 50 tarayıcı canlı defteri ve karnesi
 tarayici_defteri.csv
 olcum/sonuclar/tarayici_canli.json
+
+# Akşam defteri çalıştırıcısının yerel kilidi ve ayarı (otomatik gönderim açık/kapalı)
+olcum/aksam.kilit
+olcum/sonuclar/aksam_durum.tmp
+aksam_ayar.json

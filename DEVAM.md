@@ -1,5 +1,38 @@
 # Devam notu (15.12.2026)
 
+## 15.12.2026 gece: ay sonu listesi sitede "kesin" + güvenilir akşam defteri
+- **^C'nin nedeni:** görev sonucu 0xC000013A (STATUS_CONTROL_C_EXIT = Ctrl+C ya da konsol penceresi kapatıldı). Görev
+  `cmd.exe` ile masaüstünde konsol penceresi açıyordu; log'da başlıktan hemen sonra `^C` var ve Python'un ilk satırı
+  (14.12'de 4. saniyede gelen streamlit uyarısı) hiç yazılmamış → pencere ilk ~4 saniyede kapandı / Ctrl+C aldı. Görev
+  yeniden denemiyordu; o akşam elle çalıştırıldı (çıktısı log'da yok). Pencereyi kimin kapattığı log'dan anlaşılmıyor.
+- **Şimdi:** Görev Zamanlayıcı `pythonw.exe -X utf8 -m olcum.aksam_gorevi` çalıştırır (pencere yok → kapatılamaz).
+  Tetikleme: her gün 19:00'dan itibaren saatte bir + oturum açılınca (5 dk sonra) + kaçırılanlar açılışta.
+  `olcum/aksam_gorevi.py` "hedef akşam" (son iş günü 19:00) tamamlandıysa hemen çıkar, değilse çalışır. Başarı: ≥ %90
+  sembol + sıralama + tarayıcı adımı. Yarıda kalan / internetsiz çalışma sonraki saatte tekrarlanır; defterler zaten
+  "sembol + veri günü bir kez" yazdığı için çift kayıt olmaz. Kilit (`olcum/aksam.kilit`) ikinci kopyayı durdurur.
+  Kurulum/yeniden kurulum: `powershell -ExecutionPolicy Bypass -File olcum\gorev_kur.ps1` (eski görev tanımı oturum
+  scratchpad'ine yedeklendi). Elle: `olcum\gunluk_defter.cmd` ya da `python -m olcum.aksam_gorevi [--zorla|--durum]`.
+- **Kaçan ay sonu:** `gunluk_defter.eksik_ay_sonlari` — 31.12 akşamı çalışmazsa (ya da 31.12 mumu geç gelirse) sonraki
+  çalışmada 31.12 listesi yalnız 31.12'ye kadarki veriyle, aynı kuralla yazılır (test: 04.01.2027'de yazılan liste 31.12
+  akşamı yazılanla birebir aynı). Aralık 2026 öncesi doldurulmaz. Kaçan günlerin günlük defter kayıtları (tahmin, senaryo,
+  işlem planı, tarayıcı) sonradan **üretilmez** (canlı kayıt sonradan yazılmaz); yalnızca kaçan akşamın kendisi tamamlanır.
+- **siralama_defteri.csv depoda:** .gitignore'dan çıkarıldı. Yalnızca `veri_gunu, sira, sembol, puan, fiyat, kayit`
+  (piyasa verisi + yazılma anı; tek yazan `siralama_deftere_yaz`). Dosya henüz yok; ilk kez 31.12.2026 akşamı oluşur.
+  Portföy, takip, işlem, sanal/gerçek işlem, analist, tahmin defteri ve ayarlar gizli kalır (test bunu denetler).
+- **Panel:** en üstte akşam defteri geride kaldıysa (hedef akşamdan 3 saat sonra hâlâ başarı yoksa) "Akşam defteri güncel
+  değil · son kayıt: GG.AA.YYYY" + son hata; durum `olcum/sonuclar/aksam_durum.json` (yalnız tarih ve sayılar). BIST 50
+  listesinin süresi dolunca (01.01.2027'den sonra) altına "python -m tarayici --liste" hatırlatması. Ay sonu ekranı
+  "bugün"ü İstanbul saatiyle alır (site sunucusu UTC).
+- **GitHub'a gönderim: KAPALI** (`aksam_ayar.json`, gitignore). Açılırsa başarılı akşamdan sonra yalnızca
+  `siralama_defteri.csv`, `olcum/sonuclar/siralama.json`, `olcum/sonuclar/aksam_durum.json` commit edilip gönderilir;
+  yerelde gönderilmemiş kod commit'i varsa ya da depo geride ise hiç göndermez, kişisel veri denetimi geçmezse göndermez.
+  Açmak: `python -m olcum.aksam_gorevi --otomatik-gonder ac`; denemek: `--gonder-dene`. **Kullanıcı onayı bekliyor**
+  (hem ilk gönderim hem otomatik gönderim; depo herkese açık).
+- Testler: `tests/test_aksam_gorevi.py` (31.12 akşamı, 01.01, 04.01.2027 akşamı ve 29.01'de liste kesin; panelin Ay sonu
+  ekranı AppTest ile "kesin" diyor; uyarı; kilit; çift çalışmama; yerel sahte uzak depoyla gönderim).
+- **Takvim:** 31.12.2026 akşamı `siralama_defteri.csv` oluştu mu ve site "kesin" diyor mu bak. **Ocak 2027 başı:**
+  BIST 50 listesini yenile (`python -m tarayici --liste`), sonra commit + gönder.
+
 ## 15.12.2026: Risk hesabı (PLAN.md 36)
 - **Ne:** "Kaç lot almalıyım?" Sermaye, risk (%0,25 / %0,5 / %1), giriş, zarar kes, hedef → lot, pozisyon tutarı, zarar
   keste / hedefte TL, masraf sonrası R/Ö, "kötü gün" (%10 düşüş) kaybı, uyarılar. Tahmin yapmaz; ölçüm/geçme şartı yok.

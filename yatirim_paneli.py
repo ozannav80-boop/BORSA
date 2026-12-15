@@ -4220,6 +4220,7 @@ def siralama_goster():
 
 
 import degisim as _dg  # noqa: E402
+from olcum import aksam_gorevi as _aksam  # noqa: E402
 
 
 def _tl(x, nd=0):
@@ -4238,9 +4239,28 @@ def _siralama_defteri():
         return None
 
 
+def _bugun():
+    """İstanbul saatiyle şimdi (site sunucusu UTC'de çalışır; ay sonu listesi İstanbul gününe göre seçilir)."""
+    return pd.Timestamp(_aksam.istanbul_simdi())
+
+
+def aksam_uyarisi_goster():
+    """Akşam defteri geride kaldıysa (çalışmadı / hata) en üstte tek satır 'son kayıt: tarih' uyarısı; BIST 50 listesinin
+    süresi dolduysa (Ocak başı) yenileme hatırlatması. Durum olcum/sonuclar/aksam_durum.json'dan (olcum/aksam_gorevi.py)."""
+    try:
+        u = _aksam.aksam_uyarisi()
+        if u:
+            st.warning(u, icon=":material/schedule:")
+        h = _aksam.bist50_hatirlatma()
+        if h:
+            st.caption(":material/event: " + h)
+    except Exception:
+        pass
+
+
 def ay_sonu_goster():
     """'Ay sonu' aracı: sermaye girilir, kuralın listesine göre hangi hisseden kaç adet satılıp alınacağı ve masraf."""
-    g = _dg.gecerli_liste(pd.Timestamp.now(), _siralama.son_siralama_oku(), _siralama_defteri())
+    g = _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())
     if not g:
         st.info("Sıralama henüz hesaplanmadı. Akşam defteri (python -m olcum.gunluk_defter) her iş günü günceller.")
         return
@@ -4322,7 +4342,7 @@ def takip_goster():
             st.toast(f"{n} işlem kaydedildi (takip.csv).")
             ham = _dg.takip_oku()
     isl = _dg.takip_temizle(ham)
-    g = _dg.gecerli_liste(pd.Timestamp.now(), _siralama.son_siralama_oku(), _siralama_defteri())
+    g = _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())
     if isl.empty:
         st.info("Henüz işlem yok. Ay sonu ekranındaki işlemleri yaptıktan sonra buraya tarih, hisse, adet ve fiyatı yaz.")
         if g:
@@ -6440,6 +6460,7 @@ def bist_sembolu(sembol):
 def main():
     st.set_page_config(page_title="Yatırım Paneli", page_icon="📊", layout="wide")
     tema_uygula()
+    aksam_uyarisi_goster()
     # BIST 50 tarayıcısındaki "Analizi aç" bu üç widget'ı Session State'ten değiştirir; varsayılanlar burada bir kez
     for _k, _v in (("tur_sec", "Hisse (BIST / ABD)"), ("sembol_girdi", "AAPL"), ("gorunum", "Özet")):
         st.session_state.setdefault(_k, _v)

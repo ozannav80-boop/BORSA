@@ -14,10 +14,11 @@ Ne yapar:
   5. BIST 50 tarayıcıyı çalıştırır, sonucu tarayici_defteri.csv'ye yazar ve 5 iş günü dolan UYGUN kayıtlarını puanlar
      (PLAN.md 35; olcum/sonuclar/tarayici_canli.json).
 Bugünün mumu henüz kesinleşmediyse (BIST 18:30 öncesi, ABD seansı sürerken) o gün atılır.
+Ay sonu kaydı kaçırıldıysa (o akşam çalışmadı) sonraki çalışmada o günün verisiyle tamamlanır (eksik_ay_sonlari).
 
-Windows Görev Zamanlayıcı ile her iş günü 19:00'da çalıştırmak için (proje klasöründe, bir kez):
-  schtasks /Create /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 19:00 /TN "YatirimPaneliDefter" ^
-    /TR "cmd /c cd /d \"<proje klasörü>\" && python -m olcum.gunluk_defter >> olcum\\gunluk_defter.log 2>&1"
+Görev Zamanlayıcı bunu doğrudan değil olcum/aksam_gorevi.py üzerinden çalıştırır: pencere açılmaz, yarıda kalırsa ya da
+bilgisayar kapalıysa sonra yeniden denenir, aynı akşam iki kez çalışmaz (kurulum: olcum/gorev_kur.ps1).
+
 """
 import csv
 import json
@@ -41,6 +42,11 @@ warnings.filterwarnings("ignore")
 KOK = Path(__file__).resolve().parent.parent
 SIRALAMA_DEFTER = KOK / "siralama_defteri.csv"
 SIRALAMA_UFUK = 21     # yaklaşık bir ay (işlem günü)
+# Sıralama defteri yalnızca piyasa verisinden türeyen bu kolonları tutar (kişisel veri yok; depoya gönderilir).
+# kayit: satırın yazıldığı an (İstanbul); ay sonu kaydı sonradan tamamlandıysa bu tarih veri gününden sonradır.
+SIRALAMA_ALAN = ["veri_gunu", "sira", "sembol", "puan", "fiyat", "kayit"]
+# İlk canlı sıralama ayı Aralık 2026 (31.12.2026 kapanışı). Bundan önceki ay sonları sonradan doldurulmaz.
+SIRALAMA_CANLI_BAS = pd.Timestamp("2026-12-01")
 
 
 def _simdi():
@@ -79,14 +85,66 @@ def siralama_deftere_yaz(son_gun, liste, kapanis, dosya=SIRALAMA_DEFTER):
         if (eski["veri_gunu"] == gun).any():
             return 0
     yeni = not dosya.exists()
+    alan = SIRALAMA_ALAN if yeni else list(eski.columns)      # eski biçimli dosyada kolon eklenmez
+    zaman = f"{_simdi():%Y-%m-%d %H:%M}"
     with open(dosya, "a", newline="", encoding="utf-8-sig") as fh:
-        w = csv.DictWriter(fh, fieldnames=["veri_gunu", "sira", "sembol", "puan", "fiyat"])
+        w = csv.DictWriter(fh, fieldnames=alan, extrasaction="ignore")
         if yeni:
             w.writeheader()
         for i, (s, puan) in enumerate(liste[:S.ILK_N]):
             w.writerow({"veri_gunu": gun, "sira": i + 1, "sembol": s, "puan": round(puan, 1),
-                        "fiyat": round(float(kapanis[s]), 4)})
+                        "fiyat": round(float(kapanis[s]), 4), "kayit": zaman})
     return min(len(liste), S.ILK_N)
+
+
+def ay_sonu_mu(gun):
+    """Verinin son günü ayın son iş günü mü (hafta içi takvimi; resmî tatiller bilinmez)."""
+    gun = pd.Timestamp(gun)
+    return gun.month != (gun + pd.offsets.BDay(1)).month
+
+
+def eksik_ay_sonlari(gunler, son_gun, dosya=SIRALAMA_DEFTER, bas=SIRALAMA_CANLI_BAS):
+    """Deftere yazılması gerekirken yazılmamış ay sonu günleri (eskiden yeniye).
+    gunler: BIST işlem günleri (veriden). Bir ayın son işlem günü, veride sonraki aydan bir gün görülünce kesinleşir;
+    verinin son günü ayın son iş günüyse o gün de ay sonudur. Akşam defteri ay sonu akşamı çalışmadıysa (bilgisayar
+    kapalı, yarıda kesildi, veri gecikti) sonraki çalışmada aynı kuralla ve yalnızca o güne kadarki veriyle yazılır."""
+    son_gun = pd.Timestamp(son_gun).normalize()
+    idx = pd.DatetimeIndex(sorted(set(pd.DatetimeIndex(gunler).normalize())))
+    idx = idx[idx <= son_gun]
+    aday = [pd.Timestamp(t) for t in S.ay_sonlari(idx) if pd.Timestamp(t).to_period("M") < son_gun.to_period("M")]
+    if ay_sonu_mu(son_gun):
+        aday.append(son_gun)
+    var = set()
+    if dosya.exists():
+        var = set(pd.read_csv(dosya, dtype=str, encoding="utf-8-sig")["veri_gunu"])
+    return [t for t in aday if t >= bas and f"{t:%Y-%m-%d}" not in var]
+
+
+def ay_sonu_listesi(ozellik, kapanislar, gun):
+    """`gun` kapanışındaki sıralama (yalnızca o güne kadarki veriyle) ve deftere yazılacak (sembol, puan), {sembol: kapanış}."""
+    gun = pd.Timestamp(gun)
+    p = S.puan_tablosu(S.gun_tablosu(ozellik, gun)).dropna(subset=["puan"])
+    kap = {}
+    for s in p.index:
+        c = kapanislar[s][kapanislar[s].index <= gun]
+        if len(c):
+            kap[s] = float(c.iloc[-1])
+    liste = [(s, float(r.puan)) for s, r in p.iterrows() if s in kap]
+    return liste, kap
+
+
+def ay_sonlarini_yaz(ozellik, kapanislar, son_gun, dosya=SIRALAMA_DEFTER, bas=SIRALAMA_CANLI_BAS, yazdir=print):
+    """Eksik ay sonu kayıtlarını yazar (bugünkü dahil). Dönüş: [(gün, yazılan satır)]."""
+    gunler = sorted({t for x in ozellik.values() for t in x.index})
+    out = []
+    for t in eksik_ay_sonlari(gunler, son_gun, dosya, bas):
+        liste, kap = ay_sonu_listesi(ozellik, kapanislar, t)
+        n = siralama_deftere_yaz(t, liste, kap, dosya)
+        gec = "" if t == pd.Timestamp(son_gun).normalize() else " (sonradan tamamlandı)"
+        yazdir(f"Ay sonu {t:%d.%m.%Y}: sıralama defterine {n} satır yazıldı{gec}: "
+               + ", ".join(s.replace(".IS", "") for s, _ in liste[:S.ILK_N]))
+        out.append((t, n))
+    return out
 
 
 def siralama_aylari(kapanislar, endeks_c, dosya=SIRALAMA_DEFTER, ufuk=SIRALAMA_UFUK):
@@ -280,10 +338,13 @@ def main():
     ist = T.istatistik_oku()
     yazilan, olay_n, hata, kapanislar, ozellik = 0, 0, [], {}, {}
     senaryo_n, islem_n, ohlc = 0, 0, {}
+    # çalıştırıcı (olcum/aksam_gorevi.py) bu özete bakıp çalışmayı başarılı sayar ya da sonra yeniden dener
+    ozet = {"toplam": len(EVREN), "veri_yok": [], "son_gun": None, "ay_sonu": [], "tarayici": False}
     for s in EVREN:
         h = _kesinlesmemisi_at(_indir(s), s, simdi)
         if h is None or len(h) < 300:
             hata.append(s)
+            ozet["veri_yok"].append(s)
             continue
         e = endeks_by[endeks_of(s)]
         d60 = _indir(s, "5d", "60m")
@@ -293,6 +354,7 @@ def main():
             yazilan += r == 1
         except Exception as ex:
             hata.append(f"{s} ({ex})")
+            ozet["veri_yok"].append(s)
             continue
         hn = _norm(h)
         kapanislar[s] = hn["Close"]
@@ -324,17 +386,16 @@ def main():
     # sıralama
     if ozellik:
         son_gun = max(x.index[-1] for x in ozellik.values())
+        ozet["son_gun"] = f"{son_gun:%Y-%m-%d}"
         p = S.puan_tablosu(S.gun_tablosu(ozellik, son_gun)).dropna(subset=["puan"])
         kayit = S.son_siralama_oku() or {"gecti": False, "ilk_n": S.ILK_N}
         kayit["son"] = {"tarih": f"{son_gun:%Y-%m-%d}",
                         "liste": [{"sembol": s, "puan": round(float(r.puan), 1)} for s, r in p.iterrows()]}
         S.SONUC_DOSYA.parent.mkdir(parents=True, exist_ok=True)
         S.SONUC_DOSYA.write_text(json.dumps(kayit, ensure_ascii=False, indent=1), encoding="utf-8")
-        ay_sonu = son_gun.month != (son_gun + pd.offsets.BDay(1)).month   # ayın son iş günü (tatiller hariç)
         print(f"Sıralama ({son_gun:%d.%m.%Y}) ilk {S.ILK_N}: " + ", ".join(x.replace(".IS", "") for x in p.index[:S.ILK_N]))
-        if ay_sonu:
-            n = siralama_deftere_yaz(son_gun, list(zip(p.index, p.puan)), {s: kapanislar[s].iloc[-1] for s in p.index})
-            print(f"Ay sonu: sıralama defterine {n} satır yazıldı.")
+        # ayın son iş günü kaydı; kaçırılmış ay sonu varsa (çalışmadı / yarıda kaldı) aynı kuralla tamamlanır
+        ozet["ay_sonu"] = [(f"{t:%Y-%m-%d}", n) for t, n in ay_sonlarini_yaz(ozellik, kapanislar, son_gun)]
         try:   # son 12 ayın seçimleri ve süren ayın sonucu (panelde "tutuyor mu?" tablosu)
             from olcum import siralama_aylar as SA
             aylar = SA.aylar_tablosu(ozellik, _norm(endeksler["BIST"]))
@@ -378,9 +439,11 @@ def main():
     try:   # BIST 50 tarayıcı (PLAN.md 35): tara, tarayici_defteri.csv'ye yaz, 5 iş günü dolanları puanla
         import tarayici as TR
         TR.aksam_calis(simdi)
+        ozet["tarayici"] = True
     except Exception as ex:
         print("BIST 50 tarayıcı defteri yazılamadı:", ex)
     print("Yatırım tavsiyesi değildir.")
+    return ozet
 
 
 if __name__ == "__main__":
