@@ -680,6 +680,25 @@ def kart(sonuc, d, bist=True, sembol="", hesap=None, olasilik=True):
     return k
 
 
+def spot_gorunumu(k, profil=None):
+    """PLAN.md 37 (1. adım): açığa satışın yolu olmayan enstrümanda (spot hisse, ABD, emtia...) kısa vade kartı
+    "AÇIĞA SATIŞ FIRSATI" yerine UZAK DUR gösterir; VİOP yönlendirmesi spot grafiğe girmez. Hesap ve ölçüm (canlı defter,
+    tarayıcı) ham durumu kullanmaya devam eder; bu yalnızca ekran kartıdır (tarayıcı da açığa satışı UZAK DUR sayar).
+    profil: enstruman.Profil (aciga_satis == "serbest" ise kart değişmez). Dönüş: yeni kart (girdi değişmez)."""
+    if k.get("durum") != "aciga_satis" or (profil is not None and profil.aciga_satis == "serbest"):
+        return k
+    k = dict(k)
+    ilk = k.get("ilk_direnc_bolge")
+    k.update(durum="uzak_dur", ad=DURUM_AD["uzak_dur"], renk=DURUM_RENK["uzak_dur"], plan=None, lot=None,
+             tekrar_bak=k_y(ilk["ust"], k) if ilk else None,
+             neden="Kısa vadede yön aşağı: alım şartı yok."
+                   + (" Açığa satış senaryosu yalnızca Araçlar → VİOP ekranında değerlendirilir."
+                      if profil is None or profil.aciga_satis == "viop" else ""))
+    k["metin"] = kart_metni(k, None)
+    k["fikir"] = fikir(k)
+    return k
+
+
 def lot(giris, stop, hesap, risk):
     """LOT = (sermaye × risk%) / |giriş − stop|, aşağı yuvarlanır."""
     if not hesap or giris is None or stop is None or giris == stop:

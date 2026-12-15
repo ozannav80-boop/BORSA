@@ -30,3 +30,68 @@ def viop_durumu(sozlesme_sayisi, carpan, fiyat, giris, teminat_orani, hesap_temi
         uyari = None
     return {"sozlesme_degeri": deger, "baslangic": bas, "surdurme": sur, "hesap_degeri": hesap, "kaldirac": kaldirac,
             "surdurme_uzaklik": pay, "cagri_fiyati": cagri, "uyari": uyari}
+
+
+# ---------------------------------------------------------------- VİOP sözleşme sayısı (PLAN.md 37, 1. adım)
+from decimal import ROUND_DOWN, Decimal  # noqa: E402
+
+VIOP_KOMISYON = Decimal("0.0003")    # varsayım: tek yön sözleşme değerinin %0,03'ü (aracı kuruma göre değişir)
+TEMINAT_KULLANIM = Decimal("0.5")    # sermayenin en fazla yarısı teminata bağlanır (eski VİOP ekranıyla aynı)
+VIOP_RR_ESIK = Decimal("1.5")        # masraf sonrası R/Ö bunun altında: düşük kalite / pas
+
+
+def _d(x):
+    if x is None:
+        return None
+    d = x if isinstance(x, Decimal) else Decimal(str(x))
+    return d if d.is_finite() else None
+
+
+def viop_risk_hesabi(sermaye, giris, stop, hedef=None, hedef2=None, yon=1, carpan=100, teminat_orani="0.15",
+                     risk="0.01", fark="1", komisyon=VIOP_KOMISYON, teminat_kullanim=TEMINAT_KULLANIM):
+    """Kaç sözleşme? Seviyeler SPOT fiyattır; fark = teorik vadeli / spot (vadeli karşılığı için çarpan).
+    Sözleşme başı kayıp = |giriş − zarar kes| × fark × çarpan + iki yön komisyon. Sözleşme = aşağı yuvarla(risk bütçesi /
+    sözleşme başı kayıp), teminat sınırıyla (sermaye × teminat_kullanim / bir sözleşme teminatı) kırpılır.
+    Dönüş (Decimal): engel, sozlesme, risk_butce, birim_kayip, teminat_bir, teminat, kasa_riski (oran), stop_kayip,
+    hedef_kazanc, rr_net, hedef2_kazanc, rr2_net, kaldirac, kalite, notlar[], uyarilar[]."""
+    S, g, s, h, h2 = _d(sermaye), _d(giris), _d(stop), _d(hedef), _d(hedef2)
+    f, c, tm, r, k = _d(fark) or Decimal(1), _d(carpan), _d(teminat_orani), _d(risk), _d(komisyon) or Decimal(0)
+    out = {"engel": None, "sozlesme": 0, "risk_butce": Decimal(0), "birim_kayip": None, "teminat_bir": None,
+           "teminat": Decimal(0), "kasa_riski": Decimal(0), "stop_kayip": Decimal(0), "hedef_kazanc": None, "rr_net": None,
+           "hedef2_kazanc": None, "rr2_net": None, "kaldirac": None, "kalite": "yok", "notlar": [], "uyarilar": []}
+
+    def engel(n):
+        out["engel"] = n
+        return out
+
+    if not S or S <= 0:
+        return engel("Sermaye girilmedi")
+    if not g or not s or g <= 0 or s <= 0 or not c or c <= 0 or not tm or tm <= 0 or not r or r <= 0:
+        return engel("Giriş, zarar kes, çarpan, teminat ve risk girilmeli")
+    if yon * (g - s) <= 0:
+        return engel("Zarar kes " + ("girişin altında" if yon > 0 else "girişin üstünde") + " olmalı")
+    masraf = 2 * k * g * f * c
+    bk = abs(g - s) * f * c + masraf
+    butce = S * r
+    n = int((butce / bk).to_integral_value(rounding=ROUND_DOWN))
+    tb = g * f * c * tm
+    maks = int((S * (_d(teminat_kullanim) or Decimal(1)) / tb).to_integral_value(rounding=ROUND_DOWN))
+    if n > maks:
+        n = maks
+        out["notlar"].append("Teminat sınırına takıldı (sermayenin en fazla yarısı teminata bağlanır); gerçek risk daha düşük")
+    out.update(risk_butce=butce, birim_kayip=bk, teminat_bir=tb)
+    if n <= 0:
+        return engel("Bu risk bütçesiyle 1 sözleşme bile fazla: zarar kes uzak ya da sermaye küçük")
+    out.update(sozlesme=n, teminat=tb * n, stop_kayip=bk * n, kasa_riski=bk * n / S, kaldirac=g * f * c * n / S)
+    for ad, hh in (("", h), ("2", h2)):
+        if hh is not None and yon * (hh - g) > 0:
+            kaz = (yon * (hh - g) * f * c - masraf) * n
+            out[f"hedef{ad}_kazanc"] = kaz
+            out[f"rr{ad}_net"] = kaz / out["stop_kayip"]
+    if out["rr_net"] is not None:
+        out["kalite"] = "dusuk" if out["rr_net"] < VIOP_RR_ESIK else "yeterli"
+        if out["kalite"] == "dusuk":
+            out["uyarilar"].append("Düşük kalite: masraf sonrası R/Ö 1,5'in altında. Pas.")
+    if out["kaldirac"] > 5:
+        out["uyarilar"].append(f"Kaldıraç yüksek ({out['kaldirac']:.1f}×)".replace(".", ","))
+    return out

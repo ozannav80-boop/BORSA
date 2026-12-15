@@ -1243,6 +1243,30 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       sıfır lot, sermaye sınırı, düşüş freni, sektör, %4 sınırı) test edilir. motor.karar(), aylık ilk-5, tarayıcı ve
       canlı defterler değişmez.
 
+37. **Kurumsal yapı motoru ve sade karar dili** (15.12.2026, kullanıcının "piyasa yapısı + katı risk yönetimi, sade çıktı"
+    isteği). İki adım: (A) ölçüm gerektirmeyen ekran / güvenlik katmanı, (B) yeni yapı sinyali — ön kayıtla ölçülür.
+    **A. Karar katmanı (al/sat kuralı DEĞİŞMEZ; ekran yalnızca daha temkinli olur, ölçülmedi):**
+    - `enstruman.py`: tür (BIST spot, VİOP pay vadeli kontratı, ABD hissesi, emtia/altın, döviz, kripto, endeks), seans,
+      günlük mumun kesinleştiği saat (BIST 18:30 İstanbul, ABD 16:15 New York, 7/24 ve emtia: gün bitince), fiyat adımı,
+      açığa satış yolu (spot: yalnız VİOP ekranında; ABD/emtia: yok), hacim verisi anlamlı mı, düşük likidite eşiği
+      (20 günlük medyan kapanış × hacim: BIST 20 milyon TL, ABD 5 milyon USD, kripto 10 milyon; **ölçülmemiş güvenlik
+      filtresi**, yalnız "Uzak Dur" der). VİOP kontrat fiyatı Yahoo'da yok: VİOP ekranı dayanak spot veri + teorik vadeli.
+    - Panel planları artık SON KAPANMIŞ mumla kurulur (önceden gün içindeki kesinleşmemiş mumla kurulup gün boyu
+      önbellekte kalıyordu); kesinleşmemiş satır yalnız üstteki fiyat ve `gecerlilik.py` için kullanılır.
+    - `gecerlilik.py`: gün içinde zarar kes / geçersizlik görüldü, TP1 görüldü, "şimdi al" planında güncel fiyattan R/Ö <
+      1,5 (kovalanmaz) ya da veri 5 günden eski → **Senaryo Geçersiz (güncellenmeli)**; kırılım / bant / tekrar bakılacak
+      seviye gün içinde geçildi ama gün kapanmadı → **Beklemede (şart oluşmadı)**. Tarayıcı sonucu son kapanıştan eskiyse kartlar
+      "Senaryo Geçersiz".
+    - `karar_dili.py`: dört durum. ŞİMDİ ALINABİLİR → İşlem Koşulu Uygun; ŞU OLURSA AL / KIRILIMDA AL → Teyit Bekleniyor;
+      UZAK DUR, eksik/kısa/NaN veri, düşük likidite, endeks, R/Ö (TP1) < 1,5 → Uzak Dur; geçerlilikten kalan → Senaryo Geçersiz.
+      Spot / ABD / emtia'da "AÇIĞA SATIŞ FIRSATI" → Uzak Dur (spot grafikte VİOP yönlendirmesi yok); açığa satış yalnız
+      Araçlar → VİOP'ta (VİOP profili). Ham kart (canlı defter, tarayıcı, ölçümler) değişmez. Her kutuda: durum, yön ve yapı,
+      giriş şartı, geçersizlik / zarar kes, TP1, TP2, R/Ö, kural notu ("şart günlük kapanışla oluşmazsa işlem yok"), ölçüm notu.
+    - Risk: `risk_hesabi` TP2 ve masraf sonrası R/Ö'sü, kalite (< 1,5 "Pas – düşük kalite"); `risk/viop.viop_risk_hesabi`
+      sözleşme sayısı (çarpan 100, teminat, sermayenin en fazla yarısı teminata, komisyon varsayımı tek yön %0,03), kasa riski.
+      VİOP ekranının yönü artık `motor.karar()` değil kısa vade işlem planı (VİOP profiliyle). `motor.karar()` değişmedi.
+    - Testler `tests/test_karar_katmani.py`.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için

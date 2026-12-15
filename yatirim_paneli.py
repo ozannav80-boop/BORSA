@@ -29,6 +29,7 @@ import streamlit as st
 import yfinance as yf
 from plotly.subplots import make_subplots
 
+import enstruman as _ens  # noqa: E402  (enstrüman profilleri: tür, seans, kesin mum, likidite)
 import hisse_analiz as ha
 
 # ======================= GÖSTERGELER (gostergeler.py) =======================
@@ -3852,7 +3853,8 @@ def viop_beta(hist, xu):
 
 
 def viop_goster(d, sembol, para, hist, mk):
-    """'VİOP' aracı. Yön kararı motordan (kısa vade) gelir; burası sadece kontrat, teminat ve koruma hesabı yapar."""
+    """'VİOP' aracı. Yön kısa vade işlem planından (islem_plani, VİOP profili: açığa satış yalnızca burada) gelir;
+    burası kontrat, teminat, sözleşme sayısı ve koruma hesabı yapar (PLAN.md 37)."""
     if not sembol.endswith(".IS"):
         st.info("VİOP (Borsa İstanbul Vadeli İşlem ve Opsiyon Piyasası) yalnızca BIST hisseleri için geçerlidir. Sembolün sonu .IS olmalı.")
         return
@@ -3888,11 +3890,27 @@ def viop_goster(d, sembol, para, hist, mk):
     fark = F / S                                   # spot seviyeleri vadeliye çevirme çarpanı (yaklaşık)
     kald = 1 / teminat
     atrp = float(d["ATR"].iloc[-1]) / son
-    k = (mk or {}).get("kisa") or {}
-    if k.get("sinyal") in ("AL", "SAT"):
-        st.success(f"**Motor kısa vade: {k['sinyal']}** (güven %{k['guven']}). Plan aşağıda vadeli fiyatlara çevrildi.")
+    # Yön: kısa vade işlem planı (islem_plani), VİOP profiliyle: açığa satış yalnızca burada değerlendirilir (PLAN.md 37)
+    import gecerlilik as _gec
+    import islem_plani as _ip
+    import karar_dili as _kd
+    ipv = ha.guvenli(lambda: islem_plani_onbellek(sembol, f"{d.index[-1]:%Y-%m-%d}", d, True))
+    kv_ = (ipv or {}).get("kisa_ham")
+    pr_v = _ens.profil(sembol, viop=True)
+    can = st.session_state.get("_canli") or {}
+    kd_v = None
+    if kv_:
+        kd_v = _kd.karar(kv_, pr_v, _ens.veri_durumu(d, sembol, viop=True),
+                         _gec.denetle(kv_, can.get("satir") if can.get("sembol") == sembol else None, d.index[-1]),
+                         olcum=_ip.olcum_cumlesi("kisa", kv_["durum"], _json_oku(Path(__file__).with_name("olcum")
+                                                                                 / "sonuclar" / _ip.SONUC_JSON)))
+        renk_ = {"uygun": "green", "teyit": "blue", "uzak": "red", "gecersiz": "orange"}[kd_v["durum"]]
+        st.markdown(f"**Kısa vade (VİOP): :{renk_}[{kd_v['etiket']}]** · plan türü: {kv_['ad']}  \n{_e(kd_v['yon_yapi'])}")
+        if kd_v["neden"]:
+            st.caption(kd_v["neden"])
+        st.caption(f"{pr_v.seans}. " + _ens.zaman_satiri(d, can.get("satir") if can.get("sembol") == sembol else None, sembol))
     else:
-        st.info("Motor kısa vadede işlem önermiyor (BEKLE). Bu yüzden VİOP için yön planı çıkarılmadı; aşağıdaki hesaplar bilgi amaçlıdır.")
+        st.info("Kısa vade planı hesaplanamadı; aşağıdaki hesaplar bilgi amaçlıdır.")
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Spot", fp(S))
     m2.metric("Teorik vadeli", fp(F), f"baz +%{fp((F / S - 1) * 100)}", delta_color="off")
@@ -3905,29 +3923,36 @@ def viop_goster(d, sembol, para, hist, mk):
                  + ("Fark küçük: fiyatlama normal." if abs(sap) < 1 else
                     "Fark büyük: piyasa ya temettü/haber fiyatlıyor ya da likidite zayıf. Faiz ve temettü girdisini kontrol et."))
 
-    if k.get("sinyal") in ("AL", "SAT"):
-        yon_ad = "LONG (alım)" if k["sinyal"] == "AL" else "SHORT (satım)"
-        g_, s_, h_ = dc(k["giris"]), dc(k["stop"]), dc(k["hedef"])
-        per = abs(g_ - s_) * 100
-        risk_tl = dc(sermaye) * dc(risk_y) / 100
-        kontrat = int(risk_tl / per) if per > 0 else 0
-        tem_bir = g_ * fark * 100 * dc(teminat)
-        maks_k = int(dc(sermaye) * Dc("0.5") / tem_bir) if tem_bir > 0 else 0       # teminatın en fazla yarısı kullanılsın
-        sinir = kontrat > maks_k
-        kontrat = min(kontrat, maks_k)
+    if kd_v and kd_v["plan_goster"] and kd_v["durum"] in ("uygun", "teyit"):
+        from risk.viop import viop_risk_hesabi
+        p_ = kv_["plan"]
+        yon = -1 if kv_["durum"] == "aciga_satis" else 1
+        yon_ad = "LONG (alım)" if yon > 0 else "SHORT (açığa satış)"
+        g_, s_ = dc(p_["giris"]), dc(p_["stop"])
+        h1, h2 = (dc(p_["tp1"]) if p_.get("tp1") else None), (dc(p_["tp2"]) if p_.get("tp2") else None)
+        vr = viop_risk_hesabi(sermaye, g_, s_, h1, h2, yon=yon, carpan=100, teminat_orani=dc(teminat),
+                              risk=dc(risk_y) / 100, fark=fark)
         st.markdown(f"**{yon_ad} planı** (seviyeler spot fiyattır; vadeli ekranında yaklaşık karşılığı parantez içinde)")
-        cv = lambda x: f"{fp(x)} (≈{fp(x * fark)})"
-        st.dataframe(pd.DataFrame([("Giriş", cv(g_), "Motorun giriş fiyatı (son kapanış)"),
-                                   ("Zarar kes (stop)", cv(s_), "Günlük kapanış bu seviyenin " + ("altına" if k["sinyal"] == "AL" else "üstüne") + " geçerse çık"),
-                                   ("Hedef", cv(h_), f"Risk/ödül {fp(k['risk_odul'])}")], columns=["", "Seviye", "Not"]),
-                     hide_index=True, width="stretch")
-        k1, k2, k3, k4 = st.columns(4)
-        k1.metric("Kontrat sayısı", f"{kontrat}", "teminat sınırına takıldı" if sinir else f"risk {fp(risk_tl)} TL", delta_color="off")
-        k2.metric("Gereken teminat", f"{fp(tem_bir * kontrat)} TL")
-        k3.metric("Stop'ta kayıp", f"-{fp(per * kontrat)} TL")
-        k4.metric("Hedefte kazanç", f"+{fp(abs(h_ - g_) * 100 * kontrat)} TL")
-        if kontrat == 0:
-            st.warning("Bu risk bütçesiyle 1 kontrat bile fazla: stop mesafesi × 100 adet, izin verdiğin kayıptan büyük. Ya sermaye/risk yükselt ya da işlem yapma.")
+        cv = lambda x: f"{fp(x)} (≈{fp(x * fark)})" if x is not None else "—"
+        rr_ = lambda x: f"masraf sonrası R/Ö 1 : {fp(x)}" if x is not None else ""
+        st.dataframe(pd.DataFrame([("Giriş şartı", cv(g_), kd_v["giris"]),
+                                   ("Zarar kes / geçersizlik", cv(s_), kd_v["gecersizlik"]),
+                                   ("TP1", cv(h1), rr_(vr["rr_net"])), ("TP2", cv(h2), rr_(vr["rr2_net"]))],
+                                  columns=["", "Seviye", "Not"]), hide_index=True, width="stretch")
+        if vr["engel"]:
+            st.warning(vr["engel"] + ". İşlem yok.")
+        else:
+            k1, k2, k3, k4 = st.columns(4)
+            k1.metric("Sözleşme sayısı", f"{vr['sozlesme']}", f"risk bütçesi {fp(vr['risk_butce'])} TL", delta_color="off")
+            k2.metric("Gereken teminat", f"{fp(vr['teminat'])} TL")
+            k3.metric("Zarar keste kayıp", f"-{fp(vr['stop_kayip'])} TL", f"kasanın %{fp(vr['kasa_riski'] * 100)}'i",
+                      delta_color="off")
+            k4.metric("TP1'de kazanç", f"+{fp(vr['hedef_kazanc'])} TL" if vr["hedef_kazanc"] is not None else "—")
+            for n_ in vr["notlar"] + vr["uyarilar"]:
+                st.caption(n_)
+        st.caption(_kd.KURAL_NOTU + " " + (kd_v["olcum"] or "") + " Komisyon varsayımı: tek yön sözleşme değerinin %0,03'ü.")
+    elif kd_v:
+        st.caption("Bu yüzden VİOP için yön planı çıkarılmadı; yukarıdaki hesaplar bilgi amaçlıdır. " + _kd.KURAL_NOTU)
 
     st.markdown("**Elindeki hisseyi korumak (hedge)**")
     pf = ha.guvenli(a3_portfoy_oku)
@@ -3970,10 +3995,15 @@ def _analize_git(kod):
     st.session_state["gorunum"] = "Özet"
 
 
-def _b50_kart(i, z, kanit_notu, yer):
+def _b50_kart(i, z, kanit_notu, yer, eski=False):
+    import karar_dili as _kd
     kod = z["sembol"].replace(".IS", "")
+    dk = _kd.tarayici_durumu(z["sonuc"], eski)
     with st.container(border=True):
-        st.markdown(f"**{_e(kod)}** · :green[UYGUN GÖRÜNÜYOR] · R/Ö **{_tara.rr_yaz(z['rr'])}**")
+        st.markdown(f"**{_e(kod)}** · :{'green' if dk == 'uygun' else 'orange'}[{_kd.DURUMLAR[dk]}] · R/Ö "
+                    f"**{_tara.rr_yaz(z['rr'])}**")
+        if eski:
+            st.caption(":orange[Tarama son kapanıştan eski: senaryo güncellenmeli, yeniden tara.]")
         with st.container(horizontal=True, gap="medium"):
             st.markdown(f"Giriş  \n**{_tara.fiyat_yaz(z['giris'])}**")
             st.markdown(f"Zarar kes  \n**:red[{_tara.fiyat_yaz(z['stop'])}]**")
@@ -4017,12 +4047,17 @@ def bist50_tarayici(yer="trader"):
                f"Tarandı: {r['zaman']:%d.%m.%Y %H:%M}")
     if r.get("liste_eski"):
         st.warning(f"BIST 50 listesi eski olabilir (geçerlilik sonu {r['liste'].get('gecerlilik_son')}).")
+    import gecerlilik as _gec
+    import karar_dili as _kd
+    eski = _gec.tarama_eski(r.get("tarih"), _ens.beklenen_son_kapanis("XU100.IS"))
+    if eski:
+        st.warning("Bu tarama son kapanıştan eski: kartlardaki senaryolar güncellenmeli. Yeniden tara.")
     if not r["uygun"]:
         st.info(_tara.UYGUN_YOK)
         if piy.get("durum") == "kirmizi":
             st.caption("Piyasa ışığı kırmızı: BIST100 200 günlük ortalamasının altında, bu yüzden hiçbir hisse uygun sayılmaz.")
     for i, z in enumerate(r["uygun"][:_tara.KART_N]):
-        _b50_kart(i, z, kanit_notu, yer)
+        _b50_kart(i, z, kanit_notu, yer, eski)
     tum = st.expander(f"Tüm liste ({len(r['uygun'])} uygun · {len(r['bekle'])} beklemede · {len(r['uzak'])} uzak dur"
                       + (f" · {len(r['hatalar'])} veri alınamadı" if r["hatalar"] else "") + ")",
                       key=f"b50_tum_{yer}", on_change="rerun")
@@ -4034,11 +4069,11 @@ def bist50_tarayici(yer="trader"):
                     st.markdown(f"- **{z['sembol'][:-3]}** · giriş {_tara.fiyat_yaz(z['giris'])}, zarar kes "
                                 f"{_tara.fiyat_yaz(z['stop'])}, hedef {_tara.fiyat_yaz(z['tp1'])}, R/Ö {_tara.rr_yaz(z['rr'])}")
             if r["bekle"]:
-                st.markdown("**Beklemede** · şart henüz oluşmadı")
+                st.markdown(f"**{_kd.DURUMLAR['teyit']}** · şart henüz oluşmadı")
                 for z in r["bekle"]:
                     st.markdown(f"- **{z['sembol'][:-3]}** ({_tara.fiyat_yaz(z['fiyat'])}): {_e(z['kosul'])}")
             if r["uzak"]:
-                st.markdown("**Uzak dur**")
+                st.markdown(f"**{_kd.DURUMLAR['uzak']}**")
                 for z in r["uzak"]:
                     st.markdown(f"- **{z['sembol'][:-3]}**: {_e(z['neden'])}")
             if r["hatalar"]:
@@ -4078,7 +4113,7 @@ def _rh_yz(x, h=1):
     return yz_ek(x, h)
 
 
-def risk_formu(on, g0=None, s0=None, h0=None, bist=True, kesirli=False, sembol=None):
+def risk_formu(on, g0=None, s0=None, h0=None, bist=True, kesirli=False, sembol=None, h20=None):
     """Sermaye, risk ve fiyatlar → kaç lot, zarar keste / hedefte TL. on: widget anahtar öneki (aynı sayfada çakışmasın)."""
     from risk import gunluk as G
     from risk.boyut import risk_hesabi
@@ -4089,14 +4124,16 @@ def risk_formu(on, g0=None, s0=None, h0=None, bist=True, kesirli=False, sembol=N
     risk_ad = c2.segmented_control("Bir işlemde en çok kaybedeceğin", list(RH_RISK), key=f"{on}_risk",
                                    default=st.session_state.get("rh_risk", "%0,5"),
                                    on_change=_rh_sakla, args=(f"{on}_risk", "rh_risk")) or "%0,5"
-    c3, c4, c5 = st.columns(3)
+    c3, c4, c5, c6 = st.columns(4)
     fmt = "%.6f" if kesirli else "%.2f"
     g = c3.number_input("Giriş", min_value=0.0, value=None if g0 is None else float(g0), format=fmt,
                         placeholder="ör. 50,00", key=f"{on}_g")
     s_ = c4.number_input("Zarar kes", min_value=0.0, value=None if s0 is None else float(s0), format=fmt,
                          placeholder="girişin altında", key=f"{on}_s")
-    h = c5.number_input("Hedef (isteğe bağlı)", min_value=0.0, value=None if h0 is None else float(h0), format=fmt,
+    h = c5.number_input("TP1 (isteğe bağlı)", min_value=0.0, value=None if h0 is None else float(h0), format=fmt,
                         key=f"{on}_h")
+    h2 = c6.number_input("TP2 (isteğe bağlı)", min_value=0.0, value=None if h20 is None else float(h20), format=fmt,
+                         key=f"{on}_h2")
     gdf, g_uyari = G.oku_ekran()
     if g_uyari:
         st.caption(g_uyari)
@@ -4110,7 +4147,7 @@ def risk_formu(on, g0=None, s0=None, h0=None, bist=True, kesirli=False, sembol=N
         st.caption("Giriş ve zarar kes fiyatını gir.")
         return
     r = risk_hesabi(serm, g, s_, h, risk=RH_RISK[risk_ad], zirve=zirve, acik=acik, sembol=sembol, bist=bist,
-                    kesirli=kesirli)
+                    kesirli=kesirli, hedef2=h2)
     if r["engel"]:
         st.warning(f"**Bu işlem açılmaz:** {r['engel']}.")
         return
@@ -4123,8 +4160,13 @@ def risk_formu(on, g0=None, s0=None, h0=None, bist=True, kesirli=False, sembol=N
         with st.container(horizontal=True, gap="medium"):
             st.markdown(f"Zarar keste  \n**:red[{_rh_tl(r['stop_kayip'], '−')}]**  \nsermayenin {_rh_yz(r['stop_oran'], 2)}")
             if r["hedef_kazanc"] is not None:
-                st.markdown(f"Hedefte  \n**:green[{_rh_tl(r['hedef_kazanc'], '+')}]**  \n"
+                st.markdown(f"TP1'de  \n**:green[{_rh_tl(r['hedef_kazanc'], '+')}]**  \n"
                             f"R/Ö {_tara.rr_yaz(r['rr_net'])} (masraf sonrası)")
+            if r.get("hedef2_kazanc") is not None:
+                st.markdown(f"TP2'de  \n**:green[{_rh_tl(r['hedef2_kazanc'], '+')}]**  \n"
+                            f"R/Ö {_tara.rr_yaz(r['rr2_net'])} (masraf sonrası)")
+        if r.get("kalite") == "dusuk":
+            st.markdown(":orange[**Pas – düşük kalite:** masraf sonrası R/Ö 1,5'in altında. Bu işlem açılmaz sayılır.]")
         if r["taban_kayip"] is not None:
             st.caption(f"Kötü gün: fiyat bir günde %10 düşüp (BIST günlük alt sınırı) zarar kesin altında açılırsa kayıp "
                        f"≈ {_rh_tl(r['taban_kayip'], '−')}. Zarar kes her zaman o fiyattan çalışmaz.")
@@ -4157,12 +4199,13 @@ def risk_goster(dtum, sembol, bist, kesirli):
         k = ha.guvenli(lambda: _tara._kisa_kart(dtum, sembol)) or {}
         pl = k.get("plan") or {}
         if k.get("durum") in ("simdi_al", "bekleme_emri", "kirilimda_al") and pl.get("giris") and pl.get("stop"):
-            dolu = {"sembol": sembol, "n": dolu["n"] + 1, "g": pl["giris"], "s": pl["stop"], "h": pl.get("tp1")}
+            dolu = {"sembol": sembol, "n": dolu["n"] + 1, "g": pl["giris"], "s": pl["stop"], "h": pl.get("tp1"),
+                    "h2": pl.get("tp2")}
         else:
             st.info("Bu hissede şu an kısa vadeli alım planı yok; fiyatları kendin gir.")
     st.session_state["rha_dolu"] = dolu
     risk_formu(f"rha_{dolu['n']}", dolu.get("g"), dolu.get("s"), dolu.get("h"), bist=bist, kesirli=kesirli,
-               sembol=sembol if bist else None)
+               sembol=sembol if bist else None, h20=dolu.get("h2"))
     st.caption(f"**{_tara.TAVSIYE_NOTU}**")
 
 
@@ -5992,14 +6035,53 @@ def islem_plani_onbellek(sembol, son_gun, dtum, bist, haber_ton=0):
     kh = _ip.plan_hesapla(dtum, tc, _ip.KISA, bist=bist, sembol=sembol, harita=har)
     uh = _ip.plan_hesapla(dtum, tc, _ip.UZUN, bist=bist, sembol=sembol, harita=har)
     k, u = _ip.kart(kh, dtum, bist, sembol), _ip.kart(uh, dtum, bist, sembol)
+    k_ham = k                                            # VİOP ekranı ham kartı kullanır (açığa satış dahil)
+    k = _ip.spot_gorunumu(k, _ens.profil(sembol))       # spot grafikte VİOP açığa satış yönlendirmesi yok (PLAN.md 37)
     u["haftalik_yapi"], u["weinstein"] = _ip.haftalik_yapi(dtum), _ip.weinstein(dtum)
     endeks = ha.guvenli(lambda: benchmark_yukle("XU100.IS" if sembol.endswith(".IS") else "^GSPC"))
     ton = "olumsuz" if haber_ton <= -1.5 else "olumlu" if haber_ton >= 1.5 else "nötr"
     an = _ip.analist_anlatimi(dtum, k, u, kh, uh, _ip.baglam_satiri(endeks, sembol, ton))
-    return {"kisa": k, "uzun": u, "anlatim": an}
+    return {"kisa": k, "uzun": u, "anlatim": an, "kisa_ham": k_ham}
 
 
 VADE_BASLIK = {"kisa": "KISA VADE · 1–5 GÜN", "uzun": "UZUN VADE · HAFTALAR–AYLAR"}
+
+
+def karar_kutulari(ip, sembol, dtum, ist=None):
+    """İki vadenin dört durumlu kararı (karar_dili) + veri zaman satırı. Plan son kapanmış mumla kurulur; kesinleşmemiş
+    günün satırı (main'de st.session_state['_canli']) yalnızca senaryo geçerlilik denetimine girer (PLAN.md 37)."""
+    import gecerlilik as _gec
+    import islem_plani as _ip
+    import karar_dili as _kd
+    can = st.session_state.get("_canli") or {}
+    canli = can.get("satir") if can.get("sembol") == sembol else None
+    pr = _ens.profil(sembol)
+    vd = _ens.veri_durumu(dtum, sembol)
+    gun = dtum.index[-1] if len(dtum) else None
+    out = {"zaman": _ens.zaman_satiri(dtum, canli, sembol) + f" · {pr.ad}: {pr.seans}"}
+    for v in ("kisa", "uzun"):
+        k = ip[v]
+        g = _gec.denetle(k, canli, gun)
+        out[v] = _kd.karar(k, pr, vd, g, uzun=ip["uzun"] if v == "kisa" else None,
+                           yapi=ip["uzun"].get("haftalik_yapi") if v == "uzun" else None,
+                           olcum=_ip.olcum_cumlesi(v, k["durum"], ist))
+    return out
+
+
+def karar_ozeti(kd, baslik):
+    """Sağ üst kutuda bir vadenin özeti: durum, yön ve yapı, giriş şartı, geçersizlik, TP1/TP2/R:R."""
+    import karar_dili as _kd
+    rk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(kd["renk"], "#A5B4FC")
+    st.markdown(f"<div style='color:#9CA3AF;font-size:.78rem;margin-top:4px'>{_e(baslik)}</div>"
+                f"<div style='font-size:1.45rem;font-weight:700;color:{rk};line-height:1.2'>{_e(kd['etiket'])}</div>"
+                f"<div style='color:#9CA3AF;font-size:.82rem'>{_e(kd['yon_yapi'])}</div>"
+                + (f"<div style='color:#FCD34D;font-size:.88rem'>{_e(kd['neden'])}</div>" if kd["neden"] else "")
+                + f"<div style='color:#D1D5DB;margin:2px 0 0'>{_e(kd['giris'])}</div>"
+                + (f"<div style='color:#D1D5DB'>{_e(kd['gecersizlik'])} · {_e(_kd.hedef_satiri(kd))}</div>"
+                   if kd["plan_goster"] else "")
+                + (f"<div style='color:#9CA3AF;font-size:.78rem'>{_e(kd['olcum'])}</div>"
+                   if kd["plan_goster"] and kd.get("olcum") else "")
+                + "<div style='margin-bottom:6px'></div>", unsafe_allow_html=True)
 
 
 def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
@@ -6019,19 +6101,18 @@ def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
                                 help="Kapalıyken yalnızca seçili vadenin bandı, zarar kes, TP1, TP2 ve 20/50/200 günlük "
                                      "ortalamalar çizilir. Açınca Bollinger, 100 günlük ortalama, trend çizgileri, izler ve pivot da gelir.")
         kk = ip["kisa"] if vs == "Kısa vade" else ip["uzun"]
+        kdv = karar_kutulari(ip, sembol, dtum, ist)["kisa" if vs == "Kısa vade" else "uzun"]
         tv_grafik(dtum, {"atr": kk["atr"]}, olaylar if ayrinti else None, sembol, para,
                   ta=(ta or {}).get("grafik") if ayrinti else None, yukseklik=330, sade=not ayrinti,
-                  ek_cizgi=_ip.grafik_cizgileri(kk))
+                  ek_cizgi=_ip.grafik_cizgileri(kk if kdv["plan_goster"] else dict(kk, plan=None)))
+    kd = karar_kutulari(ip, sembol, dtum, ist)
     with sag:
         with st.container(border=True):
             if uyari:
                 st.markdown(f":green[:material/verified:] **{_e(uyari)}**")
+            st.caption(kd["zaman"])
             for v in ("kisa", "uzun"):
-                k = ip[v]
-                rk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(k["renk"], "#A5B4FC")
-                st.markdown(f"<div style='color:#9CA3AF;font-size:.78rem;margin-top:4px'>{VADE_BASLIK[v]}</div>"
-                            f"<div style='font-size:1.45rem;font-weight:700;color:{rk};line-height:1.2'>{_e(k['ad'])}</div>"
-                            f"<div style='color:#D1D5DB;margin:2px 0 6px'>{_e(k['metin']['alim'])}</div>", unsafe_allow_html=True)
+                karar_ozeti(kd[v], VADE_BASLIK[v])
             with st.container(horizontal=True, gap="small"):
                 for ad, y in (("Kısa vade", ip["kisa"]["yon"]), ("Uzun vade", ip["uzun"]["yon"])):
                     st.badge(f"{ad}: {_oz.UZUN_AD.get(y, _oz.YON_AD.get(y, y))}",
@@ -6046,9 +6127,9 @@ def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
     hesap = st.session_state.get("hesap_lot") or 0
     k1, k2 = st.columns(2, gap="medium")
     with k1:
-        vade_karti(ip["kisa"], ist, hesap, sira)
+        vade_karti(ip["kisa"], ist, hesap, sira, kd["kisa"])
     with k2:
-        vade_karti(ip["uzun"], ist, hesap, sira)
+        vade_karti(ip["uzun"], ist, hesap, sira, kd["uzun"])
     elinde_kutusu(ip["anlatim"].get("elinde") or _ip.elinde_ortak(ip["kisa"], ip["uzun"]))
     analist_bolumu(ip["anlatim"], uyari)
 
@@ -6061,16 +6142,23 @@ def elinde_kutusu(satirlar):
                     unsafe_allow_html=True)
 
 
-def vade_karti(k, ist, hesap=0, sira=None):
-    """Bir vadenin kartı: 4 ana madde + fikrimi değiştirecek şey · elinde varsa · lot."""
+def vade_karti(k, ist, hesap=0, sira=None, kd=None):
+    """Bir vadenin kartı: 4 ana madde + fikrimi değiştirecek şey · elinde varsa · lot. kd: karar_dili.karar() (dört
+    durum; plan geçersiz / düşük kalite / veri yetersizse plan satırları gösterilmez)."""
     import islem_plani as _ip
+    import karar_dili as _kd
     import ozet as _oz
     m, p = k["metin"], k["plan"]
-    rk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(k["renk"], "#A5B4FC")
+    if kd is not None and not kd["plan_goster"]:
+        p = None
+    rk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(_kd.RENK[kd["durum"]] if kd else k["renk"], "#A5B4FC")
     sat = k["durum"] == "aciga_satis"
     satir = [("Durum", m["ozet"]), ("Satış yeri ve şartı" if sat else "Alım yeri ve şartı", m["alim"]),
              ("Hedef", m["hedef"] + (f" · {m['hedef2']}" if m.get("hedef2") else "")), ("Zarar kes / iptal", m["zarar"])]
-    if k.get("olasilik") is not None:
+    if kd is not None:
+        satir = [("Durum", kd["neden"] or m["ozet"]), ("Giriş şartı", kd["giris"]), ("Hedefler", _kd.hedef_satiri(kd)),
+                 ("Geçersizlik / zarar kes", kd["gecersizlik"])]
+    if k.get("olasilik") is not None and p is not None:
         gun = _ip.KISA["tetik"] if k["vade"] == "kisa" else _ip.UZUN["tetik"]
         satir[1] = (satir[1][0], satir[1][1] + f" {gun} iş gününde banda gelme olasılığı: %{round(100 * k['olasilik'])} "
                                                "(hissenin son 2 yılı).")
@@ -6107,7 +6195,10 @@ def vade_karti(k, ist, hesap=0, sira=None):
     with st.container(border=True):
         st.markdown(f"<div style='color:#9CA3AF;font-size:.78rem'>{VADE_BASLIK[k['vade']]}</div>"
                     + "".join(ust)
-                    + f"<div style='font-size:1.3rem;font-weight:700;color:{rk};margin-bottom:6px'>{_e(k['ad'])}</div>"
+                    + f"<div style='font-size:1.3rem;font-weight:700;color:{rk};margin-bottom:6px'>"
+                      f"{_e(kd['etiket'] if kd else k['ad'])}"
+                    + (f"<span style='color:#9CA3AF;font-size:.8rem;font-weight:400'> · plan türü: {_e(k['ad'])}</span>"
+                       if kd and kd["plan_goster"] else "") + "</div>"
                     + "".join(f"<div style='padding:3px 0'><span style='color:#9CA3AF;font-size:.8rem'>{i}) {_e(a)}</span>"
                               f"<div style='color:#E5E7EB'>{_e(b)}</div></div>" for i, (a, b) in enumerate(satir, 1))
                     + "<div style='border-top:1px solid #1F2937;margin-top:6px;padding-top:6px'>"
@@ -6115,6 +6206,9 @@ def vade_karti(k, ist, hesap=0, sira=None):
                     + "</div>"
                     + "".join(f"<div style='color:#9CA3AF;font-size:.82rem;margin-top:3px'>{_e(b)}</div>" for b in bilgi),
                     unsafe_allow_html=True)
+        if kd is not None:
+            st.markdown(f"<div style='color:#FCD34D;font-size:.85rem;margin-top:4px'>{_e(kd['kural'])}</div>",
+                        unsafe_allow_html=True)
         st.caption(_ip.olcum_cumlesi(k["vade"], k["durum"], ist) + " 13.12.2026 düzeltmeleri (tek seviye listesi, "
                    "dönüş mumu tetiği, kırılan desteğin geri testi) ölçülmedi. Fikrimi değiştirecek şey ve lot ölçülmedi. "
                    "Yatırım tavsiyesi değildir.")
@@ -6623,13 +6717,22 @@ def main():
     on += _on_yukle(ek)
     _on_yukle_bekle(on)
 
+    # Plan ve bütün analizler SON KAPANMIŞ mumla kurulur (ölçümler ve akşam defteri gibi); kesinleşmemiş günün satırı
+    # yalnızca üstteki fiyat ve senaryo geçerlilik denetimi için kullanılır (PLAN.md 37, enstruman / gecerlilik).
+    hist_canli = hist
+    _hk, canli_satir = _ens.kapali_mumlar(hist, sembol)
+    if _hk is not None and len(_hk) >= 2:
+        hist = _hk
+    else:
+        canli_satir = None
+    st.session_state["_canli"] = {"satir": canli_satir, "sembol": sembol}
     kripto = vturu == "kripto"
     gun_yil = 365 if kripto else 252
     KS_AYAR.update(ufuk=10, min_olas=0.25, maks_atr=3.0, usta=False, bist=sembol.endswith(".IS") and vturu == "hisse", sembol=sembol)
     dtum = gostergeler(hist)
     info = (v or {}).get("info", {})
     para = info.get("currency", "")
-    son, onceki = float(hist["Close"].iloc[-1]), float(hist["Close"].iloc[-2])
+    son, onceki = float(hist_canli["Close"].iloc[-1]), float(hist_canli["Close"].iloc[-2])   # üstteki fiyat canlı
     fskor, kapsam, m, flags, bil = temel_ozet(v, hist)
     endeks = benchmark_yukle(MOTOR_ENDEKS[sembol.endswith(".IS")]) if vturu == "hisse" else None
     BAGLAM.update(endeks=endeks, endeks_ad="BIST100" if sembol.endswith(".IS") else "S&P 500", info=info, hist=hist, sembol=sembol,

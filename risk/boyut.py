@@ -115,10 +115,12 @@ def yz_ek(x, h=1):
 
 
 def risk_hesabi(sermaye, giris, stop, hedef=None, risk=Decimal("0.005"), zirve=None, acik=None, sembol=None,
-                bist=True, komisyon=KOMISYON_D, kesirli=False):
+                bist=True, komisyon=KOMISYON_D, kesirli=False, hedef2=None):
     """Kaç lot alınmalı? Dönüş (Decimal alanlar): engel (None ya da neden), lot, risk_orani, risk_butce, giris, stop,
     hedef (BIST'te fiyat adımına yuvarlanmış), alis_birim, satis_birim, birim_kayip, pozisyon_tl, sermaye_payi,
-    stop_kayip, stop_oran, hedef_kazanc, rr_net, masraf_payi, taban_kayip, notlar[], uyarilar[]."""
+    stop_kayip, stop_oran, hedef_kazanc, rr_net, masraf_payi, taban_kayip, notlar[], uyarilar[].
+    PLAN.md 37: hedef2 (TP2) verilirse hedef2_kazanc ve rr2_net; kalite = 'dusuk' (masraf sonrası R/Ö < 1,5: pas),
+    'yeterli' ya da 'yok' (hedef yok)."""
     from tarayici import adima_yuvarla, fiyat_adimi
     S, g, s, h = _dz(sermaye), _dz(giris), _dz(stop), _dz(hedef)
     k = _dz(komisyon)
@@ -126,7 +128,8 @@ def risk_hesabi(sermaye, giris, stop, hedef=None, risk=Decimal("0.005"), zirve=N
     out = {"engel": None, "lot": Decimal(0), "risk_orani": r, "risk_butce": Decimal(0), "giris": g, "stop": s, "hedef": h,
            "alis_birim": None, "satis_birim": None, "birim_kayip": None, "pozisyon_tl": Decimal(0),
            "sermaye_payi": Decimal(0), "stop_kayip": Decimal(0), "stop_oran": Decimal(0), "hedef_kazanc": None,
-           "rr_net": None, "masraf_payi": None, "taban_kayip": None, "notlar": [], "uyarilar": []}
+           "rr_net": None, "masraf_payi": None, "taban_kayip": None, "notlar": [], "uyarilar": [],
+           "hedef2": _dz(hedef2), "hedef2_kazanc": None, "rr2_net": None, "kalite": "yok"}
     notlar, uy = out["notlar"], out["uyarilar"]
 
     def engel(neden):
@@ -144,6 +147,8 @@ def risk_hesabi(sermaye, giris, stop, hedef=None, risk=Decimal("0.005"), zirve=N
             notlar.append("Fiyatlar Borsa İstanbul fiyat adımına yuvarlandı")
         g, s, h = g2, s2, h2
         out.update(giris=g, stop=s, hedef=h)
+        if out["hedef2"]:
+            out["hedef2"] = adima_yuvarla(out["hedef2"])
     if s >= g:
         return engel("Zarar kes, giriş fiyatından düşük olmalı")
     # düşüş freni, sektör ve toplam açık risk: pozisyon() ile aynı kurallar
@@ -192,6 +197,11 @@ def risk_hesabi(sermaye, giris, stop, hedef=None, risk=Decimal("0.005"), zirve=N
     if h and h > g:
         out["hedef_kazanc"] = lot * (satis(h) - al)
         out["rr_net"] = out["hedef_kazanc"] / out["stop_kayip"]
+        out["kalite"] = "dusuk" if out["rr_net"] < RR_UYARI else "yeterli"
+    h2 = out["hedef2"]
+    if h2 and h2 > g:
+        out["hedef2_kazanc"] = lot * (satis(h2) - al)
+        out["rr2_net"] = out["hedef2_kazanc"] / out["stop_kayip"]
     if s > g * (1 - TABAN):
         out["taban_kayip"] = lot * (al - satis(g * (1 - TABAN)))
     # uyarılar (PLAN.md 36'daki sabit eşikler)

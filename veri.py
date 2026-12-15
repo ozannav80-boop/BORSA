@@ -65,15 +65,9 @@ def saatlik_yukle(sembol):
 
 
 def varlik_turu(sembol):
-    if sembol in SENTETIK or sembol.endswith("=F"):
-        return "emtia"
-    if sembol.endswith("=X") or sembol == "DX-Y.NYB":
-        return "doviz"
-    if sembol.startswith("^") or sembol in ("XU100.IS", "XU030.IS", "XBANK.IS", "XUSIN.IS", "XU050.IS", "XUTUM.IS"):
-        return "endeks"
-    if sembol.endswith(("-USD", "-EUR", "-TRY", "-USDT")):
-        return "kripto"
-    return "hisse"
+    """Eski beş türlü ayrım; ayrıntılı tür (BIST spot / VİOP / ABD / emtia ...) için enstruman.tur()."""
+    import enstruman
+    return enstruman.varlik_turu(sembol)
 
 
 def sentetik_gram(ons, kur):
