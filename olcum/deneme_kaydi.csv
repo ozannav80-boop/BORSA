@@ -45,3 +45,4 @@ asama3:lojistik,2026-12-13 23:09,3,olasilik,lojistik,"lojistik (C=0,1) + izotoni
 asama3:HAM5,2026-12-13 23:09,3,olasilik,HAM5,kantil: 5 günlük fiyat aralığı (ham),1,2,dogrulama,14553.0,,,,,,GEÇMEDİ (son sınavda tutmadı)
 asama3:FAZLA5,2026-12-13 23:09,3,olasilik,FAZLA5,kantil: 5 gün XU100'e göre,1,2,dogrulama,14553.0,,,,,,GEÇTİ
 asama3:FAZLA10,2026-12-13 23:09,3,olasilik,FAZLA10,kantil: 10 gün XU100'e göre,1,2,dogrulama,14553.0,,,,,,GEÇTİ
+madde35:TARAYICI,2026-12-15 19:48,35,tarayici,TARAYICI,"BIST 50 tarayıcı: kısa vade şimdi al + K1–K4 + piyasa ışığı, R/Ö ≥ 1,5, 5 gün",1,1,dogrulama,954.0,-0.0046652433803269725,,,,,GEÇMEDİ

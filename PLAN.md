@@ -1210,6 +1210,12 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       zarar kes, hedef, R/Ö, tek cümlelik neden; basınca o hissenin analizi açılır), kapalı "Tüm liste" (BEKLE, UZAK DUR,
       veri alınamadı). Kanıtlı olana kadar her kartta "Geçmiş testte kanıtlanmadı, emir değil adaydır."; altta "Yatırım
       tavsiyesi değildir."
+    - **Sonuç (15.12.2026, RAPOR_32): GEÇMEDİ.** Tarihsel likit-50 (117 hisse), maliyet sonrası. Geliştirme 2018–2022:
+      2.139 işlem, ortalama net %−1,04, XU100'e göre %−1,18 (rastgele seçim ortalaması %−1,26, %95 dilimi %−1,13).
+      Doğrulama 2023–2024: 954 işlem, net %−0,43, XU100'e göre %−0,47 (rastgele %−0,50, %95 %−0,32). İki dönemde de net
+      ve XU100'e göre fazla sıfırın altında; doğrulamada rastgele seçimden de ayrışmıyor. 2025–2026 (yalnız bilgi): 962
+      işlem, XU100'e göre %−0,54. Zarar kes oranı ~%59, TP1 ~%30. Şartlar değiştirilmedi; ekran kalır, kartlarda
+      "kanıtlanmadı" notu sürer, canlı defter bilgi için yazılır (tek başına kanıt sayılmaz).
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

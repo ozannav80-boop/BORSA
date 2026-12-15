@@ -3938,63 +3938,96 @@ def viop_goster(d, sembol, para, hist, mk):
                "Liste ve teminat oranları değişebilir; aracı kurumundan doğrula.")
 
 
-# ======================= TARAYICI & PİYASA GENİŞLİĞİ =======================
-# Karar motordan gelir (motor.karar). RS puanı = 0,4·r(63g) + 0,2·r(126g) + 0,2·r(189g) + 0,2·r(252g) → evren içinde yüzdelik sıra
-# Genişlik = SMA200 üstündeki hisse sayısı / toplam ; yeni 52H zirve: kapanış ≥ 252g en yüksek × 0,98
-@st.cache_data(ttl=3600, show_spinner="Tarayıcı verisi çekiliyor (ilk sefer 1-2 dakika sürebilir)...")
-def tr_veri(semboller):
-    out = {}
-    try:
-        df = yf.download(list(semboller), period="2y", auto_adjust=True, group_by="ticker", threads=True, progress=False)
-    except Exception:
-        return out
-    for s in semboller:
+# ======================= BIST 50 TARAYICI (PLAN.md 35) =======================
+# Hesap tarayici.py'de (Streamlit'siz); burada yalnızca düğme, ilerleme çubuğu ve sonuçlar gösterilir.
+import tarayici as _tara  # noqa: E402
+
+
+def _analize_git(kod):
+    """Karttaki düğme: üstteki sembolü değiştirip Özet'e geçer (widget'lar çizilmeden önce, callback içinde)."""
+    st.session_state["tur_sec"] = "Hisse (BIST / ABD)"
+    st.session_state["sembol_girdi"] = kod
+    st.session_state["gorunum"] = "Özet"
+
+
+def _b50_kart(i, z, kanit_notu, yer):
+    kod = z["sembol"].replace(".IS", "")
+    with st.container(border=True):
+        st.markdown(f"**{_e(kod)}** · :green[UYGUN GÖRÜNÜYOR] · R/Ö **{_tara.rr_yaz(z['rr'])}**")
+        with st.container(horizontal=True, gap="medium"):
+            st.markdown(f"Giriş  \n**{_tara.fiyat_yaz(z['giris'])}**")
+            st.markdown(f"Zarar kes  \n**:red[{_tara.fiyat_yaz(z['stop'])}]**")
+            st.markdown(f"Hedef  \n**:green[{_tara.fiyat_yaz(z['tp1'])}]**")
+        st.markdown(_e(z["neden"]))
+        st.caption(f":orange[{kanit_notu}]")
+        st.button("Analizi aç", key=f"b50_ac_{yer}_{i}", icon=":material/query_stats:", width="stretch",
+                  on_click=_analize_git, args=(kod,))
+
+
+def bist50_tarayici(yer="trader"):
+    """TRADER sekmesinin en üstü ve Araçlar → Tarayıcı: tek düğmeyle BIST 50 taraması."""
+    st.markdown("#### BIST 50 tarayıcı")
+    st.caption("1–5 iş günü için alıma uygun görünen hisseler. Yalnızca kapanmış günlük mumlar kullanılır.")
+    if st.button("BIST 50'yi tara", key=f"b50_tara_{yer}", type="primary", icon=":material/radar:", width="stretch"):
+        cubuk = st.progress(0.0, text="Başlıyor...")
         try:
-            x = df[s] if isinstance(df.columns, pd.MultiIndex) else df
-            x = x[["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Close"])
-            if len(x) >= 260:
-                out[s] = x
-        except Exception:
-            continue
-    return out
-
-
-def tr_satir(sembol, h, endeks):
-    import motor as _m
-    mk = _m.karar(h, endeks, None, sembol=sembol)
-    c = h["Close"]
-    f = float(c.iloc[-1])
-    s200, s50 = float(c.rolling(200).mean().iloc[-1]), float(c.rolling(50).mean().iloc[-1])
-    r = lambda n: float(c.iloc[-1] / c.iloc[-n - 1] - 1) if len(c) > n else np.nan
-    y52, d52 = float(h["High"].tail(252).max()), float(h["Low"].tail(252).min())
-    a = float(_tr(h).rolling(14).mean().iloc[-1])
-    kod = sembol[:-3] if sembol.endswith(".IS") else sembol
-    p = _plan.islem_plani(h, sembol)
-    nk = _anl.motorla_uzlastir(_anl.net_karar(p, None, _anl.trend_durumu(gostergeler(h))[0]), mk, None)
-    pv =bool(p and p.get("alim_ust") is not None)
-    return {"Sembol": kod, "Fiyat": f, "Net karar": nk["etiket"],
-            "Alım bölgesi": f"{fp(p['alim_alt'])}–{fp(p['alim_ust'])}" if pv else "—",
-            "Zarar kes": p["stop"] if pv else np.nan, "Hedef 1": p["hedef1"] if pv else np.nan,
-            "Risk/ödül": p["risk_odul"] if pv else np.nan, "Fiyat bölgenin % üstünde": max(0.0, (f / p["alim_ust"] - 1) * 100) if pv else np.nan,
-            "Kısa vade": mk["kisa"]["sinyal"], "Uzun vade": mk["uzun"]["sinyal"],
-            "Kural görüşü (kısa / uzun)": f"{mk['kisa'].get('ham_sinyal', '—')} / {mk['uzun'].get('ham_sinyal', '—')}",
-            "_ham_kisa": mk["kisa"].get("ham_sinyal"), "_ham_uzun": mk["uzun"].get("ham_sinyal"), "Rejim": mk["kisa"].get("rejim", "—"),
-            "52H zirveye uzaklık %": (f / y52 - 1) * 100, "_ust200": f > s200, "_ust50": f > s50,
-            "_yeni_zirve": f >= 0.98 * y52, "_yeni_dip": f <= 1.02 * d52,
-            "_rs": 0.4 * r(63) + 0.2 * r(126) + 0.2 * r(189) + 0.2 * r(252), "3 ay %": r(63) * 100,
-            "ATR %": a / f * 100, "VİOP": "Var" if kod in VIOP_LIKIT else "—"}
-
-
-@st.cache_data(ttl=3600, show_spinner="Her hisse için plan hesaplanıyor...")
-def tr_hesapla(kodlar):
-    veri = tr_veri(kodlar)
-    endeks = {True: benchmark_yukle("XU100.IS"), False: benchmark_yukle("^GSPC")}
-    satir = []
-    for s, h in veri.items():
-        r_ = ha.guvenli(lambda s=s, h=h: tr_satir(s, h, endeks[s.endswith(".IS")]))
-        if r_:
-            satir.append(r_)
-    return satir, len(veri)
+            r = _tara.tam_tarama(ilerleme=lambda o, m: cubuk.progress(min(max(float(o), 0.0), 1.0), text=m))
+            r.pop("veri", None)
+            r.pop("xu", None)
+            st.session_state["b50_sonuc"] = r
+        except Exception as ex:
+            st.error(f"Tarama yapılamadı: {ex}. Biraz sonra yeniden dene.")
+        cubuk.empty()
+    r = st.session_state.get("b50_sonuc")
+    if not r:
+        st.caption("Düğmeye basınca 50 hissenin verisi indirilir ve taranır (ilk sefer ~20 saniye).")
+        return
+    durum, kanit_notu = _tara.kanit_durumu()
+    piy = r.get("piyasa") or {}
+    st.markdown(f"### {_e(r['ozet'])}")
+    tarih = f"{pd.Timestamp(r['tarih']):%d.%m.%Y}" if r.get("tarih") is not None else "—"
+    renk = {"yesil": "green", "sari": "orange", "kirmizi": "red"}.get(piy.get("durum"), "gray")
+    st.caption(f"Veri: {tarih} kapanışı · Piyasa ışığı: :{renk}[{piy.get('metin', '—')}] · "
+               f"Tarandı: {r['zaman']:%d.%m.%Y %H:%M}")
+    if r.get("liste_eski"):
+        st.warning(f"BIST 50 listesi eski olabilir (geçerlilik sonu {r['liste'].get('gecerlilik_son')}).")
+    if not r["uygun"]:
+        st.info(_tara.UYGUN_YOK)
+        if piy.get("durum") == "kirmizi":
+            st.caption("Piyasa ışığı kırmızı: BIST100 200 günlük ortalamasının altında, bu yüzden hiçbir hisse uygun sayılmaz.")
+    for i, z in enumerate(r["uygun"][:_tara.KART_N]):
+        _b50_kart(i, z, kanit_notu, yer)
+    tum = st.expander(f"Tüm liste ({len(r['uygun'])} uygun · {len(r['bekle'])} beklemede · {len(r['uzak'])} uzak dur"
+                      + (f" · {len(r['hatalar'])} veri alınamadı" if r["hatalar"] else "") + ")",
+                      key=f"b50_tum_{yer}", on_change="rerun")
+    with tum:
+        if tum.open:
+            if len(r["uygun"]) > _tara.KART_N:
+                st.markdown("**Diğer uygunlar**")
+                for z in r["uygun"][_tara.KART_N:]:
+                    st.markdown(f"- **{z['sembol'][:-3]}** · giriş {_tara.fiyat_yaz(z['giris'])}, zarar kes "
+                                f"{_tara.fiyat_yaz(z['stop'])}, hedef {_tara.fiyat_yaz(z['tp1'])}, R/Ö {_tara.rr_yaz(z['rr'])}")
+            if r["bekle"]:
+                st.markdown("**Beklemede** · şart henüz oluşmadı")
+                for z in r["bekle"]:
+                    st.markdown(f"- **{z['sembol'][:-3]}** ({_tara.fiyat_yaz(z['fiyat'])}): {_e(z['kosul'])}")
+            if r["uzak"]:
+                st.markdown("**Uzak dur**")
+                for z in r["uzak"]:
+                    st.markdown(f"- **{z['sembol'][:-3]}**: {_e(z['neden'])}")
+            if r["hatalar"]:
+                st.markdown("**Veri alınamadı**")
+                st.markdown(", ".join(f"{s[:-3]} ({m})" for s, m in r["hatalar"].items()))
+            kodlar = sorted(z["sembol"][:-3] for z in r["uygun"] + r["bekle"] + r["uzak"])
+            c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
+            sec = c1.selectbox("Bir hissenin analizini aç", kodlar, key=f"b50_sec_{yer}")
+            c2.button("Aç", key=f"b50_sec_ac_{yer}", width="stretch", on_click=_analize_git, args=(sec,))
+    om = _tara.olcum_oku()
+    sonuc_ = ("ölçülmedi" if not om else ("geçti, canlı kayıt bekleniyor" if om.get("gecti") else "tutmadı"))
+    st.caption(f"Kanıt durumu: tarayıcının geçmiş testi {sonuc_} (RAPOR_32); kullandığı kısa vade planı da (RAPOR_28) "
+               f"geçmişte tutmadı, K1–K4 için karar verilemedi. Son kararı canlı kayıt verecek (en az {_tara.CANLI_MIN_N} "
+               "sonuçlanan uygun işlem).")
+    st.caption(f"**{_tara.TAVSIYE_NOTU}**")
 
 
 def _json_oku(yol):
@@ -4356,70 +4389,17 @@ def canli_karne_goster():
     st.caption("Her akşam iki vadenin kararı ayrı deftere yazılır. Şimdi al ertesi gün açılışta, bekleme / kırılım / açığa satış "
                "emirleri yalnızca tetiklenirse sayılır; kısa vadede zarar kes / TP1 / 5 gün, uzun vadede TP1 / haftalık kapanışla "
                "zarar kes / 40 gün. Karar için her vadede en az 30 işlem gerekir.")
+    st.markdown("##### 6. BIST 50 tarayıcı (PLAN.md 35) · canlıda puanlanıyor, geçmişte ölçüldü (RAPOR_32)")
+    st.caption(_tara.karne_cumlesi(_tara.canli_oku(), _tara.olcum_oku()))
+    st.caption("Her akşam 50 hissenin sonucu deftere yazılır; UYGUN olanlar ertesi gün açılışta alınmış sayılır, zarar kes / hedef "
+               "/ 5 iş günüyle kapanır (komisyon ve fiyat adımı dahil). Kanıt için en az 30 sonuçlanan işlem ve geçmiş testin "
+               "geçmesi gerekir.")
     st.caption("Getiriler kapanıştan kapanışa ve maliyet öncesidir. Yatırım tavsiyesi değildir.")
 
 
 def tarayici_goster():
-    """'Tarayıcı' aracı: hisse evrenini motorla tarar + piyasa genişliği."""
-    st.markdown("Birden çok hisseyi tarar ve her biri için **net karar, alım bölgesi, zarar kes ve hedefi** listeler. Fiyatı alım bölgesinde "
-                "olanlar en üstte. Varsayılan liste: VİOP'ta piyasa yapıcılı 47 likit hisse.")
-    vars_ = " ".join(VIOP_PY.values())
-    metin = st.text_area("Taranacak hisseler (BIST kodları, boşlukla ayır; ABD için tam sembol yaz)", vars_, height=90, key="tr_liste")
-    kodlar = []
-    for k in re.split(r"[\s,;]+", metin.strip().upper()):
-        if k:
-            kodlar.append(k if ("." in k or "-" in k or "^" in k or not re.fullmatch(r"[A-Z0-9]{4,6}", k)) else k + ".IS")
-    kodlar = tuple(dict.fromkeys(kodlar))[:120]
-    if not st.toggle("Taramayı çalıştır", value=False, key="tr_calis"):
-        st.caption("Çok sayıda hisse indirileceği için tarama elle başlatılır. Sonuç 1 saat önbellekte tutulur.")
-        return
-    satir, n_veri = tr_hesapla(kodlar)
-    if not satir:
-        st.error("Veri alınamadı ya da hiçbir hisse için yeterli veri (en az ~1 yıl) yok.")
-        return
-    df = pd.DataFrame(satir)
-    df["RS sırası"] = (df["_rs"].rank(pct=True) * 98 + 1).round().astype("Int64")
-    n = len(df)
-    ust200, ust50 = df["_ust200"].mean() * 100, df["_ust50"].mean() * 100
-    st.subheader("Piyasa genişliği (bu evrende)")
-    g1, g2, g3, g4 = st.columns(4)
-    g1.metric("200g ort. üstünde", f"%{ust200:.0f}")
-    g2.metric("50g ort. üstünde", f"%{ust50:.0f}")
-    g3.metric("52H zirveye yakın", f"{int(df['_yeni_zirve'].sum())}/{n}")
-    g4.metric("52H dibe yakın", f"{int(df['_yeni_dip'].sum())}/{n}")
-    filtre = st.selectbox("Filtre", ["Alım fırsatı olanlar (AL veya LİMİT EMİRLE AL)", "Fiyatı alım bölgesinde olanlar (AL)", "Tümü",
-                                     "Uzak durulacaklar", "RS sırası ≥ 80", "VİOP listesindekiler", "Motor AL veya SAT verenler"],
-                          key="tr_filtre")
-    x = df.copy()
-    if filtre.startswith("Alım fırsatı"):
-        x = x[x["Net karar"].isin(["AL", "LİMİT EMİRLE AL"])]
-    elif filtre.startswith("Fiyatı alım"):
-        x = x[x["Net karar"] == "AL"]
-    elif filtre.startswith("Uzak"):
-        x = x[x["Net karar"] == "UZAK DUR"]
-    elif filtre.startswith("Motor"):
-        x = x[x["Kısa vade"].isin(["AL", "SAT"]) | x["Uzun vade"].isin(["AL", "SAT"])]
-    elif filtre.startswith("RS"):
-        x = x[x["RS sırası"] >= 80]
-    elif filtre.startswith("VİOP"):
-        x = x[x["VİOP"] == "Var"]
-    gos = ["Sembol", "Fiyat", "Net karar", "Alım bölgesi", "Fiyat bölgenin % üstünde", "Zarar kes", "Hedef 1", "Risk/ödül", "Rejim",
-           "RS sırası", "3 ay %", "ATR %", "Kısa vade", "Uzun vade", "VİOP"]
-    sira = {"AL": 0, "LİMİT EMİRLE AL": 1, "BEKLE": 2, "UZAK DUR": 3}
-    x = x.assign(_s=x["Net karar"].map(sira), _u=x["Fiyat bölgenin % üstünde"]).sort_values(["_s", "_u", "Risk/ödül"],
-                                                                                       ascending=[True, True, False])[gos]
-    if x.empty:
-        st.info("Bu filtreye uyan hisse yok.")
-    else:
-        st.dataframe(x.style.format({"Fiyat": "{:,.2f}", "Zarar kes": "{:,.2f}", "Hedef 1": "{:,.2f}", "Risk/ödül": "1:{:.1f}",
-                                     "Fiyat bölgenin % üstünde": "{:.1f}", "3 ay %": "{:+.1f}", "ATR %": "{:.1f}"}, na_rep="—"),
-                     hide_index=True, width="stretch")
-    st.caption("Net karar, Karar sekmesindeki kuralla aynıdır (alım bölgesi = en yakın güçlü destek, zarar kes = desteğin 1 günlük oynaklık "
-               "altı, hedef = ilk direnç). Taramada her hissenin geçmiş karnesi hesaplanmaz; bir hisseye tıklamadan önce Karar sekmesinde "
-               "karnesine bak. Kısa/Uzun vade sütunları istatistik motorunun kararıdır. Dış etken (petrol, kur) ve büyük oyuncu izi "
-               "kontrolü taramada yapılmaz; Karar sekmesi bu yüzden taramadaki 'AL'ı 'BEKLE'ye çevirebilir.")
-    st.caption(f"{len(x)} / {n} hisse ({len(kodlar) - n_veri} sembolün verisi alınamadı ya da 1 yıldan kısa). "
-               "Taramada bilanço bayrakları ve 60 dakikalık onay kullanılmaz.")
+    """'Tarayıcı' aracı: TRADER sekmesindeki BIST 50 tarayıcısının aynısı (ikinci bir tarayıcı yok)."""
+    bist50_tarayici("araclar")
 
 
 # ======================= REEL VE DOLAR BAZLI GETİRİ =======================
@@ -6374,13 +6354,16 @@ def bist_sembolu(sembol):
 def main():
     st.set_page_config(page_title="Yatırım Paneli", page_icon="📊", layout="wide")
     tema_uygula()
+    # BIST 50 tarayıcısındaki "Analizi aç" bu üç widget'ı Session State'ten değiştirir; varsayılanlar burada bir kez
+    for _k, _v in (("tur_sec", "Hisse (BIST / ABD)"), ("sembol_girdi", "AAPL"), ("gorunum", "Özet")):
+        st.session_state.setdefault(_k, _v)
 
     ust1, ust2, ust3 = st.columns([1.3, 2, 0.7], vertical_alignment="bottom")
     with ust1:
-        tur_sec = st.selectbox("Varlık türü", ["Hisse (BIST / ABD)", "Altın & Emtia", "Döviz", "Endeksler", "Kripto"])
+        tur_sec = st.selectbox("Varlık türü", ["Hisse (BIST / ABD)", "Altın & Emtia", "Döviz", "Endeksler", "Kripto"], key="tur_sec")
     with ust2:
         if tur_sec.startswith("Hisse"):
-            sembol = st.text_input("Sembol", "AAPL", placeholder="THYAO ya da AAPL").strip().upper()
+            sembol = st.text_input("Sembol", placeholder="THYAO ya da AAPL", key="sembol_girdi").strip().upper()
             sembol = bist_sembolu(sembol)
         else:
             _ad = st.selectbox("Varlık", [a for a, _ in VARLIKLAR[tur_sec]])
@@ -6457,7 +6440,7 @@ def main():
     haber_ak = ha.guvenli(lambda: haber_akisi(sembol, info, haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])))
     kv = karar_verisi(mk, sembol, hist, dtum, vturu, info)
     plan_, nk_ = kv["p"], kv["nk"]
-    daha = st.segmented_control("Görünüm", ["Özet", "Analiz", "Olasılık", "TRADER", "Araçlar"], default="Özet", key="gorunum",
+    daha = st.segmented_control("Görünüm", ["Özet", "Analiz", "Olasılık", "TRADER", "Araçlar"], key="gorunum",
                                 label_visibility="collapsed") or "Özet"
     if daha == "Özet":
         ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
@@ -6468,6 +6451,8 @@ def main():
         _guvenli(lambda: _ole.olasilik_ekrani(sembol, hist), "Olasılık")
     elif daha == "TRADER":
         import trader_ekran as _tre
+        _guvenli(lambda: bist50_tarayici("trader"), "BIST 50 tarayıcı")
+        st.divider()
         _guvenli(_tre.trader_ekrani, "TRADER")
     elif daha == "Araçlar":
         arac = st.segmented_control("Araç", ["Sıralama", "Ay sonu", "Takip", "Canlı karne", "Portföy", "Tarayıcı", "VİOP", "Teknik ve temel", "Diğer"],

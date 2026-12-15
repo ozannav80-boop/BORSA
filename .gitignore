@@ -61,3 +61,7 @@ islem_plani_defteri.csv
 *.h5
 .venv/
 venv/
+
+# BIST 50 tarayıcı canlı defteri ve karnesi
+tarayici_defteri.csv
+olcum/sonuclar/tarayici_canli.json

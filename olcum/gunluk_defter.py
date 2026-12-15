@@ -11,6 +11,8 @@ Ne yapar:
   3. Trader analizi olaylarını (trader.olay_serileri: tuzak, geri test, kırılım, ...) son veri günü görüldüyse
      olay_defteri.csv'ye yazar; kanıtlı uyarıların canlıda tutup tutmadığı böyle izlenir (PLAN.md Aşama 6b).
   4. Vadesi dolan kayıtları puanlar ve kısa bir karne yazdırır.
+  5. BIST 50 tarayıcıyı çalıştırır, sonucu tarayici_defteri.csv'ye yazar ve 5 iş günü dolan UYGUN kayıtlarını puanlar
+     (PLAN.md 35; olcum/sonuclar/tarayici_canli.json).
 Bugünün mumu henüz kesinleşmediyse (BIST 18:30 öncesi, ABD seansı sürerken) o gün atılır.
 
 Windows Görev Zamanlayıcı ile her iş günü 19:00'da çalıştırmak için (proje klasöründe, bir kez):
@@ -373,6 +375,11 @@ def main():
         print(f"Canlı karne yazıldı: {CANLI_KARNE.relative_to(KOK)}")
     except Exception as ex:
         print("Canlı karne yazılamadı:", ex)
+    try:   # BIST 50 tarayıcı (PLAN.md 35): tara, tarayici_defteri.csv'ye yaz, 5 iş günü dolanları puanla
+        import tarayici as TR
+        TR.aksam_calis(simdi)
+    except Exception as ex:
+        print("BIST 50 tarayıcı defteri yazılamadı:", ex)
     print("Yatırım tavsiyesi değildir.")
 
 

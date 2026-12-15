@@ -1,3 +1,26 @@
+# Devam notu (15.12.2026)
+
+## 15.12.2026: BIST 50 Tarayıcı (PLAN.md 35, olcum/RAPOR_32_TARAYICI.md)
+- **TRADER sekmesinin en üstünde** büyük "BIST 50'yi tara" düğmesi + ilerleme çubuğu; Araçlar → Tarayıcı aynı bileşeni
+  gösterir (eski plan.py + motor tarayıcısı kaldırıldı). Ekran `yatirim_paneli.bist50_tarayici`, hesap `tarayici.py`
+  (Streamlit'siz). Kartta "Analizi aç" üstteki sembolü değiştirip Özet'e geçer (`_analize_git`; bu yüzden `tur_sec`,
+  `sembol_girdi`, `gorunum` widget'larının varsayılanı `main()` başında Session State'te).
+- **Liste:** `bist50.json`, Borsa İstanbul'un resmî bileşen dosyasından (`hisse_endeks_ds.csv`, XU050; dosya tarihi
+  16.12.2026, geçerlilik sonu 31.12.2026). **Ocak 2027'de yenile:** `python -m tarayici --liste`. Süresi geçince ekran
+  "liste eski olabilir" der. `olcum/evren.py` (31 hisse) değişmedi.
+- **Kural (yeni sinyal yok):** UYGUN = kısa vade "şimdi al" ya da bugün tetiklenen K1–K4, zarar kes var, R/Ö ≥ 1,5
+  (Decimal), piyasa ışığı yeşil/sarı. BEKLE = piyasa kırmızı diye bekleyen ya da kısa vade "şu olursa al / kırılımda al".
+  Gerisi UZAK DUR (açığa satış dahil). Sıra R/Ö'ye göre, en fazla 5 kart.
+- **Canlı defter:** akşam defteri her iş günü `tarayici_defteri.csv`'ye yazar (gitignore), 5 iş günü dolan UYGUN'ları
+  puanlar → `olcum/sonuclar/tarayici_canli.json`; Canlı karne bölüm 6. Son karar ≥ 30 sonuçlanan UYGUN ile.
+- 15.12 (piyasa kırmızı, BIST100 10.897 < 200 günlük 13.225): 0 uygun, 14 beklemede (THYAO, PGSUS, OYAKC piyasa yüzünden).
+- **Not:** 15.12 19:00 akşam defteri `^C` ile kesilmişti (log); elle yeniden çalıştırıldı.
+- **Geçmiş ölçüm (RAPOR_32): GEÇMEDİ.** Tarihsel likit-50, maliyet sonrası: geliştirme 2.139 işlem, XU100'e göre
+  %−1,18; doğrulama 954 işlem, XU100'e göre %−0,47 (rastgele seçimin %95 dilimi %−0,32; ayrışmıyor). Ortalama net iki
+  dönemde de eksi. Şartlar değiştirilmedi. Tarayıcı ekranda kalır ama "kanıtlanmadı" notuyla; canlı defter yalnız bilgi.
+- Elle kontrol: THYAO 28.08.2026 işlemi adım adım yeniden hesaplandı, kayıtla aynı (rapor sonunda).
+- Ölçümü yeniden çalıştırmak: `python -m olcum.tarayici_testi` (~45 dk, 14 işçi; `--hizli` 6 hisse).
+
 # Devam notu (14.12.2026)
 
 ## 14.12.2026: veri ve geleceği görme denetimi (PLAN.md 34, olcum/RAPOR_DENETIM.md)

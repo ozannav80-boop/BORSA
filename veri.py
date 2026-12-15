@@ -3,7 +3,7 @@
 Panel (yatirim_paneli.py) bu fonksiyonları aynı isimlerle içe aktarır. Önbellek süreleri ve
 dönüş biçimleri Aşama 0 öncesiyle aynıdır.
 
-Not: Portföy ve tarayıcıdaki toplu indirmeler (a3_fiyat_gecmisi, tr_veri), haber ve şirket
+Not: Portföydeki ve BIST 50 tarayıcısındaki toplu indirmeler (a3_fiyat_gecmisi, tarayici.veri_indir), haber ve şirket
 bilgisi çekimleri şimdilik panelde duruyor.
 """
 from datetime import datetime, timedelta, timezone
