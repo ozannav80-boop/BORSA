@@ -1,5 +1,16 @@
 # Devam notu (15.12.2026)
 
+## 15.12.2026: Risk hesabı (PLAN.md 36)
+- **Ne:** "Kaç lot almalıyım?" Sermaye, risk (%0,25 / %0,5 / %1), giriş, zarar kes, hedef → lot, pozisyon tutarı, zarar
+  keste / hedefte TL, masraf sonrası R/Ö, "kötü gün" (%10 düşüş) kaybı, uyarılar. Tahmin yapmaz; ölçüm/geçme şartı yok.
+- **Hesap:** `risk/boyut.risk_hesabi()` (Decimal; maliyet tarayıcı/RAPOR_32 ile aynı: %0,15 komisyon + 1 fiyat adımı).
+  Kurallar mevcut risk modülünden: işlem başı en çok %1, açık işlemlerin toplamı %4, aynı sektörde 2, düşüş freni
+  (açık işlemler `islem_gunlugu.csv`'den). Eski `pozisyon()` ve Olasılık ekranı değişmedi. Testler `tests/test_risk_hesabi.py`.
+- **Ekran:** tarayıcı kartında "Risk hesapla" (fiyatları doldurup pencere açar), tarayıcının altında "Risk hesabı: kaç lot
+  almalıyım?" (boş pencere), Araçlar → Risk (o anki hissenin kısa vade planını doldurma düğmesiyle). Araçlar → Diğer'deki
+  eski float "Pozisyon hesabı (elle)" kaldırıldı. Sermaye yalnız oturumda tutulur.
+- **Not:** `risk/` gibi yardımcı modüller değişince çalışan Streamlit sunucusu eski sürümü tutar; paneli yeniden başlat.
+
 ## 15.12.2026: BIST 50 Tarayıcı (PLAN.md 35, olcum/RAPOR_32_TARAYICI.md)
 - **TRADER sekmesinin en üstünde** büyük "BIST 50'yi tara" düğmesi + ilerleme çubuğu; Araçlar → Tarayıcı aynı bileşeni
   gösterir (eski plan.py + motor tarayıcısı kaldırıldı). Ekran `yatirim_paneli.bist50_tarayici`, hesap `tarayici.py`

@@ -1,6 +1,6 @@
 ﻿"""Yatırım Paneli. Karar tek kaynaktan gelir: motor.karar() (kısa ve uzun vade). Ekran 3 sekmedir:
 Karar (iki motor kartı + seviye grafiği + canlı karne), Detay (teknik, temel, haberler, test sonuçları) ve Araçlar
-(portföy, tarayıcı, pozisyon hesabı, VİOP, işlem günlüğü, PDF rapor, yedekleme).
+(portföy, tarayıcı, risk hesabı, VİOP, işlem günlüğü, PDF rapor, yedekleme).
 
 Kurulum:  pip install streamlit plotly yfinance pandas numpy reportlab
 Çalıştır: python -m streamlit run yatirim_paneli.py
@@ -3960,8 +3960,11 @@ def _b50_kart(i, z, kanit_notu, yer):
             st.markdown(f"Hedef  \n**:green[{_tara.fiyat_yaz(z['tp1'])}]**")
         st.markdown(_e(z["neden"]))
         st.caption(f":orange[{kanit_notu}]")
-        st.button("Analizi aç", key=f"b50_ac_{yer}_{i}", icon=":material/query_stats:", width="stretch",
-                  on_click=_analize_git, args=(kod,))
+        with st.container(horizontal=True, gap="small"):
+            if st.button("Risk hesapla", key=f"b50_rh_{yer}_{i}", icon=":material/calculate:", width="stretch"):
+                risk_penceresi(kod, z["giris"], z["stop"], z["tp1"])
+            st.button("Analizi aç", key=f"b50_ac_{yer}_{i}", icon=":material/query_stats:", width="stretch",
+                      on_click=_analize_git, args=(kod,))
 
 
 def bist50_tarayici(yer="trader"):
@@ -3981,6 +3984,9 @@ def bist50_tarayici(yer="trader"):
     r = st.session_state.get("b50_sonuc")
     if not r:
         st.caption("Düğmeye basınca 50 hissenin verisi indirilir ve taranır (ilk sefer ~20 saniye).")
+        if st.button("Risk hesabı: kaç lot almalıyım?", key=f"b50_rh_bos_{yer}", icon=":material/calculate:",
+                     width="stretch"):
+            risk_penceresi()
         return
     durum, kanit_notu = _tara.kanit_durumu()
     piy = r.get("piyasa") or {}
@@ -4022,11 +4028,119 @@ def bist50_tarayici(yer="trader"):
             c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
             sec = c1.selectbox("Bir hissenin analizini aç", kodlar, key=f"b50_sec_{yer}")
             c2.button("Aç", key=f"b50_sec_ac_{yer}", width="stretch", on_click=_analize_git, args=(sec,))
+    if st.button("Risk hesabı: kaç lot almalıyım?", key=f"b50_rh_bos_{yer}", icon=":material/calculate:",
+                 width="stretch"):
+        risk_penceresi()
     om = _tara.olcum_oku()
     sonuc_ = ("ölçülmedi" if not om else ("geçti, canlı kayıt bekleniyor" if om.get("gecti") else "tutmadı"))
     st.caption(f"Kanıt durumu: tarayıcının geçmiş testi {sonuc_} (RAPOR_32); kullandığı kısa vade planı da (RAPOR_28) "
                f"geçmişte tutmadı, K1–K4 için karar verilemedi. Son kararı canlı kayıt verecek (en az {_tara.CANLI_MIN_N} "
                "sonuçlanan uygun işlem).")
+    st.caption(f"**{_tara.TAVSIYE_NOTU}**")
+
+
+# ======================= RİSK HESABI (PLAN.md 36) =======================
+# Hesap risk/boyut.risk_hesabi'de (Decimal, tarayıcıyla aynı maliyet). Tahmin yapmaz; burada yalnız form ve sonuç.
+RH_RISK = {"%0,25": "0.0025", "%0,5": "0.005", "%1": "0.01"}
+
+
+def _rh_sakla(anahtar, hedef):
+    st.session_state[hedef] = st.session_state[anahtar]
+
+
+def _rh_tl(x, isaret=""):
+    from decimal import ROUND_HALF_UP, Decimal
+    return f"{isaret}{_tara.fiyat_yaz(Decimal(str(x)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))} TL"
+
+
+def _rh_yz(x, h=1):
+    from risk.boyut import yz_ek
+    return yz_ek(x, h)
+
+
+def risk_formu(on, g0=None, s0=None, h0=None, bist=True, kesirli=False, sembol=None):
+    """Sermaye, risk ve fiyatlar → kaç lot, zarar keste / hedefte TL. on: widget anahtar öneki (aynı sayfada çakışmasın)."""
+    from risk import gunluk as G
+    from risk.boyut import risk_hesabi
+    c1, c2 = st.columns(2)
+    bas = c1.number_input("Sermayen (TL)", min_value=1_000.0, step=10_000.0, format="%.0f", key=f"{on}_serm",
+                          value=float(st.session_state.get("rh_serm", 100_000.0)),
+                          on_change=_rh_sakla, args=(f"{on}_serm", "rh_serm"))
+    risk_ad = c2.segmented_control("Bir işlemde en çok kaybedeceğin", list(RH_RISK), key=f"{on}_risk",
+                                   default=st.session_state.get("rh_risk", "%0,5"),
+                                   on_change=_rh_sakla, args=(f"{on}_risk", "rh_risk")) or "%0,5"
+    c3, c4, c5 = st.columns(3)
+    fmt = "%.6f" if kesirli else "%.2f"
+    g = c3.number_input("Giriş", min_value=0.0, value=None if g0 is None else float(g0), format=fmt,
+                        placeholder="ör. 50,00", key=f"{on}_g")
+    s_ = c4.number_input("Zarar kes", min_value=0.0, value=None if s0 is None else float(s0), format=fmt,
+                         placeholder="girişin altında", key=f"{on}_s")
+    h = c5.number_input("Hedef (isteğe bağlı)", min_value=0.0, value=None if h0 is None else float(h0), format=fmt,
+                        key=f"{on}_h")
+    gdf = G.oku()
+    serm, zirve = G.sermaye_egrisi(gdf, bas) if len(gdf) else (bas, bas)
+    acik = [{"sembol": r.sembol, "giris": float(r.giris), "stop": float(r.stop), "lot": float(r.lot or 0)}
+            for r in gdf[gdf["cikis"].isna()].itertuples() if pd.notna(r.giris) and pd.notna(r.stop)]
+    if len(gdf):
+        st.caption(f"İşlem günlüğüne göre sermayen şu an {_rh_tl(serm)}, açık işlem {len(acik)}. Toplam açık risk ve "
+                   "sektör sınırı bunlara göre hesaplanır.")
+    if g is None or s_ is None:
+        st.caption("Giriş ve zarar kes fiyatını gir.")
+        return
+    r = risk_hesabi(serm, g, s_, h, risk=RH_RISK[risk_ad], zirve=zirve, acik=acik, sembol=sembol, bist=bist,
+                    kesirli=kesirli)
+    if r["engel"]:
+        st.warning(f"**Bu işlem açılmaz:** {r['engel']}.")
+        return
+    lot = f"{r['lot']:,.6f}".rstrip("0").rstrip(".") if kesirli else f"{int(r['lot']):,}".replace(",", ".")
+    with st.container(border=True):
+        st.markdown(f"### {lot} lot")
+        st.caption(f"≈ {_rh_tl(r['pozisyon_tl'])} · sermayenin {_rh_yz(r['sermaye_payi'], 0)} · giriş "
+                   f"{_tara.fiyat_yaz(r['giris'])}, zarar kes {_tara.fiyat_yaz(r['stop'])}"
+                   + (f", hedef {_tara.fiyat_yaz(r['hedef'])}" if r["hedef"] else ""))
+        with st.container(horizontal=True, gap="medium"):
+            st.markdown(f"Zarar keste  \n**:red[{_rh_tl(r['stop_kayip'], '−')}]**  \nsermayenin {_rh_yz(r['stop_oran'], 2)}")
+            if r["hedef_kazanc"] is not None:
+                st.markdown(f"Hedefte  \n**:green[{_rh_tl(r['hedef_kazanc'], '+')}]**  \n"
+                            f"R/Ö {_tara.rr_yaz(r['rr_net'])} (masraf sonrası)")
+        if r["taban_kayip"] is not None:
+            st.caption(f"Kötü gün: fiyat bir günde %10 düşüp (BIST günlük alt sınırı) zarar kesin altında açılırsa kayıp "
+                       f"≈ {_rh_tl(r['taban_kayip'], '−')}. Zarar kes her zaman o fiyattan çalışmaz.")
+    if r["uyarilar"]:
+        st.warning("\n".join(f"- {u}" for u in r["uyarilar"]))
+    if r["notlar"]:
+        st.caption(" · ".join(r["notlar"]) + ".")
+    st.caption(("Masraf dahil: her yönde %0,15 komisyon ve 1 fiyat adımı kayma. " if bist else
+                "Masraf dahil: her yönde %0,15 komisyon. ")
+               + "Kurallar: bir işlemde en çok %1, açık işlemlerin toplamı en çok %4, aynı sektörde en çok 2 işlem. "
+               "Bu bir hesap, tahmin değil; al/sat önerisi değildir.")
+
+
+@st.dialog("Risk hesabı", width="medium")
+def risk_penceresi(kod=None, giris=None, stop=None, hedef=None):
+    if kod:
+        st.markdown(f"**{_e(kod)}** · fiyatlar tarayıcı kartından geldi, değiştirebilirsin.")
+    risk_formu(f"rhd_{kod or 'bos'}", giris, stop, hedef, bist=True, sembol=f"{kod}.IS" if kod else None)
+    st.caption(f"**{_tara.TAVSIYE_NOTU}**")
+
+
+def risk_goster(dtum, sembol, bist, kesirli):
+    """Araçlar → Risk: o anki hisse için. 'Planı doldur' kısa vade planının giriş / zarar kes / hedefini getirir."""
+    st.markdown("#### Risk hesabı: kaç lot almalıyım?")
+    st.caption("Girdiğin fiyatlara göre kaç lot alacağını ve en çok ne kaybedeceğini gösterir. Tahmin yapmaz.")
+    dolu = st.session_state.get("rha_dolu") or {}
+    if dolu.get("sembol") != sembol:
+        dolu = {"sembol": sembol, "n": dolu.get("n", 0) + 1}
+    if bist and st.button(f"{sembol.replace('.IS', '')} kısa vade planını doldur", icon=":material/input:"):
+        k = ha.guvenli(lambda: _tara._kisa_kart(dtum, sembol)) or {}
+        pl = k.get("plan") or {}
+        if k.get("durum") in ("simdi_al", "bekleme_emri", "kirilimda_al") and pl.get("giris") and pl.get("stop"):
+            dolu = {"sembol": sembol, "n": dolu["n"] + 1, "g": pl["giris"], "s": pl["stop"], "h": pl.get("tp1")}
+        else:
+            st.info("Bu hissede şu an kısa vadeli alım planı yok; fiyatları kendin gir.")
+    st.session_state["rha_dolu"] = dolu
+    risk_formu(f"rha_{dolu['n']}", dolu.get("g"), dolu.get("s"), dolu.get("h"), bist=bist, kesirli=kesirli,
+               sembol=sembol if bist else None)
     st.caption(f"**{_tara.TAVSIYE_NOTU}**")
 
 
@@ -6317,34 +6431,6 @@ def _defter_kapanislar(df_sembol, sembol, hist):
     return kap
 
 
-def pozisyon_goster(dtum, son, mk, kripto):
-    st.markdown("Bir işlemde **en fazla ne kadar kaybetmeyi göze aldığına** göre kaç adet alman gerektiğini hesaplar.")
-    a = float(dtum["ATR"].iloc[-1])
-    k = next((x for x in ((mk or {}).get("kisa"), (mk or {}).get("uzun")) if x and x.get("sinyal") == "AL"), None)
-    c1, c2 = st.columns(2)
-    sermaye = c1.number_input("Toplam sermaye", min_value=1.0, value=10000.0, step=100.0)
-    risk = c2.number_input("İşlem başına riske atılacak sermaye (%)", 0.1, 10.0, 1.0, step=0.1)
-    giris = c1.number_input("Giriş fiyatı", min_value=0.0, value=son)
-    st.caption("Varsayılan stop/hedef motorun AL planından gelir." if k else "Motor AL vermediği için varsayılan stop 2 ATR, hedef 3 ATR alındı.")
-    stop = c2.number_input("Stop-loss fiyatı", min_value=0.0, value=float(k["stop"]) if k else max(son - 2 * a, 0.0))
-    hedef = c1.number_input("Hedef fiyat", min_value=0.0, value=float(k["hedef"]) if k else son + 3 * a)
-    if stop >= giris:
-        st.error("Stop-loss, giriş fiyatından düşük olmalı.")
-        return
-    risk_tutar = sermaye * risk / 100
-    adet = risk_tutar / (giris - stop)
-    if adet * giris > sermaye:
-        adet = sermaye / giris
-        st.warning("Sermayeyi aşıyordu; adet sermayeye göre sınırlandı (gerçek risk daha düşük).")
-    adet = round(adet, 6) if kripto else int(adet)
-    k1, k2, k3 = st.columns(3)
-    k1.metric("Alınacak adet", f"{adet}")
-    k2.metric("Pozisyon değeri", f"{adet * giris:,.2f}")
-    k3.metric("Stop'ta kayıp", f"{adet * (giris - stop):,.2f}")
-    if hedef > giris:
-        st.write(f"Risk/ödül oranı: **{(hedef - giris) / (giris - stop):.2f}** (1'in altı: beklenen kazanç kayıptan küçük)")
-
-
 def bist_sembolu(sembol):
     """THYAO → THYAO.IS (bilinen BIST hisseleri için). Diğerleri olduğu gibi."""
     from olcum.evren import BIST as _B
@@ -6455,7 +6541,8 @@ def main():
         st.divider()
         _guvenli(_tre.trader_ekrani, "TRADER")
     elif daha == "Araçlar":
-        arac = st.segmented_control("Araç", ["Sıralama", "Ay sonu", "Takip", "Canlı karne", "Portföy", "Tarayıcı", "VİOP", "Teknik ve temel", "Diğer"],
+        arac = st.segmented_control("Araç", ["Sıralama", "Ay sonu", "Takip", "Canlı karne", "Portföy", "Tarayıcı", "Risk", "VİOP", "Teknik ve temel",
+                                     "Diğer"],
                                     default="Sıralama", key="arac_sec", label_visibility="collapsed")
         if arac == "Teknik ve temel":
             e1 = _acilir("Teknik göstergeler", "dt_teknik")
@@ -6482,13 +6569,11 @@ def main():
             _guvenli(a3_portfoy_goster, "Portföy")
         elif arac == "Tarayıcı":
             _guvenli(tarayici_goster, "Tarayıcı")
+        elif arac == "Risk":
+            _guvenli(lambda: risk_goster(dtum, sembol, sembol.endswith(".IS") and vturu == "hisse", kripto), "Risk hesabı")
         elif arac == "VİOP":
             _guvenli(lambda: viop_goster(dtum, sembol, para, hist, mk), "VİOP")
         elif arac == "Diğer":
-            o1 = _acilir("Pozisyon hesabı (elle)", "dg_poz")
-            with o1:
-                if o1.open:
-                    _guvenli(lambda: pozisyon_goster(dtum, son, mk, kripto), "Pozisyon hesabı")
             o2 = _acilir("İşlem günlüğü", "dg_gunluk")
             with o2:
                 if o2.open:
