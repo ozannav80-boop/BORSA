@@ -1381,6 +1381,25 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       tarayıcı BEKLE, kart "Teyit Bekleniyor"; grafik etiketleri (bant, zarar kes, TP1, TP2, tekrar bak) kutuyla aynı.
       Rejim etiketi "Rejim (ana trend, 50/200 gün)" diye yazılır: kısa vadeli eğilimle karıştırılmasın.
 
+40. **İsteğin yeniden denetimi: 39'un dokunmadığı ekranlar** (16.12.2026 gece, kullanıcı aynı "trader disiplini" isteğini
+    yeniden verdi). Madde 1–5 Özet'te 37/38/39 ile karşılanıyor. Kalan çelişkiler başka ekranlarda; **al/sat kuralı,
+    tarayıcının UYGUN/BEKLE/UZAK sonucu, canlı defterler ve ölçümler değişmez; yalnız metin ve daha temkinli gösterim,
+    ölçülmedi.**
+    - **Tarayıcı metni:** satış tarafına düşen hissede tarayıcı "Kısa vadede yön aşağı" yazıyordu (eğilim yatay olsa da).
+      Artık `islem_plani.satis_nedeni` ile aynı cümle. Sonuç (UZAK) değişmez.
+    - **VİOP ekranı:** Özet'teki rejim eşiği ve kayıp freni VİOP kısa vade kararına da uygulanır (aynı `karar_dili.karar`
+      parametreleri; piyasa ışığı alım kuralı olduğu için VİOP'ta yok). Aynı hisse Özet'te "Uzak Dur (rejim)", VİOP'ta
+      "Uygun" çıkmasın.
+    - **Bugün ↔ Özet:** tarayıcı bir hisseyi UYGUN sayıp Özet kartı başka durum gösterebiliyor (tarayıcı K1–K4'ü de
+      tarar, Özet yalnız kısa vade planını; Özet rejim eşiği uygular). Fark gizlenmez, adıyla yazılır: (a) tarayıcı her
+      hissenin rejim kodunu da kaydeder (`rejim`, yalnız bilgi; tarama_ozeti.json'da isteğe bağlı alan, `bugun.denetle`
+      denetler); Bugün kartında rejim yükselen değil ve R/Ö < 2 ise "hisse kartında rejim eşiği 1 : 2, orada Uzak Dur"
+      notu; (b) Özet kutusunda hisse bugünkü taramanın UYGUN listesindeyse "BIST 50 taraması bugün bu hisseyi {kurulum}
+      ile uygun saydı (giriş, zarar kes, TP1, R/Ö)" satırı ve kart farklı durumdaysa nedeni.
+    - **Banda gelme olasılığı:** fiyat zaten alım bandının içindeyken "%100" yazıyordu; artık "Fiyat şu an bandın
+      içinde." yazar (olasılık hesabı değişmez).
+    - Testler `tests/test_trader_disiplini.py` ve `tests/test_bugun.py`.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
