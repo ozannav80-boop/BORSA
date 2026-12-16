@@ -1,4 +1,30 @@
-# Devam notu (15.12.2026)
+# Devam notu (16.12.2026)
+
+## 16.12.2026: karar katmanı ve yapı motoru (PLAN.md 37, olcum/RAPOR_33_YAPI.md)
+- **A. Karar katmanı (commit 270a1b4, ölçülmedi; al/sat eşikleri değişmedi):**
+  - `enstruman.py`: BIST spot / VİOP / ABD hissesi / emtia / döviz / kripto / endeks profilleri (saat dilimi, seans,
+    kapanış saati, açığa satış: yok / VİOP / serbest, likidite eşiği). `veri.varlik_turu` buna bağlandı.
+  - **Plan artık son KAPANMIŞ mumla kurulur** (eskiden gün içi yarım mum plana girip bütün gün önbellekte kalıyordu).
+    Kutunun üstünde "Plan: GG.AA.YYYY kapanışı X · canlı Y (saat, gün kapanmadı)" + seans.
+  - `gecerlilik.py`: canlı fiyat zarar kesi / TP1'i geçtiyse ya da veri 5 günden eskiyse "Senaryo Geçersiz"; giriş
+    şartı gün içinde oluştu ama kapanış yoksa "beklemede"; R/Ö 1,5 altına düştüyse "kovalanmaz".
+  - `karar_dili.py`: dört durum (İşlem Koşulu Uygun / Teyit Bekleniyor / Uzak Dur / Senaryo Geçersiz) + yön ve yapı,
+    giriş şartı, geçersizlik/zarar kes, TP1, TP2, R/Ö ve kural notu. R/Ö < 1,5 → "Pas – düşük kalite".
+  - Spot grafikte VİOP yönü yok: hisse kartı "açığa satış" derse Özet'te "Uzak Dur" + "Araçlar → VİOP'ta değerlendirilir"
+    (`islem_plani.spot_gorunumu`; ham kart değişmez). VİOP ekranı kendi kartını, sözleşme sayısını, teminatı, kasa
+    riskini ve masraf sonrası R/Ö'yü gösterir (`risk/viop.viop_risk_hesabi`). Risk formunda TP2 ve kalite.
+- **B. Yapı motoru (ön kayıt ffba9f1, sonuç KARAR VERİLEMEZ):** `yapi_motoru.py` (haftalık HH-HL/LH-LL/yatay, günlük
+  BOS/CHoCH, talep bölgesi, ilk dönüş, mum, hacim 1,2×, yapısal zarar kes, TP1/TP2 üstteki tepeler). 9 yılda likit-50'de
+  1 işlem. Özet'te kısa vade kararını **eski kart verir**; yapı kartın altında "Yapı:" satırı, notu "harita, karar değil".
+  ABD/emtia/VİOP'ta "ölçülmedi". Şartlar gevşetilmez.
+- **Varsayımlar:** likidite eşiği BIST 20 milyon TL, ABD 5 milyon USD (20 günlük medyan tutar); VİOP komisyonu %0,03,
+  çarpan 100, teminat kullanımı en çok kasanın yarısı; VİOP fiyatı spot veriden (teorik vadeli fiyat); tatiller
+  `beklenen_son_kapanis`'ta yok (yalnız hafta sonu); işlem zaman dilimi günlük, üst zaman dilimi haftalık (60 dk veri ~2 yıl).
+- **Test:** `tests/test_karar_katmani.py` (24), `tests/test_yapi_motoru.py` (6: geleceği görmeme, elle örnek, nedenler).
+  Tam takım: 483 geçti, 14 atlandı (yerel test Postgres'i kapalı). Elle: panelde TUPRS → Özet sağ kutu; Araçlar → VİOP;
+  risk formunda 50/48/51/56 → "Pas – düşük kalite".
+- Dokunulmadı: `motor.karar()`, aylık ilk-5, canlı defterler, tarayıcı/K1–K4 kuralları, kişisel kayıt dosyaları.
+
 
 ## 15.12.2026 gece (2): sitede kişiye özel, kalıcı kayıt (Google girişi + Supabase)
 - **Neden:** site herkese açıktı; portföy/takip/işlem kayıtları sunucunun ortak CSV'lerine yazılıyordu (herkes

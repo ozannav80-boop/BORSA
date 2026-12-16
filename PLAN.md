@@ -1312,6 +1312,13 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       motoru kartın altında tek satır "Yapı" bilgisi olarak (yön ve yapı, bölge, kırılım) "ölçüldü, tutmadı" notuyla gösterilir.
       Her iki durumda da ekranda kanıt notu sürer; geçmeyen model "kanıtlı" diye sunulmaz, şartlar sonuca bakılarak
       değiştirilmez, ters bulgu kural yapılmaz.
+    - **Sonuç (16.12.2026): KARAR VERİLEMEZ (az işlem)** (`olcum/RAPOR_33_YAPI.md`, ön kayıt ffba9f1). 9 yılda 117
+      hissede ana sinyal 1 işlem (doğrulama, YKBNK 06.01.2023, zarar kesten %−6,14; XU100'e göre %−1,87); kontrol (haftalık
+      şart yok) 4 işlem. Bölgeye ilk dönüş ~1.130 kez, 939'unda teyit mumu yok, 133'ünde hacim yetmedi. Eski kısa vade
+      kartı aynı kuralla: geliştirme 2.973 işlem %−1,31, doğrulama 1.051 işlem %−0,37 (XU100'e göre). Ön kayda göre
+      **Özet'te kısa vade kararını eski kart vermeye devam eder**; yapı motoru kartın altında "Yapı" satırı (haftalık yapı,
+      günlük yapı, kırılım, talep bölgesi, süpürme) ve "Ölçüldü (RAPOR_33): … kanıtı yok: harita, karar değil" notuyla
+      görünür. ABD/emtia/VİOP'ta "Ölçülmedi (yalnız BIST hissesinde ölçüldü)". Şartlar gevşetilmez.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

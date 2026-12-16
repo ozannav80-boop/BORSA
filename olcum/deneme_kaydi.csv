@@ -46,3 +46,4 @@ asama3:HAM5,2026-12-13 23:09,3,olasilik,HAM5,kantil: 5 günlük fiyat aralığı
 asama3:FAZLA5,2026-12-13 23:09,3,olasilik,FAZLA5,kantil: 5 gün XU100'e göre,1,2,dogrulama,14553.0,,,,,,GEÇTİ
 asama3:FAZLA10,2026-12-13 23:09,3,olasilik,FAZLA10,kantil: 10 gün XU100'e göre,1,2,dogrulama,14553.0,,,,,,GEÇTİ
 madde35:TARAYICI,2026-12-15 19:48,35,tarayici,TARAYICI,"BIST 50 tarayıcı: kısa vade şimdi al + K1–K4 + piyasa ışığı, R/Ö ≥ 1,5, 5 gün",1,1,dogrulama,954.0,-0.0046652433803269725,,,,,GEÇMEDİ
+madde37B:YAPI,2026-12-16 19:30,37,yapi,YAPI,"Yapı motoru: haftalık HH-HL + günlük BOS/CHoCH + talep bölgesine ilk dönüş + mum + hacim 1,2×, yapısal zarar kes, R/Ö ≥ 2, 10 gün",1,1,dogrulama,1.0,-0.018707521837571198,,,,,KARAR VERİLEMEZ (az işlem)

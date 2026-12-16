@@ -6047,6 +6047,13 @@ def islem_plani_onbellek(sembol, son_gun, dtum, bist, haber_ton=0):
 VADE_BASLIK = {"kisa": "KISA VADE · 1–5 GÜN", "uzun": "UZUN VADE · HAFTALAR–AYLAR"}
 
 
+@st.cache_data(ttl=900, show_spinner=False)
+def yapi_onbellek(sembol, son_gun, dtum):
+    """Yapı motoru okuması (PLAN.md 37B; son kapanmış muma kadar)."""
+    import yapi_motoru as _ym
+    return _ym.oku(dtum, bist=_ens.tur(sembol) == "bist_spot")
+
+
 def karar_kutulari(ip, sembol, dtum, ist=None):
     """İki vadenin dört durumlu kararı (karar_dili) + veri zaman satırı. Plan son kapanmış mumla kurulur; kesinleşmemiş
     günün satırı (main'de st.session_state['_canli']) yalnızca senaryo geçerlilik denetimine girer (PLAN.md 37)."""
@@ -6065,6 +6072,10 @@ def karar_kutulari(ip, sembol, dtum, ist=None):
         out[v] = _kd.karar(k, pr, vd, g, uzun=ip["uzun"] if v == "kisa" else None,
                            yapi=ip["uzun"].get("haftalik_yapi") if v == "uzun" else None,
                            olcum=_ip.olcum_cumlesi(v, k["durum"], ist))
+    import yapi_motoru as _ym
+    y = ha.guvenli(lambda: yapi_onbellek(sembol, gun, dtum)) if vd["tamam"] else None
+    out["kisa"]["yapi"] = _ym.panel_satiri(y, _json_oku(Path(__file__).with_name("olcum") / "sonuclar" / _ym.SONUC_JSON),
+                                           pr.tur)
     return out
 
 
@@ -6075,6 +6086,9 @@ def karar_ozeti(kd, baslik):
     st.markdown(f"<div style='color:#9CA3AF;font-size:.78rem;margin-top:4px'>{_e(baslik)}</div>"
                 f"<div style='font-size:1.45rem;font-weight:700;color:{rk};line-height:1.2'>{_e(kd['etiket'])}</div>"
                 f"<div style='color:#9CA3AF;font-size:.82rem'>{_e(kd['yon_yapi'])}</div>"
+                + (f"<div style='color:#9CA3AF;font-size:.82rem'>Yapı: {_e(kd['yapi']['metin'])}"
+                   + (f" · {_e(kd['yapi']['sart'])}" if kd["yapi"].get("sart") else "")
+                   + f" <i>({_e(kd['yapi']['not'])})</i></div>" if kd.get("yapi") else "")
                 + (f"<div style='color:#FCD34D;font-size:.88rem'>{_e(kd['neden'])}</div>" if kd["neden"] else "")
                 + f"<div style='color:#D1D5DB;margin:2px 0 0'>{_e(kd['giris'])}</div>"
                 + (f"<div style='color:#D1D5DB'>{_e(kd['gecersizlik'])} · {_e(_kd.hedef_satiri(kd))}</div>"

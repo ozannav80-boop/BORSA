@@ -1,0 +1,348 @@
+{
+ "tarih": "2026-12-16 19:30",
+ "evren": "tarihsel likit-50",
+ "on_kayit": "ffba9f1",
+ "grup": {
+  "yapi": {
+   "gelistirme": {
+    "n": 0,
+    "acilmadi": 0,
+    "supheli": 0,
+    "ort_net": null,
+    "ort_fazla": null,
+    "gecer": false
+   },
+   "dogrulama": {
+    "n": 1,
+    "acilmadi": 0,
+    "supheli": 0,
+    "ort_net": -0.06139859364725725,
+    "ort_fazla": -0.018707521837571198,
+    "isabet": 0.0,
+    "tp1": 0.0,
+    "stop": 1.0,
+    "sure": 0.0,
+    "ort_gun": 1.0,
+    "bs_alt": NaN,
+    "bs_ust": NaN,
+    "rastgele_ort": -0.010460997888109155,
+    "rastgele_95": 0.03810410081334866,
+    "yuzdelik": 0.398,
+    "gecer": false,
+    "kir_tur": {
+     "BOS": {
+      "n": 1,
+      "ort_fazla": -0.018707521837571198
+     }
+    },
+    "supurme": {
+     "var": {
+      "n": 1,
+      "ort_fazla": -0.018707521837571198
+     },
+     "yok": {
+      "n": 0,
+      "ort_fazla": null
+     }
+    },
+    "piyasa": {
+     "yesil": {
+      "n": 1,
+      "ort_fazla": -0.018707521837571198
+     }
+    }
+   },
+   "son_sinav": {
+    "n": 0,
+    "acilmadi": 0,
+    "supheli": 0,
+    "ort_net": null,
+    "ort_fazla": null,
+    "gecer": false
+   }
+  },
+  "htfsiz": {
+   "gelistirme": {
+    "n": 2,
+    "acilmadi": 0,
+    "supheli": 0,
+    "ort_net": 0.08865144025920949,
+    "ort_fazla": 0.05942727813156863,
+    "isabet": 0.5,
+    "tp1": 0.5,
+    "stop": 0.5,
+    "sure": 0.0,
+    "ort_gun": 6.0,
+    "bs_alt": NaN,
+    "bs_ust": NaN,
+    "rastgele_ort": -0.012764464151531792,
+    "rastgele_95": 0.06609869552561795,
+    "yuzdelik": 0.933,
+    "gecer": false,
+    "kir_tur": {
+     "BOS": {
+      "n": 2,
+      "ort_fazla": 0.05942727813156863
+     }
+    },
+    "supurme": {
+     "var": {
+      "n": 1,
+      "ort_fazla": -0.04661033897952139
+     },
+     "yok": {
+      "n": 1,
+      "ort_fazla": 0.16546489524265864
+     }
+    },
+    "piyasa": {
+     "yesil": {
+      "n": 2,
+      "ort_fazla": 0.05942727813156863
+     }
+    }
+   },
+   "dogrulama": {
+    "n": 1,
+    "acilmadi": 0,
+    "supheli": 0,
+    "ort_net": -0.06139859364725725,
+    "ort_fazla": -0.018707521837571198,
+    "isabet": 0.0,
+    "tp1": 0.0,
+    "stop": 1.0,
+    "sure": 0.0,
+    "ort_gun": 1.0,
+    "bs_alt": NaN,
+    "bs_ust": NaN,
+    "rastgele_ort": -0.010460997888109155,
+    "rastgele_95": 0.03810410081334866,
+    "yuzdelik": 0.398,
+    "gecer": false,
+    "kir_tur": {
+     "BOS": {
+      "n": 1,
+      "ort_fazla": -0.018707521837571198
+     }
+    },
+    "supurme": {
+     "var": {
+      "n": 1,
+      "ort_fazla": -0.018707521837571198
+     },
+     "yok": {
+      "n": 0,
+      "ort_fazla": null
+     }
+    },
+    "piyasa": {
+     "yesil": {
+      "n": 1,
+      "ort_fazla": -0.018707521837571198
+     }
+    }
+   },
+   "son_sinav": {
+    "n": 1,
+    "acilmadi": 0,
+    "supheli": 0,
+    "ort_net": -0.019797717180667838,
+    "ort_fazla": -0.023106387464014905,
+    "isabet": 0.0,
+    "tp1": 0.0,
+    "stop": 1.0,
+    "sure": 0.0,
+    "ort_gun": 2.0,
+    "bs_alt": NaN,
+    "bs_ust": NaN,
+    "rastgele_ort": -0.008470100233125083,
+    "rastgele_95": 0.016250446383434126,
+    "yuzdelik": 0.239,
+    "gecer": false,
+    "kir_tur": {
+     "CHoCH": {
+      "n": 1,
+      "ort_fazla": -0.023106387464014905
+     }
+    },
+    "supurme": {
+     "var": {
+      "n": 1,
+      "ort_fazla": -0.023106387464014905
+     },
+     "yok": {
+      "n": 0,
+      "ort_fazla": null
+     }
+    },
+    "piyasa": {
+     "kirmizi": {
+      "n": 1,
+      "ort_fazla": -0.023106387464014905
+     }
+    }
+   }
+  },
+  "eski": {
+   "gelistirme": {
+    "n": 2973,
+    "acilmadi": 120,
+    "supheli": 23,
+    "ort_net": -0.010831323590980171,
+    "ort_fazla": -0.013112698991502901,
+    "isabet": 0.33837874201143625,
+    "tp1": 0.3514968045745039,
+    "stop": 0.6246215943491423,
+    "sure": 0.023881601076353853,
+    "ort_gun": 2.5153044063235788,
+    "bs_alt": -0.01465045219533421,
+    "bs_ust": -0.011492899211209714,
+    "rastgele_ort": -0.013459851393106972,
+    "rastgele_95": -0.01228964116388919,
+    "yuzdelik": 0.676,
+    "gecer": false,
+    "kir_tur": {},
+    "supurme": {
+     "var": {
+      "n": 0,
+      "ort_fazla": null
+     },
+     "yok": {
+      "n": 2973,
+      "ort_fazla": -0.013112698991502901
+     }
+    },
+    "piyasa": {
+     "yesil": {
+      "n": 1510,
+      "ort_fazla": -0.012997805316694233
+     },
+     "sari": {
+      "n": 522,
+      "ort_fazla": -0.012244319045549129
+     },
+     "kirmizi": {
+      "n": 931,
+      "ort_fazla": -0.013570004231324219
+     }
+    }
+   },
+   "dogrulama": {
+    "n": 1051,
+    "acilmadi": 14,
+    "supheli": 1,
+    "ort_net": -0.0024560920349932075,
+    "ort_fazla": -0.0036845963361078807,
+    "isabet": 0.36060894386298764,
+    "tp1": 0.35014272121788775,
+    "stop": 0.6365366317792579,
+    "sure": 0.013320647002854425,
+    "ort_gun": 2.450999048525214,
+    "bs_alt": -0.005582808213732586,
+    "bs_ust": -0.0016986706015159963,
+    "rastgele_ort": -0.005122029957474487,
+    "rastgele_95": -0.0033738396092507293,
+    "yuzdelik": 0.91,
+    "gecer": false,
+    "kir_tur": {},
+    "supurme": {
+     "var": {
+      "n": 0,
+      "ort_fazla": null
+     },
+     "yok": {
+      "n": 1051,
+      "ort_fazla": -0.0036845963361078807
+     }
+    },
+    "piyasa": {
+     "yesil": {
+      "n": 464,
+      "ort_fazla": -0.002987148858874348
+     },
+     "sari": {
+      "n": 429,
+      "ort_fazla": -0.004062360724426819
+     },
+     "kirmizi": {
+      "n": 158,
+      "ort_fazla": -0.004707094480712533
+     }
+    }
+   },
+   "son_sinav": {
+    "n": 1176,
+    "acilmadi": 38,
+    "supheli": 0,
+    "ort_net": -0.004129578222700089,
+    "ort_fazla": -0.005481883964674708,
+    "isabet": 0.3469387755102041,
+    "tp1": 0.336734693877551,
+    "stop": 0.6471088435374149,
+    "sure": 0.016156462585034014,
+    "ort_gun": 2.5255102040816326,
+    "bs_alt": -0.007095415484141811,
+    "bs_ust": -0.0038106729655182645,
+    "rastgele_ort": -0.0056360096165237504,
+    "rastgele_95": -0.003601010294913959,
+    "yuzdelik": 0.566,
+    "gecer": false,
+    "kir_tur": {},
+    "supurme": {
+     "var": {
+      "n": 0,
+      "ort_fazla": null
+     },
+     "yok": {
+      "n": 1176,
+      "ort_fazla": -0.005481883964674708
+     }
+    },
+    "piyasa": {
+     "yesil": {
+      "n": 553,
+      "ort_fazla": -0.005701349953902645
+     },
+     "sari": {
+      "n": 371,
+      "ort_fazla": -0.003228392695207268
+     },
+     "kirmizi": {
+      "n": 251,
+      "ort_fazla": -0.008251535270575918
+     }
+    }
+   }
+  }
+ },
+ "gecti": false,
+ "karar": "KARAR VERİLEMEZ (az işlem)",
+ "eskiden_iyi": false,
+ "ozet_karari": "eski",
+ "ek": {
+  "hisse": 117,
+  "gun": 112977,
+  "kart_hesap": 7191,
+  "kart_hata": 0,
+  "sinyal_gun": {
+   "yapi": 1,
+   "htfsiz": 4,
+   "eski": 7191
+  },
+  "neden": {
+   "kirilim_yok": 43360,
+   "bolge_bekleniyor": 55195,
+   "bolge_kullanildi": 13107,
+   "mum": 939,
+   "bolge_kirildi": 167,
+   "hacim": 133,
+   "rr": 33,
+   "stop_uzak": 15,
+   "hedef_yok": 3,
+   "htf": 3,
+   "likidite": 3,
+   "veri": 18,
+   "sinyal": 1
+  }
+ }
+}
