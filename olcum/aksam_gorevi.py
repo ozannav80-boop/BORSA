@@ -44,7 +44,8 @@ KILIT_OMRU = timedelta(minutes=90)             # daha eski kilit, kesilmiş bir 
 BASARI_ORANI = 0.90
 
 # Siteye gereken, kişisel veri içermeyen dosyalar. Portföy, takip, işlem ve diğer canlı defterler burada YOK.
-GONDERILECEK = ("siralama_defteri.csv", "olcum/sonuclar/siralama.json", "olcum/sonuclar/aksam_durum.json")
+GONDERILECEK = ("siralama_defteri.csv", "olcum/sonuclar/siralama.json", "olcum/sonuclar/aksam_durum.json",
+                "olcum/sonuclar/tarama_ozeti.json")
 # Bu adlar hiçbir koşulda gönderilmez (ikinci kilit; .gitignore'daki kişisel kayıtlar).
 ASLA = ("portfoy", "takip", "islem_gunlugu", "sanal_islemler", "gercek_islemler", "analist_cagrilari",
         "trader_ayar", "tahmin_defteri", "secret", "token", ".env", "aksam_ayar")
@@ -276,6 +277,15 @@ def kisisel_veri_denetimi(kok=KOK, dosyalar=GONDERILECEK):
             fazla = {"okunamadı"}
         if fazla:
             sorun.append(f"aksam_durum.json: beklenmeyen alan {sorted(fazla)}")
+    f = Path(kok) / "olcum" / "sonuclar" / "tarama_ozeti.json"
+    if f.exists():                       # Bugün sayfasının özeti: yalnız tarih, ışık, sayılar ve BIST 50 hisseleri
+        import bugun
+        try:
+            oz = json.loads(f.read_text(encoding="utf-8"))
+            ic = bugun.denetle(oz)
+        except Exception:
+            ic = ["okunamadı"]
+        sorun += [f"tarama_ozeti.json: {s}" for s in ic]
     return sorun
 
 

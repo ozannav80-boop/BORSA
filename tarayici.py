@@ -720,6 +720,8 @@ def aksam_calis(simdi=None, yazdir=print):
     """Akşam defterinin adımı: tara, deftere yaz, puanla, canlı JSON yaz. Hata olursa yalnızca bu adım atlanır."""
     simdi = simdi or istanbul_simdi()
     r = tam_tarama(simdi=simdi, yenile=True)
+    import bugun as BG   # Bugün sayfasının özeti (yalnız piyasa verisi); yazılamazsa adım başarısız sayılır, sonra yeniden denenir
+    BG.ozet_yaz(BG.ozet_olustur(r, simdi))
     n = deftere_yaz(defter_satirlari(r))
     yazdir(f"BIST 50 tarayıcı ({pd.Timestamp(r['tarih']):%d.%m.%Y}): {r['ozet']} Deftere {max(n, 0)} satır yazıldı"
            + (f"; veri alınamadı: {', '.join(s.replace('.IS', '') for s in r['hatalar'])}" if r["hatalar"] else "") + ".")

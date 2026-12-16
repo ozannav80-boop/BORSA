@@ -4052,10 +4052,9 @@ def bist50_tarayici(yer="trader"):
     eski = _gec.tarama_eski(r.get("tarih"), _ens.beklenen_son_kapanis("XU100.IS"))
     if eski:
         st.warning("Bu tarama son kapanıştan eski: kartlardaki senaryolar güncellenmeli. Yeniden tara.")
-    if not r["uygun"]:
-        st.info(_tara.UYGUN_YOK)
-        if piy.get("durum") == "kirmizi":
-            st.caption("Piyasa ışığı kırmızı: BIST100 200 günlük ortalamasının altında, bu yüzden hiçbir hisse uygun sayılmaz.")
+    if not r["uygun"]:   # kırmızı ışığın nedeni tek kutuda (TRADER'da hemen altında piyasa bandı da var)
+        st.info(_tara.UYGUN_YOK + (" Piyasa ışığı kırmızı (BIST100 200 günlük ortalamasının altında), bu yüzden hiçbir "
+                                   "hisse uygun sayılmaz." if piy.get("durum") == "kirmizi" else ""))
     for i, z in enumerate(r["uygun"][:_tara.KART_N]):
         _b50_kart(i, z, kanit_notu, yer, eski)
     tum = st.expander(f"Tüm liste ({len(r['uygun'])} uygun · {len(r['bekle'])} beklemede · {len(r['uzak'])} uzak dur"
@@ -4279,7 +4278,7 @@ def siralama_goster():
     _dn = ha.guvenli(lambda: _kanit.siralama_denemeleri_notu())
     if _dn:
         st.caption(_dn)
-    st.caption("Sıralama tek başına al/sat kararı değildir; Karar sekmesinin en üstündeki 'Bu ayın portföyü' kartı bu listeyi gösterir, istatistik motorunu değiştirmez. Aylık değişimde maliyet (komisyon + kayma) "
+    st.caption("Sıralama tek başına al/sat kararı değildir; Bugün sayfası bu listenin ilk 5'ini gösterir, istatistik motorunu değiştirmez. Aylık değişimde maliyet (komisyon + kayma) "
                "ödenir; seçilen hisseler aynı ayda birlikte düşebilir. Pozisyon büyüklüğünü toplam sermayene göre sınırla. "
                "Yatırım tavsiyesi değildir.")
 
@@ -4422,12 +4421,142 @@ def aksam_uyarisi_goster():
     try:
         u = _aksam.aksam_uyarisi()
         if u:
-            st.warning(u, icon=":material/schedule:")
+            st.warning(u)   # simge yok: tema yazı tipi uyarı simgesini metin gibi gösteriyordu
         h = _aksam.bist50_hatirlatma()
         if h:
             st.caption(":material/event: " + h)
     except Exception:
         pass
+
+
+# ======================= BUGÜN: açılış sayfası (bugun.py) =======================
+# Telefondan, borsa bilmeyen kullanıcı için: kaydırmadan piyasa ışığı, BIST 50 taraması ve aylık ilk-5. Ağdan veri
+# indirmez; akşam görevinin yazdığı olcum/sonuclar/tarama_ozeti.json, siralama.json ve siralama_defteri.csv okunur.
+import bugun as _bg  # noqa: E402
+
+GUN_ADI = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
+
+
+def analiz_sayfasi():
+    return st.Page(main, title="Hisse analizi", icon=":material/query_stats:", url_path="analiz")
+
+
+def bugun_sayfa_nesnesi():
+    return st.Page(bugun_sayfasi, title="Bugün", icon=":material/today:", default=True)
+
+
+def _bugun_ac(kod):
+    """Bugün sayfasından bir hissenin analizine geç; sembol kutusu main() başında doldurulur."""
+    st.session_state["acilacak_sembol"] = kod
+    st.switch_page(analiz_sayfasi())
+
+
+def bugun_sayfasi():
+    simdi = _aksam.istanbul_simdi()
+    try:
+        durum = _aksam.durum_oku()
+    except Exception:
+        durum = None
+    g = _bg.gorunum(_bg.ozet_oku(), simdi, durum)
+    try:
+        i5 = _bg.ilk5(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri(), simdi, durum)
+    except Exception:
+        i5 = None
+    st.markdown(f"**Bugün** · {GUN_ADI[simdi.weekday()]} {simdi:%d.%m.%Y}")
+    try:
+        au = _aksam.aksam_uyarisi(simdi, durum)
+    except Exception:
+        au = None
+    uy = _bg.eski_uyarisi(g, au)
+    if uy:
+        st.warning(uy)
+    elif au:
+        st.warning(au)
+
+    # 1) tek cümlelik durum
+    with st.container(border=True, key="bg_durum"):
+        isik = {"red": "🔴", "orange": "🟡", "green": "🟢"}.get(g["renk"], "⚪")
+        st.markdown(f"{isik} **:{g['renk']}[{g['cumle']}]**")
+        st.caption(g["anlam"])
+
+    # 2) BIST 50 taraması
+    with st.container(border=True, key="bg_tarama"):
+        if not g["var"]:
+            st.markdown("**BIST 50 taraması (1–5 gün):** kayıt yok. Akşam görevi her iş günü 19:00'dan sonra yazar; "
+                        "elle taramak için Hisse analizi → TRADER.")
+        else:
+            st.markdown(f"**BIST 50 taraması (1–5 gün):** {g['sayim']}")
+            if g["uygun_yok"]:
+                st.markdown(f"**:blue[{g['uygun_yok']}]**")
+            for i, z in enumerate(g["uygun"]):
+                if st.button(f"**{z['kod']}** · giriş {z['giris_y']} · zarar kes {z['stop_y']} · hedef {z['tp1_y']}",
+                             key=f"bg_uygun_{i}", icon=":material/chevron_right:", width="stretch", type="tertiary",
+                             help=f"{z['neden']} Risk/ödül {z['rr_y']}. Dokununca analizi açılır."):
+                    _bugun_ac(z["kod"])
+        _d, kanit = _tara.kanit_durumu()
+        ek = g["n_uygun"] - len(g["uygun"]) if g["var"] else 0
+        st.caption(f":orange[{kanit}]" + (" Dokun: analiz açılır." if g["uygun"] else "")
+                   + (f" +{ek} uygun daha: Hisse analizi → TRADER." if ek > 0 else ""))
+
+    # 3) aylık ilk-5
+    with st.container(border=True, key="bg_ilk5"):
+        if not i5:
+            st.markdown("**Aylık ilk 5**")
+            st.info("Sıralama henüz hesaplanmadı. Akşam görevi her iş günü günceller.")
+        else:
+            with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+                st.markdown("**Aylık ilk 5**")
+                if i5["kesin"]:
+                    st.badge("Kesin", icon=":material/verified:", color="green")
+                else:
+                    st.badge("Önizleme", icon=":material/visibility:", color="orange")
+            sec = st.pills("Aylık ilk 5 hisse", i5["kodlar"], key="bg_ilk5_sec", label_visibility="collapsed",
+                           format_func=lambda k: f"{i5['kodlar'].index(k) + 1}. {k}")
+            if sec:
+                _bugun_ac(sec)
+            st.markdown(f"Sonraki değişim: **{_bg.tarih_yaz(i5['degisim'])}** kapanışı · "
+                        + ("o güne kadar değişmez." if i5["kesin"] else "değişebilir, şimdi işlem yapma."))
+            if i5["eski"]:
+                st.caption(f":orange[Liste {_bg.tarih_yaz(i5['tarih'])} kapanışına göre, güncel değil.]")
+            st.caption(f":orange[{_bg.ILK5_NOTU}] Ayrıntı: Araçlar → Sıralama.")
+
+    # altında: arama ve verinin tarihi
+    with st.form("bg_ara", border=False, enter_to_submit=True):
+        with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
+            metin = st.text_input("Hisse ara", placeholder="THYAO, ASELS ya da AAPL", key="bg_ara_metin")
+            ara = st.form_submit_button("Aç", icon=":material/search:")
+    if ara:
+        k = _bg.ara_kodu(metin)
+        if k:
+            _bugun_ac(k)
+        st.warning("Bir hisse kodu yaz (ör. THYAO).")
+    tarihler = []
+    if g["var"]:
+        tarihler.append(f"tarama {_bg.tarih_yaz(g['veri_gunu'])} kapanışı"
+                        + (f" (kayıt {g['yazildi']:%d.%m.%Y %H:%M})" if g.get("yazildi") else ""))
+    else:
+        tarihler.append("tarama kaydı yok")
+    if i5:
+        tarihler.append(f"aylık liste {_bg.tarih_yaz(i5['tarih'])} kapanışı")
+    st.caption((":orange[:material/history:] " if g["eski"] else ":material/event: ") + "Verinin tarihi: "
+               + " · ".join(tarihler) + ". Kaynak Yahoo Finance (gecikmeli); yalnız kapanmış günler kullanılır.")
+    if g.get("liste_eski"):
+        st.caption(":orange[BIST 50 listesi eski olabilir; taramanın hisseleri yenilenmeli.]")
+    try:
+        h = _aksam.bist50_hatirlatma(simdi.date())
+        if h:
+            st.caption(":material/event: " + h)
+    except Exception:
+        pass
+    oturum_cubugu()
+    st.caption(f"**{_tara.TAVSIYE_NOTU}**")
+
+
+def uygulama():
+    """Giriş noktası: site 'Bugün' sayfasıyla açılır; hisse analizi ikinci sayfa (üstteki menü)."""
+    st.set_page_config(page_title="Yatırım Paneli", page_icon="📊", layout="wide")
+    tema_uygula()
+    st.navigation([bugun_sayfa_nesnesi(), analiz_sayfasi()], position="top").run()
 
 
 def ay_sonu_goster():
@@ -4438,12 +4567,7 @@ def ay_sonu_goster():
         return
     liste = g["liste"]
     st.markdown("**Ay sonu değişim** · sermayeni gir, kuralın listesine göre ne alıp satacağını gör")
-    if g["kesin"]:
-        st.success(f"Bu ayın listesi kesin: {g['tarih']:%d.%m.%Y} kapanışında seçildi. İşlemler ertesi iş günü açılışta yapılır; "
-                   f"liste {g['degisim']:%d.%m.%Y} kapanışına kadar değişmez.")
-    else:
-        st.info(f"Bu bir önizleme: liste {g['tarih']:%d.%m.%Y} kapanışına göre. Kesin liste **{g['degisim']:%d.%m.%Y}** kapanışında "
-                "belirlenir ve ertesi iş günü açılışta uygulanır. O güne kadar liste değişebilir; şimdi işlem yapma.")
+    (st.success if g["kesin"] else st.info)(_bg.ilk5_cumlesi(g))      # Bugün sayfasıyla aynı cümle
     try:
         elde_takip = _dg.eldekiler(_dg.takip_temizle(_dg.takip_oku())) if _kayit.yetkili() else {}
     except _kayit.KayitHatasi as ex:
@@ -6681,12 +6805,17 @@ def bist_sembolu(sembol):
 
 
 def main():
-    st.set_page_config(page_title="Yatırım Paneli", page_icon="📊", layout="wide")
-    tema_uygula()
+    """'Hisse analizi' sayfası (uygulama() içinden; site Bugün sayfasıyla açılır)."""
     oturum_cubugu()
     aksam_uyarisi_goster()
-    # BIST 50 tarayıcısındaki "Analizi aç" bu üç widget'ı Session State'ten değiştirir; varsayılanlar burada bir kez
-    for _k, _v in (("tur_sec", "Hisse (BIST / ABD)"), ("sembol_girdi", "AAPL"), ("gorunum", "Özet")):
+    # Bugün sayfasından gelen hisse (arama kutusu, uygun hisse ya da ilk-5'e dokunma)
+    ac = st.session_state.pop("acilacak_sembol", None)
+    if ac:
+        st.session_state.update(tur_sec="Hisse (BIST / ABD)", sembol_girdi=ac, gorunum="Özet")
+    # BIST 50 tarayıcısındaki "Analizi aç" bu üç widget'ı Session State'ten değiştirir; varsayılanlar burada bir kez.
+    # Sayfa değişince widget durumu silinir; sembol kutusu son bakılan hisseyle (yoksa boş) gelir, AAPL ile değil.
+    for _k, _v in (("tur_sec", "Hisse (BIST / ABD)"), ("sembol_girdi", st.session_state.get("son_sembol", "")),
+                   ("gorunum", "Özet")):
         st.session_state.setdefault(_k, _v)
 
     ust1, ust2, ust3 = st.columns([1.3, 2, 0.7], vertical_alignment="bottom")
@@ -6703,6 +6832,7 @@ def main():
         if st.button("Yenile", icon=":material/refresh:", width="stretch"):
             st.cache_data.clear()
     if not sembol:
+        st.info("Bir hisse kodu yaz: THYAO, ASELS ya da AAPL. Piyasanın genel durumu menüdeki Bugün sayfasında.")
         st.stop()
 
     iskelet = ui_iskelet()
@@ -6721,6 +6851,8 @@ def main():
         iskelet.empty()
         st.error(f"'{sembol}' için veri bulunamadı. Sembolü kontrol et (BIST için sonuna .IS ekle).")
         st.stop()
+    if tur_sec.startswith("Hisse"):
+        st.session_state["son_sembol"] = st.session_state.get("sembol_girdi", "")
     # Şirket bilgisine bağlı olanlar: Google haber sorguları, dış etkenlerin fiyatları, ana etkenin haberleri
     _inf = (v or {}).get("info", {}) or {}
     ek = [(google_haber, q) for q in ha.guvenli(lambda: haber_sorgulari(sembol, _inf)) or []]
@@ -6848,4 +6980,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    uygulama()

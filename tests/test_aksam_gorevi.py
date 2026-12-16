@@ -311,8 +311,13 @@ def test_gonder_yalnizca_listedeki_dosyalar_gider(depo):
                                                 encoding="utf-8-sig")
     (yerel / "olcum" / "sonuclar" / "siralama.json").write_text('{"son": 1}', encoding="utf-8")
     A.durum_yaz(_durum("2026-12-31 19:00", "2026-12-31"), yerel / "olcum" / "sonuclar" / "aksam_durum.json")
+    import bugun
+    bugun.ozet_yaz({"veri_gunu": "2026-12-31", "yazildi": "2026-12-31 19:20", "n_liste": 50, "n_uygun": 0, "n_bekle": 3,
+                    "n_uzak": 47, "n_veri_yok": 0, "uygun": [], "liste_eski": False,
+                    "piyasa": {"durum": "kirmizi", "endeks": 10700.0, "sma50": 11300.0, "sma200": 13200.0}},
+                   yerel / "olcum" / "sonuclar" / "tarama_ozeti.json")
     ok, m = A.gonder(yerel, git=git, dene=True)
-    assert ok and "siralama_defteri.csv" in m and "takip" not in m
+    assert ok and "siralama_defteri.csv" in m and "tarama_ozeti.json" in m and "takip" not in m
     assert _g(yerel, "rev-parse", "HEAD") == _g(uzak, "rev-parse", "main")   # dene: hiçbir şey değişmedi
     ok, m = A.gonder(yerel, git=git, mesaj="Akşam defteri 31.12.2026 (otomatik)")
     assert ok, m

@@ -70,4 +70,5 @@ olcum/sonuclar/tarayici_canli.json
 # Akşam defteri çalıştırıcısının yerel kilidi ve ayarı (otomatik gönderim açık/kapalı)
 olcum/aksam.kilit
 olcum/sonuclar/aksam_durum.tmp
+olcum/sonuclar/tarama_ozeti.tmp
 aksam_ayar.json

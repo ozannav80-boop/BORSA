@@ -1,5 +1,41 @@
 # Devam notu (16.12.2026)
 
+## 16.12.2026 gece: "Bugün" açılış sayfası (telefon, borsa bilmeyen kullanıcı)
+- **Site artık AAPL yerine Bugün ile açılır.** `st.navigation` iki sayfa: **Bugün** (varsayılan, `/`) ve **Hisse
+  analizi** (`/analiz`, eski `main()`); telefonda menü soldaki "»" düğmesinde. Giriş noktası `uygulama()`. Sembol
+  kutusu oturumda son bakılan hisseyle, yoksa boş gelir (boşsa "Bir hisse kodu yaz" der, veri indirmez).
+- **Kaydırmadan (375×812'de):** (1) piyasa ışığı tek cümle ("Piyasa kırmızı, yeni kısa vade alımı için uygun
+  değil.") + anlamı (BIST100, 50/200 günlük); (2) BIST 50 taraması: "50 hisseden …'i uygun, …'i beklemede", en çok 3
+  uygun hisse (dokununca analiz açılır), yoksa "Bugün uygun hisse yok, beklemek de bir karardır."; not "Geçmiş testte
+  kanıtlanmadı, emir değil adaydır."; (3) aylık ilk-5 (dokununca analiz), Kesin/Önizleme rozeti, sonraki değişim
+  tarihi, not "Testi geçti ama sonucu yıllara göre değişiyor.". Altında: hisse arama, verinin tarihi, giriş, tavsiye notu.
+- **Hız:** sayfa ağdan veri indirmez. Akşam görevi taramadan hemen sonra (`tarayici.aksam_calis`)
+  `olcum/sonuclar/tarama_ozeti.json` yazar (`bugun.py`): veri günü, yazılma anı, ışık + BIST100/50/200 günlük, sayılar,
+  en çok 3 uygun hissenin giriş/zarar kes/hedef/R-Ö. Neden/koşul metni yok. `bugun.denetle` alan adlarını, türleri ve
+  sembolleri (bist50.json) denetler; geçmeyen dosya yazılmaz ve okunmaz. Yazılamazsa tarayıcı adımı başarısız sayılır,
+  görev sonraki saatte yeniden dener. Elle: `python -m bugun --yaz` (önbellekli tarama, yalnız özeti yazar, defterlere
+  dokunmaz); 16.12 özeti böyle yazıldı, akşam log'uyla aynı (0 uygun, 7 beklemede, ışık kırmızı).
+- **Gönderim:** dosya `GONDERILECEK`'te; `kisisel_veri_denetimi` onu `bugun.denetle` ile denetler. `.tmp` gitignore'da.
+- **Eski kayıt:** veri günü beklenen günden (akşam görevinin hedef akşamı, 19:00 + 1 saat pay; hafta sonu Cuma; görev
+  daha yeni bir günü yazdıysa o gün) eskiyse en üstte "Kayıt eski: son tarama GG.AA.YYYY kapanışına ait, … bekleniyordu"
+  (+ görevin son hatası). Görev o akşamı aynı veri günüyle tamamladıysa (resmî tatil) eski sayılmaz. Dosya yoksa
+  "Piyasa durumu bilinmiyor: günlük tarama kaydı henüz yok." İlk-5 önizlemesi eskiyse kendi kutusunda tarih yazar.
+- **Sadeleştirme (bilgi kaybı yok):** Ay sonu ekranı kesin/önizleme cümlesini `bugun.ilk5_cumlesi`'nden alır (Bugün ile
+  aynı); tarayıcıda kırmızı ışığın açıklaması ayrı satır yerine "uygun yok" kutusunda (TRADER'da ışık üç kez
+  söyleniyordu); Sıralama aracının artık ekranda olmayan "Bu ayın portföyü" kartına atfı Bugün'e çevrildi; uyarı/bilgi
+  kutularından `:material/` simgesi kaldırıldı (tema yazı tipi kuralı simgeyi "history", "schedule" gibi metin gösteriyordu).
+- **Test:** `tests/test_bugun.py` (20 test, parametrelerle 34): izinli alanlar, bozuk özeti yakalama, dosya yok/bozuk,
+  akşam adımının yazması, gönderim + kişisel veri denetimi, kırmızı/sarı cümle, eskilik (görev bitmeden, hafta sonu,
+  tatil, görev yeni günü yazıp özet eski kalmışsa), ilk-5 kesin/önizleme/eski, AppTest: kırmızı + uygun yok, dosya yok,
+  eski kayıt, 4 uygundan 3'ü, site Bugün ile açılır (ikinci açılış < 5 sn). `test_aksam_gorevi`'ndeki gönderim testi
+  yeni dosyayı da gönderir. Tam takım: 527 geçti, 14 atlandı (yerel test Postgres'i kapalı).
+- **Telefonda bakıldı (375×812, ekran görüntüsü):** bugünkü kayıt (kırmızı, uygun yok), dosya yok, eski kayıt, sarı + 4
+  uygundan 3'ü. Arama → THYAO analizi; ilk-5'te TUPRS'a dokunma → analizi; menüden geri dönüş; konsolda hata yok.
+- Değişmedi: al/sat kuralları, tarayıcı ve K1–K4 şartları, sıralama, `motor.karar()`. Yeni sinyal yok.
+- **Dikkat:** yerelde gönderilmemiş kod commit'leri var (56604d6 Google girişi + Supabase'den beri); otomatik akşam
+  gönderimi bu yüzden bekliyor. Kod gönderilince site Bugün ile açılır; 56604d6 sitede `SITE_KURULUM.md` ayarlarını ister
+  (yoksa kişisel bölümler kapalı kalır, Bugün sayfası etkilenmez).
+
 ## 16.12.2026: karar katmanı ve yapı motoru (PLAN.md 37, olcum/RAPOR_33_YAPI.md)
 - **A. Karar katmanı (commit 270a1b4, ölçülmedi; al/sat eşikleri değişmedi):**
   - `enstruman.py`: BIST spot / VİOP / ABD hissesi / emtia / döviz / kripto / endeks profilleri (saat dilimi, seans,

@@ -1,0 +1,17 @@
+{
+ "veri_gunu": "2026-12-16",
+ "yazildi": "2026-12-16 19:43",
+ "piyasa": {
+  "durum": "kirmizi",
+  "endeks": 10707.79,
+  "sma50": 11329.9658,
+  "sma200": 13208.8025
+ },
+ "n_liste": 50,
+ "n_uygun": 0,
+ "n_bekle": 7,
+ "n_uzak": 43,
+ "n_veri_yok": 0,
+ "uygun": [],
+ "liste_eski": false
+}
