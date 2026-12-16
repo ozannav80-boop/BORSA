@@ -22,7 +22,8 @@ TAZE_PAYI = timedelta(hours=1)   # akşam görevi 19:00'da başlar, ~30 dakikada
 OZET_ANAHTAR = {"veri_gunu", "yazildi", "piyasa", "n_liste", "n_uygun", "n_bekle", "n_uzak", "n_veri_yok", "uygun",
                 "liste_eski"}
 PIYASA_ANAHTAR = {"durum", "endeks", "sma50", "sma200"}
-UYGUN_ANAHTAR = {"sembol", "kaynak", "giris", "stop", "tp1", "rr"}
+UYGUN_ANAHTAR = {"sembol", "kaynak", "giris", "stop", "tp1", "rr", "rejim"}   # rejim isteğe bağlı (PLAN.md 40)
+REJIMLER = ("YUKSELEN", "DUSEN", "YATAY", "OYNAK", None)
 DURUMLAR = ("yesil", "sari", "kirmizi", None)
 
 KANIT_NOTU = "Geçmiş testte kanıtlanmadı."
@@ -70,7 +71,8 @@ def ozet_olustur(r, simdi=None):
         endeks = _f(c.iloc[-1])
         sma50 = _f(c.rolling(50).mean().iloc[-1]) if len(c) >= 50 else None
     uygun = [{"sembol": z["sembol"], "kaynak": z.get("kaynak"), "giris": _f(z.get("giris")), "stop": _f(z.get("stop")),
-              "tp1": _f(z.get("tp1")), "rr": _f(z.get("rr"))} for z in (r.get("uygun") or [])[:KART_N]]
+              "tp1": _f(z.get("tp1")), "rr": _f(z.get("rr")), "rejim": z.get("rejim")}
+             for z in (r.get("uygun") or [])[:KART_N]]
     return {"veri_gunu": None if r.get("tarih") is None else f"{pd.Timestamp(r['tarih']):%Y-%m-%d}",
             "yazildi": f"{simdi:%Y-%m-%d %H:%M}",
             "piyasa": {"durum": piy.get("durum"), "endeks": endeks, "sma50": sma50, "sma200": _f(piy.get("sma200"))},
@@ -139,6 +141,8 @@ def denetle(oz, semboller=None):
             sorun.append(f"uygun: bilinmeyen kaynak {z.get('kaynak')!r}")
         if any(not isinstance(z.get(k), sayi) or isinstance(z.get(k), bool) for k in ("giris", "stop", "tp1", "rr")):
             sorun.append("uygun: sayı olmayan değer")
+        if z.get("rejim") not in REJIMLER:
+            sorun.append(f"uygun: bilinmeyen rejim {z.get('rejim')!r}")
     return sorun
 
 
@@ -205,13 +209,31 @@ def gorunum(oz, simdi, durum=None):
     for z in oz.get("uygun") or []:
         neden = TR.NEDEN_UYGUN.get(z.get("kaynak"), "") + (" Piyasa temkinli: yarım boyut." if d == "sari" else "")
         uygun.append(dict(z, kod=kod(z["sembol"]), neden=neden, giris_y=_sayi(z["giris"], 2), stop_y=_sayi(z["stop"], 2),
-                          tp1_y=_sayi(z["tp1"], 2), rr_y=TR.rr_yaz(z["rr"])))
+                          tp1_y=_sayi(z["tp1"], 2), rr_y=TR.rr_yaz(z["rr"]), kart_notu=kart_notu(z)))
     yz = oz.get("yazildi")
     return {"var": True, "eski": eski, "veri_gunu": vg, "beklenen": bek, "cumle": DURUM_CUMLE[d], "anlam": anlam,
             "renk": RENK[d], "sayim": TR.ozet_cumlesi(oz["n_liste"], oz["n_uygun"], oz["n_bekle"]),
             "n_uygun": oz["n_uygun"], "n_bekle": oz["n_bekle"], "uygun": uygun[:KART_N],
             "uygun_yok": None if oz["n_uygun"] else TR.UYGUN_YOK,
             "yazildi": datetime.strptime(yz, "%Y-%m-%d %H:%M") if yz else None, "liste_eski": bool(oz.get("liste_eski"))}
+
+
+def kart_notu(z):
+    """PLAN.md 40: taramanın UYGUN dediği hisse Özet kartında başka durumda görünebilir; fark adıyla yazılır, gizlenmez.
+    Dönüş: tek cümle ya da None."""
+    import karar_dili as KD
+    if z.get("kaynak") != "kisa":
+        import trader_kurulum as T
+        return (f"Bu aday {T.AD.get(z.get('kaynak'), z.get('kaynak'))} kurulumundan; hisse kartındaki kısa vade planı "
+                "başka bir okuma, orada farklı durum görebilirsin.")
+    rj = z.get("rejim")
+    esik = KD.REJIM_ESIK.get(rj, KD.REJIM_ESIK[None]) if "rejim" in z else None
+    if rj == "OYNAK":
+        return "Hisse aşırı oynak rejimde: hisse kartında yeni kısa vade girişi yok (Uzak Dur)."
+    if esik and z.get("rr") is not None and float(z["rr"]) < esik:
+        return (f"Rejim {KD.REJIM_AD[rj]}: hisse kartında kısa vade eşiği 1 : {_sayi(esik, 1)}, bu adayın R/Ö'sü altında "
+                "kaldığı için orada Uzak Dur.")
+    return None
 
 
 def eski_uyarisi(g, aksam_uyari=None):

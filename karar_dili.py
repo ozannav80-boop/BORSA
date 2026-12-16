@@ -198,6 +198,26 @@ def _yazi(x, yedek="—"):
     return x or yedek
 
 
+def tarama_notu(oz, sembol, plan_gunu=None):
+    """PLAN.md 40: hisse bugünkü BIST 50 taramasının UYGUN listesindeyse tek cümle (Özet kutusu ile Bugün aynı şeyi
+    anlatsın). oz: bugun.ozet_oku() (None olabilir). plan_gunu: kartın son kapanış günü; tarama başka güne aitse None."""
+    if not isinstance(oz, dict):
+        return None
+    z = next((x for x in oz.get("uygun") or [] if isinstance(x, dict) and x.get("sembol") == sembol), None)
+    if z is None:
+        return None
+    try:
+        import pandas as pd
+        if plan_gunu is not None and oz.get("veri_gunu") and pd.Timestamp(oz["veri_gunu"]).date() != pd.Timestamp(plan_gunu).date():
+            return None
+        import trader_kurulum as T
+        ad = "kısa vade planı" if z.get("kaynak") == "kisa" else f"{T.AD.get(z.get('kaynak'), z.get('kaynak'))} kurulumu"
+        return (f"BIST 50 taraması bugün bu hisseyi {ad} ile uygun saydı (giriş {_f(z.get('giris'))}, zarar kes "
+                f"{_f(z.get('stop'))}, TP1 {_f(z.get('tp1'))}, R/Ö 1 : {G._o(z.get('rr'))}).")
+    except Exception:
+        return None
+
+
 def cikti(kd, lot=None):
     """PLAN.md 39: sabit sıra, dört bölüm → [(başlık, [satır, ...])]:
     1) Durum, 2) Piyasa ve yapı, 3) Plan / şartlar (yalnız Uygun / Teyit), 4) Neden işlem yok / Ne bekleniyor / Kural notu.
@@ -223,6 +243,9 @@ def cikti(kd, lot=None):
         s3 = ["Plan yok: şu an giriş şartı oluşmadı, zarar kes ve hedef verilmez."]
     s4 = []
     ned = _yazi(kd.get("neden"), "")
+    tn = kd.get("tarama") if isinstance(kd.get("tarama"), str) else None
+    if tn and du != "uygun":
+        s4.append(tn + " Bu kutu yalnız kısa vade planına bakar ve kuralları daha sıkıdır; buradaki neden aşağıda.")
     if du == "uygun":
         b4 = "Kural notu"
         s4 += [ned] if ned else []

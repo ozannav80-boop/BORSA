@@ -1,5 +1,20 @@
 # Devam notu (16.12.2026)
 
+## 16.12.2026 gece (3–4): trader disiplini katmanı (PLAN.md 39 ve 40)
+- Kullanıcı "klasik gösterge yorumundan çıkıp çelişkisiz, risk odaklı karar motoru" isteğini iki kez verdi. 37/38'e karşı
+  denetlendi; al/sat kuralı, tarayıcının UYGUN/BEKLE/UZAK sonucu, canlı defterler değişmedi. Yeni kurallar yalnız temkin,
+  ölçülmedi. Sıradaki önerilen iş: rejim eşiği + piyasa ışığını eski kısa vade kartının işlemlerinde ölçmek (ön kayıtla).
+- **39 (Özet):** `karar_dili` rejim_oku (kısa vade R/Ö eşiği yükselen 1,5; yatay/düşen/okunamadı 2,0; oynak giriş yok),
+  piyasa_oku (BIST kısa vade, kırmızıda Uygun → Teyit, sarıda lot riski yarıya), htf_kod (haftalık yapı tek kaynak: yapı
+  motoru), cikti (Durum → Piyasa ve yapı → Plan / şartlar → Neden işlem yok); `islem_plani.satis_nedeni` ("yön aşağı"
+  yalnız eğilim aşağıyken); `risk/gunluk.koruma` (−2R gün / 3 ardışık zarar). Grafik, sağ kutu ve kartlar tek karardan.
+- **40 (öteki ekranlar):** tarayıcı metni satis_nedeni ile; VİOP ekranı aynı rejim/fren/yapı kaynağıyla (önce haftalık
+  yapı "okunamadı" yazıyordu); tarayıcı UYGUN hisseye `rejim` kodu yazar (yalnız bilgi), Bugün kartında Özet ile farkı
+  adıyla yazar (`bugun.kart_notu`), Özet kutusu hisse taramada UYGUN ise "BIST 50 taraması bugün bu hisseyi … uygun
+  saydı" satırı (`karar_dili.tarama_notu`); fiyat bandın içindeyse "%100 olasılık" yerine "Fiyat şu an bandın içinde."
+- **Test:** `tests/test_trader_disiplini.py` (34). Tam takım 561 geçti, 14 atlandı (yerel Postgres kapalı). Ekranda: TUPRS,
+  AKBNK (Özet + VİOP), AAPL, Bugün; 375 px'te taşma yok.
+
 ## 16.12.2026 gece (2): "kurumsal yapı + katı risk" isteğinin yeniden denetimi (PLAN.md 38)
 - Kullanıcı 37'deki isteği yeniden verdi. Madde madde denetim: 1–7'nin hepsi 37A/37B'de vardı; iki eksik kapatıldı.
   Al/sat kuralı, `seriler()` (RAPOR_33), `motor.karar()`, tarayıcı, K1–K4, canlı defterler değişmedi. Yeni sinyal yok.

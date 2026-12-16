@@ -197,3 +197,55 @@ def test_grafik_cizgileri_kutuyla_ayni():
     ty = KD.karar(kart(tp1=112.0), BIST, piyasa={"durum": "kirmizi", "ad": "kırmızı"})
     c = {e: f for f, e, _ in cizgi(kart(tp1=112.0), ty)}
     assert ty["durum"] == "teyit" and c["ZARAR KES"] == 95.0 and c["TP1"] == ty["tp1"] and c["TP2"] == ty["tp2"]
+
+
+# ---------------------------------------------------------------- PLAN.md 40: öteki ekranlar
+def _oz(z, gun="2026-12-16"):
+    return {"veri_gunu": gun, "uygun": [z]}
+
+
+Z_KISA = {"sembol": "AKBNK.IS", "kaynak": "kisa", "giris": 55.2, "stop": 54.3, "tp1": 56.8, "rr": 1.78, "rejim": "YATAY"}
+
+
+def test_tarama_notu_ozet_kutusunda():
+    n = KD.tarama_notu(_oz(Z_KISA), "AKBNK.IS", pd.Timestamp("2026-12-16"))
+    assert n.startswith("BIST 50 taraması bugün bu hisseyi kısa vade planı ile uygun saydı") and "1 : 1,8" in n
+    assert KD.tarama_notu(_oz(Z_KISA), "THYAO.IS") is None
+    assert KD.tarama_notu(_oz(Z_KISA, "2026-12-15"), "AKBNK.IS", pd.Timestamp("2026-12-16")) is None   # eski tarama
+    assert KD.tarama_notu(None, "AKBNK.IS") is None and KD.tarama_notu({"uygun": "bozuk"}, "AKBNK.IS") is None
+    k2 = dict(Z_KISA, kaynak="K2")
+    assert "Sıkışmadan kırılım kurulumu" in KD.tarama_notu(_oz(k2), "AKBNK.IS")
+    kd = KD.karar(kart(tp1=109.0), BIST, rejim=RJ["YATAY"])                        # kutu: Uzak Dur (rejim eşiği)
+    kd["tarama"] = n
+    b = KD.cikti(kd)
+    assert b[3][1][0].startswith("BIST 50 taraması") and any("eşik 2" in s for s in b[3][1])
+    kd = KD.karar(kart(tp1=112.0), BIST)
+    kd["tarama"] = n
+    assert not any("taraması" in s for _, ss in KD.cikti(kd) for s in ss)        # ikisi de uygunsa tekrar yazılmaz
+
+
+def test_bugun_kart_notu_ve_denetim():
+    import bugun as BG
+    assert "Uzak Dur" in BG.kart_notu(Z_KISA) and "1 : 2,0" in BG.kart_notu(Z_KISA)
+    assert BG.kart_notu(dict(Z_KISA, rejim="YUKSELEN")) is None
+    assert BG.kart_notu(dict(Z_KISA, rr=2.4)) is None
+    assert "oynak" in BG.kart_notu(dict(Z_KISA, rejim="OYNAK"))
+    assert "Geri çekilmede alım" in BG.kart_notu(dict(Z_KISA, kaynak="K1"))
+    eski = {k: v for k, v in Z_KISA.items() if k != "rejim"}                      # eski kayıt: rejim alanı yok
+    assert BG.kart_notu(eski) is None
+    oz = {"veri_gunu": "2026-12-16", "yazildi": "2026-12-16 19:30", "piyasa": {"durum": "yesil", "endeks": 1.0,
+          "sma50": 1.0, "sma200": 1.0}, "n_liste": 50, "n_uygun": 1, "n_bekle": 0, "n_uzak": 49, "n_veri_yok": 0,
+          "uygun": [Z_KISA], "liste_eski": False}
+    izin = {"AKBNK.IS"}
+    assert BG.denetle(oz, izin) == [] and BG.denetle(dict(oz, uygun=[eski]), izin) == []
+    assert any("rejim" in s for s in BG.denetle(dict(oz, uygun=[dict(Z_KISA, rejim="<script>")]), izin))
+
+
+def test_tarayici_uygunda_rejim_bilgisi_sonucu_degistirmez(monkeypatch):
+    import tarayici as TR
+    from yardimci import sabit_ohlcv
+    x = sabit_ohlcv(n=400, seed=3)
+    sahte = {"sembol": "AAA.IS", "sonuc": TR.UYGUN, "rr": 2.0, "uzaklik_atr": None}
+    monkeypatch.setattr(TR, "hisse_tara", lambda d, s, p: dict(sahte, sembol=s))
+    r = TR.tara({"AAA.IS": x}, sabit_ohlcv(n=400, seed=5), ["AAA.IS"])
+    assert len(r["uygun"]) == 1 and r["uygun"][0]["rejim"] in KD.REJIM_AD and r["uygun"][0]["sonuc"] == TR.UYGUN

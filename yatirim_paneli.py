@@ -3903,9 +3903,11 @@ def viop_goster(d, sembol, para, hist, mk):
         kd_v = _kd.karar(kv_, pr_v, _ens.veri_durumu(d, sembol, viop=True),
                          _gec.denetle(kv_, can.get("satir") if can.get("sembol") == sembol else None, d.index[-1]),
                          olcum=_ip.olcum_cumlesi("kisa", kv_["durum"], _json_oku(Path(__file__).with_name("olcum")
-                                                                                 / "sonuclar" / _ip.SONUC_JSON)))
+                                                                                 / "sonuclar" / _ip.SONUC_JSON)),
+                         rejim=_kd.rejim_oku(d), fren=kayip_freni(), uzun=(ipv or {}).get("uzun"),
+                         yapi=ha.guvenli(lambda: yapi_onbellek(sembol, d.index[-1], d)))   # PLAN.md 40: Özet ile aynı
         renk_ = {"uygun": "green", "teyit": "blue", "uzak": "red", "gecersiz": "orange"}[kd_v["durum"]]
-        st.markdown(f"**Kısa vade (VİOP): :{renk_}[{kd_v['etiket']}]** · plan türü: {kv_['ad']}  \n{_e(kd_v['yon_yapi'])}")
+        st.markdown(f"**Kısa vade (VİOP): :{renk_}[{kd_v['etiket']}]** · plan türü: {kv_['ad']}  \n{_e(kd_v['piyasa_yapi'])}")
         if kd_v["neden"]:
             st.caption(kd_v["neden"])
         st.caption(f"{pr_v.seans}. " + _ens.zaman_satiri(d, can.get("satir") if can.get("sembol") == sembol else None, sembol))
@@ -4493,6 +4495,8 @@ def bugun_sayfasi():
                              key=f"bg_uygun_{i}", icon=":material/chevron_right:", width="stretch", type="tertiary",
                              help=f"{z['neden']} Risk/ödül {z['rr_y']}. Dokununca analizi açılır."):
                     _bugun_ac(z["kod"])
+                if z.get("kart_notu"):                       # PLAN.md 40: Bugün ↔ Özet farkı adıyla
+                    st.caption(z["kart_notu"])
         _d, kanit = _tara.kanit_durumu()
         ek = g["n_uygun"] - len(g["uygun"]) if g["var"] else 0
         st.caption(f":orange[{kanit}]" + (" Dokun: analiz açılır." if g["uygun"] else "")
@@ -6204,6 +6208,9 @@ def karar_kutulari(ip, sembol, dtum, ist=None):
                            fren=fr if v == "kisa" else None)
     out["kisa"]["yapi"] = _ym.panel_satiri(y, _json_oku(Path(__file__).with_name("olcum") / "sonuclar" / _ym.SONUC_JSON),
                                            pr.tur)
+    if pr.tur == "bist_spot":                              # PLAN.md 40: Bugün ↔ Özet farkı adıyla
+        import bugun as _bg
+        out["kisa"]["tarama"] = _kd.tarama_notu(ha.guvenli(_bg.ozet_oku), sembol, gun)
     return out
 
 
@@ -6339,8 +6346,11 @@ def vade_karti(k, ist, hesap=0, sira=None, kd=None, kasa=None):
                  ("Zarar kes / geçersizlik", kd["gecersizlik"]), ("Hedefler ve R/Ö", _kd.hedef_satiri(kd))]
     if k.get("olasilik") is not None and p is not None:
         gun = _ip.KISA["tetik"] if k["vade"] == "kisa" else _ip.UZUN["tetik"]
-        satir[1] = (satir[1][0], satir[1][1] + f" {gun} iş gününde banda gelme olasılığı: %{round(100 * k['olasilik'])} "
-                                               "(hissenin son 2 yılı).")
+        bant = p.get("bant") or (None, None)
+        icinde = bant[1] is not None and k.get("fiyat") is not None and k["fiyat"] <= bant[1]   # PLAN.md 40: "%100" değil
+        satir[1] = (satir[1][0], satir[1][1] + (" Fiyat şu an bandın içinde." if icinde else
+                                               f" {gun} iş gününde banda gelme olasılığı: %{round(100 * k['olasilik'])} "
+                                               "(hissenin son 2 yılı)."))
     ek = [("Fikrimi değiştirecek şey", k["fikir"])]      # elinde varsa: kartların altında tek kutu
     ks = k.get("kirilim_secenek")
     if ks:

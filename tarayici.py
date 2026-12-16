@@ -385,7 +385,8 @@ def hisse_tara(d, sembol, piy, hd=None, t=None, kart=None, kurulum=None):
             return out
     # uzak dur
     if du == "aciga_satis":
-        out["neden"] = "Kısa vadede yön aşağı; alım için uygun değil."
+        from islem_plani import satis_nedeni      # PLAN.md 40: "yön aşağı" yalnız eğilim aşağıyken (Özet ile aynı cümle)
+        out["neden"] = satis_nedeni(k)
     elif du == "simdi_al":
         out["neden"] = "Risk/ödül 1,5'in altında ya da zarar kes yok."
     else:
@@ -441,7 +442,12 @@ def tara(veriler, xu, liste, hatalar=None, ilerleme=None):
             hatalar[s] = f"son veri {pd.Timestamp(x.index[-1]):%d.%m.%Y}, güncel değil"
             continue
         try:
-            sonuc.append(hisse_tara(gostergeler(x), s, piy))
+            dg = gostergeler(x)
+            r = hisse_tara(dg, s, piy)
+            if r["sonuc"] == UYGUN:               # PLAN.md 40: yalnız bilgi (Bugün kartı ↔ Özet rejim eşiği); sonucu değiştirmez
+                import karar_dili as KD
+                r["rejim"] = KD.rejim_oku(dg)["kod"]
+            sonuc.append(r)
         except Exception:
             hatalar[s] = "hesaplanamadı"
     if ilerleme:

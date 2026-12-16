@@ -126,7 +126,12 @@ def test_kurulum_adayi_ve_en_yuksek_risk_odul():
 
 def test_aciga_satis_alim_listesine_karismaz():
     r = TR.hisse_tara(_d(), "AAA.IS", YESIL, kart=_kart("aciga_satis", 100.0, 102.0, 96.0), kurulum=[])
-    assert r["sonuc"] == TR.UZAK and "yön aşağı" in r["neden"]
+    assert r["sonuc"] == TR.UZAK and "alım şartı yok" in r["neden"]
+    r = TR.hisse_tara(_d(), "AAA.IS", YESIL, kart=dict(_kart("aciga_satis", 100.0, 102.0, 96.0), yon="aşağı"), kurulum=[])
+    assert "eğilim aşağı" in r["neden"]
+    r = TR.hisse_tara(_d(), "AAA.IS", YESIL, kart=dict(_kart("aciga_satis", 100.0, 102.0, 96.0), yon="yatay",
+                                                       kirilim=(90.0, 92.0)), kurulum=[])
+    assert "aşağı" not in r["neden"] and "eğilim yatay" in r["neden"]       # PLAN.md 40: çelişki yok
 
 
 def test_bekle_kosullari():
