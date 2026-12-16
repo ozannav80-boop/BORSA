@@ -1339,6 +1339,43 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       lot yazılmaz, nedeni yazılır.
     - Testler `tests/test_istek_denetimi.py`.
 
+39. **Trader disiplini katmanı: tek kaynak, rejim eşiği, piyasa ışığı, kayıp freni, sabit çıktı sırası** (16.12.2026,
+    kullanıcının "klasik gösterge yorumundan çıkıp çelişkisiz, risk odaklı karar motoru" isteği). 37A/38'e karşı denetlendi;
+    enstrüman, geçersizlik, TP1/TP2, R/Ö, lot ve kasa riski, spot/VİOP ayrımı orada var. Ekranda bulunan eksikler:
+    (a) Özet'te piyasa rejimi (trend / yatay) yok; (b) Bugün sayfası "piyasa kırmızı, kısa vade alımı yok" derken hisse
+    kartı "İşlem Koşulu Uygun" diyebiliyor (tarayıcı aynı hisseye BEKLE der); (c) haftalık yapı iki ayrı fonksiyondan
+    geliyor (`islem_plani.haftalik_yapi` bitmemiş haftayı da sayar, yapı motoru yalnız tamamlanmış haftaları), ikisi
+    çelişebilir; (d) kısa vade kartı destek kırılınca da satış tarafına düşüyor ama metin her zaman "kısa vadede yön aşağı"
+    yazıyor: eğilim "yatay" iken aynı kutuda "yön aşağı" çıkıyor; (e) ardışık / günlük kayıp freni yok; (f) kutu sırası
+    istenen sırada değil (neden, plandan önce). **AL/SAT KURALI DEĞİŞMEZ; aşağıdakiler yalnızca daha temkinli gösterir
+    (eşik sıkılaşır, asla gevşemez), ölçülmedi, "kanıtlı" diye sunulmaz.** motor.karar(), aylık ilk-5, tarayıcı, K1–K4,
+    yapı motoru sinyali ve canlı defterler değişmez.
+    - **Tek yapı kaynağı:** ekranın her yerinde haftalık yapı = yapı motorunun okuması (tamamlanmış haftalar, pivot n = 2);
+      okunamazsa `islem_plani.haftalik_yapi`. Metinde üç ayrı etiket: "Yapı (haftalık)", "Kısa vadeli eğilim (günlük)",
+      "Uzun vade eğilimi". Satış tarafı kartının nedeni gerçek eğilimden yazılır: eğilim aşağıysa "kısa vadeli eğilim
+      aşağı", değilse "destek kırıldı" ya da "eğilim {yatay}, satış tarafı ağır basıyor"; "yön aşağı" yalnızca eğilim
+      aşağıyken yazılır.
+    - **Rejim (yalnız kısa vade, son kapanmış gün, mevcut `rejim.rejim_serisi`):** YUKSELEN → "Trend (yukarı)", DUSEN →
+      "Trend (aşağı)", YATAY → "Yatay / kararsız", OYNAK → "Aşırı oynak", okunamazsa "okunamadı". Kısa vade R/Ö (TP1)
+      eşiği: yükselen trendde 1,5 (değişmez); yatay / kararsız, düşen trend ve okunamadı → 2,0; aşırı oynak → yeni kısa
+      vade girişi yok (Uzak Dur). Eşik altındaki plan "Uzak Dur – düşük kalite (rejim)" olur. Uzun vade eşiği 1,5 kalır.
+      (RAPOR_16: rejime göre fark gösterilemedi; bu yüzden eşik yalnız sıkılaştırır, gevşetmez.)
+    - **Piyasa ışığı (yalnız BIST spot, kısa vade; tarayıcıyla aynı `trader_kurulum.piyasa_isigi`, XU100 kapanmış mumlar):**
+      kırmızı → "İşlem Koşulu Uygun" kart "Teyit Bekleniyor"a iner, neden tarayıcının cümlesi ("Hissede şart oluştu ama
+      piyasa ışığı kırmızı; piyasa düzelmeden alım yok."); Teyit kartına "piyasa kırmızıyken şart oluşsa da alım yok" notu.
+      Sarı → lot hesabında risk yarıya (tarayıcının "yarım boyut"u). Endeks verisi yoksa "piyasa ışığı okunamadı" notu.
+    - **Kayıp freni (`risk/gunluk.koruma`, işlem günlüğünün kapanmış işlemleri):** son kapanan işlemlerden üst üste ≥ 3
+      zarar → "yeni işlem yok (bugün), sonraki işlemde risk yarıya"; bugün kapanan işlemlerin toplamı ≤ −2R → "günlük
+      kayıp sınırı, bugün yeni işlem yok". Fren açıkken "İşlem Koşulu Uygun" → "Uzak Dur" (neden fren). Günlük yoksa ya da
+      okunamazsa yalnız sabit kural notu: "Günde −2R'de ya da üst üste 3 zararda o gün yeni işlem yok."
+    - **Sabit çıktı sırası (sağ kutu, her vade; `karar_dili.cikti`):** 1) Durum (dört etiketten biri), 2) Piyasa ve yapı
+      (rejim · yapı · eğilim · piyasa ışığı, tek satır), 3) Plan / şartlar (tetikleyici, zarar kes / geçersizlik, TP1 – TP2
+      ve R/Ö; yalnız Uygun / Teyit), 4) Neden işlem yok / kural notu (ne beklenecek; tekrar bakılacak seviye). Lot ve kasa
+      riski kartta (38). Eksik / NaN / None girdide hata yok, "—" ya da "okunamadı" yazılır.
+    - **Grafik ile kutu:** grafikteki plan çizgileri kutunun gösterdiği plandan gelir (`plan_goster`): kutu planı
+      göstermiyorsa grafik de çizmez; Teyit'e inen kartta plan çizgileri kalır.
+    - Testler `tests/test_trader_disiplini.py`.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
