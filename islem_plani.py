@@ -680,6 +680,17 @@ def kart(sonuc, d, bist=True, sembol="", hesap=None, olasilik=True):
     return k
 
 
+def satis_nedeni(k):
+    """PLAN.md 39: satış tarafına düşen kısa vade kartının nedeni GERÇEK eğilimden yazılır. Kart destek kırılınca da satış
+    tarafına düşer; eğilim 'yatay' iken 'yön aşağı' yazmak aynı kutuda çelişki olurdu."""
+    yon = k.get("yon") or "—"
+    if yon == "aşağı":
+        return "Kısa vadeli eğilim aşağı: alım şartı yok."
+    if k.get("kirilim"):
+        return f"Destek kırıldı (kısa vadeli eğilim {yon}): satış tarafı ağır basıyor, alım şartı yok."
+    return f"Kısa vadeli eğilim {yon}, satış tarafı ağır basıyor: alım şartı yok."
+
+
 def spot_gorunumu(k, profil=None):
     """PLAN.md 37 (1. adım): açığa satışın yolu olmayan enstrümanda (spot hisse, ABD, emtia...) kısa vade kartı
     "AÇIĞA SATIŞ FIRSATI" yerine UZAK DUR gösterir; VİOP yönlendirmesi spot grafiğe girmez. Hesap ve ölçüm (canlı defter,
@@ -691,7 +702,7 @@ def spot_gorunumu(k, profil=None):
     ilk = k.get("ilk_direnc_bolge")
     k.update(durum="uzak_dur", ad=DURUM_AD["uzak_dur"], renk=DURUM_RENK["uzak_dur"], plan=None, lot=None,
              tekrar_bak=k_y(ilk["ust"], k) if ilk else None,
-             neden="Kısa vadede yön aşağı: alım şartı yok."
+             neden=satis_nedeni(k)
                    + (" Açığa satış senaryosu yalnızca Araçlar → VİOP ekranında değerlendirilir."
                       if profil is None or profil.aciga_satis == "viop" else ""))
     k["metin"] = kart_metni(k, None)
@@ -725,7 +736,8 @@ def kart_metni(k, sonuc):
         ozet = f"Yön {yon_ad}. Fiyat güçlü dirence çok yakın; geçerse yol açılıyor."
         alim = f"{f(p['giris'])} üstünde hacimli (ortalamanın ≥ 1,2 katı) günlük kapanış gelirse al; gelmezse işlem yok."
     elif du == "aciga_satis":
-        ozet = f"{on}kısa vadede yön aşağı; yukarı tepkiler satış fırsatı olarak okunuyor."
+        ozet = (f"{on}kısa vadeli eğilim aşağı; yukarı tepkiler satış fırsatı olarak okunuyor." if yon_ad == "aşağı" else
+                f"{on}kısa vadeli eğilim {yon_ad}; destek kırıldığı için yukarı tepkiler satış fırsatı olarak okunuyor.")
         alim = (f"VİOP'ta açığa satış: {f(p['bant'][0])} – {f(p['bant'][1])} bandına tepki gelir"
                 + (" (kırılan desteğin geri testi)" if p.get("geri_test") else "")
                 + f", dönüş mumu yapar ve günlük kapanış {f(p['bant'][0])} altında olursa sat ({DONUS_SATIS}).")

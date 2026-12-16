@@ -6186,40 +6186,68 @@ def karar_kutulari(ip, sembol, dtum, ist=None):
     import karar_dili as _kd
     can = st.session_state.get("_canli") or {}
     canli = can.get("satir") if can.get("sembol") == sembol else None
+    import yapi_motoru as _ym
     pr = _ens.profil(sembol)
     vd = _ens.veri_durumu(dtum, sembol)
     gun = dtum.index[-1] if len(dtum) else None
     out = {"zaman": _ens.zaman_satiri(dtum, canli, sembol) + f" · {pr.ad}: {pr.seans}"}
+    # PLAN.md 39: tek yapı kaynağı (yapı motoru, tamamlanmış haftalar), rejim, piyasa ışığı, kayıp freni
+    y = ha.guvenli(lambda: yapi_onbellek(sembol, gun, dtum)) if vd["tamam"] else None
+    rj = _kd.rejim_oku(dtum)
+    pi = _kd.piyasa_oku(piyasa_kapali()) if pr.tur == "bist_spot" else None
+    fr = kayip_freni()
     for v in ("kisa", "uzun"):
         k = ip[v]
         g = _gec.denetle(k, canli, gun)
-        out[v] = _kd.karar(k, pr, vd, g, uzun=ip["uzun"] if v == "kisa" else None,
-                           yapi=ip["uzun"].get("haftalik_yapi") if v == "uzun" else None,
-                           olcum=_ip.olcum_cumlesi(v, k["durum"], ist))
-    import yapi_motoru as _ym
-    y = ha.guvenli(lambda: yapi_onbellek(sembol, gun, dtum)) if vd["tamam"] else None
+        out[v] = _kd.karar(k, pr, vd, g, uzun=ip["uzun"] if v == "kisa" else None, yapi=y,
+                           olcum=_ip.olcum_cumlesi(v, k["durum"], ist), rejim=rj, piyasa=pi,
+                           fren=fr if v == "kisa" else None)
     out["kisa"]["yapi"] = _ym.panel_satiri(y, _json_oku(Path(__file__).with_name("olcum") / "sonuclar" / _ym.SONUC_JSON),
                                            pr.tur)
     return out
 
 
+def piyasa_kapali():
+    """XU100'ün kapanmış mumları (piyasa ışığı; tarayıcı ve Bugün sayfasıyla aynı ışık). Alınamazsa None."""
+    xu = ha.guvenli(lambda: benchmark_yukle("XU100.IS"))
+    if xu is None or not len(xu):
+        return None
+    k, _ = _ens.kapali_mumlar(xu, "XU100.IS")
+    return k
+
+
+def kayip_freni():
+    """İşlem günlüğünden kayıp freni (risk.gunluk.koruma). Kişisel veri: global önbelleğe girmez, oturumda 2 dk tutulur."""
+    import time
+    from risk import gunluk as _gn
+    on = st.session_state.get("_kayip_freni")
+    if on and time.time() - on[0] < 120:
+        return on[1]
+    df = ha.guvenli(lambda: _gn.oku_ekran()[0])
+    fr = _gn.koruma(df)
+    st.session_state["_kayip_freni"] = (time.time(), fr)
+    return fr
+
+
 def karar_ozeti(kd, baslik):
-    """Sağ üst kutuda bir vadenin özeti: durum, yön ve yapı, giriş şartı, geçersizlik, TP1/TP2/R:R."""
+    """Sağ üst kutuda bir vadenin özeti, sabit sırayla (PLAN.md 39, karar_dili.cikti): durum, piyasa ve yapı,
+    plan / şartlar, neden işlem yok / kural notu."""
     import karar_dili as _kd
-    rk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(kd["renk"], "#A5B4FC")
-    st.markdown(f"<div style='color:#9CA3AF;font-size:.78rem;margin-top:4px'>{_e(baslik)}</div>"
-                f"<div style='font-size:1.45rem;font-weight:700;color:{rk};line-height:1.2'>{_e(kd['etiket'])}</div>"
-                f"<div style='color:#9CA3AF;font-size:.82rem'>{_e(kd['yon_yapi'])}</div>"
-                + (f"<div style='color:#9CA3AF;font-size:.82rem'>Yapı: {_e(kd['yapi']['metin'])}"
-                   + (f" · {_e(kd['yapi']['sart'])}" if kd["yapi"].get("sart") else "")
-                   + f" <i>({_e(kd['yapi']['not'])})</i></div>" if kd.get("yapi") else "")
-                + (f"<div style='color:#FCD34D;font-size:.88rem'>{_e(kd['neden'])}</div>" if kd["neden"] else "")
-                + f"<div style='color:#D1D5DB;margin:2px 0 0'>{_e(kd['giris'])}</div>"
-                + (f"<div style='color:#D1D5DB'>{_e(kd['gecersizlik'])} · {_e(_kd.hedef_satiri(kd))}</div>"
-                   if kd["plan_goster"] else "")
-                + (f"<div style='color:#9CA3AF;font-size:.78rem'>{_e(kd['olcum'])}</div>"
-                   if kd["plan_goster"] and kd.get("olcum") else "")
-                + "<div style='margin-bottom:6px'></div>", unsafe_allow_html=True)
+    rk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(kd.get("renk"), "#A5B4FC")
+    bol = _kd.cikti(kd)
+    sar = "overflow-wrap:anywhere;white-space:normal"
+    html = (f"<div style='color:#9CA3AF;font-size:.78rem;margin-top:4px'>{_e(baslik)}</div>"
+            f"<div style='font-size:1.45rem;font-weight:700;color:{rk};line-height:1.2;{sar}'>{_e(kd.get('etiket', ''))}"
+            + (f"<span style='color:#9CA3AF;font-size:.8rem;font-weight:400'> · plan türü: {_e(kd['alt_etiket'])}</span>"
+               if kd.get("plan_goster") and kd.get("alt_etiket") else "") + "</div>")
+    renk = {1: "#9CA3AF", 2: "#D1D5DB", 3: "#FCD34D"}
+    for i, (b, satirlar) in enumerate(bol[1:], 1):
+        html += (f"<div style='color:#6B7280;font-size:.7rem;letter-spacing:.04em;margin-top:5px'>{_e(b.replace('i', 'İ').upper())}</div>"
+                 + "".join(f"<div style='color:{renk[i] if not (i == 3 and j > 0) else '#D1D5DB'};font-size:"
+                           f"{'.82rem' if i == 1 else '.88rem'};{sar}'>{_e(x)}</div>" for j, x in enumerate(satirlar)))
+    if kd.get("plan_goster") and kd.get("olcum"):
+        html += f"<div style='color:#9CA3AF;font-size:.75rem;margin-top:3px;{sar}'>{_e(kd['olcum'])}</div>"
+    st.markdown(html + "<div style='margin-bottom:6px'></div>", unsafe_allow_html=True)
 
 
 def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
@@ -6228,6 +6256,7 @@ def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
     import ozet as _oz
     ist = _json_oku(Path(__file__).with_name("olcum") / "sonuclar" / _ip.SONUC_JSON)
     uyari = _ip.kanitli_uyari(ip["kisa"], sira)           # kanıtlı bilgi ölçülmemiş önerinin önünde
+    kd = karar_kutulari(ip, sembol, dtum, ist)             # grafik, sağ kutu ve kartlar aynı karardan
     sol, sag = st.columns([3, 2], gap="medium")
     with sol:
         olaylar = {k: v["tarihler"] for k, v in (kv["py_ist"] or {}).items()}
@@ -6239,11 +6268,10 @@ def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
                                 help="Kapalıyken yalnızca seçili vadenin bandı, zarar kes, TP1, TP2 ve 20/50/200 günlük "
                                      "ortalamalar çizilir. Açınca Bollinger, 100 günlük ortalama, trend çizgileri, izler ve pivot da gelir.")
         kk = ip["kisa"] if vs == "Kısa vade" else ip["uzun"]
-        kdv = karar_kutulari(ip, sembol, dtum, ist)["kisa" if vs == "Kısa vade" else "uzun"]
+        kdv = kd["kisa" if vs == "Kısa vade" else "uzun"]      # grafik çizgileri kutunun gösterdiği plandan (PLAN.md 39)
         tv_grafik(dtum, {"atr": kk["atr"]}, olaylar if ayrinti else None, sembol, para,
                   ta=(ta or {}).get("grafik") if ayrinti else None, yukseklik=330, sade=not ayrinti,
                   ek_cizgi=_ip.grafik_cizgileri(kk if kdv["plan_goster"] else dict(kk, plan=None)))
-    kd = karar_kutulari(ip, sembol, dtum, ist)
     with sag:
         with st.container(border=True):
             if uyari:
@@ -6305,8 +6333,10 @@ def vade_karti(k, ist, hesap=0, sira=None, kd=None, kasa=None):
     satir = [("Durum", m["ozet"]), ("Satış yeri ve şartı" if sat else "Alım yeri ve şartı", m["alim"]),
              ("Hedef", m["hedef"] + (f" · {m['hedef2']}" if m.get("hedef2") else "")), ("Zarar kes / iptal", m["zarar"])]
     if kd is not None:
-        satir = [("Durum", kd["neden"] or m["ozet"]), ("Giriş şartı", kd["giris"]), ("Hedefler", _kd.hedef_satiri(kd)),
-                 ("Geçersizlik / zarar kes", kd["gecersizlik"])]
+        dur = (f"{m['ozet']} {kd['neden']}" if kd["durum"] == "teyit" and kd["neden"] and m.get("ozet")
+               else kd["neden"] or m["ozet"])            # teyitte planın açıklaması kalır, not eklenir (PLAN.md 39)
+        satir = [("Durum", dur), ("Tetikleyici (giriş şartı)", kd["giris"]),
+                 ("Zarar kes / geçersizlik", kd["gecersizlik"]), ("Hedefler ve R/Ö", _kd.hedef_satiri(kd))]
     if k.get("olasilik") is not None and p is not None:
         gun = _ip.KISA["tetik"] if k["vade"] == "kisa" else _ip.UZUN["tetik"]
         satir[1] = (satir[1][0], satir[1][1] + f" {gun} iş gününde banda gelme olasılığı: %{round(100 * k['olasilik'])} "
@@ -6317,12 +6347,14 @@ def vade_karti(k, ist, hesap=0, sira=None, kd=None, kasa=None):
         ek.append(("Alt seçenek – KIRILIMDA AL", _ip.kirilim_secenek_metni(ks).replace("Kırılımda al: ", "")))
     if p and hesap:
         ka = kasa or {}
-        kr = ha.guvenli(lambda: _kd.kasa_riski(p, hesap, ka.get("risk") or k.get("risk_orani")
-                                               or _kd.VARSAYILAN_RISK[k["vade"]], bist=ka.get("bist", True),
-                                               para=ka.get("para", "TL"), sembol=ka.get("sembol"),
-                                               kesirli=ka.get("kesirli", False)))
+        r_ = ka.get("risk") or k.get("risk_orani") or _kd.VARSAYILAN_RISK[k["vade"]]
+        sari = bool(kd and (kd.get("piyasa") or {}).get("durum") == "sari")     # tarayıcının "yarım boyut"u
+        if sari:
+            r_ = r_ / 2
+        kr = ha.guvenli(lambda: _kd.kasa_riski(p, hesap, r_, bist=ka.get("bist", True), para=ka.get("para", "TL"),
+                                               sembol=ka.get("sembol"), kesirli=ka.get("kesirli", False)))
         if kr:
-            ek.append(("Lot ve kasa riski", kr["metin"]))
+            ek.append(("Lot ve kasa riski", kr["metin"] + (" Piyasa ışığı sarı: risk yarıya indirildi." if sari else "")))
     bilgi = []
     if k.get("tepki"):
         t = k["tepki"]
@@ -6335,7 +6367,8 @@ def vade_karti(k, ist, hesap=0, sira=None, kd=None, kasa=None):
             for z, g, r in k["direnc_listesi"][:4]))
     if k["vade"] == "uzun":
         w = {1: "1 (taban)", 2: "2 (yükseliş)", 3: "3 (tepe)", 4: "4 (düşüş)"}.get(k.get("weinstein"), "—")
-        bilgi.append(f"Haftalık yapı: {k.get('haftalik_yapi', '—')} · Weinstein evresi {w}")
+        bilgi.append(f"Yapı (haftalık): {kd['htf_ad'] if kd and kd.get('htf_ad') else k.get('haftalik_yapi', '—')} · "
+                     f"Weinstein evresi {w}")
     ust = []                                             # kanıtlı bilgi en üstte
     uy = _ip.kanitli_uyari(k, sira)
     if uy:

@@ -98,3 +98,46 @@ def sermaye_egrisi(df, baslangic):
     kz = ((r["cikis"] - r["giris"]) * r["yon"].fillna(1) * r["lot"].fillna(0)).to_numpy(float)
     egri = baslangic + np.concatenate([[0.0], np.cumsum(kz)])
     return float(egri[-1]), float(egri.max())
+
+
+# ---------------------------------------------------------------- kayıp freni (PLAN.md 39; ölçülmedi, yalnız korur)
+ARDISIK_ZARAR = 3          # son kapanan işlemlerden üst üste bu kadar zarar → bugün yeni işlem yok
+GUNLUK_R = -2.0            # bugün kapanan işlemlerin toplamı bu kadar R ya da daha kötü → bugün yeni işlem yok
+KORUMA_KURAL = "Kural: günde −2R kayıpta ya da üst üste 3 zararda o gün yeni işlem yok; sonraki işlemde risk yarıya."
+
+
+def koruma(df, bugun=None):
+    """İşlem günlüğünün kapanmış işlemlerinden kayıp freni. df: oku() biçimi (boş / None olabilir). bugun: tarih (yoksa
+    İstanbul'da bugün). Dönüş: {aktif, neden, ardisik, bugun_R, kural}. Okunamayan satırlar atlanır; hata vermez."""
+    out = {"aktif": False, "neden": None, "ardisik": 0, "bugun_R": 0.0, "kural": KORUMA_KURAL}
+    if df is None or not len(df):
+        return out
+    try:
+        r = r_carpani(df)
+        t = pd.to_datetime(df["cikis_tarih"], errors="coerce")
+        k = pd.DataFrame({"R": r, "t": t}).dropna().sort_values("t", kind="stable")
+    except (KeyError, TypeError, ValueError):
+        return out
+    if not len(k):
+        return out
+    n = 0
+    for x in k["R"].to_numpy(float)[::-1]:
+        if x < 0:
+            n += 1
+        else:
+            break
+    if bugun is None:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        bugun = datetime.now(ZoneInfo("Europe/Istanbul")).date()
+    bugun = pd.Timestamp(bugun).normalize()
+    tt = k["t"].dt.tz_localize(None) if getattr(k["t"].dt, "tz", None) is not None else k["t"]
+    bR = float(k.loc[tt.dt.normalize() == bugun, "R"].sum())
+    out.update(ardisik=n, bugun_R=bR)
+    if bR <= GUNLUK_R:
+        out.update(aktif=True, neden=f"Kayıp freni: bugün kapanan işlemler toplam {bR:+.1f}R (sınır {GUNLUK_R:.0f}R); "
+                                     "bugün yeni işlem yok.".replace(".", ",", 1))
+    elif n >= ARDISIK_ZARAR:
+        out.update(aktif=True, neden=f"Kayıp freni: son {n} işlem üst üste zararla kapandı; bugün yeni işlem yok, sonraki "
+                                     "işlemde risk yarıya.")
+    return out

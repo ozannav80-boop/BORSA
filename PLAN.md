@@ -1375,6 +1375,11 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Grafik ile kutu:** grafikteki plan çizgileri kutunun gösterdiği plandan gelir (`plan_goster`): kutu planı
       göstermiyorsa grafik de çizmez; Teyit'e inen kartta plan çizgileri kalır.
     - Testler `tests/test_trader_disiplini.py`.
+    - **Yapıldı (16.12.2026):** `karar_dili.py` (rejim_oku, piyasa_oku, htf_kod, cikti; karar() yeni parametrelerle,
+      verilmezse eski davranış), `islem_plani.satis_nedeni`, `risk/gunluk.koruma`, panelde `karar_kutulari` /
+      `karar_ozeti` / `vade_karti`. Ekranda denetlendi (TUPRS, AKBNK, AAPL; 375 px genişlikte taşma yok): AKBNK'ta
+      tarayıcı BEKLE, kart "Teyit Bekleniyor"; grafik etiketleri (bant, zarar kes, TP1, TP2, tekrar bak) kutuyla aynı.
+      Rejim etiketi "Rejim (ana trend, 50/200 gün)" diye yazılır: kısa vadeli eğilimle karıştırılmasın.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
