@@ -1,5 +1,19 @@
 # Devam notu (16.12.2026)
 
+## 16.12.2026 gece (2): "kurumsal yapı + katı risk" isteğinin yeniden denetimi (PLAN.md 38)
+- Kullanıcı 37'deki isteği yeniden verdi. Madde madde denetim: 1–7'nin hepsi 37A/37B'de vardı; iki eksik kapatıldı.
+  Al/sat kuralı, `seriler()` (RAPOR_33), `motor.karar()`, tarayıcı, K1–K4, canlı defterler değişmedi. Yeni sinyal yok.
+- **Arz bölgesi** (`yapi_motoru.arz_bolgesi`, ölçülmedi): son 20 günde son teyitli dibin altına ilk kapanış → [b−15, b]
+  içindeki en yüksek tepe günü, bölge [max(açılış, kapanış), tepe], 0,25–1 ATR. Fiyat üstünde kapanınca gösterilmez.
+  Yalnız Özet'in "Yapı:" satırında "arz bölgesi ölçülmedi" notuyla. TUPRS 16.12: 352,25 – 356,00 (fiyat 324,75).
+- **Kasa riski** (`karar_dili.kasa_riski`): Özet kartındaki lot satırı artık Araçlar → Risk ile aynı hesap (masraf,
+  fiyat adımı, %1 üst sınır): "13 lot (≈ 3.954,67 TL) · zarar keste −248,74 TL (kasanın %0,25'i) · TP1'de +497,64 TL ·
+  masraf sonrası R/Ö 1 : 2,0". Risk seçimi "Bir işlemde kasadan en çok": Varsayılan (kısa %0,5, uzun %1) / %0,25 / %0,5 /
+  %1. Masraf sonrası R/Ö < 1,5 → "Pas – düşük kalite". ABD'de USD yazar.
+- Bulunan hata (düzeltildi, yeni kodda): `vade_karti` içinde `ks` adı kırılım seçeneğine aitti, risk ayarını eziyordu.
+- **Test:** `tests/test_istek_denetimi.py` (10). Tam takım geçti (Postgres kapalı: 14 atlandı). Panelde bakıldı: TUPRS
+  (arz bölgesi, lot %1 → 52, %0,25 → 13), AAPL (plan yok → lot satırı yok, arz bölgesi "Ölçülmedi (yalnız BIST…)").
+
 ## 16.12.2026 gece: "Bugün" açılış sayfası (telefon, borsa bilmeyen kullanıcı)
 - **Site artık AAPL yerine Bugün ile açılır.** `st.navigation` iki sayfa: **Bugün** (varsayılan, `/`) ve **Hisse
   analizi** (`/analiz`, eski `main()`); telefonda menü soldaki "»" düğmesinde. Giriş noktası `uygulama()`. Sembol

@@ -106,6 +106,41 @@ def hedef_satiri(kd):
     return s
 
 
+VARSAYILAN_RISK = {"kisa": 0.005, "uzun": 0.01}     # islem_plani KISA / UZUN risk oranıyla aynı
+
+
+def _para(x, para):
+    from tarayici import fiyat_yaz
+    return f"{fiyat_yaz(x)} {para}".rstrip()
+
+
+def kasa_riski(plan, sermaye, risk, bist=True, para="TL", sembol=None, kesirli=False):
+    """Özet kartının lot satırı (PLAN.md 38): Araçlar → Risk ile aynı hesap (risk.boyut.risk_hesabi: komisyon + kayma,
+    fiyat adımı, %1 üst sınır). plan: {giris, stop, tp1, tp2}. Dönüş: {metin, kalite, lot} ya da None (sermaye / plan
+    yoksa). Hesap engel verirse lot yazılmaz, nedeni yazılır."""
+    if not plan or not sermaye or plan.get("giris") is None or plan.get("stop") is None:
+        return None
+    from risk.boyut import risk_hesabi, yz_ek
+    try:
+        r = risk_hesabi(sermaye, plan["giris"], plan["stop"], plan.get("tp1"), risk=str(risk), sembol=sembol, bist=bist,
+                        kesirli=kesirli, hedef2=plan.get("tp2"))
+    except (TypeError, ValueError, ArithmeticError) as e:
+        return {"metin": f"Lot hesaplanamadı ({type(e).__name__}).", "kalite": "yok", "lot": None}
+    if r["engel"]:
+        return {"metin": f"Lot hesaplanmadı: {r['engel']}.", "kalite": "yok", "lot": None}
+    lot = (f"{r['lot']:,.6f}".rstrip("0").rstrip(".") if kesirli else f"{int(r['lot']):,}").replace(",", ".")
+    s = (f"{lot} lot (≈ {_para(r['pozisyon_tl'], para)}) · zarar keste −{_para(r['stop_kayip'], para)} "
+         f"(kasanın {yz_ek(r['stop_oran'], 2)})")
+    if r["hedef_kazanc"] is not None:
+        from tarayici import rr_yaz
+        s += f" · TP1'de +{_para(r['hedef_kazanc'], para)} · masraf sonrası R/Ö {rr_yaz(r['rr_net'])}"
+    par = [s]
+    if r.get("kalite") == "dusuk":
+        par.append(f"Pas – düşük kalite: masraf sonrası R/Ö {G._o(G.KALITE_ESIK)}'in altında")
+    par += [u for u in r["uyarilar"] if not (r.get("kalite") == "dusuk" and u.startswith("Hedef riske göre küçük"))]
+    return {"metin": ". ".join(p.rstrip(". ") for p in par) + ".", "kalite": r.get("kalite"), "lot": r["lot"]}
+
+
 def tarayici_durumu(sonuc, eski=False):
     """BIST 50 tarayıcı sonucu (tarayici.UYGUN / BEKLE / UZAK / VERI_YOK) → dört durumdan biri. eski: tarama son
     kapanmış günden eski (kartlar güncellenmeli)."""

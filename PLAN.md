@@ -1320,6 +1320,25 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       günlük yapı, kırılım, talep bölgesi, süpürme) ve "Ölçüldü (RAPOR_33): … kanıtı yok: harita, karar değil" notuyla
       görünür. ABD/emtia/VİOP'ta "Ölçülmedi (yalnız BIST hissesinde ölçüldü)". Şartlar gevşetilmez.
 
+38. **İsteğin yeniden denetimi: kalan iki eksik** (16.12.2026, kullanıcı aynı "kurumsal yapı + katı risk + sade çıktı"
+    isteğini yeniden verdi). Madde madde denetim: enstrüman ayrımı (`enstruman.py`), HTF + BOS/CHoCH + talep bölgesi +
+    süpürme (`yapi_motoru.py`), MA/RSI/MACD yalnız yan bilgi, hacim 1,2 × 20 gün ortalaması, ATR + yapısal zarar kes,
+    senaryo geçersizliği ve veri zaman satırı (`gecerlilik.py`, `enstruman.zaman_satiri`), R/Ö ve "Pas – düşük kalite",
+    dört durumlu karar dili (`karar_dili.py`) 37A/37B'de var. Kalan eksikler (ikisi de AL/SAT KURALINI DEĞİŞTİRMEZ,
+    yeni sinyal değil, ölçüm gerektirmez):
+    - **Arz bölgesi (harita, ölçülmedi):** yapı satırında yalnız talep bölgesi vardı. Simetrik tanım: son 20 gün içinde
+      günlük kapanış o gün bilinen son teyitli günlük dibin altına ilk kez inerse (düşüş kırılımı; o an günlük yapı
+      yükselişteyse CHoCH, değilse BOS), [b−15, b] içindeki en yüksek tepenin günü z: bölge = [max(Open_z, Close_z), High_z],
+      genişlik 0,25–1 ATR. Fiyat bölgenin üstünde kapanmışsa bölge bozulmuş sayılır, gösterilmez. Yalnız "Yapı:" satırında,
+      "arz bölgesi ölçülmedi" notuyla; karar kutusunun durumunu değiştirmez, açığa satış önermez (spot).
+      `seriler()` (RAPOR_33'te ölçülen fonksiyon) değişmez.
+    - **Özet'te kasa riski:** lot satırı masrafsız basit formüldü ve TL yazmıyordu. Artık Araçlar → Risk ile aynı
+      `risk.boyut.risk_hesabi` (komisyon + kayma, fiyat adımı, %1 üst sınır): lot, pozisyon tutarı, zarar keste kayıp ve
+      kasaya oranı, TP1'de kazanç, masraf sonrası R/Ö; masraf sonrası R/Ö < 1,5 ise "Pas – düşük kalite". Risk oranı
+      seçilebilir (varsayılan kısa vade %0,5, uzun vade %1; %0,25 / %0,5 / %1). Hesap engel verirse (ör. zarar kes ≥ giriş)
+      lot yazılmaz, nedeni yazılır.
+    - Testler `tests/test_istek_denetimi.py`.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için

@@ -6261,13 +6261,20 @@ def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
                 st.markdown(f":orange[:material/warning:] {_e(u_)}")
         st.session_state.setdefault("hesap_lot", 0)
         st.number_input("Sermaye (lot hesabı için)", min_value=0, step=10_000, key="hesap_lot",
-                        help="Girersen lot: sermaye × risk / |giriş − zarar kes|. Risk kısa vadede %0,5, uzun vadede %1.")
+                        help="Girersen her kartta lot, zarar keste kayıp ve TP1'de kazanç (masraf dahil, Araçlar → Risk "
+                             "ile aynı hesap) yazılır.")
+        risk_sec = st.segmented_control("Bir işlemde kasadan en çok", list(OZ_RISK), key="hesap_risk",
+                                        default="Varsayılan") or "Varsayılan"
+        st.caption("Varsayılan: kısa vade %0,5, uzun vade %1. Üst sınır %1.")
     hesap = st.session_state.get("hesap_lot") or 0
+    tur = _ens.tur(sembol)
+    kasa = {"bist": tur == "bist_spot", "para": "TL" if para in ("₺", "TL", "TRY") else (para or "").strip(),
+          "sembol": sembol if tur == "bist_spot" else None, "kesirli": tur == "kripto", "risk": OZ_RISK[risk_sec]}
     k1, k2 = st.columns(2, gap="medium")
     with k1:
-        vade_karti(ip["kisa"], ist, hesap, sira, kd["kisa"])
+        vade_karti(ip["kisa"], ist, hesap, sira, kd["kisa"], kasa)
     with k2:
-        vade_karti(ip["uzun"], ist, hesap, sira, kd["uzun"])
+        vade_karti(ip["uzun"], ist, hesap, sira, kd["uzun"], kasa)
     elinde_kutusu(ip["anlatim"].get("elinde") or _ip.elinde_ortak(ip["kisa"], ip["uzun"]))
     analist_bolumu(ip["anlatim"], uyari)
 
@@ -6280,9 +6287,13 @@ def elinde_kutusu(satirlar):
                     unsafe_allow_html=True)
 
 
-def vade_karti(k, ist, hesap=0, sira=None, kd=None):
+OZ_RISK = {"Varsayılan": None, "%0,25": 0.0025, "%0,5": 0.005, "%1": 0.01}
+
+
+def vade_karti(k, ist, hesap=0, sira=None, kd=None, kasa=None):
     """Bir vadenin kartı: 4 ana madde + fikrimi değiştirecek şey · elinde varsa · lot. kd: karar_dili.karar() (dört
-    durum; plan geçersiz / düşük kalite / veri yetersizse plan satırları gösterilmez)."""
+    durum; plan geçersiz / düşük kalite / veri yetersizse plan satırları gösterilmez). kasa: kasa riski ayarı
+    {bist, para, sembol, kesirli, risk (None = vadenin varsayılanı)} (PLAN.md 38)."""
     import islem_plani as _ip
     import karar_dili as _kd
     import ozet as _oz
@@ -6305,8 +6316,13 @@ def vade_karti(k, ist, hesap=0, sira=None, kd=None):
     if ks:
         ek.append(("Alt seçenek – KIRILIMDA AL", _ip.kirilim_secenek_metni(ks).replace("Kırılımda al: ", "")))
     if p and hesap:
-        ek.append(("Lot", f"{_ip.lot(p['giris'], p['stop'], hesap, k['risk_orani']):,}".replace(",", ".")
-                   + f" (sermayenin %{_oz._o(100 * k['risk_orani']).replace(',0', '')}'i riskte)"))
+        ka = kasa or {}
+        kr = ha.guvenli(lambda: _kd.kasa_riski(p, hesap, ka.get("risk") or k.get("risk_orani")
+                                               or _kd.VARSAYILAN_RISK[k["vade"]], bist=ka.get("bist", True),
+                                               para=ka.get("para", "TL"), sembol=ka.get("sembol"),
+                                               kesirli=ka.get("kesirli", False)))
+        if kr:
+            ek.append(("Lot ve kasa riski", kr["metin"]))
     bilgi = []
     if k.get("tepki"):
         t = k["tepki"]

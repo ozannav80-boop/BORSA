@@ -186,6 +186,51 @@ def seriler(d, bist=True, fiyat_carpani=None):
     return out
 
 
+def arz_bolgesi(d):
+    """Son günün arz bölgesi (PLAN.md 38; harita, ÖLÇÜLMEDİ; seriler() ve sinyali değiştirmez). Talep bölgesinin simetriği:
+    son KIRILIM_BAKIS gün içinde kapanış o gün bilinen son teyitli günlük dibin altına ilk kez inerse (düşüş kırılımı),
+    [b−15, b] içindeki en yüksek tepenin günü z: bölge = [max(Open_z, Close_z), High_z], genişlik 0,25–1 ATR.
+    Fiyat bölgenin üstünde kapanmışsa (bozulmuş) None. Dönüş: {alt, ust, tur ('BOS' | 'CHoCH'), seviye, gun_once} | None."""
+    n = len(d)
+    if n < 2 * GUN_N + 2:
+        return None
+    o, h, l, c = (d[k].to_numpy(float) for k in ("Open", "High", "Low", "Close"))
+    if "ATR" in d:
+        a = d["ATR"].to_numpy(float)
+    else:
+        from gostergeler import atr
+        a = atr(d).to_numpy(float)
+    ph, pl = _pivotlar(h, l, GUN_N)
+    teyit = {}
+    for i in ph:
+        teyit.setdefault(i + GUN_N, []).append(("T", i))
+    for i in pl:
+        teyit.setdefault(i + GUN_N, []).append(("D", i))
+    Ti, Di, son = [], [], None
+    for t in range(n):
+        for tur, i in teyit.get(t, []):
+            (Ti if tur == "T" else Di).append(i)
+        if not Di or t < 1 or not (np.isfinite(c[t]) and np.isfinite(c[t - 1])):
+            continue
+        sv = l[Di[-1]]
+        if c[t] < sv <= c[t - 1]:
+            son = (t, sv, _yapi([h[i] for i in Ti[-2:]], [l[i] for i in Di[-2:]]))
+    if son is None or n - 1 - son[0] > KIRILIM_BAKIS:
+        return None
+    b, sv, gy = son
+    at = a[b] if np.isfinite(a[b]) and a[b] > 0 else a[-1]
+    if not (np.isfinite(at) and at > 0):
+        return None
+    z = max(0, b - BOLGE_BAKIS) + int(np.argmax(h[max(0, b - BOLGE_BAKIS):b + 1]))
+    zu = float(h[z])
+    za = max(o[z], c[z])
+    za = float(max(min(za, zu - BOLGE_MIN * at), zu - BOLGE_MAX * at))
+    if not np.isfinite(c[-1]) or c[-1] > zu:
+        return None
+    return {"alt": za, "ust": zu, "tur": "CHoCH" if gy == "yukselis" else "BOS", "seviye": float(sv),
+            "gun_once": int(n - 1 - b)}
+
+
 # ---------------------------------------------------------------- panel: son günün okuması
 NEDEN_METIN = {
     "veri": "Veri yetersiz (ATR ya da fiyat eksik).",
@@ -215,6 +260,10 @@ def oku(d, bist=True):
     out = {"htf": r["htf"], "htf_ad": YAPI_AD.get(r["htf"]), "gunluk": r["gunluk"], "gunluk_ad": YAPI_AD.get(r["gunluk"]),
            "kirilim": None, "bolge": None, "plan": None, "supurme": bool(r["supurme"]), "durum": "yok",
            "neden": NEDEN_METIN.get(r["neden"], ""), "sart": None}
+    try:
+        out["arz"] = arz_bolgesi(d)
+    except (KeyError, ValueError, IndexError):
+        out["arz"] = None
     if np.isfinite(r["kir_b"]):
         out["kirilim"] = {"tur": r["kir_tur"], "seviye": float(r["kir_seviye"]), "gun_once": int(t - r["kir_b"])}
         out["bolge"] = (float(r["z_alt"]), float(r["z_ust"]))
@@ -245,6 +294,10 @@ def yapi_satiri(y):
         p.append(f"talep bölgesi {_f(y['bolge'][0])} – {_f(y['bolge'][1])}")
     if y.get("supurme"):
         p.append("bölgede likidite süpürmesi")
+    z = y.get("arz")
+    if z:
+        p.append(f"arz bölgesi {_f(z['alt'])} – {_f(z['ust'])} (düşüş kırılımı {z['gun_once']} gün önce, "
+                 "arz bölgesi ölçülmedi)")
     return " · ".join(p)
 
 
