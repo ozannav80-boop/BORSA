@@ -74,3 +74,8 @@ olcum/aksam.kilit
 olcum/sonuclar/aksam_durum.tmp
 olcum/sonuclar/tarama_ozeti.tmp
 aksam_ayar.json
+
+# Telegram bildirimi: defter takip listesinden türer (kişisel). Bot anahtarı telegram_anahtar.txt ve ayar
+# telegram_ayar.json yukarıdaki telegram*.txt / telegram*.json kurallarıyla dışarıda.
+bildirim_defteri.csv
+bildirim_defteri.tmp

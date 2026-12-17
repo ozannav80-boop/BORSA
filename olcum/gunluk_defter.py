@@ -451,7 +451,7 @@ def main():
         print("Canlı karne yazılamadı:", ex)
     try:   # BIST 50 tarayıcı (PLAN.md 35): tara, tarayici_defteri.csv'ye yaz, 5 iş günü dolanları puanla
         import tarayici as TR
-        TR.aksam_calis(simdi)
+        ozet["tarama"] = TR.aksam_calis(simdi)[0]      # bildirim adımı (bildirim.py) aynı taramayı kullanır
         ozet["tarayici"] = True
     except Exception as ex:
         print("BIST 50 tarayıcı defteri yazılamadı:", ex)

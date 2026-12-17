@@ -14,6 +14,8 @@ pencere kapandı ya da Ctrl+C aldı ve o akşam hiçbir şey yazılmadı, kendil
   - Başarı: sembollerin en az %90'ı işlendi, sıralama hesaplandı ve BIST 50 tarayıcı adımı bitti.
   - Durum olcum/sonuclar/aksam_durum.json'a yazılır (yalnızca tarih/saat ve sayılar). Panel buna bakıp akşam defteri
     geride kaldıysa "son kayıt: tarih" uyarısı gösterir (aksam_uyarisi).
+  - Başarılı çalışmadan sonra Telegram bildirim adımı (bildirim.py): olaylar bildirim_defteri.csv'ye yazılır, gerçek
+    gönderim telegram_ayar.json'da açılmadıkça yapılmaz.
   - Otomatik gönderim (GitHub) varsayılan KAPALI. Açılırsa yalnızca GONDERILECEK listesindeki, kişisel veri içermeyen
     dosyalar gönderilir; yerelde gönderilmemiş başka commit varsa ya da depo geride ise hiç göndermez.
 
@@ -48,7 +50,7 @@ GONDERILECEK = ("siralama_defteri.csv", "olcum/sonuclar/siralama.json", "olcum/s
                 "olcum/sonuclar/tarama_ozeti.json")
 # Bu adlar hiçbir koşulda gönderilmez (ikinci kilit; .gitignore'daki kişisel kayıtlar).
 ASLA = ("portfoy", "takip", "islem_gunlugu", "sanal_islemler", "gercek_islemler", "analist_cagrilari",
-        "trader_ayar", "tahmin_defteri", "secret", "token", ".env", "aksam_ayar")
+        "trader_ayar", "tahmin_defteri", "secret", "token", ".env", "aksam_ayar", "telegram", "bildirim")
 SIRALAMA_KOLON = {"veri_gunu", "sira", "sembol", "puan", "fiyat", "kayit"}
 DURUM_ANAHTAR = {"slot", "son_basari", "veri_gunu", "ay_sonu", "son_deneme", "son_hata", "son_hata_zaman", "deneme",
                  "islenen", "toplam"}
@@ -186,8 +188,17 @@ def _defter_main():
     return gunluk_defter.main()
 
 
+def _bildirim(ozet, yazdir=print):
+    """Telegram bildirim adımı (bildirim.py). Taraması olmayan özette (testler) hiçbir şey yapmaz. Gerçek gönderim
+    telegram_ayar.json'da açılmadıkça yapılmaz; olaylar yine bildirim_defteri.csv'ye yazılır."""
+    if not isinstance(ozet, dict) or not ozet.get("tarama"):
+        return None
+    import bildirim
+    return bildirim.aksam_adimi(ozet["tarama"], yazdir=yazdir)
+
+
 def calistir(simdi=None, zorla=False, defter_main=_defter_main, durum_dosya=DURUM, kilit=KILIT, gonder_fn=None,
-             otomatik=None, yazdir=print):
+             otomatik=None, yazdir=print, bildirim_fn=_bildirim):
     """Dönüş: 'zaten' | 'kilitli' | 'basarili' | 'hata'."""
     simdi = simdi or istanbul_simdi()
     slot = hedef_slot(simdi)
@@ -224,6 +235,10 @@ def calistir(simdi=None, zorla=False, defter_main=_defter_main, durum_dosya=DURU
             durum_yaz(durum, durum_dosya)
             yazdir(f"Akşam defteri TAMAMLANMADI: {neden}. Görev bir saat sonra yeniden dener.")
             return "hata"
+        try:     # bildirim hatası akşam defterini başarısız saymaz; hata metni yazılmaz (anahtar sızmasın)
+            bildirim_fn(ozet, yazdir)
+        except Exception as ex:
+            yazdir(f"Bildirim adımı atlandı ({type(ex).__name__}).")
         h = bist50_hatirlatma(simdi.date())
         if h:
             yazdir("Hatırlatma: " + h)
