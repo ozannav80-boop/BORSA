@@ -5609,7 +5609,8 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
              "r": [{"time": t[i], "value": round(float(v), 2)} for i, v in enumerate(x["RSI"]) if pd.notna(v)]}
     veri = {"mum": mum, "hacim": hacim, "ort": ort, "cizgi": cizgi, "isaret": isaret, "prec": prec, "mm": 10 ** -prec, "alt": alt_p}
     lejant = " · ".join([f"<span style='color:{o['c']}'>━</span> {o['ad']}" for o in ort if o["ad"]] +
-                        ["<span style='color:#10B981'>━</span> alım bölgesi", "<span style='color:#F87171'>━</span> zarar kes"]
+                        ["<span style='color:#10B981'>━</span> alım bölgesi / harita seviyesi",
+                         "<span style='color:#F59E0B'>━</span> kilit direnç", "<span style='color:#F87171'>━</span> iptal (zarar kes)"]
                         + ([] if sade else ["<span style='color:#A78BFA'>●</span>/<span style='color:#F472B6'>●</span> büyük oyuncu izi "
                                             "(T toplama, K kırılım, S silkeleme, D mal boşaltma)"])
                         + (["<span style='color:#34D399'>■</span>/<span style='color:#F87171'>■</span> YT yükselen tepe, YD yükselen dip, "
@@ -6172,7 +6173,7 @@ def islem_plani_onbellek(sembol, son_gun, dtum, bist, haber_ton=0):
     endeks = ha.guvenli(lambda: benchmark_yukle("XU100.IS" if sembol.endswith(".IS") else "^GSPC"))
     ton = "olumsuz" if haber_ton <= -1.5 else "olumlu" if haber_ton >= 1.5 else "nötr"
     an = _ip.analist_anlatimi(dtum, k, u, kh, uh, _ip.baglam_satiri(endeks, sembol, ton))
-    return {"kisa": k, "uzun": u, "anlatim": an, "kisa_ham": k_ham}
+    return {"kisa": k, "uzun": u, "anlatim": an, "kisa_ham": k_ham, "harita_k": kh, "harita_u": uh}
 
 
 VADE_BASLIK = {"kisa": "KISA VADE · 1–5 GÜN", "uzun": "UZUN VADE · HAFTALAR–AYLAR"}
@@ -6239,17 +6240,38 @@ def kayip_freni():
     return fr
 
 
-def karar_ozeti(kd, baslik):
+def harita_ust(kd_etiket, alt_etiket=None, ilk5=None, buyuk="1.45rem"):
+    """Gösterim önceliği (yeni sinyal değil): testi geçmeyen plan "harita" olarak altta, ana başlık değil.
+    ilk5: bugun.ilk5_karti() (yalnız uzun vade); yoksa ana başlık "Harita, işlem önerisi değil"."""
+    sar = "overflow-wrap:anywhere;white-space:normal"
+    alt = (f"<div style='color:#9CA3AF;font-size:.85rem;{sar}'>Harita okuması (plan testte geçmedi, RAPOR_28): "
+           f"<b style='color:#D1D5DB'>{_e(kd_etiket)}</b>"
+           + (f" · plan türü: {_e(alt_etiket)}" if alt_etiket else "") + "</div>")
+    if ilk5:
+        return (f"<div style='font-size:{buyuk};font-weight:700;color:{UI['poz']};line-height:1.2;{sar}'>"
+                f"★ {_e(ilk5['baslik'])}</div>"
+                f"<div style='color:#D1FAE5;font-size:.85rem;{sar}'>{_e(ilk5['durum'])}</div>"
+                f"<div style='color:#FCD34D;font-size:.8rem;margin-bottom:4px;{sar}'>{_e(ilk5['kanit'])}</div>" + alt)
+    return (f"<div style='font-size:{buyuk};font-weight:700;color:#A5B4FC;line-height:1.2;{sar}'>"
+            f"{_e(_bg.HARITA_BASLIK)}</div>" + alt)
+
+
+def karar_ozeti(kd, baslik, ilk5=None):
     """Sağ üst kutuda bir vadenin özeti, sabit sırayla (PLAN.md 39, karar_dili.cikti): durum, piyasa ve yapı,
-    plan / şartlar, neden işlem yok / kural notu."""
+    plan / şartlar, neden işlem yok / kural notu. Kısa vade her zaman "harita" başlığıyla; uzun vade, hisse aylık
+    ilk 5'teyse o başlıkla (ilk5: bugun.ilk5_karti), plan altta harita olarak; seviyeler değişmez."""
     import karar_dili as _kd
     rk = {"poz": UI["poz"], "neg": UI["neg"], "turuncu": "#F59E0B"}.get(kd.get("renk"), "#A5B4FC")
     bol = _kd.cikti(kd)
     sar = "overflow-wrap:anywhere;white-space:normal"
-    html = (f"<div style='color:#9CA3AF;font-size:.78rem;margin-top:4px'>{_e(baslik)}</div>"
-            f"<div style='font-size:1.45rem;font-weight:700;color:{rk};line-height:1.2;{sar}'>{_e(kd.get('etiket', ''))}"
-            + (f"<span style='color:#9CA3AF;font-size:.8rem;font-weight:400'> · plan türü: {_e(kd['alt_etiket'])}</span>"
-               if kd.get("plan_goster") and kd.get("alt_etiket") else "") + "</div>")
+    alt_et = kd["alt_etiket"] if kd.get("plan_goster") and kd.get("alt_etiket") else None
+    html = f"<div style='color:#9CA3AF;font-size:.78rem;margin-top:4px'>{_e(baslik)}</div>"
+    if kd.get("vade") == "kisa" or ilk5:
+        html += harita_ust(kd.get("etiket", ""), alt_et, ilk5 if kd.get("vade") != "kisa" else None)
+    else:
+        html += (f"<div style='font-size:1.45rem;font-weight:700;color:{rk};line-height:1.2;{sar}'>{_e(kd.get('etiket', ''))}"
+                 + (f"<span style='color:#9CA3AF;font-size:.8rem;font-weight:400'> · plan türü: {_e(alt_et)}</span>"
+                    if alt_et else "") + "</div>")
     renk = {1: "#9CA3AF", 2: "#D1D5DB", 3: "#FCD34D"}
     for i, (b, satirlar) in enumerate(bol[1:], 1):
         html += (f"<div style='color:#6B7280;font-size:.7rem;letter-spacing:.04em;margin-top:5px'>{_e(b.replace('i', 'İ').upper())}</div>"
@@ -6267,6 +6289,14 @@ def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
     ist = _json_oku(Path(__file__).with_name("olcum") / "sonuclar" / _ip.SONUC_JSON)
     uyari = _ip.kanitli_uyari(ip["kisa"], sira)           # kanıtlı bilgi ölçülmemiş önerinin önünde
     kd = karar_kutulari(ip, sembol, dtum, ist)             # grafik, sağ kutu ve kartlar aynı karardan
+    # anlatım ekrandaki kartla aynı şeyi söylesin: karar katmanı planı gizlediyse anlatım da plansız (PLAN.md 43)
+    gk = {v: ip[v] if kd[v]["plan_goster"] else dict(ip[v], plan=None) for v in ("kisa", "uzun")}
+    an = ha.guvenli(lambda: _ip.analist_anlatimi(dtum, gk["kisa"], gk["uzun"], ip.get("harita_k"), ip.get("harita_u"),
+                                                 ip["anlatim"].get("baglam"), sira)) or ip["anlatim"]
+    # aylık ilk-5 başlığı: Bugün sayfasıyla aynı liste ve kesin / önizleme kuralı (degisim.gecerli_liste)
+    i5k = (ha.guvenli(lambda: _bg.ilk5_karti(sembol, _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(),
+                                                                       _siralama_defteri())))
+           if _ens.tur(sembol) == "bist_spot" else None)
     sol, sag = st.columns([3, 2], gap="medium")
     with sol:
         olaylar = {k: v["tarihler"] for k, v in (kv["py_ist"] or {}).items()}
@@ -6281,14 +6311,15 @@ def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
         kdv = kd["kisa" if vs == "Kısa vade" else "uzun"]      # grafik çizgileri kutunun gösterdiği plandan (PLAN.md 39)
         tv_grafik(dtum, {"atr": kk["atr"]}, olaylar if ayrinti else None, sembol, para,
                   ta=(ta or {}).get("grafik") if ayrinti else None, yukseklik=330, sade=not ayrinti,
-                  ek_cizgi=_ip.grafik_cizgileri(kk if kdv["plan_goster"] else dict(kk, plan=None)))
+                  ek_cizgi=_ip.grafik_cizgileri(kk if kdv["plan_goster"] else dict(kk, plan=None),
+                                                (an.get("seviye") or {}).get("kisa" if vs == "Kısa vade" else "uzun")))
     with sag:
         with st.container(border=True):
             if uyari:
                 st.markdown(f":green[:material/verified:] **{_e(uyari)}**")
             st.caption(kd["zaman"])
             for v in ("kisa", "uzun"):
-                karar_ozeti(kd[v], VADE_BASLIK[v])
+                karar_ozeti(dict(kd[v], vade=v), VADE_BASLIK[v], i5k if v == "uzun" else None)
             with st.container(horizontal=True, gap="small"):
                 for ad, y in (("Kısa vade", ip["kisa"]["yon"]), ("Uzun vade", ip["uzun"]["yon"])):
                     st.badge(f"{ad}: {_oz.UZUN_AD.get(y, _oz.YON_AD.get(y, y))}",
@@ -6312,9 +6343,32 @@ def ozet_v2_ust(ip, kv, sembol, dtum, para, kisa, uzun, sira):
     with k1:
         vade_karti(ip["kisa"], ist, hesap, sira, kd["kisa"], kasa)
     with k2:
-        vade_karti(ip["uzun"], ist, hesap, sira, kd["uzun"], kasa)
-    elinde_kutusu(ip["anlatim"].get("elinde") or _ip.elinde_ortak(ip["kisa"], ip["uzun"]))
-    analist_bolumu(ip["anlatim"], uyari)
+        vade_karti(ip["uzun"], ist, hesap, sira, kd["uzun"], kasa, i5k)
+    if tur == "bist_spot":                                  # ölçüm yalnız BIST likit-50'de yapıldı (RAPOR_34)
+        seviye_bolumu(gk["kisa"], ip.get("harita_k"), kd["kisa"].get("piyasa"))
+    el = ip["anlatim"].get("elinde") or _ip.elinde_ortak(ip["kisa"], ip["uzun"])
+    elinde_kutusu(([i5k["elinde"]] if i5k else []) + list(el))   # aylık kuralla alan için "Azalt" değil, kuralın çıkışı
+    analist_bolumu(an, uyari)
+
+
+def seviye_bolumu(k, ham, piyasa):
+    """PLAN.md 44: dört satır (tepki bölgesi / harita seviyesi, iyi fiyat mı, kırılırsa sıradaki hedef, iptal); her satırda
+    ölçülen oran ve sahte seviyenin oranı (RAPOR_34). AL sinyali değildir; karar kutusu bunu okumaz."""
+    import seviye_ozeti as _so
+    if not ham:
+        return
+    h = ha.guvenli(lambda: _so.hesapla(k, ham, piyasa))
+    if not h:
+        return
+    with st.container(border=True):
+        st.markdown("<div style='color:#9CA3AF;font-size:.8rem'>SEVİYELER · ÖLÇÜMLE (RAPOR_34)</div>",
+                    unsafe_allow_html=True)
+        rk = {0: "#A5B4FC", 1: UI["poz"] if h["iyi"] else "#9CA3AF", 2: "#F59E0B", 3: UI["neg"]}
+        st.markdown("".join(f"<div style='padding:4px 0'><span style='color:{rk[i]};font-weight:600'>{_e(b)}:</span> "
+                            f"{_e(v).replace(' · ', '<br>')}<div style='color:#9CA3AF;font-size:.8rem'>{_e(o)}</div></div>"
+                            for i, (b, v, o) in enumerate(_so.satirlar(h))), unsafe_allow_html=True)
+        st.caption("Bu bölüm al / sat sinyali değildir; seviyelerin ölçümle ne kadar tuttuğunu gösterir. "
+                   "Yatırım tavsiyesi değildir.")
 
 
 def elinde_kutusu(satirlar):
@@ -6328,10 +6382,11 @@ def elinde_kutusu(satirlar):
 OZ_RISK = {"Varsayılan": None, "%0,25": 0.0025, "%0,5": 0.005, "%1": 0.01}
 
 
-def vade_karti(k, ist, hesap=0, sira=None, kd=None, kasa=None):
+def vade_karti(k, ist, hesap=0, sira=None, kd=None, kasa=None, ilk5=None):
     """Bir vadenin kartı: 4 ana madde + fikrimi değiştirecek şey · elinde varsa · lot. kd: karar_dili.karar() (dört
     durum; plan geçersiz / düşük kalite / veri yetersizse plan satırları gösterilmez). kasa: kasa riski ayarı
-    {bist, para, sembol, kesirli, risk (None = vadenin varsayılanı)} (PLAN.md 38)."""
+    {bist, para, sembol, kesirli, risk (None = vadenin varsayılanı)} (PLAN.md 38). Başlık: kısa vade "harita";
+    uzun vade, hisse aylık ilk 5'teyse (ilk5: bugun.ilk5_karti) o bilgi, plan altta harita (yalnız gösterim)."""
     import islem_plani as _ip
     import karar_dili as _kd
     import ozet as _oz
@@ -6387,18 +6442,22 @@ def vade_karti(k, ist, hesap=0, sira=None, kd=None, kasa=None):
     if uy:
         ust.append(f"<div style='background:#064E3B;color:#D1FAE5;border-radius:6px;padding:6px 8px;margin-bottom:6px;"
                    f"font-weight:600'>✔ {_e(uy)}</div>")
-    elif k["vade"] == "uzun" and sira and sira.get("sira") is not None:
+    elif k["vade"] == "uzun" and sira and sira.get("sira") is not None and not ilk5:
         ilk5 = sira["sira"] <= sira.get("ilk_n", 5)
         ust.append(f"<div style='color:#A7F3D0;font-size:.85rem;margin-bottom:4px'>{'★ ' if ilk5 else ''}Aylık güç sırası: "
                    f"{sira['liste_n']} hisse içinde {sira['sira']}. (ilk {sira.get('ilk_n', 5)} alınır; testte tutan tek alım "
                    "kuralı)</div>")
     with st.container(border=True):
+        etiket = kd["etiket"] if kd else k["ad"]
+        harita = k["vade"] == "kisa" or bool(ilk5)
         st.markdown(f"<div style='color:#9CA3AF;font-size:.78rem'>{VADE_BASLIK[k['vade']]}</div>"
                     + "".join(ust)
-                    + f"<div style='font-size:1.3rem;font-weight:700;color:{rk};margin-bottom:6px'>"
-                      f"{_e(kd['etiket'] if kd else k['ad'])}"
-                    + (f"<span style='color:#9CA3AF;font-size:.8rem;font-weight:400'> · plan türü: {_e(k['ad'])}</span>"
-                       if kd and kd["plan_goster"] else "") + "</div>"
+                    + ("<div style='margin-bottom:6px'>" + harita_ust(etiket, k["ad"] if kd and kd["plan_goster"] else None,
+                                                                      ilk5, buyuk="1.3rem") + "</div>"
+                       if harita else
+                       f"<div style='font-size:1.3rem;font-weight:700;color:{rk};margin-bottom:6px'>{_e(etiket)}"
+                       + (f"<span style='color:#9CA3AF;font-size:.8rem;font-weight:400'> · plan türü: {_e(k['ad'])}</span>"
+                          if kd and kd["plan_goster"] else "") + "</div>")
                     + "".join(f"<div style='padding:3px 0'><span style='color:#9CA3AF;font-size:.8rem'>{i}) {_e(a)}</span>"
                               f"<div style='color:#E5E7EB'>{_e(b)}</div></div>" for i, (a, b) in enumerate(satir, 1))
                     + "<div style='border-top:1px solid #1F2937;margin-top:6px;padding-top:6px'>"
@@ -6423,14 +6482,15 @@ def analist_bolumu(an, uyari=None):
         a1, a2 = st.columns(2, gap="medium")
         for col, ad, v in ((a1, "Kısa vadeci için", "kisa"), (a2, "Uzun vadeci için", "uzun")):
             with col:
-                renk = {"(öncelikli)": "#A5B4FC", "Fırsat": UI["poz"], "Sahte": "#F59E0B", "Tersine": "#F59E0B", "En kötü": UI["neg"]}
+                renk = {"Yukarı": UI["poz"], "Aşağı": UI["neg"], "Ben": "#A5B4FC", "Fikir": "#F59E0B"}
                 st.markdown(f"**{ad}**")
                 if v == "kisa" and uyari:
                     st.markdown(f":green[:material/verified:] {_e(uyari)}")
                 st.markdown("".join(f"<div style='padding:3px 0'><span style='color:"
                                     f"{next((r for k_, r in renk.items() if b.startswith(k_) or b.endswith(k_)), '#9CA3AF')};font-weight:600'>"
                                     f"{_e(b)}:</span> {_e(c)}</div>" for b, c in an[v]["senaryolar"])
-                            + f"<div style='color:#D1D5DB;margin-top:6px;font-style:italic'>{_e(an[v]['ozet'])}</div>",
+                            + (f"<div style='color:#D1D5DB;margin-top:6px;font-style:italic'>{_e(an[v]['ozet'])}</div>"
+                               if an[v].get("ozet") else ""),
                             unsafe_allow_html=True)
         if an.get("baglam"):
             st.caption(an["baglam"])

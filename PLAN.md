@@ -1482,6 +1482,40 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - Testler `tests/test_islem_plani.py` ve `tests/test_grafik_okuma_v3.py` (kullanıcının örneği önce başarısız
       yazıldı).
 
+43. **Analist anlatımı: YouTube analisti akışı, kartla aynı sayılar** (17.12.2026, `islem_plani.analist_anlatimi()`,
+    `senaryolar()`, `anlatim_seviyeleri()`, `anlatim_celiskileri()`; yeni sinyal ya da hesap YOK)
+    - **Sıra:** ne oldu (1 cümle) > şu an neredeyiz (1 cümle) > her vade için yukarı senaryo > aşağı senaryo > ben neyi
+      beklerim > fikir nerede iptal. Toplam en çok 10 cümle. Her senaryoda şart, ilk hedef ve sonraki hedef.
+    - **Sayılar kartla aynı:** anlatım ekranda gösterilen kartla kurulur (karar katmanı planı gizlediyse plan yok sayılır).
+      Planda iptal = kartın zarar kesi, hedef = TP1 (ve TP2); plansızda şart ve iptal = kartın "tekrar bakılacak yeri"
+      (kilit direnç). Diğer hedefler ortak seviye listesindeki sıradaki güçlü bölgeler.
+    - **Seviye adları grafikle aynı:** "kilit direnç", "tepki bölgesi" (yalnız RAPOR_34'te testi geçen türde; geçen yok →
+      hepsi "harita seviyesi"), "iptal". Grafik etiketleri: KİLİT DİRENÇ, HARİTA SEVİYESİ / TEPKİ BÖLGESİ, İPTAL (eski
+      "ZARAR KES" ve "TEKRAR BAK").
+    - **Duruma göre cümle:** dirençten dönüş, destek kırılımı, düşüş, sıkışma (`trader.sikisma`), geri çekilme, yükseliş,
+      yatay; kart alanlarından seçilir. "Al" denmez, "işlem düşünmem / beklerim" denir.
+    - **Çelişki testi:** `anlatim_celiskileri()` kartta olmayan sayıyı, al / açığa sat önerisini, yanlış iptal / hedefi,
+      kırılım türüyle ters cümleyi, testi geçmemiş seviyeye "tepki bölgesi" demeyi ve 10 cümleyi aşmayı yakalar
+      (`tests/test_islem_plani.py`).
+44. **Özet'te seviye bölümü: dört satır, ölçülen ve sahte oran** (17.12.2026, `seviye_ozeti.py`, panelde
+    `seviye_bolumu()`; yalnız BIST spot, çünkü RAPOR_34 yalnız BIST likit-50'de ölçüldü)
+    - **Satırlar:** (1) tepki bölgesi / harita seviyesi, (2) şu an iyi fiyat mı, (3) kırılırsa sıradaki hedef, (4) fikir
+      nerede iptal. Bölge = kısa vade kartının ilk güçlü desteği (anlatımla aynı liste); iptal = bölgenin alt kenarı
+      altında günlük kapanış; sıradaki hedef = onun altındaki ilk güçlü destek.
+    - **Oranlar:** RAPOR_34'ün aynı temas tablosundan sayım (`olcum/sonuclar/seviye_tepki_panel.json`, `python -m
+      olcum.seviye_tepki_testi --panel`; ölçüm yeniden çalışmaz). Gösterilen dönem doğrulama 2023–2024; grup bölgenin
+      güçlü / zayıf işareti, yön destek. Satır 1–2: tepki oranı gerçek / sahte; satır 3: kırılınca sıradakine inme
+      (sahtede ölçülmedi, öyle yazılır); satır 4: kırılma oranı gerçek / sahte.
+    - **Ad:** yalnız RAPOR_34'te geçen tür "tepki bölgesi"; geçen yok → "harita seviyesi · testte geçmedi".
+    - **"İyi fiyat" (üçü birden):** fiyat bölgeye en çok 0,5 ATR (içindeyse 0); maliyet sonrası R/Ö ≥ 2, giriş = son
+      kapanış, zarar = bölgenin alt kenarı, hedef = kilit direnç, maliyet gidiş-dönüş %0,30 (kazançtan düşülür, riske
+      eklenir); BIST100 piyasa ışığı kırmızı değil (bilinmiyorsa şart tutmaz). Yanında: "riski düşük demektir,
+      yükselecek demek değildir".
+    - **AL sinyali değil:** karar kutusu (`karar_dili`) bu bölümü okumaz; metinde al / sat önerisi yok (testte denetlenir).
+    - **Canlı defter:** ayrı dosya `seviye_ozeti_defteri.csv`, sürüm "seviye-v1", 17.12.2026'dan itibaren akşam defteriyle
+      her BIST hissesi için günde bir satır. İşlem planı defterine dokunmaz. Bu madde sonuç şartı koymaz; "iyi fiyat"
+      günlerinin sonradan ölçülmesi ayrı bir ön kayıt ister.
+
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

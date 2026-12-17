@@ -270,6 +270,30 @@ def ilk5_cumlesi(g):
             "kapanışında belirlenir ve ertesi iş günü açılışta uygulanır. O güne kadar liste değişebilir; şimdi işlem yapma.")
 
 
+ILK5_KANIT = "Kısmi kanıt: 2023-2024'te endeksi geçemedi (RAPOR_30)."
+HARITA_BASLIK = "Harita, işlem önerisi değil"
+
+
+def ilk5_karti(sembol, g):
+    """Özet kartları için gösterim önceliği (yeni sinyal değil). g: degisim.gecerli_liste() (Bugün sayfasıyla aynı
+    liste ve aynı kesin / önizleme kuralı). Hisse bu listede değilse None.
+    Dönüş: {sira, n, kesin, baslik, durum, kanit, elinde}. Önizlemede "al" denmez."""
+    if not g or sembol not in g["liste"]:
+        return None
+    sira = g["liste"].index(sembol) + 1
+    n = len(g["liste"])
+    if g["kesin"]:
+        durum = (f"Liste kesin ({tarih_yaz(g['tarih'])} kapanışında seçildi). Sonraki değişim: "
+                 f"{tarih_yaz(g['degisim'])} kapanışı.")
+    else:
+        durum = (f"Liste önizleme ({tarih_yaz(g['tarih'])} kapanışına göre), değişebilir; şimdi işlem yapma. "
+                 f"Sonraki değişim: {tarih_yaz(g['degisim'])} kapanışı.")
+    return {"sira": sira, "n": n, "kesin": g["kesin"], "baslik": f"Aylık ilk {n}'te: {sira}. sıra",
+            "durum": durum, "kanit": ILK5_KANIT,
+            "elinde": ("Aylık kuralla aldıysan", f"Kural: ay sonunda listeden çıkarsa sat. Sonraki bakış: "
+                                                 f"{tarih_yaz(g['degisim'])} kapanışı.")}
+
+
 def ara_kodu(metin):
     """Arama kutusu: ' thyao ' → 'THYAO'; boş ya da anlamsızsa None."""
     m = (metin or "").strip().upper().replace(" ", "")

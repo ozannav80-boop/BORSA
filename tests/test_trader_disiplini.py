@@ -196,7 +196,7 @@ def test_grafik_cizgileri_kutuyla_ayni():
     assert not uz["plan_goster"] and cizgi(k, uz) == []
     ty = KD.karar(kart(tp1=112.0), BIST, piyasa={"durum": "kirmizi", "ad": "kırmızı"})
     c = {e: f for f, e, _ in cizgi(kart(tp1=112.0), ty)}
-    assert ty["durum"] == "teyit" and c["ZARAR KES"] == 95.0 and c["TP1"] == ty["tp1"] and c["TP2"] == ty["tp2"]
+    assert ty["durum"] == "teyit" and c["İPTAL"] == 95.0 and c["TP1"] == ty["tp1"] and c["TP2"] == ty["tp2"]
 
 
 # ---------------------------------------------------------------- PLAN.md 40: öteki ekranlar

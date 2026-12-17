@@ -188,6 +188,51 @@ def test_ilk5_eski():
     assert p["eski"]
 
 
+def test_ilk5_karti_onizlemede_al_demez():
+    """Gösterim önceliği: önizlemede sıra, önizleme, sonraki değişim ve "şimdi işlem yapma"; hiçbir yerde "al"."""
+    import degisim as DG
+    g = DG.gecerli_liste("2026-12-17", KAYIT, None)
+    k = BG.ilk5_karti("H1.IS", g)
+    assert k["sira"] == 2 and not k["kesin"] and k["baslik"] == "Aylık ilk 5'te: 2. sıra"
+    assert "önizleme" in k["durum"] and "31.12.2026" in k["durum"] and "şimdi işlem yapma" in k["durum"]
+    metin = " ".join([k["baslik"], k["durum"], k["kanit"], *k["elinde"]]).lower()
+    assert " al " not in f" {metin} " and "alın" not in metin and "şimdi al" not in metin
+    assert k["kanit"].startswith("Kısmi kanıt: 2023-2024'te endeksi geçemedi")
+    assert k["elinde"][1].startswith("Kural: ay sonunda listeden çıkarsa sat") and "Azalt" not in k["elinde"][1]
+    assert BG.ilk5_karti("H5.IS", g) is None and BG.ilk5_karti("H1.IS", None) is None   # 6. sıra ilk 5'te değil
+
+
+def test_ilk5_karti_kesin_liste():
+    import degisim as DG
+    defter = pd.DataFrame({"veri_gunu": ["2026-11-30"] * 5, "sira": range(1, 6), "sembol": [f"K{i}.IS" for i in range(5)]})
+    g = DG.gecerli_liste("2026-12-17", KAYIT, defter)
+    k = BG.ilk5_karti("K3.IS", g)
+    assert k["kesin"] and k["sira"] == 4 and "kesin (30.11.2026" in k["durum"] and "31.12.2026" in k["durum"]
+    assert BG.ilk5_karti("H1.IS", g) is None            # önizleme listesinde olsa da kesin listede yoksa başlık yok
+
+
+def _harita_ust():
+    import html as _html
+    import re
+    src = (Path(__file__).resolve().parent.parent / "yatirim_paneli.py").read_text(encoding="utf-8-sig")
+    parca = re.search(r"def harita_ust.*?\n\n\ndef karar_ozeti", src, re.S).group(0).rsplit("def karar_ozeti", 1)[0]
+    g = {"_e": lambda x: _html.escape(str(x)), "UI": {"poz": "#10B981"}, "_bg": BG}
+    exec(parca, g)
+    return g["harita_ust"]
+
+
+def test_harita_ust_basliklari():
+    """Kısa vade: ana başlık "Harita, işlem önerisi değil", plan etiketi altta. Uzun vade ilk 5'te: başlık sıra ve kanıt."""
+    import degisim as DG
+    f = _harita_ust()
+    h = f("İşlem Koşulu Uygun", "Şimdi al")
+    assert h.index("Harita, işlem önerisi değil") < h.index("Harita okuması") < h.index("İşlem Koşulu Uygun")
+    i5 = BG.ilk5_karti("H1.IS", DG.gecerli_liste("2026-12-17", KAYIT, None))
+    u = f("Uzak Dur", None, i5)
+    assert u.index("Aylık ilk 5&#x27;te: 2. sıra") < u.index("önizleme") < u.index("Kısmi kanıt") < u.index("Uzak Dur")
+    assert "Harita, işlem önerisi değil" not in u
+
+
 def test_arama_kodu():
     assert BG.ara_kodu(" thyao ") == "THYAO" and BG.ara_kodu("gc=f") == "GC=F"
     assert BG.ara_kodu("") is None and BG.ara_kodu("<script>") is None

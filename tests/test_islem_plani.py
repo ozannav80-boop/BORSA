@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import enstruman as E
 import islem_plani as P
 from gostergeler import gostergeler
 from yardimci import sabit_ohlcv
@@ -129,9 +130,8 @@ def test_elinde_tek_yerde_amaca_gore(tuprs):
     e = P.elinde_ortak(k, u)
     assert [a for a, _ in e[:2]] == ["1–5 günlük işlem için aldıysan", "Uzun vadeli tutuyorsan"]
     an = P.analist_anlatimi(d, k, u, kh, uh)
-    assert an["elinde"] == e
-    assert an["kisa"]["ozet"].count("1–5 günlük işlem için aldıysan") == 1
-    assert "Uzun vadeli tutuyorsan" in an["uzun"]["ozet"] and "Elinde olanlar" not in an["uzun"]["ozet"]
+    assert an["elinde"] == e                                       # elinde varsa yalnız kendi kutusunda (anlatımda tekrar yok)
+    assert "aldıysan" not in " ".join(an["cumleler"])
     # zarar kes ile elindekinin çıkışı farklıysa nedeni tek cümle (v2 TUPRS: 287 / 297,75)
     sahte = dict(u, durum="bekleme_emri", plan={"bant": (301.5, 305.0), "stop": 287.0}, elinde_seviye=297.75)
     n = P.elinde_ortak(k, sahte)
@@ -151,18 +151,75 @@ def test_kanitli_uyari_aciga_satis_ustunde(tuprs):
 
 
 def test_tuprs_anlatim(tuprs):
+    """PLAN.md 43: ne oldu > şu an neredeyiz > (her vade) yukarı > aşağı > ben neyi beklerim > fikir nerede iptal."""
     d, k, u, kh, uh = tuprs
     an = P.analist_anlatimi(d, k, u, kh, uh, baglam="Bağlam: deneme.")
-    assert "kırmızı" in an["giris"] and "RSI" in an["giris"] and "kırıldı" in an["giris"]
+    assert len(an["cumleler"]) <= 10
+    assert "Son gün %4,4 düşüşle fiyat şu an 317,50" in an["giris"]                  # kartla aynı fiyat ve değişim
+    assert "kilit direnç" in an["giris"] and "harita seviyesi" in an["giris"]
     for v in ("kisa", "uzun"):
-        S = an[v]["senaryolar"]
-        assert 3 <= len(S) <= 4
-        assert "(öncelikli)" in S[0][0] and S[1][0].startswith("Fırsat") and S[-1][0] == "En kötü durum"
-        assert all("Eğer" in s or "yok" in s for _, s in S)
-        assert "Ben" in an[v]["ozet"]
+        assert [b for b, _ in an[v]["senaryolar"]] == ["Yukarı senaryo", "Aşağı senaryo", "Ben neyi beklerim",
+                                                         "Fikir nerede iptal"]
+        S = dict(an[v]["senaryolar"])
+        assert "ilk hedef" in S["Yukarı senaryo"] and "sonraki hedef" in S["Yukarı senaryo"]
+        assert "ilk hedef" in S["Aşağı senaryo"] and "sonraki hedef" in S["Aşağı senaryo"]
     assert "tahmin değil" in an["not"] and "Yatırım tavsiyesi değildir" in an["not"]
-    assert "325,50 – 329,25" in an["kisa"]["senaryolar"][1][1]          # açığa satış bandı kartla aynı sayılar
-    assert "Kırılımda al: 325,50 üstünde" in an["uzun"]["senaryolar"][0][1]
+    assert P.anlatim_celiskileri(an, k, u, kh, uh) == []
+
+
+def _sorunlu(an, v, b, yeni):
+    x = {**an, v: {**an[v], "senaryolar": [(bb, yeni if bb == b else t) for bb, t in an[v]["senaryolar"]]}}
+    x["cumleler"] = P.cumleler(x)
+    return x
+
+
+def test_anlatim_kartla_celisirse_hata(tuprs):
+    """Çelişki denetimi gerçekten yakalıyor: kartta olmayan sayı, al önerisi, yanlış iptal, 10'dan fazla cümle."""
+    d, k, u, kh, uh = tuprs
+    s = P.spot_gorunumu(k, E.profil("TUPRS.IS"))
+    an = P.analist_anlatimi(d, s, u, kh, uh)
+    assert P.anlatim_celiskileri(an, s, u, kh, uh) == []
+    assert P.anlatim_celiskileri(_sorunlu(an, "kisa", "Fikir nerede iptal", "Fikir 999,99 üstünde iptal olur."), s, u, kh, uh)
+    assert any("Al /" in x for x in P.anlatim_celiskileri(_sorunlu(an, "kisa", "Ben neyi beklerim",
+                                                                     "Ben burada al derim."), s, u, kh, uh))
+    uzun_metin = _sorunlu(an, "uzun", "Ben neyi beklerim", "Bir. İki. Üç. Dört. Beş.")
+    assert any("cümle" in x for x in P.anlatim_celiskileri(uzun_metin, s, u, kh, uh))
+    plan = dict(u, durum="bekleme_emri", plan={"bant": (301.5, 305.0), "giris": 305.0, "stop": 287.0, "tp1": 333.0,
+                                               "tp2": None, "rr": 2.1}, tekrar_bak=None)
+    an2 = P.analist_anlatimi(d, s, plan, kh, uh)
+    assert P.anlatim_celiskileri(an2, s, plan, kh, uh) == []
+    assert "287,00 altında haftalık kapanış" in dict(an2["uzun"]["senaryolar"])["Fikir nerede iptal"]
+    assert "333,00" in dict(an2["uzun"]["senaryolar"])["Yukarı senaryo"]
+    bozuk = _sorunlu(an2, "uzun", "Fikir nerede iptal", "Fikir 301,50 altında iptal olur.")
+    assert any("zarar kes" in x for x in P.anlatim_celiskileri(bozuk, s, plan, kh, uh))
+
+
+def test_anlatim_durumlari_degisir(tuprs):
+    """Cümleler duruma göre değişir: direnç reddi, kırılım, düşüş, sıkışma, geri çekilme (yeni hesap yok)."""
+    d, k, u, kh, uh = tuprs
+    kr = k["kirilim"]
+    tip = {"direnc_reddi": dict(k, kirilim_tur="direnc_donusu"), "kirilim": dict(k, kirilim_tur="destek"),
+           "dusus": dict(k, kirilim=None, yon="aşağı"),
+           "geri_cekilme": dict(k, kirilim=None, yon="yukarı", durum="bekleme_emri",
+                                plan={"bant": (301.5, 305.0), "giris": 305.0, "stop": 297.0, "tp1": 323.25, "tp2": None})}
+    giris = {}
+    for ad, kk in tip.items():
+        assert P.durum_tipi(kk) == ad
+        giris[ad] = P._ne_oldu(kk, ad, P.anlatim_seviyeleri(kk, kh["destekler"], kh["direncler"]))
+    assert "dirençten dönüş" in giris["direnc_reddi"] and "desteğinin altında kapandı" in giris["kirilim"]
+    assert "düşüş" in giris["dusus"] and "geri çekildi" in giris["geri_cekilme"]
+    assert len(set(giris.values())) == 4 and kr is not None
+    sik = P._ne_oldu(dict(k, kirilim=None), "sikisma", P.anlatim_seviyeleri(k, kh["destekler"], kh["direncler"]))
+    assert "sıkıştı" in sik and "yönünü önceden söylemez" in sik
+    bek = dict(P.senaryolar(dict(k, kirilim=None, yon="yatay"), kh["destekler"], kh["direncler"], tip="sikisma"))
+    assert "yönü tahmin etmem" in bek["Ben neyi beklerim"]
+
+
+def test_tepki_bolgesi_adi_yalniz_testi_gecene():
+    m = {"tur": {"pivot", "yuvarlak"}, "guclu": True}
+    assert P.destek_adi(m, set()) == "harita seviyesi"
+    assert P.destek_adi(m, {"yuvarlak"}) == "tepki bölgesi" and P.destek_adi(m, {"poc"}) == "harita seviyesi"
+    assert P.destek_adi(m, {"guclu"}) == "tepki bölgesi" and P.destek_adi(dict(m, guclu=False), {"guclu"}) == "harita seviyesi"
 
 
 def test_donus_mumu():
@@ -321,9 +378,14 @@ def test_gelecegi_gormuyor():
 def test_grafik_cizgileri(tuprs):
     _, k, u, _, _ = tuprs
     ck = P.grafik_cizgileri(k)
-    assert [e for _, e, _ in ck][:4] == ["SATIŞ BANDI", "", "ZARAR KES", "TP1"]
-    cu = P.grafik_cizgileri(u)                                       # uzak dur: yalnızca "tekrar bak" çizgisi
-    assert [e for _, e, _ in cu] == ["TEKRAR BAK"]
+    assert [e for _, e, _ in ck][:4] == ["SATIŞ BANDI", "", "İPTAL", "TP1"]          # anlatımla aynı ad (PLAN.md 43)
+    cu = P.grafik_cizgileri(u)                                       # uzak dur: kilit direnç = tekrar bakılacak yer
+    assert [e for _, e, _ in cu] == ["KİLİT DİRENÇ · İPTAL"]
+    d, _, _, kh, uh = tuprs
+    an = P.analist_anlatimi(d, k, u, kh, uh)
+    cs = {e: f_ for f_, e, _ in P.grafik_cizgileri(u, an["seviye"]["uzun"])}
+    assert cs["KİLİT DİRENÇ · İPTAL"] == u["tekrar_bak"] and "HARİTA SEVİYESİ" in cs   # anlatımdaki adlar grafikte
+    assert "TEPKİ BÖLGESİ" not in cs                                                    # RAPOR_34: hiçbir tür geçmedi
 
 
 # ---------------------------------------------------------------- ölçüm betiği (olcum/islem_plani_testi.py)

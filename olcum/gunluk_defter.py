@@ -32,6 +32,7 @@ import yfinance as yf
 
 import defter
 import islem_defteri as ID
+import seviye_ozeti as SO
 import senaryo as SN
 import motor
 import siralama as S
@@ -338,6 +339,12 @@ def main():
     ist = T.istatistik_oku()
     yazilan, olay_n, hata, kapanislar, ozellik = 0, 0, [], {}, {}
     senaryo_n, islem_n, ohlc = 0, 0, {}
+    seviye_n = 0
+    try:   # BIST100 piyasa ışığı (seviye özeti "iyi fiyat" şartı; karar_dili ile aynı okuma)
+        import karar_dili as KD
+        piyasa = KD.piyasa_oku(endeks_by.get(ENDEKS["BIST"]))
+    except Exception:
+        piyasa = None
     # çalıştırıcı (olcum/aksam_gorevi.py) bu özete bakıp çalışmayı başarılı sayar ya da sonra yeniden dener
     ozet = {"toplam": len(EVREN), "veri_yok": [], "son_gun": None, "ay_sonu": [], "tarayici": False}
     for s in EVREN:
@@ -371,6 +378,11 @@ def main():
             islem_n += max(ID.yaz(ID.kayit(s, gostergeler(hn), s.endswith(".IS"))), 0)
         except Exception as ex:
             hata.append(f"{s} işlem planı ({ex})")
+        if s.endswith(".IS"):
+            try:   # seviye özeti defteri (PLAN.md 44): ayrı dosya, ayrı sürüm; AL sinyali değil
+                seviye_n += max(SO.yaz(SO.kayit(s, gostergeler(hn), piyasa)), 0)
+            except Exception as ex:
+                hata.append(f"{s} seviye özeti ({ex})")
         if s in BIST:
             try:
                 ozellik[s] = hazirla(h, e, seviye=False)
@@ -380,6 +392,7 @@ def main():
     print(f"Olay defteri: {olay_n} yeni olay kaydı.")
     print(f"Senaryo defteri: {senaryo_n} yeni okuma kaydı.")
     print(f"İşlem planı v2 defteri: {islem_n} yeni karar kaydı.")
+    print(f"Seviye özeti defteri ({SO.SURUM}): {seviye_n} yeni kayıt.")
     if hata:
         print("Atlananlar:", ", ".join(hata))
 

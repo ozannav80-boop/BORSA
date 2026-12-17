@@ -920,124 +920,311 @@ def _sonraki(liste, sinir, yon, adim):
     return None
 
 
-def senaryolar(k, sonuc_des, sonuc_dir):
-    """Sabit sıra: öncelikli, fırsat, tersine dönüş / sahte kırılım, en kötü durum. [(başlık, cümle)]"""
-    f, adim = O._f, k["adim"]
-    y = lambda v: O._yuvarla(float(v), adim)
-    c, du, p = k["fiyat"], k["durum"], k["plan"]
+# ---------------------------------------------------------------- anlatım (PLAN.md 43: YouTube analisti akışı)
+TEPKI_JSON = "seviye_tepki.json"          # RAPOR_34: hangi seviye türü sahte seviyeden iyi tepki verdi
+SEVIYE_AD = {"kilit": "kilit direnç", "tepki": "tepki bölgesi", "harita": "harita seviyesi", "iptal": "iptal"}
+ETIKET = {"tepki bölgesi": "TEPKİ BÖLGESİ", "harita seviyesi": "HARİTA SEVİYESİ"}
+DURUM_TIPI = ("direnc_reddi", "kirilim", "dusus", "sikisma", "geri_cekilme", "yukselis", "yatay")
+
+
+def tepki_gecen(ist=None):
+    """RAPOR_34'te iki dönemde de şartı geçen seviye grupları (set). Dosya yoksa ya da hiçbiri geçmediyse boş."""
+    if ist is None:
+        try:
+            import json
+            from pathlib import Path
+            ist = json.loads((Path(__file__).with_name("olcum") / "sonuclar" / TEPKI_JSON).read_text(encoding="utf-8"))
+        except Exception:
+            ist = {}
+    return set(ist.get("gecen") or [])
+
+
+def destek_adi(m, gecen=None):
+    """Bir destek bölgesinin ekrandaki adı: yalnız testi geçen tür "tepki bölgesi", diğerleri "harita seviyesi"."""
+    gecen = tepki_gecen() if gecen is None else gecen
+    if m is None or not gecen:
+        return SEVIYE_AD["harita"]
+    tur = set(m.get("tur") or ())
+    ok = ("tumu" in gecen or bool(tur & gecen) or ("guclu" in gecen and m.get("guclu"))
+          or ("zayif" in gecen and not m.get("guclu")))
+    return SEVIYE_AD["tepki"] if ok else SEVIYE_AD["harita"]
+
+
+def durum_tipi(k, d=None):
+    """Anlatımın cümle tipi (yeni hesap yok: kart alanları ve trader.sikisma). Sıra önemli: önce kırılım türü."""
+    if k.get("kirilim"):
+        return "direnc_reddi" if k.get("kirilim_tur") == "direnc_donusu" else "kirilim"
+    if k.get("yon") == "aşağı":
+        return "dusus"
+    if d is not None:
+        try:
+            import trader as T
+            s = T.sikisma(d)
+            if s.get("yuzdelik") is not None and s["yuzdelik"] <= T.SIKISMA_YUZDELIK:
+                return "sikisma"
+        except Exception:
+            pass
+    if k.get("plan") and k.get("durum") in ("simdi_al", "bekleme_emri"):
+        return "geri_cekilme"
+    return "yukselis" if str(k.get("yon", "")).startswith("yukarı") else "yatay"
+
+
+def anlatim_seviyeleri(k, des, dir_, gecen=None):
+    """Anlatım ve grafik için TEK kaynak (kartla aynı yuvarlı sayılar). Dönüş: {kilit, kilit_bolge, destek, destek_bolge,
+    destek_ad, iptal, iptal_yon, yukari: (şart, hedef, sonraki), asagi: (şart, hedef, sonraki), kap, plan}.
+    Plan yoksa (ya da karar katmanı gizlediyse k['plan'] None) kilit = kartın 'tekrar bakılacak yer'i, iptal = kilit."""
+    adim = k["adim"]
+    y = lambda v: None if v is None else O._yuvarla(float(v), adim)
+    p, du, c = k.get("plan"), k["durum"], k["fiyat"]
     uz = k["vade"] == "uzun"
-    kap = "haftalık" if uz else "günlük"
-    gdes = [m for m in sonuc_des if m["guclu"]]
-    gdir = [m for m in sonuc_dir if m["guclu"]]
-    S = []
-    # 1 öncelikli (trend yönü)
-    if k["yon"] in ("aşağı",) or k["kirilim"]:
-        x = sonuc_des[0] if sonuc_des else None
-        sonra = _sonraki(gdes, x["alt"], -1, adim) if x else None
-        if x:
-            S.append(("Aşağı senaryo (öncelikli)",
-                      f"Eğer {f(y(x['alt']))} altında günlük kapanış olursa → hedef "
-                      + (f"{_bz(sonra, adim)} ({_kaynak(sonra)})." if sonra else "yakında güçlü destek yok, düşüş derinleşebilir.")))
+    gdes = [m for m in des if m["guclu"]]
+    gdir = [m for m in dir_ if m["guclu"]]
+    alim = bool(p) and du in ("simdi_al", "bekleme_emri", "kirilimda_al")
+    out = {"plan": alim, "kap": "haftalık" if (uz and alim) else "günlük"}
+    # kilit direnç
+    if alim and du == "kirilimda_al":
+        kil, kb = p["giris"], None
+    elif not alim and k.get("tekrar_bak") is not None:
+        kil, kb = k["tekrar_bak"], None
     else:
-        x = gdir[0] if gdir else None              # ilk direnç = ortak listenin ilk güçlü direnci (kartlarla aynı)
-        sonra = _sonraki(gdir, x["ust"], 1, adim) if x else None
-        if x:
-            S.append(("Yukarı senaryo (öncelikli)",
-                      f"Eğer {f(y(x['ust']))} üstünde günlük kapanış olursa → hedef "
-                      + (f"{_bz(sonra, adim)} ({_kaynak(sonra)})." if sonra else "yakında güçlü direnç yok.")))
-    # 2 fırsat
-    if p and du in ("simdi_al", "bekleme_emri", "kirilimda_al"):
-        if du == "kirilimda_al":
-            sart = f"{f(p['giris'])} üstünde hacimli günlük kapanış"
+        kb = gdir[0] if gdir else None
+        kil = y(kb["ust"]) if kb else None
+    if kb is None and kil is not None:
+        kb = next((m for m in gdir if y(m["alt"]) <= kil <= y(m["ust"]) + 1e-9), None)
+    out["kilit"], out["kilit_bolge"] = kil, kb
+    # yukarı senaryo: şart, hedef, sonraki hedef
+    if alim:
+        h1 = p["tp1"]
+        h2 = p.get("tp2")
+        if h2 is None and h1 is not None:
+            m2 = next((m for m in gdir if y(m["alt"]) > h1), None)
+            h2 = _bz(m2, adim) if m2 else None
+        sart = (f"{O._f(p['giris'])} üstünde hacimli günlük kapanış" if du == "kirilimda_al" else
+                f"fiyat {O._f(p['bant'][0])} – {O._f(p['bant'][1])} bandında tutunup {O._f(p['bant'][1])} üstünde günlük kapanış")
+        out["yukari"] = (sart, O._f(h1) if h1 is not None else None, h2 if isinstance(h2, str) or h2 is None else O._f(h2))
+    else:
+        ust = [m for m in gdir if kil is not None and y(m["alt"]) > kil]
+        out["yukari"] = ((f"{O._f(kil)} üstünde günlük kapanış" if kil is not None else None),
+                         _bz(ust[0], adim) if ust else None, _bz(ust[1], adim) if len(ust) > 1 else None)
+    # destek (tepki bölgesi / harita seviyesi) ve aşağı senaryo
+    if alim and du != "kirilimda_al":
+        sb = next((m for m in des if y(m["alt"]) <= p["bant"][1] and y(m["ust"]) >= p["bant"][0]), None)
+        out["destek"] = f"{O._f(p['bant'][0])} – {O._f(p['bant'][1])}"
+        sinir = p["stop"]
+    else:
+        sb = gdes[0] if gdes else None
+        out["destek"] = _bz(sb, adim) if sb else None
+        sinir = y(sb["alt"]) if sb else None
+    out["destek_bolge"], out["destek_ad"] = sb, destek_adi(sb, gecen)
+    c_ = y(c)
+    if alim and du != "kirilimda_al":                       # planlı kartta destek = alım bandı (grafikte ALIM BANDI)
+        out["destek_ad"] = "alım bandı"
+        out["icinde"] = bool(p["bant"][0] <= c_ <= p["bant"][1])
+    else:
+        out["icinde"] = bool(sb is not None and y(sb["alt"]) <= c_ <= y(sb["ust"]))
+    alt = [m for m in gdes if sinir is not None and y(m["ust"]) < sinir]
+    out["asagi"] = ((f"{O._f(sinir)} altında {out['kap']} kapanış" if sinir is not None else None),
+                    _bz(alt[0], adim) if alt else None, _bz(alt[1], adim) if len(alt) > 1 else None)
+    # iptal
+    if alim:
+        out["iptal"], out["iptal_yon"] = p["stop"], -1          # altında kapanış
+    else:
+        out["iptal"], out["iptal_yon"] = kil, 1                 # bekleme fikri: üstünde kapanış
+    return out
+
+
+def _senaryo_cumlesi(ad, s):
+    """Şart, hedef ve sonraki hedef tek cümlede (başlık ekranda ayrı yazılır)."""
+    sart, h1, h2 = s
+    if not sart:
+        m = "yakında net bir şart seviyesi yok."
+    elif not h1:
+        m = f"{sart} olursa ilk hedef olacak güçlü bir seviye yakında yok."
+    else:
+        m = f"{sart} olursa ilk hedef {h1}" + (f", sonraki hedef {h2}." if h2 else ", sonraki hedef yakında yok.")
+    return m[:1].upper() + m[1:]
+
+
+def senaryolar(k, sonuc_des, sonuc_dir, tip=None, gecen=None):
+    """Bir vade için dört cümle, sabit sırayla: yukarı senaryo, aşağı senaryo, ben neyi beklerim, fikir nerede iptal.
+    Sayılar kartla aynı (anlatim_seviyeleri). Dönüş: [(başlık, cümle)]. Al / sat önerisi yazılmaz."""
+    sv = anlatim_seviyeleri(k, sonuc_des, sonuc_dir, gecen)
+    tip = tip or durum_tipi(k)
+    f, p, du = O._f, k.get("plan"), k["durum"]
+    kil, kap = sv["kilit"], sv["kap"]
+    kil_t = f"{f(kil)} (kilit direnç)" if kil is not None else "kilit direnç"
+    S = [("Yukarı senaryo", _senaryo_cumlesi("Yukarı senaryo", sv["yukari"])),
+         ("Aşağı senaryo", _senaryo_cumlesi("Aşağı senaryo", sv["asagi"]))]
+    if sv["plan"] and du == "kirilimda_al":
+        bek = f"Ben {f(p['giris'])} üstünde hacimli bir kapanış görmeden işlem düşünmem."
+    elif sv["plan"]:
+        bek = (f"Ben fiyatın {f(p['bant'][0])} – {f(p['bant'][1])} bandında tutunduğunu (alıcıların geri geldiğini gösteren "
+               "bir dönüş mumu) görmeden işlem düşünmem.")
+    elif tip == "direnc_reddi":
+        bek = f"Ben {kil_t} üstünde günlük kapanış görmeden yeni işlem düşünmem; o zamana kadar beklerim."
+    elif tip == "kirilim":
+        bek = f"Ben kırılan bölge geri alınmadan, yani {kil_t} üstünde günlük kapanış olmadan beklerim."
+    elif tip == "dusus":
+        bek = f"Düşüş eğiliminde ben dip tahmin etmem; {kil_t} üstünde günlük kapanış görmeden beklerim."
+    elif tip == "sikisma":
+        asg = sv["asagi"][0].split(" altında")[0] if sv["asagi"][0] else None
+        bek = ("Sıkışmada ben yönü tahmin etmem; " + (f"{f(kil)} üstü" if kil is not None else "yukarı") + " ya da "
+               + (f"{asg} altı" if asg else "aşağı") + " kapanışla hangi tarafın kazandığını beklerim.")
+    else:
+        if sv["destek"] and sv.get("icinde"):
+            ek = f" ya da fiyatın {sv['destek']} bölgesinde tutunduğunu gösteren bir dönüş mumu"
         else:
-            sart = (f"{f(p['bant'][0])} – {f(p['bant'][1])} bandına inip dönüş mumuyla {f(p['bant'][1])} üstünde günlük "
-                    "kapanış")
-        S.append(("Fırsat senaryosu", f"Eğer {sart} olursa → hedef {f(p['tp1'])} (TP1), zarar kes {f(p['stop'])}, "
-                                      f"risk/ödül 1 : {O._o(p['rr'])}."))
-    elif du == "aciga_satis":
-        S.append(("Fırsat senaryosu (açığa satış)",
-                  f"Eğer fiyat {f(p['bant'][0])} – {f(p['bant'][1])} bandına tepki verip dönüş mumuyla {f(p['bant'][0])} altında "
-                  f"günlük kapanış yaparsa → hedef {f(p['tp1'])}" + (f", sonra {f(p['tp2'])}" if p.get("tp2") else "")
-                  + f"; zarar kes {f(p['stop'])}, risk/ödül 1 : {O._o(p['rr'])}."))
+            ek = f" ya da {sv['destek']} bölgesine bir geri çekilme" if sv["destek"] else ""
+        bek = f"Ben şu an işlem yapmayıp {kil_t} üstünde günlük kapanış{ek} beklerim."
+    S.append(("Ben neyi beklerim", bek))
+    if sv["plan"]:
+        ipt = f"Fikir {f(sv['iptal'])} altında {kap} kapanışla iptal olur (zarar kes)."
+    elif sv["iptal"] is not None:
+        ipt = f"Bu bekleme fikri {f(sv['iptal'])} üstünde günlük kapanışla iptal olur; o zaman tabloya yeniden bakarım."
     else:
-        tp = k.get("tepki") if not uz else None
-        aday = None
-        if not uz and tp:
-            aday = tp
-        elif uz and gdes:
-            aday = None
-        if aday:
-            rr = aday["rr"]
-            S.append(("Fırsat senaryosu", f"Tepki alımı: {f(aday['bant'][0])} – {f(aday['bant'][1])} bandında dönüş olursa "
-                                          f"→ hedef {f(aday['tp1']) if aday['tp1'] else 'belirsiz'}, zarar kes {f(aday['stop'])}"
-                                          + (f", risk/ödül 1 : {O._o(rr)}" if rr is not None else "")
-                                          + " → alım için yeterince iyi değil."))
-        else:
-            S.append(("Fırsat senaryosu", "Şu an risk/ödülü 2'yi geçen bir alım bandı yok → alım için yeterince iyi değil."))
-    # 3 tersine dönüş / sahte kırılım (PLAN.md 42: dirençten dönüşte "direnç aşılırsa")
-    if k["kirilim"]:
-        ku = y(k["kirilim"][1])
-        hed = _sonraki(gdir, ku, 1, adim)
-        if k.get("kirilim_tur") == "direnc_donusu":
-            S.append(("Direnç aşılırsa senaryosu", f"Eğer {f(ku)} üstünde günlük kapanış olursa → direnç aşılır, hedef "
-                                                    + (f"{_bz(hed, adim)}." if hed else "yukarı yol açılır.")))
-        else:
-            S.append(("Sahte kırılım senaryosu", f"Eğer {f(ku)} üstünde günlük kapanış olursa → kırılım sahte çıkar, hedef "
-                                                  + (f"{_bz(hed, adim)}." if hed else "yukarı yol açılır.")))
-    elif k["yon"] == "aşağı":
-        x = gdir[0] if gdir else None
-        if x:
-            hed = _sonraki(gdir, x["ust"], 1, adim)
-            S.append(("Tersine dönüş senaryosu", f"Eğer {f(y(x['ust']))} üstünde günlük kapanış olursa → düşüş zayıflar, hedef "
-                                                  + (f"{_bz(hed, adim)}." if hed else "yukarıda güçlü engel yok.")))
-    else:
-        x = gdes[0] if gdes else None
-        if x:
-            hed = _sonraki(gdes, x["alt"], -1, adim)
-            S.append(("Tersine dönüş senaryosu", f"Eğer {f(y(x['alt']))} altında günlük kapanış olursa → yön döner, hedef "
-                                                  + (f"{_bz(hed, adim)}." if hed else "yakında güçlü destek yok.")))
-    # 4 en kötü durum
-    if p and du != "aciga_satis":
-        iptal = p["stop"]
-        sonra = _sonraki(gdes, iptal, -1, adim)
-        S.append(("En kötü durum", f"Eğer {f(iptal)} altında {kap} kapanış olursa → plan iptal; sonraki destek "
-                                   + (f"{_bz(sonra, adim)}." if sonra else "yakında yok.")))
-    elif du == "aciga_satis":
-        S.append(("En kötü durum", f"Eğer {f(p['stop'])} üstünde günlük kapanış olursa → açığa satış iptal; düşüş fikri bozulur."))
-    else:
-        x = gdes[0] if gdes else None
-        if x:
-            sonra = _sonraki(gdes, x["alt"], -1, adim)
-            S.append(("En kötü durum", f"Eğer {f(y(x['alt']))} ({_kaynak(x)}) altında {kap} kapanış olursa → sonraki destek "
-                                       + (f"{_bz(sonra, adim)}." if sonra else "yakında yok.")))
+        ipt = "Belirgin bir iptal seviyesi yok; yeni seviye oluşana kadar beklerim."
+    S.append(("Fikir nerede iptal", ipt))
     return S
 
 
-def analist_anlatimi(d, kisa, uzun, kisa_ham=None, uzun_ham=None, baglam=None, sira=None):
-    """YouTube analisti tarzı anlatım: giriş, 'Kısa vadeci için' ve 'Uzun vadeci için' senaryolar + özet, bağlam.
-    kisa/uzun: kisa_vade_plani / uzun_vade_plani kartları; *_ham: plan_hesapla sonuçları (seviye listeleri için; None
-    ise karttaki bölgelerden okunur). Yeni hesap yapılmaz: aynı sayılar kullanılır."""
-    giris = mum_cumlesi(d)
-    if kisa.get("kirilim"):
-        kr = kisa["kirilim"]
-        if kisa.get("kirilim_tur") == "direnc_donusu":     # PLAN.md 42
-            giris += (f" Kısa vadede fiyat {O._f(k_y(kr[0], kisa))}–{O._f(k_y(kr[1], kisa))} bölgesinin üstünde "
-                      "tutunamadı: dirençten dönüş.")
-        else:
-            giris += f" Kısa vadede {O._f(k_y(kr[0], kisa))}–{O._f(k_y(kr[1], kisa))} desteği kapanışla kırıldı."
-    out = {"giris": giris}
+def _ne_oldu(k, tip, sv):
+    """'Ne oldu' cümlesi (tek cümle). Kırılım kaç gün önce olduysa o gün anılır; son günün değişimi 'neredeyiz'de."""
+    f = O._f
+    kr = k.get("kirilim")
+    kz = f"{f(k_y(kr[0], k))}–{f(k_y(kr[1], k))}" if kr else None
+    ne = ({0: "bugün", 1: "dün"}.get(kr[2], f"{kr[2]} gün önce") if kr and len(kr) > 2 else "son günlerde")
+    if tip == "direnc_reddi":
+        m = (f"{ne} fiyat {kz} bölgesine çıktı ama orada tutunamayıp geri düştü: buna dirençten dönüş denir, yani "
+             "satıcılar bu bölgede ağır bastı.")
+    elif tip == "kirilim":
+        m = (f"{ne} fiyat {kz} desteğinin altında kapandı (günün son fiyatı bölgenin altında kaldı); kırılan destek "
+             "artık direnç gibi çalışabilir.")
+    elif tip == "dusus":
+        m = "hisse kısa vadede düşüş eğiliminde, fiyat kısa vadeli ortalamaların çoğunun altında."
+    elif tip == "sikisma":
+        m = ("fiyat son haftalarda dar bir aralıkta sıkıştı (oynaklık son 6 ayın en düşük diliminde); sıkışma genelde sert "
+             "bir hareketle biter ama yönünü önceden söylemez.")
+    elif tip == "geri_cekilme":
+        m = f"yukarı eğilimdeki hisse geri çekildi ve {sv['destek']} bandına yaklaştı."
+    elif tip == "yukselis":
+        m = "hisse kısa vadede yukarı eğilimde, fiyat kısa vadeli ortalamaların üstünde."
+    else:
+        m = "hisse belirgin bir yön çizmiyor, fiyat kısa vadeli ortalamaların etrafında gidip geliyor."
+    return m[:1].upper() + m[1:]
+
+
+def _neredeyiz(k, sv):
+    """'Şu an neredeyiz' cümlesi: son günün değişimi, fiyat, kilit direnç ve destek bölgesi (fiyat içindeyse 'içinde')."""
+    f = O._f
+    c = k_y(k["fiyat"], k)
+    g = k.get("gun_degisim")
+    bas = (f"Son gün {O._y(abs(g))} {'yükselişle' if g > 0 else 'düşüşle'} fiyat şu an {f(c)}"
+           if g is not None and abs(g) >= 0.005
+           else f"Fiyat şu an {f(c)}")
+    par = []
+    if sv["kilit"] is not None:
+        par.append(f"üstte {f(sv['kilit'])} kilit direnç var")
+    if sv["destek"]:
+        ad_in = {"alım bandı": "alım bandının"}.get(sv["destek_ad"], sv["destek_ad"] + "nin")   # seviyesi+nin, bölgesi+nin
+        par.append(f"fiyat {sv['destek']} {ad_in} içinde" if sv.get("icinde")
+                   else f"altta {sv['destek']} {sv['destek_ad']} var")
+    if not par:
+        return bas + "; yakında güçlü bir seviye yok."
+    return bas + ": " + ", ".join(par) + "."
+
+
+def analist_anlatimi(d, kisa, uzun, kisa_ham=None, uzun_ham=None, baglam=None, sira=None, gecen=None):
+    """YouTube analisti akışı, en çok 10 cümle (PLAN.md 43): ne oldu, şu an neredeyiz (ortak), sonra her vade için
+    yukarı senaryo, aşağı senaryo, ben neyi beklerim, fikir nerede iptal. kisa/uzun: kartlar (karar katmanı planı
+    gizlediyse plan=None verilir ki anlatım ekrandaki kartla aynı şeyi söylesin); *_ham: plan_hesapla sonuçları (seviye
+    listeleri; None ise karttaki bölgelerden). Yeni hesap yapılmaz: aynı sayılar. Al / sat önerisi yazılmaz."""
+    gecen = tepki_gecen() if gecen is None else gecen
+    tip = durum_tipi(kisa, d)
+    lst = {}
     for ad, k, ham in (("kisa", kisa, kisa_ham), ("uzun", uzun, uzun_ham)):
-        des, dir_ = (ham["destekler"], ham["direncler"]) if ham else (k.get("_des", []), k.get("_dir", []))
-        S = senaryolar(k, des, dir_)
-        out[ad] = {"senaryolar": S, "ozet": ozet_cumlesi(k)}
+        lst[ad] = (ham["destekler"], ham["direncler"]) if ham else (k.get("_des", []), k.get("_dir", []))
+    sv_k = anlatim_seviyeleri(kisa, *lst["kisa"], gecen)
+    out = {"giris": _ne_oldu(kisa, tip, sv_k) + " " + _neredeyiz(kisa, sv_k), "tip": tip, "seviye": {}}
+    for ad, k in (("kisa", kisa), ("uzun", uzun)):
+        # uzun vadenin tipi kendi kartından; sıkışma yalnız girişte de anıldıysa (iki bölüm aynı hikâyeyi anlatsın)
+        S = senaryolar(k, *lst[ad], tip=tip if ad == "kisa" else durum_tipi(k, d if tip == "sikisma" else None),
+                       gecen=gecen)
+        out[ad] = {"senaryolar": S, "ozet": ""}
+        out["seviye"][ad] = anlatim_seviyeleri(k, *lst[ad], gecen)
     out["kisa"]["uyari"] = kanitli_uyari(kisa, sira)
-    ks = uzun.get("kirilim_secenek")
-    if ks and out["uzun"]["senaryolar"] and out["uzun"]["senaryolar"][0][0].startswith("Yukarı"):
-        b, t = out["uzun"]["senaryolar"][0]
-        out["uzun"]["senaryolar"][0] = (b, t + " " + kirilim_secenek_metni(ks))
     out["elinde"] = elinde_ortak(kisa, uzun)
     out["baglam"] = baglam or ""
-    out["not"] = "Öncelikli senaryo tahmin değil, trend yönündeki harita. Yatırım tavsiyesi değildir."
+    out["not"] = "Senaryolar tahmin değil, kartlardaki seviyelerin haritası. Yatırım tavsiyesi değildir."
+    out["cumleler"] = cumleler(out)
+    return out
+
+
+_SAYI = __import__("re").compile(r"(?<![%\d.,])\d{1,3}(?:\.\d{3})*,\d{2}(?!\d)")
+_AL_SOZ = __import__("re").compile(r"\b(al|alın|alınabilir|alırım|alalım|satın al|açığa sat)\b", __import__("re").I)
+
+
+def anlatim_celiskileri(an, kisa, uzun, kisa_ham=None, uzun_ham=None):
+    """Anlatım kartla çelişiyor mu? kisa/uzun: ekranda gösterilen kartlar (plan gizlendiyse plan=None). Dönüş: sorun
+    listesi (boşsa çelişki yok). Denetlenen: en çok 10 cümle; her sayı kartta ya da ortak seviye listesinde var;
+    planda iptal = zarar kes, hedef = TP1 (TP2); plansızda şart ve iptal = 'tekrar bakılacak yer'; al / açığa sat
+    önerisi yok; kırılım türüyle ters cümle yok; "tepki bölgesi" yalnız testi geçen türde."""
+    f = O._f
+    sor = []
+    cs = cumleler(an)
+    if len(cs) > 10:
+        sor.append(f"{len(cs)} cümle (en çok 10).")
+    izin = set()
+    for k, ham in ((kisa, kisa_ham), (uzun, uzun_ham)):
+        y = lambda v, k=k: O._yuvarla(float(v), k["adim"])
+        izin.add(f(k_y(k["fiyat"], k)))
+        p = k.get("plan") or {}
+        for v in [p.get("giris"), p.get("stop"), p.get("tp1"), p.get("tp2"), *(p.get("bant") or ()), k.get("tekrar_bak")]:
+            if v is not None:
+                izin.add(f(v))
+        des, dir_ = (ham["destekler"], ham["direncler"]) if ham else (k.get("_des", []), k.get("_dir", []))
+        for m in list(des) + list(dir_):
+            izin.update({f(y(m["alt"])), f(y(m["ust"]))})
+        if k.get("kirilim"):
+            izin.update({f(k_y(k["kirilim"][0], k)), f(k_y(k["kirilim"][1], k))})
+    for c in cs:
+        for x in _SAYI.findall(c):
+            if x not in izin:
+                sor.append(f"Kartta olmayan sayı {x}: {c}")
+        if _AL_SOZ.search(c):
+            sor.append(f"Al / açığa sat önerisi: {c}")
+    for v, k in (("kisa", kisa), ("uzun", uzun)):
+        S = dict(an[v]["senaryolar"])
+        p = k.get("plan")
+        if p and k["durum"] in ("simdi_al", "bekleme_emri", "kirilimda_al"):
+            if f(p["stop"]) not in S["Fikir nerede iptal"]:
+                sor.append(f"{v}: iptal kartın zarar kesi ({f(p['stop'])}) değil.")
+            if p.get("tp1") is not None and f(p["tp1"]) not in S["Yukarı senaryo"]:
+                sor.append(f"{v}: yukarı hedef kartın TP1'i ({f(p['tp1'])}) değil.")
+            if p.get("tp2") is not None and f(p["tp2"]) not in S["Yukarı senaryo"]:
+                sor.append(f"{v}: sonraki hedef kartın TP2'si ({f(p['tp2'])}) değil.")
+        elif not p and k.get("tekrar_bak") is not None and k["durum"] != "aciga_satis":
+            for b in ("Yukarı senaryo", "Fikir nerede iptal"):
+                if f(k["tekrar_bak"]) not in S[b]:
+                    sor.append(f"{v}: {b.lower()} kartın tekrar bakılacak yeri ({f(k['tekrar_bak'])}) değil.")
+        if k["durum"] != "aciga_satis" and "açığa" in " ".join(S.values()).lower():
+            sor.append(f"{v}: spot kartta açığa satış anlatılıyor.")
+    tum = " ".join(cs).lower()
+    if kisa.get("kirilim_tur") == "direnc_donusu" and "desteğini kapanışla aşağı kırdı" in tum:
+        sor.append("Kart dirençten dönüş diyor, anlatım destek kırıldı diyor.")
+    if kisa.get("kirilim") and kisa.get("kirilim_tur") != "direnc_donusu" and "dirençten dönüş" in tum:
+        sor.append("Kart destek kırıldı diyor, anlatım dirençten dönüş diyor.")
+    if "tepki bölgesi" in tum and not tepki_gecen():
+        sor.append("Testi geçmeyen seviye 'tepki bölgesi' diye anılıyor.")
+    return sor
+
+
+def cumleler(an):
+    """Anlatımın cümleleri, okunma sırasıyla (test ve sayım için): giriş, kısa vade, uzun vade."""
+    import re
+    metin = [an["giris"]] + [t for v in ("kisa", "uzun") for _, t in an[v]["senaryolar"]]
+    out = []
+    for m in metin:
+        out += [x.strip() for x in re.split(r"(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ])", m) if x.strip()]
     return out
 
 
@@ -1084,20 +1271,30 @@ def baglam_satiri(endeks=None, sembol="", haber_ton=None):
     return ("Bağlam: " + "; ".join(par) + ".") if par else ""
 
 
-def grafik_cizgileri(k):
-    """Seçili vadenin grafikte varsayılan çizgileri: [(fiyat, etiket, renk anahtarı)] (bant iki çizgi, TP1, TP2, stop)."""
+def grafik_cizgileri(k, sv=None):
+    """Seçili vadenin grafikte varsayılan çizgileri: [(fiyat, etiket, renk anahtarı)]. Adlar anlatımla aynı (PLAN.md 43):
+    KİLİT DİRENÇ, TEPKİ BÖLGESİ / HARİTA SEVİYESİ, İPTAL; planda ayrıca bant, TP1, TP2. sv: anlatim_seviyeleri() (yoksa
+    yalnız kart alanları)."""
     p = k["plan"]
-    if not p:
-        out = []
-        if k.get("tekrar_bak"):
-            out.append((k["tekrar_bak"], "TEKRAR BAK", "turuncu"))
-        return out
     sat = k["durum"] == "aciga_satis"
-    out = [(p["bant"][0], "SATIŞ BANDI" if sat else "ALIM BANDI", "neg" if sat else "poz"),
-           (p["bant"][1], "", "neg" if sat else "poz"),
-           (p["stop"], "ZARAR KES", "neg"), (p["tp1"], "TP1", "turuncu" if not sat else "poz")]
-    if p.get("tp2"):
-        out.append((p["tp2"], "TP2", "turuncu" if not sat else "poz"))
+    out = []
+    if p:
+        out = [(p["bant"][0], "SATIŞ BANDI" if sat else "ALIM BANDI", "neg" if sat else "poz"),
+               (p["bant"][1], "", "neg" if sat else "poz"),
+               (p["stop"], "İPTAL", "neg"), (p["tp1"], "TP1", "turuncu" if not sat else "poz")]
+        if p.get("tp2"):
+            out.append((p["tp2"], "TP2", "turuncu" if not sat else "poz"))
+    elif k.get("tekrar_bak"):
+        out.append((k["tekrar_bak"], "KİLİT DİRENÇ · İPTAL", "turuncu"))
+    if sv and not sat:
+        var = {round(f_, 6) for f_, _, _ in out}
+        if sv.get("kilit") is not None and round(sv["kilit"], 6) not in var:
+            out.append((sv["kilit"], "KİLİT DİRENÇ", "turuncu"))
+        b = sv.get("destek_bolge")
+        if b is not None and not (p and sv.get("plan")):
+            alt = O._yuvarla(float(b["alt"]), k["adim"])
+            if round(alt, 6) not in var:
+                out.append((alt, ETIKET[sv["destek_ad"]], "poz"))
     return out
 
 

@@ -51,6 +51,7 @@ telegram*.txt
 yedek/
 islem_plani_defteri.csv
 islem_plani_defteri_surumlu.csv
+seviye_ozeti_defteri.csv
 *.log
 
 # Büyük veri / önbellek
