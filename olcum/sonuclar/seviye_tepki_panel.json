@@ -1,0 +1,145 @@
+{
+ "kaynak": "RAPOR_34",
+ "on_kayit": "7db7798",
+ "donem": {
+  "gelistirme": {
+   "guclu_destek": {
+    "n": 9904,
+    "tepki": 0.5531098546042004,
+    "kirildi": 0.4066033925686591,
+    "sahte_n": 1472,
+    "sahte_tepki": 0.515625,
+    "sahte_kirildi": 0.47146739130434784,
+    "sonraki_n": 4022,
+    "sonraki": 0.9666832421680756,
+    "sahte_sonraki": null
+   },
+   "guclu_direnc": {
+    "n": 11388,
+    "tepki": 0.4733052335792062,
+    "kirildi": 0.4788373726729891,
+    "sahte_n": 1949,
+    "sahte_tepki": 0.4751154438173422,
+    "sahte_kirildi": 0.5059004617752694,
+    "sonraki_n": 5427,
+    "sonraki": 0.9797309747558504,
+    "sahte_sonraki": null
+   },
+   "zayif_destek": {
+    "n": 3247,
+    "tepki": 0.5056975669849092,
+    "kirildi": 0.4881429011395134,
+    "sahte_n": 1415,
+    "sahte_tepki": 0.5074204946996467,
+    "sahte_kirildi": 0.488339222614841,
+    "sonraki_n": 1585,
+    "sonraki": 0.9829652996845426,
+    "sahte_sonraki": null
+   },
+   "zayif_direnc": {
+    "n": 2694,
+    "tepki": 0.4346696362286563,
+    "kirildi": 0.5467706013363028,
+    "sahte_n": 1276,
+    "sahte_tepki": 0.45219435736677116,
+    "sahte_kirildi": 0.5376175548589341,
+    "sonraki_n": 1469,
+    "sonraki": 0.9761742682096665,
+    "sahte_sonraki": null
+   }
+  },
+  "dogrulama": {
+   "guclu_destek": {
+    "n": 4088,
+    "tepki": 0.5256849315068494,
+    "kirildi": 0.4537671232876712,
+    "sahte_n": 396,
+    "sahte_tepki": 0.4898989898989899,
+    "sahte_kirildi": 0.5050505050505051,
+    "sonraki_n": 1853,
+    "sonraki": 0.9616837560712358,
+    "sahte_sonraki": null
+   },
+   "guclu_direnc": {
+    "n": 4710,
+    "tepki": 0.4949044585987261,
+    "kirildi": 0.4745222929936306,
+    "sahte_n": 543,
+    "sahte_tepki": 0.5451197053406999,
+    "sahte_kirildi": 0.44014732965009207,
+    "sonraki_n": 2224,
+    "sonraki": 0.9698741007194245,
+    "sahte_sonraki": null
+   },
+   "zayif_destek": {
+    "n": 1321,
+    "tepki": 0.4663133989401968,
+    "kirildi": 0.5276305828917487,
+    "sahte_n": 468,
+    "sahte_tepki": 0.4700854700854701,
+    "sahte_kirildi": 0.5277777777777778,
+    "sonraki_n": 695,
+    "sonraki": 0.9856115107913669,
+    "sahte_sonraki": null
+   },
+   "zayif_direnc": {
+    "n": 1055,
+    "tepki": 0.4758293838862559,
+    "kirildi": 0.5175355450236967,
+    "sahte_n": 406,
+    "sahte_tepki": 0.5073891625615764,
+    "sahte_kirildi": 0.4852216748768473,
+    "sonraki_n": 544,
+    "sonraki": 0.9834558823529411,
+    "sahte_sonraki": null
+   }
+  },
+  "son_sinav": {
+   "guclu_destek": {
+    "n": 4038,
+    "tepki": 0.5012382367508668,
+    "kirildi": 0.47003467062902426,
+    "sahte_n": 402,
+    "sahte_tepki": 0.4601990049751244,
+    "sahte_kirildi": 0.527363184079602,
+    "sonraki_n": 1887,
+    "sonraki": 0.976682564917859,
+    "sahte_sonraki": null
+   },
+   "guclu_direnc": {
+    "n": 4646,
+    "tepki": 0.5191562634524322,
+    "kirildi": 0.44619027120103316,
+    "sahte_n": 439,
+    "sahte_tepki": 0.44419134396355353,
+    "sahte_kirildi": 0.5398633257403189,
+    "sonraki_n": 2050,
+    "sonraki": 0.9760975609756097,
+    "sahte_sonraki": null
+   },
+   "zayif_destek": {
+    "n": 1056,
+    "tepki": 0.48011363636363635,
+    "kirildi": 0.5151515151515151,
+    "sahte_n": 372,
+    "sahte_tepki": 0.46236559139784944,
+    "sahte_kirildi": 0.532258064516129,
+    "sonraki_n": 538,
+    "sonraki": 0.9795539033457249,
+    "sahte_sonraki": null
+   },
+   "zayif_direnc": {
+    "n": 784,
+    "tepki": 0.4655612244897959,
+    "kirildi": 0.5280612244897959,
+    "sahte_n": 292,
+    "sahte_tepki": 0.4075342465753425,
+    "sahte_kirildi": 0.5856164383561644,
+    "sonraki_n": 412,
+    "sonraki": 0.9733009708737864,
+    "sahte_sonraki": null
+   }
+  }
+ },
+ "uretim": "2026-12-17T22:31:22"
+}

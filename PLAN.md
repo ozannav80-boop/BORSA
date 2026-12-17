@@ -1447,6 +1447,14 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       tutmadı" notu) ayrı onayla yapılır. `motor.karar()`, aylık ilk-5, tarayıcı ve canlı defterler değişmez.
     - **Testler:** `tests/test_seviye_tepki.py`: temas ve tepki kuralı elle kurulmuş örnekte (aynı gün ikisi → başarısız,
       sayım ertesi gün başlar), harita yalnız t−1'e kadarki veriyle (kesilmiş veriyle aynı sonuç).
+    - **Sonuç (17.12.2026, RAPOR_34): GEÇMEDİ.** 117 hisse, 2018 – 27.11.2026. Hiçbir grup iki dönemde birden şartı
+      geçmedi. Tümü: geliştirme 27.233 temas, tepki %50,2 / sahte %48,8 (fark +1,5 puan, %90 +0,3 … +2,6, BH hayır);
+      doğrulama 11.174 temas, %50,1 / %50,5 (−0,4 puan). En iyi tür en çok işlem gören fiyat (+7,9 / +18,3 puan) ama sahte
+      sayısı az (86 / 16), aralık sıfırı içeriyor. 2025 – veri sonu (bilgi): güçlü bölge +5,9, yuvarlak sayı +11,5 puan.
+      Harita çok yoğun: temas olan sahte denemelerin %99,3'ü yakınında gerçek bölge olduğu için atıldı; 39.501 gerçek
+      temasın sahtesi bulunamadı. Ek: en yakın seviye < 1 ATR ise 10 günde ulaşma ~%80 (destek) / ~%89 (direnç);
+      kırılınca sıradaki bölgeye ulaşma ~%97 (sıradaki bölge çok yakın olduğu için). Panelde hiçbir tür "tepki bölgesi"
+      olarak gösterilmez; hepsi "harita seviyesi".
 
 42. **Kırılımda "destek" tanımı: dirençten dönüş ayrı yazılır** (17.12.2026, kullanıcı BIMAS 16.12.2026 ekranında
     "destek kırıldı" yazısının yanlış olduğunu gösterdi; tanım koddan ÖNCE buraya yazıldı). Sorun:
