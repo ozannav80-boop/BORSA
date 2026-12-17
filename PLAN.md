@@ -1400,6 +1400,32 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       içinde." yazar (olasılık hesabı değişmez).
     - Testler `tests/test_trader_disiplini.py` ve `tests/test_bugun.py`.
 
+41. **Kırılımda "destek" tanımı: dirençten dönüş ayrı yazılır** (17.12.2026, kullanıcı BIMAS 16.12.2026 ekranında
+    "destek kırıldı" yazısının yanlış olduğunu gösterdi; tanım koddan ÖNCE buraya yazıldı). Sorun:
+    `islem_plani.kirilim()` ve `ozet.kirilim_v3()`, bir önceki günün haritasında fiyatı İÇEREN bölgeyi ilk destek
+    sayıyor; fiyat bölgeye alttan girip ertesi gün altına kapanınca da "destek kırıldı" diyor. Örnek: bölge
+    392,25–394,34; kapanışlar 374, 378, 386, 393,25, 382,75 → fiyat bölgenin üstünde hiç tutunmadı.
+    - **Tanım (sabit, ölçülmedi):** kırılım günü t (kapanış < bölge altı, t−1 kapanışı ≥ bölge altı; mevcut kural
+      aynen) için t'den ÖNCEKİ son `TUTUNMA_BAKIS` = 10 kapanışa bakılır. Bölge **destek** sayılır ancak ikisi
+      birden doğruysa: (a) bu 10 kapanış içinde bölgenin DIŞINDA kalan en yeni kapanış bölgenin **üst kenarının
+      üstündedir** (fiyat bölgeye üstten girmiştir); (b) bu 10 kapanıştan en az `TUTUNMA_MIN` = 2 tanesi bölgenin
+      üst kenarının üstündedir (fiyat orada tutunmuştur). Biri tutmazsa (bölgenin dışında kapanış yoksa da) olay
+      **dirençten dönüş**tür. Örnekte en yeni dış kapanış 386 (altta) ve üstte kapanış yok → dirençten dönüş.
+    - **Tek kaynak:** tür `ozet.kirilim_turu()` ile bulunur; `islem_plani` de onu çağırır (iki ekran aynı sonucu
+      söyler). Kırılım tuple'ı (alt, üst, kaç gün önce) değişmez; tür ayrı alanda (`kirilim_tur`).
+    - **Karar değişmez, yalnız metin:** iki türde de bölge üst kenarının üstünde günlük kapanış olmadan yeni alım
+      açılmaz (`alim_serbest = not kir` aynen), bölge listeye direnç olarak girer (aynı "rol" mantığı), "tekrar
+      bakılacak yer" aynı. VİOP açığa satış koşulu (`yon aşağı ya da kir`) bu maddede DEĞİŞMEZ (ayrı karar ister).
+      Metinler: "Destek kırıldı" yerine "Dirençten dönüş: X–Y bölgesine alttan girildi, tutunamadı"; seviye adı
+      "kırılan destek" yerine "dönülen direnç"; "Sahte kırılım senaryosu" yerine "Direnç aşılırsa senaryosu".
+    - **Canlı defter:** `islem_plani.SURUM` "v2.1" → "v2.2" (metin ve tür alanı; durum kuralı aynı). İşlem planı
+      defterinin eski dosyası (`islem_plani_defteri.csv`, sürüm kolonu yok) DOKUNULMADAN kalır ve v2.1 kaydı sayılır;
+      yeni kayıtlar sürüm kolonlu `islem_plani_defteri_surumlu.csv`'ye yazılır. Aynı sembol + gün + vade iki dosyada
+      bir kez. Karne iki dosyayı birlikte okur, kayıt sayısını sürüme göre yazar. v3 okumasının canlı defteri yok
+      (senaryo defteri v1 okumasını yazar) → orada sürüm değişmez.
+    - Testler `tests/test_islem_plani.py` ve `tests/test_grafik_okuma_v3.py` (kullanıcının örneği önce başarısız
+      yazıldı).
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için

@@ -237,6 +237,68 @@ def test_kirilim():
     assert P.kirilim(d2, {2: (100.0, 102.0)}) is None
 
 
+# ---------------------------------------------------------------- PLAN.md 41: destek mi, dirençten dönüş mü?
+BOLGE = (392.25, 394.34)
+ORNEK = [374.0, 378.0, 386.0, 393.25, 382.75]          # kullanıcının örneği (BIMAS 16.12.2026)
+
+
+def _seri(son, bas, bit, n=145):
+    """n gün bas→bit düz seyir + son kapanışlar; gösterge kolonlu OHLCV (ağ yok)."""
+    c = np.r_[np.linspace(bas, bit, n), son]
+    i = pd.bdate_range("2026-05-01", periods=len(c), name="Date")
+    o = np.r_[c[0], c[:-1]]
+    x = pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.004, "Low": np.minimum(o, c) * 0.996, "Close": c,
+                      "Volume": 1_000_000.0}, index=i)
+    return gostergeler(x)
+
+
+def test_kirilim_alttan_girip_donmek_destek_kirilimi_degil():
+    """Fiyat bölgeye alttan girip ertesi gün geri düştü: bölge destek değil, 'dirençten dönüş'. Alım yine kapalı."""
+    d = pd.DataFrame({"Close": ORNEK})
+    z = P.kirilim(d, {1: BOLGE})
+    assert z == (BOLGE[0], BOLGE[1], 0)                            # alım kapısı aynı: bölge geri alınmadan alım yok
+    assert P.kirilim_turu(d, z) == "direnc_donusu"
+
+
+def test_kirilim_ustten_gelip_kirilinca_destek():
+    d = pd.DataFrame({"Close": [405.0, 402.0, 400.0, 398.0, 396.0, 393.5, 390.0]})
+    z = P.kirilim(d, {1: BOLGE})
+    assert z == (BOLGE[0], BOLGE[1], 0) and P.kirilim_turu(d, z) == "destek"
+    d1 = pd.DataFrame({"Close": [386.0, 388.0, 396.0, 393.5, 390.0]})     # üstte tek kapanış: tutunma yok
+    assert P.kirilim_turu(d1, P.kirilim(d1, {1: BOLGE})) == "direnc_donusu"
+
+
+def test_direncten_donus_metni_ve_alim_kapali():
+    """Ekran metni 'Destek kırıldı' demez; alım (şimdi al / bekleme / kırılımda al) yine açılmaz."""
+    d = _seri(ORNEK, 350.0, 372.0)
+    har = P.ortak_harita(d, None, onceki_k={1: BOLGE}, onceki_u={1: BOLGE})
+    assert har["kirilim"]["kisa"][:2] == BOLGE and har["kirilim_tur"]["kisa"] == "direnc_donusu"
+    for prm in (P.KISA, P.UZUN):
+        s = P.plan_hesapla(d, None, prm, harita=har)
+        assert s["kirilim"] and s["kirilim_tur"] == "direnc_donusu"
+        assert s["durum"] not in ("simdi_al", "bekleme_emri", "kirilimda_al")
+        assert "Destek kırıldı" not in s["neden"] and "Dirençten dönüş" in s["neden"]
+        assert s["tekrar_bak"] == BOLGE[1]
+        k = P.kart(s, d, True, "")
+        assert "Destek kırıldı" not in str(k["metin"]) and "kırılan destek" not in str(k["metin"])
+    kh = P.plan_hesapla(d, None, P.KISA, harita=har)
+    uh = P.plan_hesapla(d, None, P.UZUN, harita=har)
+    k, u = P.kart(kh, d, True, ""), P.kart(uh, d, True, "")
+    an = P.analist_anlatimi(d, k, u, kh, uh)
+    tum = an["giris"] + " ".join(t for v in ("kisa", "uzun") for _, t in an[v]["senaryolar"])
+    assert "desteği kapanışla kırıldı" not in tum and "kırılım sahte" not in tum and "dirençten dönüş" in tum.lower()
+    rol = [m for m in har["direncler"] if "rol" in m["tur"]]
+    assert rol and not any("kırılan destek" in a for m in rol for a in m["kaynak"])
+
+
+def test_destek_kirilimi_metni_degismez():
+    d = _seri([400.0, 398.0, 396.0, 393.5, 390.0], 430.0, 405.0)
+    har = P.ortak_harita(d, None, onceki_k={1: BOLGE}, onceki_u={1: BOLGE})
+    assert har["kirilim_tur"]["kisa"] == "destek"
+    s = P.plan_hesapla(d, None, P.KISA, harita=har)
+    assert s["durum"] not in ("simdi_al", "bekleme_emri", "kirilimda_al") and s["neden"].startswith("Destek kırıldı")
+
+
 def test_lot_ve_rr():
     assert P.lot(100.0, 95.0, 100_000, 0.01) == 200 and P.lot(100.0, 104.0, 100_000, 0.005) == 125
     assert P._rr(100, 95, 112) == 2.4 and P._rr(100, 104, 92, -1) == 2.0

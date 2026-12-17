@@ -81,6 +81,26 @@ def test_kirilim_geri_alininca_biter():
     assert O.kirilim_v3(d2, {1: (105.0, 106.0), 2: (105.0, 106.0)}) is None
 
 
+def test_kirilim_v3_alttan_girip_donmek_direncten_donus():
+    """PLAN.md 41, kullanıcının örneği (BIMAS 16.12.2026): bölge 392,25–394,34; kapanışlar 374, 378, 386, 393,25,
+    382,75. Fiyat bölgeye alttan girdi, tutunamadı: 'destek kırıldı' değil 'dirençten dönüş'; alım yine yok."""
+    bolge = (392.25, 394.34)
+    d = pd.DataFrame({"Close": [374.0, 378.0, 386.0, 393.25, 382.75]})
+    z = O.kirilim_v3(d, {1: bolge})
+    assert z == (bolge[0], bolge[1], 0) and O.kirilim_turu(d, z) == "direnc_donusu"
+    c = np.r_[np.linspace(350.0, 372.0, 145), [374.0, 378.0, 386.0, 393.25, 382.75]]
+    i = pd.bdate_range("2026-05-01", periods=len(c), name="Date")
+    o = np.r_[c[0], c[:-1]]
+    x = gostergeler(pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.004, "Low": np.minimum(o, c) * 0.996,
+                                  "Close": c, "Volume": 1_000_000.0}, index=i))
+    g = O.grafik_okuma_v3(x, None, True, onceki={1: bolge})
+    assert g["kirilim_tur"] == "direnc_donusu" and not g["alim_sinyali"] and g["kod"] == "kirilim_asagi"
+    assert "Destek kırıldı" not in g["ne_yapmali"] and "Dirençten dönüş" in g["ne_yapmali"]
+    assert "394,34" in g["ne_yapmali"]
+    assert not any(b == "Sahte kırılım" for b, _ in g["senaryolar"])
+    assert O.KONUM_CUMLE["direnc_donusu"] and "Destek" not in O.KONUM_CUMLE["direnc_donusu"]
+
+
 def test_uzun_vade_etiketleri():
     n = 30
     base = {"Close": [120.0] * n, "SMA20": [115.0] * n, "SMA50": [110.0] * n, "SMA200": [100.0] * n}
