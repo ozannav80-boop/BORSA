@@ -14,26 +14,26 @@
   "fazla_ew": 0.016721004225750794
  },
  "son": {
-  "tarih": "2026-12-16",
+  "tarih": "2026-12-17",
   "liste": [
    {
     "sembol": "KCHOL.IS",
-    "puan": 84.5
+    "puan": 83.9
    },
    {
     "sembol": "BIMAS.IS",
-    "puan": 78.7
+    "puan": 79.4
    },
    {
     "sembol": "THYAO.IS",
-    "puan": 77.4
+    "puan": 75.5
    },
    {
     "sembol": "TUPRS.IS",
-    "puan": 71.6
+    "puan": 69.7
    },
    {
-    "sembol": "KRDMD.IS",
+    "sembol": "ASELS.IS",
     "puan": 67.1
    },
    {
@@ -41,68 +41,68 @@
     "puan": 67.1
    },
    {
-    "sembol": "ISCTR.IS",
-    "puan": 63.2
+    "sembol": "KRDMD.IS",
+    "puan": 66.5
    },
    {
-    "sembol": "ASELS.IS",
-    "puan": 62.6
+    "sembol": "ISCTR.IS",
+    "puan": 64.5
    },
    {
     "sembol": "SAHOL.IS",
-    "puan": 62.6
+    "puan": 63.9
    },
    {
     "sembol": "YKBNK.IS",
-    "puan": 60.0
+    "puan": 59.4
    },
    {
     "sembol": "TCELL.IS",
-    "puan": 58.1
-   },
-   {
-    "sembol": "ENKAI.IS",
     "puan": 57.4
    },
    {
     "sembol": "ALARK.IS",
-    "puan": 57.4
+    "puan": 56.8
    },
    {
-    "sembol": "AKBNK.IS",
-    "puan": 54.8
-   },
-   {
-    "sembol": "PETKM.IS",
-    "puan": 54.8
+    "sembol": "ENKAI.IS",
+    "puan": 56.1
    },
    {
     "sembol": "SISE.IS",
-    "puan": 53.5
-   },
-   {
-    "sembol": "PGSUS.IS",
-    "puan": 51.6
+    "puan": 54.2
    },
    {
     "sembol": "EREGL.IS",
-    "puan": 51.6
+    "puan": 54.2
+   },
+   {
+    "sembol": "AKBNK.IS",
+    "puan": 54.2
    },
    {
     "sembol": "TOASO.IS",
-    "puan": 51.0
+    "puan": 52.9
+   },
+   {
+    "sembol": "PETKM.IS",
+    "puan": 52.3
    },
    {
     "sembol": "EKGYO.IS",
-    "puan": 50.3
+    "puan": 51.0
+   },
+   {
+    "sembol": "PGSUS.IS",
+    "puan": 47.7
    },
    {
     "sembol": "TAVHL.IS",
-    "puan": 47.1
+    "puan": 47.7
    },
    {
     "sembol": "MGROS.IS",
-    "puan": 45.8
+    "puan": 45.2
    },
    {
     "sembol": "OYAKC.IS",
@@ -113,31 +113,31 @@
     "puan": 38.7
    },
    {
-    "sembol": "ASTOR.IS",
-    "puan": 38.1
+    "sembol": "ARCLK.IS",
+    "puan": 38.7
    },
    {
-    "sembol": "ARCLK.IS",
+    "sembol": "ASTOR.IS",
     "puan": 37.4
    },
    {
     "sembol": "FROTO.IS",
-    "puan": 31.0
-   },
-   {
-    "sembol": "GUBRF.IS",
-    "puan": 27.7
+    "puan": 32.3
    },
    {
     "sembol": "SASA.IS",
-    "puan": 25.2
+    "puan": 26.5
    },
    {
-    "sembol": "HEKTS.IS",
-    "puan": 14.2
+    "sembol": "GUBRF.IS",
+    "puan": 25.8
    },
    {
     "sembol": "KONTR.IS",
+    "puan": 14.8
+   },
+   {
+    "sembol": "HEKTS.IS",
     "puan": 14.2
    }
   ]
@@ -417,17 +417,17 @@
     "GARAN"
    ],
    "hisse": {
-    "KCHOL": -0.069,
-    "TUPRS": -0.03204,
-    "THYAO": 0.03636,
-    "BIMAS": 0.03753,
-    "GARAN": -0.03475
+    "KCHOL": -0.06116,
+    "TUPRS": -0.02161,
+    "THYAO": 0.04664,
+    "BIMAS": 0.06328,
+    "GARAN": -0.01631
    },
-   "getiri": -0.012380152040961013,
-   "endeks": -0.025217552486190287,
-   "fark": 0.012837400445229274,
+   "getiri": 0.0021681503647124735,
+   "endeks": -0.008497182052436658,
+   "fark": 0.01066533241714913,
    "tamam": false,
-   "son_gun": "2026-12-16"
+   "son_gun": "2026-12-17"
   }
  ]
 }
