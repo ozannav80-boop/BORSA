@@ -175,7 +175,7 @@ def cikarim(nk, kisa, uzun, b, not_listesi, okuma_kod=None):
     elif neg and poz:
         par.append("Olumlu ve olumsuz notlar karışık.")
     tk, neden = trader_karari(nk, kisa, uzun, b)
-    if okuma_kod in ("kirilim_asagi", "sert_mum") and tk == KARAR_VAR:     # kırılım / sert mum gününde alım denmez
+    if okuma_kod in ("kirilim_asagi", "direnc_donusu", "sert_mum") and tk == KARAR_VAR:   # kırılım / sert mum: alım denmez
         tk, neden = KARAR_YOK, KONUM_CUMLE[okuma_kod]
     baslik, renk = {KARAR_VAR: ("Alım yapılabilir", "poz"), KARAR_ONAY: ("Onay bekle", "ai"),
                     KARAR_YOK: ("İşlem yok, bekle", "neg" if etiket in ("SAT", "UZAK DUR") else "ai")}[tk]
@@ -823,6 +823,24 @@ def kirilim_v3(d, onceki):
     return None
 
 
+TUTUNMA_BAKIS = 10       # PLAN.md 41: kırılım gününden önce bakılan kapanış sayısı
+TUTUNMA_MIN = 2          # bunlardan en az kaçı bölgenin üstünde olmalı
+
+
+def kirilim_turu(d, z):
+    """PLAN.md 41: kırılan bölge gerçekten destek miydi? z = (alt, ust, kac_gun_once). Kırılım gününden önceki son
+    TUTUNMA_BAKIS kapanışta (a) bölge dışındaki en yeni kapanış üst kenarın üstündeyse (üstten girdi) ve (b) en az
+    TUTUNMA_MIN kapanış üst kenarın üstündeyse (tutundu) "destek"; değilse "direnc_donusu". z yoksa None."""
+    if not z:
+        return None
+    alt, ust, k = z[0], z[1], int(z[2])
+    c = d["Close"].to_numpy(float)
+    once = c[max(0, len(c) - 1 - k - TUTUNMA_BAKIS):len(c) - 1 - k]
+    dis = [x for x in once if x > ust or x < alt]
+    ustten = bool(dis) and dis[-1] > ust
+    return "destek" if ustten and int((once > ust).sum()) >= TUTUNMA_MIN else "direnc_donusu"
+
+
 def onceki_destekler(d, trend_f=None):
     """Panel için: t−1, t−2, t−3 günlerinin ilk desteği (o günlerin verisiyle)."""
     from seviyeler import trend_cizgileri
@@ -879,8 +897,11 @@ def grafik_okuma_v3(d, trend=None, bist=True, onceki=None):
     durak = [m for m in des if alim is None or m["ust"] > alim["ust"]][:1]
     durak = durak[0] if durak and durak[0] is not alim else None
     kir = kirilim_v3(d, onceki)
+    ktur = kirilim_turu(d, kir)              # PLAN.md 41: "destek" ya da "direnc_donusu" (karar aynı, metin ayrı)
+    donus = ktur == "direnc_donusu"
     if kir:   # rol değişimi: kırılan bölge ilk direnç
-        kb = {"alt": kir[0], "ust": kir[1], "kaynak": ["kırılan destek"], "tur": {"rol"}, "puan": 0}
+        kb = {"alt": kir[0], "ust": kir[1], "kaynak": ["dönülen direnç" if donus else "kırılan destek"], "tur": {"rol"},
+              "puan": 0}
         dir_ = [kb] + [m for m in dir_ if m["alt"] > kir[1] or m["ust"] < kir[0]]
         dir_.sort(key=lambda m: m["alt"])
     uzak = [m for m in dir_ if m["alt"] >= c + V2_SATIS_MIN_ATR * a]
@@ -922,8 +943,12 @@ def grafik_okuma_v3(d, trend=None, bist=True, onceki=None):
         if alim:
             sen.append(("Tepki", f"{_bolge_yazi(alim)} bölgesinde tutunma (yeşil mum, alt iğne, hacim) gelirse tepki alımı "
                                  f"düşünülür; hedef {_bolge_yazi(satis) if satis else '—'}, zarar kes {_f(p['stop'])}."))
-        sen.append(("Sahte kırılım", f"{_f(kir[1])} üstünde günlük kapanış kırılımı boşa çıkarır; "
-                                      + (f"hedef {_bolge_yazi(satis)}." if satis else "yukarı yol açılır.")))
+        if donus:
+            sen.append(("Direnç aşılırsa", f"{_f(kir[1])} üstünde günlük kapanış direnci aşar; "
+                                            + (f"hedef {_bolge_yazi(satis)}." if satis else "yukarı yol açılır.")))
+        else:
+            sen.append(("Sahte kırılım", f"{_f(kir[1])} üstünde günlük kapanış kırılımı boşa çıkarır; "
+                                          + (f"hedef {_bolge_yazi(satis)}." if satis else "yukarı yol açılır.")))
     else:
         if alim and satis:
             on = f" Önce {_bolge_yazi(engel)} ({_kaynak_yazi(engel)}) geçilmeli." if engel else ""
@@ -942,7 +967,9 @@ def grafik_okuma_v3(d, trend=None, bist=True, onceki=None):
     # karar cümlesi
     if kir:
         kod = "kirilim_asagi"
-        ne = f"Destek kırıldı ({_f(kir[0])}–{_f(kir[1])}): {_f(kir[1])} geri alınmadıkça alım yok."
+        ne = (f"Dirençten dönüş (fiyat {_f(kir[0])}–{_f(kir[1])} bölgesinin üstünde tutunamadı): {_f(kir[1])} üstünde "
+              f"günlük kapanış olmadıkça alım yok." if donus else
+              f"Destek kırıldı ({_f(kir[0])}–{_f(kir[1])}): {_f(kir[1])} geri alınmadıkça alım yok.")
         if sert:
             ne += " Sert satış mumu: düşen bıçak, 1–2 gün bekle."
     elif sert:
@@ -967,7 +994,7 @@ def grafik_okuma_v3(d, trend=None, bist=True, onceki=None):
     return {"plan": p, "durum": ortalama_durumu(d), "mom_yon": momentum(d)[0], "momentum": momentum(d)[1],
             "momentum_hacim": momentum_hacim_v3(d), "senaryolar": sen, "ne_yapmali": ne, "kod": kod,
             "alim_sinyali": kod == "alim_onayli", "alim_yerinde": yerinde, "onay": onay, "onay_gerekce": gerekce,
-            "etiket": etiket, "uzun_vade": uzun, "kirilim": kir, "sert_mum": sert, "risk_odul": rr,
+            "etiket": etiket, "uzun_vade": uzun, "kirilim": kir, "kirilim_tur": ktur, "sert_mum": sert, "risk_odul": rr,
             "rr_zayif": rr is not None and rr < V3_RR_MIN, "gun_degisim": gun_deg, "sert_hareket": abs(gun_deg) >= V3_SERT_DUSUS,
             "engel_once": engel, "durak": durak, "haftalik": hf, "alim": alim, "satis": satis, "alim2": alim2, "satis2": satis2,
             "ilk_bolge": (des[0]["alt"], des[0]["ust"]) if des else None,
@@ -977,6 +1004,7 @@ def grafik_okuma_v3(d, trend=None, bist=True, onceki=None):
 # ---- v3 ekran yardımcıları (ölçüme girmez)
 KONUM_CUMLE.update({
     "kirilim_asagi": "Destek kırıldı; geri alınmadıkça alım yok.",
+    "direnc_donusu": "Dirençten dönüş; bölge üstünde kapanış olmadıkça alım yok.",
     "sert_mum": "Sert satış mumu: düşen bıçak, 1–2 gün alım yok.",
     "alim_onayli": "Fiyat güçlü destekte tutundu.",
     "alim_rr_zayif": "Fiyat güçlü destekte tutundu ama risk/ödül zayıf.",

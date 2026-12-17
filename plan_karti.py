@@ -170,7 +170,8 @@ def elinde_varsa(g, y):
     if g["uzun_vade"] == "aşağı":
         return ("sat", "Düşüş trendinde: " + (f"{f(y(alt))} altında kapanışta çık, " if alt else "") + "yükselişleri azaltma fırsatı say.")
     if g["kirilim"] or g["sert_mum"]:
-        return ("azalt", f"Destek kırıldı / sert satış: bir kısmını azalt; " +
+        ne = "Dirençten dönüş" if g.get("kirilim") and g.get("kirilim_tur") == "direnc_donusu" else "Destek kırıldı"
+        return ("azalt", f"{ne} / sert satış: bir kısmını azalt; " +
                 (f"{f(y(alt))} altında günlük kapanışta kalanını sat." if alt else "altta güçlü destek yok, sıkı dur."))
     stop = p["stop"] if p.get("stop") else (y(alt - O.V2_STOP_PAY_ATR * p["atr"]) if alt else None)
     return ("tut", f"Tut; {f(stop)} altında günlük kapanışta çık." if stop else "Tut; altta net destek yok, sıkı izle.")

@@ -407,3 +407,24 @@ def test_canli_defter_yaz_ve_puanla(tmp_path):
     assert "İşlem planı v2 defteri" in ID.karne_cumlesi(k)
     # kayıt yalnızca o güne kadarki veriyle: kesilmiş veriyle aynı satırlar
     assert ID.kayit("X", x.iloc[:351]) == ID.kayit("X", gostergeler(ham.iloc[:351]))
+
+
+def test_canli_defter_surum_eski_kayitlar_degismez(tmp_path):
+    """PLAN.md 41: yeni kayıtlar sürüm kolonuyla ayrı dosyaya; sürüm kolonu olmayan eski dosya değişmez, puanlamada
+    v2.1 sayılır; aynı sembol + gün + vade iki dosyada bir kez."""
+    import islem_defteri as ID
+    x = gostergeler(sabit_ohlcv(n=420))
+    eski, yeni = tmp_path / "eski.csv", tmp_path / "yeni.csv"
+    sat = ID.kayit("TUPRS.IS", x.iloc[:301])
+    assert {r["surum"] for r in sat} == {P.SURUM} and P.SURUM == "v2.2"
+    pd.DataFrame([{k: v for k, v in r.items() if k != "surum"} | {"kayit": "2026-12-14 19:00"} for r in sat]).to_csv(
+        eski, index=False, encoding="utf-8-sig")
+    once = eski.read_bytes()
+    assert ID.yaz(sat, eski, bas=pd.Timestamp("2000-01-01")) == -1                  # eski biçimli dosyaya yazılmaz
+    assert ID.yaz(sat, yeni, bas=pd.Timestamp("2000-01-01"), eski_dosya=eski) == 0  # aynı gün eski dosyada var
+    sat2 = ID.kayit("TUPRS.IS", x.iloc[:302])
+    assert ID.yaz(sat2, yeni, bas=pd.Timestamp("2000-01-01"), eski_dosya=eski) == 2
+    assert eski.read_bytes() == once                                                  # eski kayıtlar aynen
+    k = ID.puanla({"TUPRS.IS": sabit_ohlcv(n=420)}, {}, yeni, eski_dosya=eski)
+    assert k["kayit"] == 4 and k["surum"] == {"v2.1": 2, "v2.2": 2}
+    assert "v2.1: 2" in ID.karne_cumlesi(k) and "v2.2: 2" in ID.karne_cumlesi(k)

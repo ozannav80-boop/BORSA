@@ -1416,7 +1416,7 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Karar değişmez, yalnız metin:** iki türde de bölge üst kenarının üstünde günlük kapanış olmadan yeni alım
       açılmaz (`alim_serbest = not kir` aynen), bölge listeye direnç olarak girer (aynı "rol" mantığı), "tekrar
       bakılacak yer" aynı. VİOP açığa satış koşulu (`yon aşağı ya da kir`) bu maddede DEĞİŞMEZ (ayrı karar ister).
-      Metinler: "Destek kırıldı" yerine "Dirençten dönüş: X–Y bölgesine alttan girildi, tutunamadı"; seviye adı
+      Metinler: "Destek kırıldı" yerine "Dirençten dönüş (fiyat X–Y bölgesinin üstünde tutunamadı)"; seviye adı
       "kırılan destek" yerine "dönülen direnç"; "Sahte kırılım senaryosu" yerine "Direnç aşılırsa senaryosu".
     - **Canlı defter:** `islem_plani.SURUM` "v2.1" → "v2.2" (metin ve tür alanı; durum kuralı aynı). İşlem planı
       defterinin eski dosyası (`islem_plani_defteri.csv`, sürüm kolonu yok) DOKUNULMADAN kalır ve v2.1 kaydı sayılır;

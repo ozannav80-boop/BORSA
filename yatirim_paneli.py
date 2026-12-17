@@ -6080,7 +6080,10 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
         sn_ = _oz.sert_hareket_notu(g3, kod, bool(et))
         if sn_:   # sert harekette not ve dış etken notları en üstte
             notlar = [sn_] + sorted(notlar, key=lambda n: 0 if "birlikte hareket" in n["metin"] else 1)
-    c = _oz.cikarim(nk, kisa, uzun, b, notlar, (g3 or kv.get("okuma") or {}).get("kod"))
+    okod = (g3 or kv.get("okuma") or {}).get("kod")
+    if okod == "kirilim_asagi" and (g3 or {}).get("kirilim_tur") == "direnc_donusu":   # PLAN.md 41: yalnız metin
+        okod = "direnc_donusu"
+    c = _oz.cikarim(nk, kisa, uzun, b, notlar, okod)
     pk = ha.guvenli(lambda: _pk.plan_karti(dtum, g=g3)) if g3 else None
     if pk:   # dört durumlu plan kartı (PLAN.md 28): üst kart onun başlığını taşır, çelişki olmaz
         km = _pk.kart_metni(pk, st.session_state.get("hesap_lot"), _json_oku(Path(__file__).with_name("olcum") / "sonuclar"
@@ -6373,7 +6376,7 @@ def vade_karti(k, ist, hesap=0, sira=None, kd=None, kasa=None):
                         else "1–2 ATR içinde hedef yok → işlem önerilmez."))
     if k.get("direnc_listesi"):
         bilgi.append("Dirençler (iki vade aynı liste): " + " · ".join(
-            z + (" kırılan destek, artık direnç" if r else " güçlü" if g else " zayıf ara durak")
+            z + ((" " + r if isinstance(r, str) else " kırılan destek, artık direnç") if r else " güçlü" if g else " zayıf ara durak")
             for z, g, r in k["direnc_listesi"][:4]))
     if k["vade"] == "uzun":
         w = {1: "1 (taban)", 2: "2 (yükseliş)", 3: "3 (tepe)", 4: "4 (düşüş)"}.get(k.get("weinstein"), "—")

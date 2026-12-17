@@ -302,4 +302,21 @@ Aynı kontroller her gün için o güne kadarki veriyle çalıştırıldı. Soru
 "Destek kırıldı" 3 iş günü boyunca geçerli kalıyor (`islem_plani.py:26`, `KIRILIM_GUN = 3`). Bu yüzden aynı kırılım
 art arda günlerde tekrar sayılıyor. Günlük sayı 8 ile 27 hisse arasında.
 
+## 5. Düzeltme notu · b) "destek kırıldı" (17.12.2026, PLAN.md 41, dal `worktree-kirilim-direnc-donusu`)
+
+- **Ne değişti:** Kırılan bölge artık ancak fiyat önceden üstünde tutunduysa "destek" sayılıyor (son 10 kapanışta
+  bölge dışındaki en yeni kapanış üstte ve en az 2 kapanış üstte). Değilse ekranda "Dirençten dönüş (fiyat X–Y
+  bölgesinin üstünde tutunamadı)" yazıyor. Tek kaynak `ozet.kirilim_turu`; `islem_plani` de onu kullanıyor.
+- **Ne değişmedi:** Alım kuralı aynı: bölgenin üstünde günlük kapanış olmadan yeni alım yok. 8 hissede 80 hisse-günde
+  karar farkı 0 (kırılım, durum, alım). VİOP açığa satış koşulu (`islem_plani.py` `yon aşağı ya da kir`) bu adımda
+  değişmedi; dirençten dönüşte de açığa satış seçilebiliyor (c maddesi ayrı karar ister).
+- **Önce/sonra (03–16.12, 8 hisse, 46 kırılımlı hisse-gün):** kısa vade 26'sı dirençten dönüş, 18'i destek; uzun vade
+  15 / 20; grafik okuması 27 / 10. 16.12'de BIMAS, THYAO, ASELS, ALARK, TOASO, PGSUS'ta "destek kırıldı" yerine
+  "dirençten dönüş". TUPRS 11.12 gerçek destek kırılımı olarak kaldı.
+- **Canlı defter:** sürüm v2.1 → v2.2. Eski `islem_plani_defteri.csv` dokunulmadı; yeni kayıtlar sürüm kolonlu
+  `islem_plani_defteri_surumlu.csv`'ye yazılıyor.
+- **Kalan:** kart metninde aynı ifade iki kez geçiyor ("Dirençten dönüş (…); Dirençten dönüş (kısa vadeli eğilim …)");
+  eskiden de "Destek kırıldı" iki kezdi. Grafik okuması ve işlem planı farklı bölge sınırları buluyor (BIMAS:
+  386,19–394,34 ve 392,25–394,50), bu yüzden türleri bazı günlerde ayrışıyor.
+
 Yatırım tavsiyesi değildir.
