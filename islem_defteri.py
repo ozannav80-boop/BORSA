@@ -5,7 +5,7 @@ Akşam defteri her iş günü evrendeki her sembol için kısa ve uzun vade kara
 kurallarla yapılır: tetik, giriş ertesi açılış, kısa vadede stop / TP1 / 5 gün, uzun vadede TP1 / haftalık kapanışla
 stop / 40 gün, maliyet gidiş-dönüş %0,30, endekse göre fark. En az 30 tamamlanmış işlem olmadan sonuç söylenmez.
 
-Sürüm (PLAN.md 41): her satır kendi islem_plani.SURUM'unu taşır. v2.1 kayıtları sürüm kolonu olmayan eski dosyada
+Sürüm (PLAN.md 42): her satır kendi islem_plani.SURUM'unu taşır. v2.1 kayıtları sürüm kolonu olmayan eski dosyada
 (islem_plani_defteri.csv) DOKUNULMADAN kalır; yeni kayıtlar islem_plani_defteri_surumlu.csv'ye yazılır. Aynı sembol +
 gün + vade iki dosyada bir kez; puanlama ikisini birlikte okur.
 """

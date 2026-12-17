@@ -302,7 +302,7 @@ Aynı kontroller her gün için o güne kadarki veriyle çalıştırıldı. Soru
 "Destek kırıldı" 3 iş günü boyunca geçerli kalıyor (`islem_plani.py:26`, `KIRILIM_GUN = 3`). Bu yüzden aynı kırılım
 art arda günlerde tekrar sayılıyor. Günlük sayı 8 ile 27 hisse arasında.
 
-## 5. Düzeltme notu · b) "destek kırıldı" (17.12.2026, PLAN.md 41, dal `worktree-kirilim-direnc-donusu`)
+## 5. Düzeltme notu · b) "destek kırıldı" (17.12.2026, PLAN.md 42, dal `worktree-kirilim-direnc-donusu`)
 
 - **Ne değişti:** Kırılan bölge artık ancak fiyat önceden üstünde tutunduysa "destek" sayılıyor (son 10 kapanışta
   bölge dışındaki en yeni kapanış üstte ve en az 2 kapanış üstte). Değilse ekranda "Dirençten dönüş (fiyat X–Y

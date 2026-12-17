@@ -823,12 +823,12 @@ def kirilim_v3(d, onceki):
     return None
 
 
-TUTUNMA_BAKIS = 10       # PLAN.md 41: kırılım gününden önce bakılan kapanış sayısı
+TUTUNMA_BAKIS = 10       # PLAN.md 42: kırılım gününden önce bakılan kapanış sayısı
 TUTUNMA_MIN = 2          # bunlardan en az kaçı bölgenin üstünde olmalı
 
 
 def kirilim_turu(d, z):
-    """PLAN.md 41: kırılan bölge gerçekten destek miydi? z = (alt, ust, kac_gun_once). Kırılım gününden önceki son
+    """PLAN.md 42: kırılan bölge gerçekten destek miydi? z = (alt, ust, kac_gun_once). Kırılım gününden önceki son
     TUTUNMA_BAKIS kapanışta (a) bölge dışındaki en yeni kapanış üst kenarın üstündeyse (üstten girdi) ve (b) en az
     TUTUNMA_MIN kapanış üst kenarın üstündeyse (tutundu) "destek"; değilse "direnc_donusu". z yoksa None."""
     if not z:
@@ -897,7 +897,7 @@ def grafik_okuma_v3(d, trend=None, bist=True, onceki=None):
     durak = [m for m in des if alim is None or m["ust"] > alim["ust"]][:1]
     durak = durak[0] if durak and durak[0] is not alim else None
     kir = kirilim_v3(d, onceki)
-    ktur = kirilim_turu(d, kir)              # PLAN.md 41: "destek" ya da "direnc_donusu" (karar aynı, metin ayrı)
+    ktur = kirilim_turu(d, kir)              # PLAN.md 42: "destek" ya da "direnc_donusu" (karar aynı, metin ayrı)
     donus = ktur == "direnc_donusu"
     if kir:   # rol değişimi: kırılan bölge ilk direnç
         kb = {"alt": kir[0], "ust": kir[1], "kaynak": ["dönülen direnç" if donus else "kırılan destek"], "tur": {"rol"},

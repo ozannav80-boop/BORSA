@@ -1400,7 +1400,55 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       içinde." yazar (olasılık hesabı değişmez).
     - Testler `tests/test_trader_disiplini.py` ve `tests/test_bugun.py`.
 
-41. **Kırılımda "destek" tanımı: dirençten dönüş ayrı yazılır** (17.12.2026, kullanıcı BIMAS 16.12.2026 ekranında
+41. **Seviyelerin tepki gücü: panelin seviyeleri rastgele seviyeden iyi mi?** (`olcum/seviye_tepki_testi.py` →
+    `olcum/RAPOR_34_SEVIYE_TEPKI.md`, `olcum/sonuclar/seviye_tepki.json`). **Şartlar ölçümden ve betikten ÖNCE, 17.12.2026'da
+    yazıldı; tanımlar kullanıcının isteğinden, eşikler panelden (KUME_ATR 0,25, güçlü bayrağı) alındı, veriye bakılarak
+    seçilmedi.** Yeni seviye türü eklenmez, `islem_plani.py` ve hiçbir eşik değişmez; ölçüm betiği panel fonksiyonlarını
+    yalnız çağırır. Daha önce ölçülen "destekten alım" kurulumları (RAPOR_24–28) getiriye bakıyordu; bu ölçüm seviyenin
+    kendisinin fiyatı döndürüp döndürmediğine bakar (farklı soru).
+    - **Veri ve evren:** tarihsel likit-50 (`evren_tarihce.csv`, sira ≤ 50, o yılın listesi, `tarayici_testi.evren_maskesi`),
+      bedelsiz/bölünme düzeltilmiş veri (`veri_duzelt.temiz_veri`) + gerçek fiyat çarpanı; 2018-01-01 – verinin son günü.
+      Her gün yalnız o güne kadarki veri. Harita o günün gerçek fiyat ölçeğinde kurulur (pencerenin fiyat sütunları ×
+      o günün çarpanı; yuvarlak sayılar gerçek fiyatta), sonra düzeltilmiş ölçeğe geri çevrilir.
+    - **Harita (panelle aynı):** `islem_plani.ortak_harita(d[:u+1], trend_cizgileri(d[:u+1]), onceki_k, onceki_u)`, v2.1
+      (kırılım için önceki 3 günün ilk güçlü desteği, her vade için o günlerin verisiyle). Bölge = haritadaki her bölge
+      [alt, ust], türleri ve `guclu` bayrağı panelinki. Ayrı bir oturumda kırılım tanımı değiştirilirse bu ölçüm eski
+      (bugünkü) tanımla yapılmış sayılır.
+    - **Temas:** harita günü t−1, temas günü t; A = ATR(14)_{t−1}. Fiyatı içeren bölge (alt ≤ C_{t−1} ≤ ust) temas adayı
+      değildir. Destek: ust < C_{t−1}; Low_t ≤ ust ise en yakın destekle (en büyük ust) temas. Direnç: alt > C_{t−1};
+      High_t ≥ alt ise en yakın dirençle temas. Bir günde her yönde en çok bir temas. Aynı hissede aynı yönde önceki
+      temasın sonucu belli olana kadar (sonuç günü ya da t+10) yeni temas sayılmaz. t evrende ve ≥ 2018-01-01; [t, t+10]
+      içinde ±%10,5 şüpheli gün varsa ya da veri t+10'a ulaşmıyorsa temas sayılmaz.
+    - **Tepki (başarı):** sayım t+1'de başlar, j = t+1 … t+10. Destek: High_j ≥ ust + 1A → tepki; Close_j < alt − 0,5A →
+      kırıldı; ilk olan sayılır, aynı gün ikisi de olduysa kırıldı (başarısız). Direnç ters yönde: Low_j ≤ alt − 1A →
+      tepki; Close_j > ust + 0,5A → kırıldı. 10 günde hiçbiri → sonuçsuz (başarısız sayılır). Tepki oranı = tepki / temas.
+    - **Gruplar (10):** bölgenin kaynak türleri: tepe/dip (`pivot`), haftalık tepe/dip, 50 günlük ort., 200 günlük ort.,
+      en çok işlem gören fiyat (`poc`), yuvarlak sayı, kırılan destek (`rol`); güçlü, zayıf (panelin bayrağı); tümü. Bir
+      bölge birden çok türe girebilir. Destek ve direnç birlikte değerlendirilir; yönlere ayrı oranlar bilgi.
+    - **Sahte seviye (kıyas):** her gerçek temas için (hisse, dönem, yön, uzaklık k = (C_{t−1} − ust)/A destekte,
+      (alt − C_{t−1})/A dirençte, genişlik w = (ust − alt)/A) aynı hissede, aynı dönemde, evrende rastgele bir gün v
+      (tohum 0, en çok 50 deneme): A_v = ATR_{v−1}; destekte ust' = C_{v−1} − k·A_v, alt' = ust' − w·A_v ve Low_v ≤ ust'
+      olmalı (o gün temas olmuş); dirençte simetrik. Temiz pencere ve veri şartı gerçekteki gibi. **Yakınında gerçek seviye
+      olan sahte atılır:** v−1 haritasında sahte bölgeyle kesişen ya da ona 0,25 ATR'den yakın bir bölge varsa; atılan
+      denemelerin oranı raporlanır. Sahtenin sonucu aynı tepki kuralıyla; sahte, eşleştiği gerçek temasın gruplarını taşır.
+      Sahtesi bulunamayan gerçek temasların sayısı raporlanır.
+    - **Fark ve aralık:** fark = gerçek tepki oranı − sahte tepki oranı (puan). %90 aralık: temas haftasına göre kümelenmiş
+      bootstrap (2000 örnek, tohum 0; sahte, eşleştiği gerçek temasın haftasında); her örnekte iki oran yeniden hesaplanır.
+      p = bootstrap farklarından ≤ 0 olanların payı (en az 1/2000). BH (q = 0,10) her dönemde 10 grup üzerinde.
+    - **Geçer ancak (her grup için):** geliştirme 2018–2022 VE doğrulama 2023–2024'ün İKİSİNDE de gerçek temas ≥ 300,
+      fark ≥ 5 puan, %90 aralığın alt ucu > 0 ve BH anlamlı. 2025 – verinin son günü yalnız bilgi. Hiçbir grup geçmezse
+      sonuç "panelin seviyeleri rastgele seviyeden belirgin daha iyi tepki vermiyor" olarak yazılır.
+    - **Ek ölçüm (bilgi, şart değil):** (a) **Ulaşma:** her evren günü t−1 haritasında en yakın destek ve direnç (fiyatı
+      içeren hariç) için t … t+9 içinde temas olasılığı, uzaklık dilimlerine göre (< 1, 1–2, 2–4, ≥ 4 ATR). (b) **Kırılınca
+      sıradaki seviye:** "kırıldı" biten temaslarda, kırılış günü k'dan sonra k+1 … k+10 içinde aynı (t−1) haritasındaki bir
+      sonraki bölgeye (destekte bir alttaki bölgenin ust'ü, dirençte bir üstteki bölgenin alt'ı) ulaşma olasılığı;
+      sonraki bölge yoksa sayılmaz.
+    - **Geçerse / geçmezse:** kullanıcı yalnız rapor istedi; panele yansıtma (ör. seviye listesinde "testte tuttu /
+      tutmadı" notu) ayrı onayla yapılır. `motor.karar()`, aylık ilk-5, tarayıcı ve canlı defterler değişmez.
+    - **Testler:** `tests/test_seviye_tepki.py`: temas ve tepki kuralı elle kurulmuş örnekte (aynı gün ikisi → başarısız,
+      sayım ertesi gün başlar), harita yalnız t−1'e kadarki veriyle (kesilmiş veriyle aynı sonuç).
+
+42. **Kırılımda "destek" tanımı: dirençten dönüş ayrı yazılır** (17.12.2026, kullanıcı BIMAS 16.12.2026 ekranında
     "destek kırıldı" yazısının yanlış olduğunu gösterdi; tanım koddan ÖNCE buraya yazıldı). Sorun:
     `islem_plani.kirilim()` ve `ozet.kirilim_v3()`, bir önceki günün haritasında fiyatı İÇEREN bölgeyi ilk destek
     sayıyor; fiyat bölgeye alttan girip ertesi gün altına kapanınca da "destek kırıldı" diyor. Örnek: bölge
@@ -1425,6 +1473,7 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       (senaryo defteri v1 okumasını yazar) → orada sürüm değişmez.
     - Testler `tests/test_islem_plani.py` ve `tests/test_grafik_okuma_v3.py` (kullanıcının örneği önce başarısız
       yazıldı).
+
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

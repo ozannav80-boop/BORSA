@@ -6081,7 +6081,7 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
         if sn_:   # sert harekette not ve dış etken notları en üstte
             notlar = [sn_] + sorted(notlar, key=lambda n: 0 if "birlikte hareket" in n["metin"] else 1)
     okod = (g3 or kv.get("okuma") or {}).get("kod")
-    if okod == "kirilim_asagi" and (g3 or {}).get("kirilim_tur") == "direnc_donusu":   # PLAN.md 41: yalnız metin
+    if okod == "kirilim_asagi" and (g3 or {}).get("kirilim_tur") == "direnc_donusu":   # PLAN.md 42: yalnız metin
         okod = "direnc_donusu"
     c = _oz.cikarim(nk, kisa, uzun, b, notlar, okod)
     pk = ha.guvenli(lambda: _pk.plan_karti(dtum, g=g3)) if g3 else None

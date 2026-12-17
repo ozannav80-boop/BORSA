@@ -237,7 +237,7 @@ def test_kirilim():
     assert P.kirilim(d2, {2: (100.0, 102.0)}) is None
 
 
-# ---------------------------------------------------------------- PLAN.md 41: destek mi, dirençten dönüş mü?
+# ---------------------------------------------------------------- PLAN.md 42: destek mi, dirençten dönüş mü?
 BOLGE = (392.25, 394.34)
 ORNEK = [374.0, 378.0, 386.0, 393.25, 382.75]          # kullanıcının örneği (BIMAS 16.12.2026)
 
@@ -410,7 +410,7 @@ def test_canli_defter_yaz_ve_puanla(tmp_path):
 
 
 def test_canli_defter_surum_eski_kayitlar_degismez(tmp_path):
-    """PLAN.md 41: yeni kayıtlar sürüm kolonuyla ayrı dosyaya; sürüm kolonu olmayan eski dosya değişmez, puanlamada
+    """PLAN.md 42: yeni kayıtlar sürüm kolonuyla ayrı dosyaya; sürüm kolonu olmayan eski dosya değişmez, puanlamada
     v2.1 sayılır; aynı sembol + gün + vade iki dosyada bir kez."""
     import islem_defteri as ID
     x = gostergeler(sabit_ohlcv(n=420))

@@ -82,7 +82,7 @@ def test_kirilim_geri_alininca_biter():
 
 
 def test_kirilim_v3_alttan_girip_donmek_direncten_donus():
-    """PLAN.md 41, kullanıcının örneği (BIMAS 16.12.2026): bölge 392,25–394,34; kapanışlar 374, 378, 386, 393,25,
+    """PLAN.md 42, kullanıcının örneği (BIMAS 16.12.2026): bölge 392,25–394,34; kapanışlar 374, 378, 386, 393,25,
     382,75. Fiyat bölgeye alttan girdi, tutunamadı: 'destek kırıldı' değil 'dirençten dönüş'; alım yine yok."""
     bolge = (392.25, 394.34)
     d = pd.DataFrame({"Close": [374.0, 378.0, 386.0, 393.25, 382.75]})
