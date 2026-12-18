@@ -1,0 +1,165 @@
+{
+ "01": {
+  "sembol": "TUPRS.IS",
+  "tarih": "2026-12-18",
+  "hisse": "GÜÇLÜ",
+  "giris": "BEKLE",
+  "neden": [
+   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
+   "İlk güçlü engele R/Ö 1,1 (en az 1,5 gerekir).",
+   "Düşüşte tepki için onay henüz yok.",
+   "Planlanan giriş 328,00; R/Ö 1,5 için en fazla 325,00 olmalı."
+  ],
+  "iptal_kisa": 310.0,
+  "iptal_uzun": 313.25,
+  "beklenen": 325.0
+ },
+ "02": {
+  "sembol": "BIMAS.IS",
+  "tarih": "2026-12-16",
+  "hisse": "GÜÇLÜ",
+  "giris": "BEKLE",
+  "neden": [
+   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
+   "İlk güçlü engele R/Ö 0,7 (en az 1,5 gerekir).",
+   "Kırılan seviye henüz geri test edilmedi (sınanmadı).",
+   "Planlanan giriş 382,75; R/Ö 1,5 için en fazla 379,00 olmalı."
+  ],
+  "iptal_kisa": 372.0,
+  "iptal_uzun": 355.9868850708008,
+  "beklenen": 379.0
+ },
+ "03": {
+  "sembol": "THYAO.IS",
+  "tarih": "2026-12-18",
+  "hisse": "GÜÇLÜ",
+  "giris": "BEKLE",
+  "neden": [
+   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
+   "İlk güçlü engele R/Ö 0,9 (en az 1,5 gerekir).",
+   "Araya giren dirence R/Ö 0,1: önce o direnç geçilmeli.",
+   "Planlanan giriş 337,75; R/Ö 1,5 için en fazla 333,25 olmalı."
+  ],
+  "iptal_kisa": 320.5,
+  "iptal_uzun": 242.1999969482422,
+  "beklenen": 333.25
+ },
+ "04": {
+  "sembol": "GARAN.IS",
+  "tarih": "2026-12-18",
+  "hisse": "GÜÇLÜ",
+  "giris": "BEKLE",
+  "neden": [
+   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
+   "İlk güçlü engele R/Ö 0,1 (en az 1,5 gerekir).",
+   "Düşüşte tepki için onay henüz yok.",
+   "Planlanan giriş 139,80; R/Ö 1,5 için en fazla 135,80 olmalı."
+  ],
+  "iptal_kisa": 132.7,
+  "iptal_uzun": 120.80000305175781,
+  "beklenen": 135.8
+ },
+ "05": {
+  "sembol": "ASELS.IS",
+  "tarih": "2026-12-17",
+  "hisse": "GÜÇLÜ",
+  "giris": "BEKLE",
+  "neden": [
+   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
+   "İlk güçlü engele R/Ö 1,0 (en az 1,5 gerekir).",
+   "Planlanan giriş 346,50; R/Ö 1,5 için en fazla 344,25 olmalı."
+  ],
+  "iptal_kisa": 335.0,
+  "iptal_uzun": 310.5914364769345,
+  "beklenen": 344.25
+ },
+ "06": {
+  "sembol": "EREGL.IS",
+  "tarih": "2026-12-15",
+  "hisse": "GÜÇLÜ",
+  "giris": "BEKLE",
+  "neden": [
+   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
+   "İlk güçlü engele R/Ö 1,0 (en az 1,5 gerekir).",
+   "Tanımlı bir giriş kurulumu yok.",
+   "Planlanan giriş 29,76; R/Ö 1,5 için en fazla 29,46 olmalı."
+  ],
+  "iptal_kisa": 28.32,
+  "iptal_uzun": 28.6200008392334,
+  "beklenen": 29.46
+ },
+ "07": {
+  "sembol": "KCHOL.IS",
+  "tarih": "2026-12-18",
+  "hisse": "GÜÇLÜ",
+  "giris": "UZAK DUR",
+  "neden": [
+   "Günlük ve haftalık yapı düşüşte."
+  ],
+  "iptal_kisa": 170.3,
+  "iptal_uzun": null,
+  "beklenen": null
+ },
+ "08": {
+  "sembol": "SASA.IS",
+  "tarih": "2026-12-11",
+  "hisse": "ZAYIF",
+  "giris": "UZAK DUR",
+  "neden": [
+   "Zayıf hisse ve kırmızı piyasa."
+  ],
+  "iptal_kisa": 1.22,
+  "iptal_uzun": null,
+  "beklenen": null
+ },
+ "09": {
+  "sembol": "AKBNK.IS",
+  "tarih": "2026-12-11",
+  "hisse": "ORTA",
+  "giris": "UZAK DUR",
+  "neden": [
+   "Günlük ve haftalık yapı düşüşte."
+  ],
+  "iptal_kisa": 53.7,
+  "iptal_uzun": null,
+  "beklenen": null
+ },
+ "10": {
+  "sembol": "FROTO.IS",
+  "tarih": "2026-12-18",
+  "hisse": "ORTA",
+  "giris": "BEKLE",
+  "neden": [
+   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
+   "Araya giren dirence R/Ö 0,5: önce o direnç geçilmeli.",
+   "Tanımlı bir giriş kurulumu yok."
+  ],
+  "iptal_kisa": 58.8,
+  "iptal_uzun": 59.44109157026538,
+  "beklenen": 71.19999694824219
+ },
+ "11": {
+  "sembol": "PGSUS.IS",
+  "tarih": "2026-12-16",
+  "hisse": "ORTA",
+  "giris": "UZAK DUR",
+  "neden": [
+   "Yukarı kırılım tutunamadı (başarısız kırılım)."
+  ],
+  "iptal_kisa": 152.2,
+  "iptal_uzun": 114.5999984741211,
+  "beklenen": null
+ },
+ "12": {
+  "sembol": "TCELL.IS",
+  "tarih": "2026-12-18",
+  "hisse": "ORTA",
+  "giris": "UZAK DUR",
+  "neden": [
+   "Günlük ve haftalık yapı düşüşte."
+  ],
+  "iptal_kisa": 79.0,
+  "iptal_uzun": null,
+  "beklenen": null
+ }
+}

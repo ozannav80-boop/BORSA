@@ -31,7 +31,7 @@ def merdiven(a):
         s.append((b["ust"], f"Destek {_f(b['alt'])}–{_f(b['ust'])} ({b['rol']}, {_t(b['son_tarih'])})", "destek"))
     if k.get("beklenen_fiyat") is not None:
         s.append((k["beklenen_fiyat"], f"Beklenen fiyat {_f(k['beklenen_fiyat'])}", "beklenen"))
-    s.append((k["iptal_kisa"], f"İptal (günlük kapanış) {_f(k['iptal_kisa'])}", "iptal"))
+    s.append((k["iptal_kisa"], f"İptal {_f(k['iptal_kisa'])} (günlük kapanış altında)", "iptal"))
     return sorted(s, key=lambda z: -z[0])
 
 
@@ -81,6 +81,14 @@ def ilk_bakis_html(a):
             f"<div style='font-size:.72rem;color:#6B7280;margin-top:4px'>{TAVSIYE_DEGIL}</div></div>")
 
 
+def _onay(kr):
+    if kr["tur"] == "yok":
+        return "kurulum yok"
+    if kr["tur"] == "kirilim":
+        return "kırılım hacimle " + ("onaylı" if kr["onay"] else "onaysız") + "; geri test henüz yok"
+    return "onay " + ("var" if kr["onay"] else "yok")
+
+
 def koc_bolumleri(a):
     """Trader koçu: 6 bölüm. İlk bakışta yazılanı tekrar etmez; ayrıntı ve parçaları verir."""
     pz, g, sk, sv, ho, kr, rk = a.piyasa, a.guc, a.sektor, a.seviyeler, a.hacim, a.kurulum, a.risk
@@ -102,7 +110,9 @@ def koc_bolumleri(a):
         {"baslik": "4. Seviyeler", "metin": " · ".join(seviye) or "Fiyatın %20 yakınında seviye yok."},
         {"baslik": "5. Hacim, oynaklık ve uyarılar", "metin": f"{ho['metin']} {uy}"},
         {"baslik": "6. Kurulum, risk ve benzer durumlar",
-         "metin": f"Kurulum: {kr['ad']} (onay {'var' if kr['onay'] else 'yok'}). {kr['kural']} {rk['metin']} "
+         "metin": f"Kurulum: {kr['ad']} ({_onay(kr)}). {kr['kural']} "
+                  + (f"(Karar {a.karar['giris']}: aşağıdaki giriş/lot hesabı yalnız bilgi.) " if a.karar['giris'] == 'UZAK DUR' else "")
+                  + f"{rk['metin']} "
                   f"{a.benzer['metin']} Bağlam: {a.baglam['metin']}"},
     ]
 

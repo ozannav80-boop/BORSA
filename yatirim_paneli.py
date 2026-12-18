@@ -5613,9 +5613,11 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
     if yapi_olaylari is None:
         import piyasa_yapisi as _PYS
         yapi_olaylari = ha.guvenli(lambda: _PYS.grafik_olaylari(d, 3)) or []
+    _n = lambda z: (pd.Timestamp(z).tz_localize(None) if pd.Timestamp(z).tzinfo else pd.Timestamp(z)).normalize()
     for e in yapi_olaylari:
-        t0, t1 = max(pd.Timestamp(e["pivot_tarih"]), x.index[0]), pd.Timestamp(e["tarih"])
-        if t1 < x.index[0]:
+        ilk = _n(x.index[0])
+        t0, t1 = max(_n(e["pivot_tarih"]), ilk), _n(e["tarih"])
+        if t1 < ilk:
             continue
         rk = "#38BDF8" if e["yon"] > 0 else "#FB923C"
         ort.append({"d": [{"time": t0.strftime("%Y-%m-%d"), "value": r_(e["seviye"])},

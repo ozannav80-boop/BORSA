@@ -235,7 +235,7 @@ def olay_cumlesi(e, bugun=None):
     yon = "yukarı" if e["yon"] > 0 else "aşağı"
     ne = "üstünde" if e["yon"] > 0 else "altında"
     ek = []
-    if e.get("hacim_orani") is not None:
+    if e.get("hacim_orani") is not None and e["hacim_orani"] > 0:
         ek.append(f"hacim ortalamanın {e['hacim_orani']:.1f} katı".replace(".", ","))
     if e.get("atr_gucu") is not None:
         ek.append(f"seviyeden {e['atr_gucu']:.1f} ATR uzakta kapandı".replace(".", ","))
@@ -243,7 +243,8 @@ def olay_cumlesi(e, bugun=None):
     birim = "gün" if e.get("vade", "gunluk") == "gunluk" else "hafta"
     dn = (f"3 {birim} içinde seviyenin öbür tarafına geri döndü (tutunamadı)" if gd else
           f"3 {birim} içinde geri dönmedi" if gd is False else f"3 {birim} henüz dolmadı")
-    gc = "hâlâ geçerli" if e.get("gecerli") else "artık geçerli değil (fiyat geri döndü)"
+    gc = ("bugünkü kapanış hâlâ kırılım tarafında" if e.get("gecerli") else
+          "bugünkü kapanış seviyenin öbür tarafında: olay artık geçerli değil")
     vade = "günlük" if e.get("vade", "gunluk") == "gunluk" else "haftalık"
     tur = {"BOS": "BOS", "CHoCH": "CHoCH", "KIRILIM": "kırılım"}[e["tur"]]
     return (f"{tarih}: {vade} {tur} {yon} — {_f(e['seviye'])} {ne} kapanış ({_f(e['kapanis'])}"

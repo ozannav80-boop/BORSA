@@ -62,3 +62,11 @@ Dal: `analiz-motoru-10` (main'den, 18.12.2026). Her madde: durum · kanıt · no
 - İlk bakış sırası: iki karar, tek cümle, fiyat merdiveni, son BOS/CHoCH, iki senaryo, iptal; altında 6 bölümlü koç,
   "Kendi planını değerlendir", anlatım; kalanı "Derin analiz" anahtarı.
 - Telefon (375 px) taşma denetimi: madde 7'de ekran görüntüsüyle.
+
+## 6-7) Durum (18.12.2026, kullanım limiti doldu, oturum yarıda)
+- 6: OZELLIKLER.json (21 özellik) + tests/test_ozellik_kaybi.py geçti; tablo KAYIP_OZELLIKLER.md. Gösterge anlatımı ekranda ama "Hesaplanamadı (TypeError)" veriyor: DÜZELTİLMEDİ.
+- Ekran: TUPRS Özet/koç/telefon (375 px, yatay taşma 0), BIMAS Özet/koç ekran_goruntuleri/ içinde. BIMAS telefon görüntüsü ALINMADI.
+- 12 analiz: olcum/sonuclar/analiz_12/. Kör sınav 2: 12/12 karar ve iptal doğru; anlaşılmayan noktalar (beklenen fiyatın iki anlamı, 67/34 eşiği görünmüyor, kısa iptal uzun iptalin altında vb.) KALDI.
+- Karne (olcum/karne_analiz.py) arka planda yeniden koşuyordu; tamamlanan hisselerde fark 0, yasak 0. [7] gidip gelme oranı raporu sonuca bağlı: KONTROL EDİLMEDİ.
+- Karne: 10/10 DEĞİL. Kanıtlı: [3], [6] (kısmi karne), [8] (%10-17,5). Kısmi: [1], [2], [4], [5], [9]. Bekleyen: [7], [10] (tam test sonrası).
+- Kalan: karne sonucu, tam pytest, BIMAS telefon, kör sınav notlarının düzeltilmesi, gösterge anlatımı hatası.

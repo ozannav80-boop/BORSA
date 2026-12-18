@@ -129,3 +129,19 @@ def test_gelecegi_gormez():
     assert a1.kisa() == a2.kisa()
     assert a1.anlatim == a2.anlatim
     assert a1.benzer.get("sayi") == a2.benzer.get("sayi")
+
+
+def test_tv_grafik_saat_dilimli_veri():
+    """Canlı Yahoo verisi saat dilimli gelir; yapı olayı çizimi çökmemeli (18.12.2026 panelde bulunan hata)."""
+    import yatirim_paneli as P
+    from gostergeler import gostergeler
+    d = AM.onbellek_yukle("TUPRS.IS", canli=False)
+    if d is None:
+        pytest.skip("önbellek yok")
+    d = d.tail(400).copy()
+    d.index = d.index.tz_localize("Europe/Istanbul")
+    g = gostergeler(d)
+    a = AM.analiz_et("TUPRS.IS", d[["Open", "High", "Low", "Close", "Volume"]], benzer=False)
+    cz, yo = AE.grafik_cizgileri(a)
+    P.tv_grafik(g, {"atr": a.atr}, None, "TUPRS.IS", "TRY", sade=True, ek_cizgi=cz, yapi_olaylari=yo)
+    P.tv_grafik(g, {"atr": a.atr}, None, "TUPRS.IS", "TRY", sade=True)
