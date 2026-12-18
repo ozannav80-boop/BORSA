@@ -244,24 +244,15 @@ def yapi(d):
                 "noktalar": sw, "son_tepe": None, "son_dip": None, "tetik_yukari": None, "tetik_asagi": None, "kirilim": None}
     durum = _durum(T[-1]["p"], T[-2]["p"], D[-1]["p"], D[-2]["p"])
     st, sd = T[-1], D[-1]
-    x = d.tail(300)
-    kap = x["Close"].to_numpy(float)
+    # Kırılım: tek hesap piyasa_yapisi'ndan (SARTNAME 2): tür kırılım gününde sabit, aşağı kırılım da izlenir,
+    # kararsız yapıda "KIRILIM".
+    import piyasa_yapisi as _PY
+    ol, _, _ = _PY.olaylar(d)
     kirilim = None
-    for yon, s in ((1, st), (-1, sd)):
-        sonra = kap[s["i"] + SWING_N:]
-        gecti = (sonra > s["p"]) if yon > 0 else (sonra < s["p"])
-        if len(sonra) and gecti.any():
-            ilk = int(np.argmax(gecti))
-            hala = bool(gecti[-1])
-            if durum in ("daralan", "genişleyen"):
-                tur = "KIRILIM"
-            elif yon > 0:
-                tur = "BOS" if durum == "yükselen" else "CHoCH"
-            else:
-                tur = "BOS" if durum == "düşen" else "CHoCH"
-            k = {"yon": yon, "tur": tur, "seviye": s["p"], "gun_once": len(sonra) - 1 - ilk, "hala": hala}
-            if kirilim is None or k["gun_once"] < kirilim["gun_once"]:
-                kirilim = k
+    if ol:
+        e = ol[-1]
+        kirilim = {"yon": e["yon"], "tur": e["tur"], "seviye": e["seviye"], "gun_once": len(d) - 1 - e["i"],
+                   "hala": e["gecerli"], "tarih": e["tarih"]}
     metin = {
         "yükselen": f"Yükselen tepeler ve yükselen dipler: yükseliş yapısı sağlam. Son dip {_f(sd['p'])} altında günlük kapanış "
                     f"yapıyı bozar (yükselişi sorgulatır).",
@@ -276,7 +267,7 @@ def yapi(d):
     if kirilim and kirilim["gun_once"] <= 10:
         ad = {"CHoCH": "yapı değişimi (CHoCH): trend dönüşünün ilk işareti",
               "BOS": "yapı kırılımı (BOS): trend devam ediyor",
-              "KIRILIM": "sıkışmadan " + ("yukarı" if kirilim["yon"] > 0 else "aşağı") + " çıkış"}[kirilim["tur"]]
+              "KIRILIM": "yön belirsizken " + ("yukarı" if kirilim["yon"] > 0 else "aşağı") + " kırılım"}[kirilim["tur"]]
         yon_ad = "yukarı" if kirilim["yon"] > 0 else "aşağı"
         ne = "son tepe" if kirilim["yon"] > 0 else "son dip"
         zaman = "bugün" if kirilim["gun_once"] == 0 else f"{kirilim['gun_once']} gün önce"

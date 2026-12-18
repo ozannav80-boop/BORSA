@@ -5557,7 +5557,8 @@ def cizgi_ele(cizgi, atr, pay=0.25):
     return kalan
 
 
-def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik=470, ta=None, sade=False, ek_cizgi=None):
+def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik=470, ta=None, sade=False, ek_cizgi=None,
+              yapi_olaylari=None):
     """sade=True: yalnızca SMA20/50/200 ve plan çizgileri (Bollinger, SMA100, trend çizgisi, izler, pivot gizli).
     TradingView Lightweight Charts: mumlar, hacim, Bollinger, 20/50/100/200 günlük ortalamalar, trend çizgileri,
     işlem planı çizgileri, büyük oyuncu izleri; altta MACD ve RSI. Ortalamaların güncel değeri sağ eksende yazar.
@@ -5607,6 +5608,22 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
             if tt >= x.index[0]:
                 isaret.append({"time": tt.strftime("%Y-%m-%d"), "position": "belowBar" if T_["yon"] > 0 else "aboveBar",
                                "color": "#A78BFA" if T_["yon"] > 0 else "#F472B6", "shape": "circle", "text": T_["isaret"]})
+    # SARTNAME 2: son 3 BOS/CHoCH olayı varsayılan görünümde (kırılan seviye: pivot gününden kırılım gününe çizgi + etiket).
+    # Kaynak: analiz_motoru (verilmişse) ya da piyasa_yapisi; ekran hesap yapmaz, yalnız çizer.
+    if yapi_olaylari is None:
+        import piyasa_yapisi as _PYS
+        yapi_olaylari = ha.guvenli(lambda: _PYS.grafik_olaylari(d, 3)) or []
+    for e in yapi_olaylari:
+        t0, t1 = max(pd.Timestamp(e["pivot_tarih"]), x.index[0]), pd.Timestamp(e["tarih"])
+        if t1 < x.index[0]:
+            continue
+        rk = "#38BDF8" if e["yon"] > 0 else "#FB923C"
+        ort.append({"d": [{"time": t0.strftime("%Y-%m-%d"), "value": r_(e["seviye"])},
+                          {"time": t1.strftime("%Y-%m-%d"), "value": r_(e["seviye"])}],
+                    "c": rk, "w": 2, "ad": "", "son": False, "s": 2})
+        isaret.append({"time": t1.strftime("%Y-%m-%d"), "position": "aboveBar" if e["yon"] > 0 else "belowBar",
+                       "color": rk, "shape": "arrowUp" if e["yon"] > 0 else "arrowDown",
+                       "text": f"{e['etiket']} {_fpn(e['seviye'])}"})
     tg = ta or {}
     if tg.get("bant"):
         b0, b1, bu, ba = tg["bant"]
@@ -5636,7 +5653,9 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
              "r": [{"time": t[i], "value": round(float(v), 2)} for i, v in enumerate(x["RSI"]) if pd.notna(v)]}
     veri = {"mum": mum, "hacim": hacim, "ort": ort, "cizgi": cizgi, "isaret": isaret, "prec": prec, "mm": 10 ** -prec, "alt": alt_p}
     lejant = " · ".join([f"<span style='color:{o['c']}'>━</span> {o['ad']}" for o in ort if o["ad"]] +
-                        ["<span style='color:#10B981'>━</span> alım bölgesi / harita seviyesi",
+                        ["<span style='color:#38BDF8'>┅</span>/<span style='color:#FB923C'>┅</span> son 3 yapı kırılımı "
+                         "(BOS: trend yönünde, CHoCH: trende ters ilk kırılım, (H): haftalık)",
+                         "<span style='color:#10B981'>━</span> alım bölgesi / harita seviyesi",
                          "<span style='color:#F59E0B'>━</span> kilit direnç", "<span style='color:#F87171'>━</span> iptal (zarar kes)"]
                         + ([] if sade else ["<span style='color:#A78BFA'>●</span>/<span style='color:#F472B6'>●</span> büyük oyuncu izi "
                                             "(T toplama, K kırılım, S silkeleme, D mal boşaltma)"])

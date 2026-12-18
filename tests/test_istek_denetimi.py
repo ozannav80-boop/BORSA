@@ -37,7 +37,9 @@ def test_arz_bolgesi_dusus_kirilimindan_sonra_ustte():
     assert Y.BOLGE_MIN * a - 1e-9 <= z["ust"] - z["alt"] <= Y.BOLGE_MAX * a + 1e-9
     assert d["Close"].iloc[-1] < z["alt"]                  # fiyatın üstünde
     assert z["ust"] == float(d["High"].iloc[-30:].max())     # kırılımı başlatan tepe
-    assert z["tur"] in ("BOS", "CHoCH")                     # seriler() ile aynı _yapi kuralı (eşit tepeler: yatay)
+    # SARTNAME 2: tür tek kuraldan (piyasa_yapisi.kirilim_turu). Bu örnekte yapı eşit tepeler yüzünden kararsız (yatay):
+    # eski kural buna BOS diyordu; şartnameye göre kararsız yapıdaki kırılım "KIRILIM"dır.
+    assert z["tur"] == "KIRILIM"
     b = len(d) - 1 - z["gun_once"]                          # kırılım günü: kapanış kırılan dibin altına ilk iniş
     assert d["Close"].iloc[b] < z["seviye"] <= d["Close"].iloc[b - 1]
     assert 0 <= z["gun_once"] <= Y.KIRILIM_BAKIS

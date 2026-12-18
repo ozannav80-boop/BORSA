@@ -10,6 +10,7 @@ MA / RSI / MACD şartta yoktur. Streamlit'siz. Yatırım tavsiyesi değildir.
 import numpy as np
 import pandas as pd
 
+import piyasa_yapisi as _PY
 from seviyeler import _pivotlar
 
 GUN_N = 3              # günlük swing: sağında ve solunda 3 mum
@@ -123,7 +124,7 @@ def seriler(d, bist=True, fiyat_carpani=None):
                 za = l[z]
                 zu = max(o[z], c[z])
                 zu = min(max(zu, za + BOLGE_MIN * at), za + BOLGE_MAX * at)
-                kir = {"b": t, "tur": "BOS" if gy == "yukselis" else "CHoCH", "z_alt": za, "z_ust": zu, "dokundu": False,
+                kir = {"b": t, "tur": _PY.kirilim_turu(gy, +1), "z_alt": za, "z_ust": zu, "dokundu": False,
                        "seviye": sv}
         if kir is None or not (0 < t - kir["b"] <= KIRILIM_BAKIS):
             if kir is not None and t == kir["b"]:
@@ -227,7 +228,7 @@ def arz_bolgesi(d):
     za = float(max(min(za, zu - BOLGE_MIN * at), zu - BOLGE_MAX * at))
     if not np.isfinite(c[-1]) or c[-1] > zu:
         return None
-    return {"alt": za, "ust": zu, "tur": "CHoCH" if gy == "yukselis" else "BOS", "seviye": float(sv),
+    return {"alt": za, "ust": zu, "tur": _PY.kirilim_turu(gy, -1), "seviye": float(sv),
             "gun_once": int(n - 1 - b)}
 
 
@@ -289,7 +290,8 @@ def yapi_satiri(y):
     p = [f"Haftalık: {y['htf_ad']}", f"Günlük: {y['gunluk_ad']}"]
     if y["kirilim"]:
         k = y["kirilim"]
-        p.append(f"{'yapı kırılımı (BOS)' if k['tur'] == 'BOS' else 'yapı değişimi (CHoCH)'} {k['gun_once']} gün önce "
+        p.append(f"{ {'BOS': 'yapı kırılımı (BOS)', 'CHoCH': 'yapı değişimi (CHoCH)'}.get(k['tur'], 'kırılım (yön belirsizken)')} "
+                 f"{k['gun_once']} gün önce "
                  f"({_f(k['seviye'])})")
         p.append(f"talep bölgesi {_f(y['bolge'][0])} – {_f(y['bolge'][1])}")
     if y.get("supurme"):
