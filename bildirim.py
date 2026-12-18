@@ -4,20 +4,24 @@ Kimin için: takip listendeki hisseler (takip.csv'de elde kalanlar + telegram_ay
 BIST 50 taramasında UYGUN çıkanlar. Ayrıca aylık ilk-5 listesi kesinleşip değişince tek mesaj.
 
 Olaylar (yeni kural YOK; panelde zaten görünen seviyeler okunur):
-  iptal    Fikir iptal oldu: dünkü destek bölgesinin altında günlük kapanış (Özet'in "Fikir nerede iptal" satırı).
+  iptal    Fikir iptal oldu: planlı kartta dünkü İPTAL çizgisinin altında günlük kapanış (grafik ve anlatımdaki sayı).
   ilk5     Aylık ilk 5 listesi değişti: ay sonu kapanışında kesinleşen liste bir öncekinden farklı (degisim.gecerli_liste).
-  kilit    Kilit direnç kapanışla geçildi: dün kilit direncin altında/üstünde değilken bugün üstünde kapanış.
+  kilit    Kilit direnç kapanışla geçildi: dün kilit direncin üstünde değilken bugün üstünde kapanış (grafikteki
+           KİLİT DİRENÇ; plansız kartta bu çizgi aynı zamanda İPTAL, tek mesaj).
   tepki    Destek bölgesine geldi: dün bölgenin üstündeydi, bugün gün içinde bölgeye indi, kapanış bölgenin altına inmedi.
            RAPOR_34'te hiçbir seviye türü geçmediği için panel bu bölgeye "harita seviyesi" der; mesaj da öyle der.
   kurulum  TRADER kurulumu (K1–K4) bugün oluştu (dün yoktu).
   tarama   BIST 50 taraması hisseyi UYGUN gördü (kısa vade planı; K1–K4 kaynaklıysa "kurulum" sayılır).
-Seviyeler Özet'teki dört satırla aynı kaynaktan gelir (seviye_ozeti.hesapla → islem_plani.anlatim_seviyeleri).
+Seviyeler: iptal ve kilit, grafik ve anlatımdaki sade harita (bildirim.harita: karar katmanının gösterdiği kart →
+islem_plani.anlatim_seviyeleri); tepki, Özet'in dört satırı (seviye_ozeti.hesapla).
 
 Kurallar:
   - Yalnız kapanmış günlük mum (tarayici.kapanmamisi_at: BIST 18:30 öncesi bugünün mumu atılır). İşlem en erken ertesi iş
     günü açılışında yazılır.
   - Testi geçmeyen kuraldan gelen mesaj "gözlem"dir, AL/SAT sinyali değildir; mesajda kanıt seviyesi yazar
     (geçti / kısmi / ölçülmedi / tutmadı).
+  - "tepki" olayı, tepki ölçümünü geçen seviye türü yoksa (RAPOR_34: yok) GÖNDERİLMEZ: deftere "sessiz" diye yazılır,
+    günlük 5 sınırına sayılmaz, o hissenin başka mesajını da engellemez.
   - Günde en fazla 5 mesaj (öncelik: iptal, ilk5, kilit, tepki, kurulum, tarama). Sığmayanlar deftere "sınır" diye yazılır.
   - Aynı olay (aynı anahtar: tür + hisse + seviye) 30 gün içinde ikinci kez gönderilmez; aynı hissede aynı tür olay
     (seviyeler birbirine yakın olduğu için) 7 gün içinde yeniden gönderilmez; bir hisse için günde tek mesaj (en
@@ -74,6 +78,8 @@ KANIT_AD = {"gecti": "geçti", "kismi": "kısmi", "olculmedi": "ölçülmedi", "
 KAYNAK_AD = {"takip": "takip listende", "tarama": "BIST 50 taraması", "liste": "aylık sıralama"}
 
 # defter durumları: gonderildi | kapali (gönderim kapalı, gönderilecekti) | sinir (günlük 5 doldu) | hata (gönderilemedi)
+#                   | sessiz (testi geçmeyen tepki: hiç gönderilmez, yalnız kayıt)
+SESSIZ = "sessiz"
 ENGELLEYEN = ("gonderildi", "kapali", "sinir")      # bunlardan biri varsa aynı anahtar 30 gün yeniden gönderilmez
 SAYILAN = ("gonderildi", "kapali")                  # günlük 5 sınırına sayılan
 ALAN = ["kayit", "veri_gunu", "anahtar", "tur", "sembol", "kaynak", "durum", "kapanis", "giris_sarti", "iptal",
@@ -162,8 +168,37 @@ def kanit_satiri(kanit):
 
 
 # ---------------------------------------------------------------- seviyeler (Özet ile aynı kaynak)
+def harita(d, sembol, s, k, har, tc, piyasa=None):
+    """Grafik ve anlatımdaki sade harita (panel: ozet_v2_ust): karar katmanı planı gösteriyorsa kart, göstermiyorsa
+    plansız kart; seviyeler islem_plani.anlatim_seviyeleri. Dönüş: {kilit, iptal, iptal_yon, plan, sonraki}.
+    plan=True: iptal = planın İPTAL çizgisi (altında kapanış). plan=False: grafikte tek çizgi 'KİLİT DİRENÇ · İPTAL'
+    (iptal = kilit, üstünde kapanış bekleme fikrini bitirir; mesajı kilit olayıdır). Kayıp freni (kişisel işlem
+    günlüğü) burada yok: geçmiş günler için bilinmez."""
+    import enstruman as E
+    import gecerlilik as G
+    import islem_plani as P
+    import karar_dili as KD
+    import yapi_motoru as YM
+    pr = E.profil(sembol)
+    k = P.spot_gorunumu(k, pr)
+    uh = P.plan_hesapla(d, tc, P.UZUN, bist=True, sembol=sembol, harita=har)
+    u = P.kart(uh, d, True, sembol, olasilik=False)
+    u["haftalik_yapi"], u["weinstein"] = P.haftalik_yapi(d), P.weinstein(d)
+    vd = E.veri_durumu(d, sembol)
+    try:
+        y = YM.oku(d, bist=True) if vd["tamam"] else None
+    except Exception:
+        y = None
+    kd = KD.karar(k, pr, vd, G.denetle(k, None, d.index[-1]), uzun=u, yapi=y, rejim=KD.rejim_oku(d), piyasa=piyasa)
+    gk = k if kd["plan_goster"] else dict(k, plan=None)
+    sv = P.anlatim_seviyeleri(gk, s["destekler"], s["direncler"], P.tepki_gecen())
+    return {"kilit": sv["kilit"], "iptal": sv["iptal"], "iptal_yon": sv["iptal_yon"], "plan": bool(sv["plan"]),
+            "sonraki": sv["asagi"][1], "destek_ad": sv["destek_ad"], "destek": sv["destek"]}
+
+
 def seviye(d, sembol, piyasa=None):
-    """seviye_ozeti.hesapla: {ad, alt, ust, bolge, fiyat, kilit, sonraki, iptal, rr, kosul, ...} ya da None."""
+    """seviye_ozeti.hesapla (Özet'in dört satırı: tepki olayı) + 'harita' (grafik/anlatım: iptal ve kilit olayları).
+    Dönüş: {ad, alt, ust, bolge, fiyat, kilit, sonraki, iptal, rr, kosul, ..., harita} ya da yalnız {harita}."""
     import islem_plani as P
     import seviye_ozeti as SO
     from seviyeler import trend_cizgileri
@@ -174,7 +209,12 @@ def seviye(d, sembol, piyasa=None):
     har = P.ortak_harita(d, tc)
     s = P.plan_hesapla(d, tc, P.KISA, bist=True, sembol=sembol, harita=har)
     k = P.kart(s, d, True, sembol, olasilik=False)
-    return SO.hesapla(k, s, piyasa)
+    out = SO.hesapla(k, s, piyasa) or {}
+    try:
+        out["harita"] = harita(d, sembol, s, k, har, tc, piyasa)
+    except Exception:
+        out["harita"] = None
+    return out
 
 
 def _rr(giris, stop, hedef):
@@ -198,23 +238,27 @@ def seviye_olaylari(sembol, d, h0, h1, kanit, kaynak="takip"):
     c0, c1 = float(d["Close"].iloc[-2]), float(d["Close"].iloc[-1])
     lo = float(d["Low"].iloc[-1])
     gun = d.index[-1]
-    # fikir iptal: dün destek bölgesinin üstünde/içinde, bugün altında kapanış
-    if h0.get("iptal") is not None and c0 >= h0["iptal"] > c1:
-        ip = h0["iptal"]
+    # iptal ve kilit direnç: grafikteki sade harita (dünkü İPTAL ve KİLİT DİRENÇ çizgileri)
+    m0 = h0.get("harita") or {}
+    m1 = (h1 or {}).get("harita") or {}
+    # fikir iptal: yalnız planlı kartta; dün İPTAL çizgisinin üstünde ya da üstünde, bugün altında kapanış
+    ip = m0.get("iptal")
+    if m0.get("plan") and m0.get("iptal_yon") == -1 and ip is not None and c0 >= ip > c1:
         out.append(_olay(
             "iptal", sembol, kaynak, gun, c1,
-            f"Kapanış {_f(c1)}, dünkü {h0['ad']} {h0['bolge']} altında: fikir iptal ({_f(ip)} altında günlük kapanış).",
+            f"Kapanış {_f(c1)}, dünkü planın İPTAL çizgisi {_f(ip)} altında: fikir iptal.",
             f"Yeni giriş yok. Yeniden bakmak için {_f(ip)} üstüne geri günlük kapanış gerekir.",
             f"Oldu: {_f(ip)} altında günlük kapanış.", ip,
-            (f"Kırılırsa sıradaki seviye {h0['sonraki']}" if h0.get("sonraki") else "Aşağıda yakın güçlü seviye yok"),
+            (f"Kırılırsa sıradaki seviye {m0['sonraki']}" if m0.get("sonraki") else "Aşağıda yakın güçlü seviye yok"),
             None, None, f"iptal|{sembol}|{_f(ip)}", kanit["iptal"]))
-    # kilit direnç: dün altında, bugün üstünde kapanış
-    kil = h0.get("kilit")
+    # kilit direnç: dün altında, bugün üstünde kapanış (plansız kartta bu çizgi aynı zamanda İPTAL: bekleme fikri biter)
+    kil = m0.get("kilit")
     if kil is not None and c0 <= kil < c1:
-        hd = h1.get("kilit") if h1 and h1.get("kilit") is not None and h1["kilit"] > c1 else None
+        hd = m1.get("kilit") if m1.get("kilit") is not None and m1["kilit"] > c1 else None
+        ek = "" if m0.get("plan") else " Grafikte bu çizgi 'KİLİT DİRENÇ · İPTAL': bekleme fikri bitti."
         out.append(_olay(
             "kilit", sembol, kaynak, gun, c1,
-            f"Kapanış {_f(c1)}; dünkü kilit direnç {_f(kil)} günlük kapanışla geçildi.",
+            f"Kapanış {_f(c1)}; dünkü kilit direnç {_f(kil)} günlük kapanışla geçildi.{ek}",
             f"Kapanış {_f(kil)} üstünde kalmalı; işlem en erken ertesi iş günü açılışında.",
             f"{_f(kil)} altına geri günlük kapanış (sahte kırılım).", kil,
             (f"{_f(hd)} (sıradaki kilit direnç)" if hd is not None else "Yakın güçlü direnç yok"), hd,
@@ -366,6 +410,28 @@ def defter_yaz(satirlar, dosya=DEFTER):
         for r in satirlar:
             w.writerow(r)
     return len(satirlar)
+
+
+def sessiz_mi(o):
+    """Testi geçen seviye türü yokken tepki olayı gönderilmez (yalnız deftere)."""
+    return o["tur"] == "tepki" and o["kanit"][0] != "gecti"
+
+
+def ayir(olaylar, defter, simdi, tekrar_gun=TEKRAR_GUN):
+    """(sessiz kayıtlar, gönderime aday olaylar). Sessiz olay, aynı anahtar son `tekrar_gun` günde deftere 'sessiz'
+    yazıldıysa ya da aynı çalışmada varsa yeniden yazılmaz."""
+    eski = set()
+    if defter is not None and len(defter):
+        z = pd.to_datetime(defter["kayit"], errors="coerce")
+        eski = set(defter.loc[(defter["durum"] == SESSIZ) & (z >= simdi - timedelta(days=tekrar_gun)), "anahtar"])
+    sessiz, aday = [], []
+    for o in olaylar:
+        if not sessiz_mi(o):
+            aday.append(o)
+        elif o["anahtar"] not in eski:
+            eski.add(o["anahtar"])
+            sessiz.append(o)
+    return sessiz, aday
 
 
 def sec(olaylar, defter, simdi, sinir=GUNLUK_SINIR, tekrar_gun=TEKRAR_GUN, tur_ara=TUR_ARA_GUN):
@@ -637,7 +703,8 @@ def aksam_adimi(tarama=None, simdi=None, yazdir=print, gonder_fn=None, ayar=None
     bugun = max(tarihler) if tarihler else pd.Timestamp(simdi.date())
     olaylar = olaylari_bul(takip, veri, tarama, piyasa, kanit, bugun, kayit, sira_defter, yazdir)
     defter = defter_oku(dosya)
-    gidecek, kalan = sec(olaylar, defter, simdi)
+    sessiz, aday = ayir(olaylar, defter, simdi)
+    gidecek, kalan = sec(aday, defter, simdi)
     engel = gonderim_engeli(ayar) if engel is None else (engel or None)
     gonder_fn = gonder_fn or (lambda m: telegram_gonder(m, ayar))
     satir, gonderilen, hata = [], 0, []
@@ -653,6 +720,8 @@ def aksam_adimi(tarama=None, simdi=None, yazdir=print, gonder_fn=None, ayar=None
             hata.append(f"{kod(o['sembol'])}: {temizle(aciklama, anahtar_oku())}")
     for o in kalan:
         satir.append(_satir(o, "sinir", mesaj(o, piyasa["ad"]), piyasa["ad"], simdi))
+    for o in sessiz:
+        satir.append(_satir(o, SESSIZ, mesaj(o, piyasa["ad"]), piyasa["ad"], simdi))
     defter_yaz(satir, dosya)
     try:
         n_son = sonuclari_guncelle(veri, xu, dosya)
@@ -663,12 +732,13 @@ def aksam_adimi(tarama=None, simdi=None, yazdir=print, gonder_fn=None, ayar=None
     else:
         yazdir(f"Bildirim: {len(olaylar)} olay, {len(gidecek)} seçildi"
                + (f", {len(kalan)} günlük {GUNLUK_SINIR} sınırına takıldı" if kalan else "")
+               + (f", {len(sessiz)} tepki gönderilmedi (testi geçmedi, yalnız deftere)" if sessiz else "")
                + (f"; gönderilmedi ({engel}), deftere yazıldı." if engel else f"; {gonderilen} gönderildi.")
                + (" Gönderilemeyen: " + "; ".join(hata) if hata else ""))
     if n_son:
         yazdir(f"Bildirim defteri: {n_son} eski bildirimin sonucu yazıldı.")
     return {"olay": len(olaylar), "secilen": len(gidecek), "gonderilen": gonderilen, "sinir": len(kalan),
-            "engel": engel, "satir": satir}
+            "sessiz": len(sessiz), "engel": engel, "satir": satir}
 
 
 # ---------------------------------------------------------------- örnek (geçmiş günlerde ne çıkardı; hiçbir şey yazmaz)
@@ -713,14 +783,18 @@ def ornek(semboller, gun=30, yazdir=print, indirici=None):
         tum += ol
     # günlük sınır ve tekrar engeli: günler sırayla, bellekte defter
     defter = pd.DataFrame(columns=ALAN)
-    gonder = []
+    gonder, sessiz_say = [], 0
     for g in sorted({o["veri_gunu"] for o in tum}):
         an = pd.Timestamp(g) + pd.Timedelta(hours=19, minutes=30)
-        gidecek, kalan = sec([o for o in tum if o["veri_gunu"] == g], defter, an.to_pydatetime())
-        yeni = [_satir(o, "kapali", "", "", an) for o in gidecek] + [_satir(o, "sinir", "", "", an) for o in kalan]
+        sessiz, aday = ayir([o for o in tum if o["veri_gunu"] == g], defter, an.to_pydatetime())
+        gidecek, kalan = sec(aday, defter, an.to_pydatetime())
+        yeni = ([_satir(o, "kapali", "", "", an) for o in gidecek] + [_satir(o, "sinir", "", "", an) for o in kalan]
+                + [_satir(o, SESSIZ, "", "", an) for o in sessiz])
         defter = pd.concat([defter, pd.DataFrame(yeni)], ignore_index=True) if yeni else defter
         gonder += gidecek
-    yazdir(f"Toplam {len(tum)} olay; tekrar engeli ve günlük {GUNLUK_SINIR} sınırından sonra {len(gonder)} mesaj.\n")
+        sessiz_say += len(sessiz)
+    yazdir(f"Toplam {len(tum)} olay; tekrar engeli ve günlük {GUNLUK_SINIR} sınırından sonra {len(gonder)} mesaj"
+           + (f" ({sessiz_say} tepki yalnız deftere: testi geçmedi)" if sessiz_say else "") + ".\n")
     for o in gonder:
         yazdir("-" * 48)
         yazdir(mesaj(o, piy["ad"] + " (bugünkü ışık; o günkü ışık farklı olabilir)"))

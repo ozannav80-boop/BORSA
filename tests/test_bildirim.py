@@ -24,9 +24,14 @@ def _d(kapanis, dusuk=None):
     return pd.DataFrame({"Open": c, "High": c * 1.01, "Low": lo, "Close": c, "Volume": 1e6, "ATR": 2.0}, index=idx)
 
 
-def _h(alt, ust, kilit, sonraki="80,00–82,00"):
+def _h(alt, ust, kilit, sonraki="80,00–82,00", plan=True, iptal=None):
+    """Özet seviyesi + grafik haritası. plan=True: İPTAL çizgisi `iptal` (yoksa alt); plan=False: iptal = kilit."""
+    har = ({"kilit": kilit, "iptal": alt if iptal is None else iptal, "iptal_yon": -1, "plan": True,
+            "sonraki": sonraki} if plan else
+           {"kilit": kilit, "iptal": kilit, "iptal_yon": 1, "plan": False, "sonraki": sonraki})
     return {"ad": "harita seviyesi", "alt": alt, "ust": ust, "bolge": f"{alt:.2f}–{ust:.2f}".replace(".", ","),
-            "kilit": kilit, "iptal": alt, "sonraki": sonraki, "kosul": {"yakin": True, "rr": False, "piyasa": False}}
+            "kilit": kilit, "iptal": alt, "sonraki": sonraki, "kosul": {"yakin": True, "rr": False, "piyasa": False},
+            "harita": har}
 
 
 def _olay(tur, sembol, anahtar=None, kaynak="takip"):
@@ -62,6 +67,34 @@ def test_destek_bolgesine_gelis_harita_adiyla():
     assert o[0]["baslik"] == B.HARITA_AD                      # RAPOR_34 geçmedi: "tepki bölgesi" denmez
     k = dict(KANIT, tepki=("gecti", "RAPOR_34"))
     assert B.seviye_olaylari("X.IS", d, _h(90, 92, 100), None, k)[0]["baslik"] == B.TUR_AD["tepki"]
+
+
+def test_iptal_grafikteki_iptal_cizgisinden():
+    d = _d([95, 93, 89])                                  # Özet bölgesi 90 altında ama planın İPTAL çizgisi 88,5
+    assert B.seviye_olaylari("X.IS", d, _h(90, 92, 100, iptal=88.5), None, KANIT) == []
+    o = B.seviye_olaylari("X.IS", _d([95, 93, 88]), _h(90, 92, 100, iptal=88.5), None, KANIT)
+    assert [x["tur"] for x in o] == ["iptal"] and o[0]["iptal_sayi"] == 88.5 and "İPTAL çizgisi 88,50" in o[0]["ne"]
+
+
+def test_plansiz_kartta_iptal_mesaji_yok_kilit_tek_mesaj():
+    d = _d([95, 93, 88])                                  # destek altında kapanış: plansız kartta iptal çizgisi yok
+    assert B.seviye_olaylari("X.IS", d, _h(90, 92, 100, plan=False), None, KANIT) == []
+    o = B.seviye_olaylari("X.IS", _d([98, 99, 103]), _h(90, 92, 100, plan=False), None, KANIT)
+    assert [x["tur"] for x in o] == ["kilit"] and "KİLİT DİRENÇ · İPTAL" in o[0]["ne"]
+
+
+def test_harita_grafik_cizgileriyle_ayni():
+    import islem_plani as P
+    from gostergeler import gostergeler
+    from yardimci import sabit_ohlcv
+    d = gostergeler(sabit_ohlcv())
+    h = B.seviye(d, "BIMAS.IS")
+    m = h["harita"]
+    assert m is not None and set(m) >= {"kilit", "iptal", "iptal_yon", "plan"}
+    if m["plan"]:
+        assert m["iptal_yon"] == -1
+    else:
+        assert m["iptal"] == m["kilit"] and m["iptal_yon"] == 1
 
 
 def test_bolgeden_uzak_kapanis_tepki_degil():
@@ -260,3 +293,22 @@ def test_hissede_gunde_tek_mesaj_ve_tur_arasi():
     assert [o["anahtar"] for o in gid] == ["kilit|X.IS"] and kal == []     # X: kilit öncelikli; Y: 3 gün önce tepki
     gid, _ = B.sec(ol, df.assign(kayit="2026-12-05 19:30"), SIMDI)
     assert {o["sembol"] for o in gid} == {"X.IS", "Y.IS"}
+
+
+# ---------------------------------------------------------------- testi geçmeyen tepki: yalnız defter
+def test_tepki_testi_gecmeyince_gonderilmez(tmp_path, monkeypatch):
+    ol = [_olay("tepki", "X.IS")] + [_olay("tarama", f"T{i}.IS") for i in range(5)] + [_olay("kilit", "X.IS")]
+    r, cagri, df = _adim(tmp_path, ol, monkeypatch)
+    assert r["sessiz"] == 1 and len(cagri) == 5 and not any(B.TUR_AD["tepki"] in m for m in cagri)
+    assert sorted(df.durum.value_counts().items()) == [("gonderildi", 5), ("sessiz", 1), ("sinir", 1)]
+    assert set(df.loc[df.durum == "sessiz", "tur"]) == {"tepki"}
+    assert "kilit|X.IS" in set(df.loc[df.durum == "gonderildi", "anahtar"])      # tepki aynı hissenin kilidini engellemez
+    r2, cagri2, df2 = _adim(tmp_path, [_olay("tepki", "X.IS")], monkeypatch)
+    assert r2["sessiz"] == 0 and cagri2 == [] and len(df2) == len(df)             # aynı tepki 30 gün yeniden yazılmaz
+
+
+def test_tepki_testi_gecince_gonderilir():
+    o = dict(_olay("tepki", "X.IS"), kanit=("gecti", "RAPOR_34"))
+    sessiz, aday = B.ayir([o], None, SIMDI)
+    assert sessiz == [] and aday == [o]
+    assert B.ayir([_olay("tepki", "X.IS")], None, SIMDI)[0] and not B.sessiz_mi(_olay("kilit", "X.IS"))
