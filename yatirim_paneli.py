@@ -4311,6 +4311,27 @@ def _bugun():
 
 
 # ======================= KİŞİSEL KAYITLAR: giriş, kapı, Verilerim (kayitlar.py) =======================
+def _telegramdan():
+    """Site botun menü düğmesinden (?kaynak=telegram) açıldı mı. Sayfa değişip parametre kaybolsa da oturum boyunca
+    hatırlanır."""
+    if _kayit.telegramdan_mi(st.query_params):
+        st.session_state["_telegram"] = True
+    return bool(st.session_state.get("_telegram"))
+
+
+def _tarayicida_ac(anahtar):
+    """Telegram içinde giriş düğmesinin yerine: siteyi normal tarayıcıda açma bağlantısı ve kopyalanacak adres."""
+    try:
+        url = st.context.url
+    except Exception:
+        url = None
+    adres = _kayit.site_adresi(url=url)
+    if adres:
+        st.link_button(_kayit.TELEGRAM_NOTU, adres, icon=":material/open_in_new:", key=f"tg_ac_{anahtar}")
+        st.caption("Bağlantı açılmazsa bu adresi kopyalayıp tarayıcına yapıştır:")
+        st.code(adres, language=None)
+
+
 def oturum_cubugu():
     """Sitede (Streamlit Secrets'ta [auth] varsa) sağ üstte Google girişi / çıkışı. Bilgisayarda hiçbir şey göstermez."""
     if _kayit.mod() == "csv":
@@ -4321,6 +4342,8 @@ def oturum_cubugu():
         c1.caption(f":material/person: {ad} · kayıtların yalnızca sana görünür")
         if c2.button("Çıkış", key="oturum_cikis", width="stretch"):
             st.logout()
+    elif _telegramdan():
+        c1.caption(f"Analizler herkese açık. {_kayit.TELEGRAM_NOTU}: {_kayit.TELEGRAM_NEDEN}")
     else:
         c1.caption("Analizler herkese açık. Portföy, takip ve işlem kayıtların için giriş yap.")
         if c2.button("Giriş yap", key="oturum_giris", icon=":material/login:", width="stretch"):
@@ -4334,6 +4357,10 @@ def kisisel_kapi(ad):
         return True
     if m == "kapali":
         st.info(f"{ad}: sitede kişisel kayıt şu an kapalı (veritabanı ayarlanmamış). Analizler açık.")
+        return False
+    if not _kayit.yetkili() and _telegramdan():
+        st.info(f"{ad} kişiye özeldir. {_kayit.TELEGRAM_NOTU}: {_kayit.TELEGRAM_NEDEN} Analizler burada da açık.")
+        _tarayicida_ac(ad)
         return False
     if not _kayit.yetkili():
         st.info(f"{ad} kişiye özeldir: görmek ve kaydetmek için Google ile giriş yap. Analizler girişsiz de açık.")

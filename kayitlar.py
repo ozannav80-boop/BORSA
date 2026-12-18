@@ -326,6 +326,46 @@ def kullanici_kimligi():
         return None
 
 
+# ---------------------------------------------------------------- Telegram içinden açılış (Mini App, menü düğmesi)
+# Botun menü düğmesi siteyi "?kaynak=telegram" ile açar. Telegram'ın uygulama içi tarayıcısında Google girişi çalışmaz
+# (Google: OAuth isteği gömülü tarayıcıya yönlendirilmez; Streamlit: gömülü uygulamada giriş desteklenmez). Bu yüzden
+# orada giriş düğmesi yerine siteyi normal tarayıcıda açma bağlantısı gösterilir. Kimlik ve kayıt kuralları DEĞİŞMEZ:
+# bu yalnızca ekrandaki yönlendirmedir, hiçbir kayda erişim vermez.
+TELEGRAM_PARAM = ("kaynak", "telegram")
+TELEGRAM_NOTU = "Kişisel kayıtlar için siteyi tarayıcıda aç"
+TELEGRAM_NEDEN = "Telegram içinde Google ile giriş çalışmaz."
+
+
+def telegramdan_mi(params):
+    """Adres parametrelerinde kaynak=telegram var mı (büyük/küçük harf fark etmez)."""
+    try:
+        v = params.get(TELEGRAM_PARAM[0])
+    except Exception:
+        return False
+    if isinstance(v, (list, tuple)):
+        v = v[0] if v else None
+    return str(v or "").strip().lower() == TELEGRAM_PARAM[1]
+
+
+def site_adresi(secrets=None, url=None):
+    """Sitenin tarayıcıda açılacak adresi (parametresiz, https). Önce Secrets'taki redirect_uri'den
+    (".../oauth2callback" kısmı atılır), yoksa sayfanın kendi adresinden. Bulunamazsa None."""
+    from urllib.parse import urlsplit, urlunsplit
+    s = _secrets() if secrets is None else secrets
+    aday = [((s or {}).get("auth") or {}).get("redirect_uri"), url]
+    for a in aday:
+        if not a:
+            continue
+        p = urlsplit(str(a).strip())
+        if p.scheme != "https" or not p.netloc:
+            continue
+        yol = p.path
+        if yol.endswith("/oauth2callback"):
+            yol = yol[: -len("/oauth2callback")]
+        return urlunsplit(("https", p.netloc, yol.rstrip("/") + "/", "", ""))
+    return None
+
+
 def depo(secrets=None):
     """Bu oturumun deposu. Sitede giriş yoksa GirisGerekli, veritabanı ayarı yoksa KayitHatasi."""
     s = _secrets() if secrets is None else secrets
