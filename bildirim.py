@@ -321,6 +321,10 @@ def hisse_olaylari(sembol, x, piyasa, kanit, kaynak="takip"):
     out = seviye_olaylari(sembol, d, h0, h1, kanit, kaynak)
     hd = T.hazirla(d)
     out += kurulum_olaylari(sembol, hd, len(hd) - 1, kanit, kaynak)
+    if out and str(sembol).endswith(".IS"):
+        am = analiz_metni(sembol, x)
+        for o in out:
+            o["analiz"] = am
     return out
 
 
@@ -372,8 +376,19 @@ def ilk5_olayi(bugun, kayit, defter, kanit):
 
 
 # ---------------------------------------------------------------- mesaj
+def analiz_metni(sembol, d, endeks=None, evren=None):
+    """SARTNAME 3: tek motorun Telegram özeti (analiz_ekran.telegram_metni). Hesaplanamazsa None."""
+    try:
+        import analiz_ekran as AE
+        import analiz_motoru as AM
+        a = AM.analiz_et(sembol, d, endeks, evren, benzer=False)
+        return AE.telegram_metni(a) if a is not None else None
+    except Exception:
+        return None
+
+
 def mesaj(o, piyasa_ad):
-    """Tek bildirim metni (düz metin, Telegram biçimlendirmesi yok)."""
+    """Tek bildirim metni (düz metin, Telegram biçimlendirmesi yok). o['analiz'] varsa tek motorun özeti eklenir."""
     bas = (f"{kod(o['sembol'])} · " if o["tur"] != "ilk5" else "") + o["baslik"]
     alt = f"{_tarih(o['veri_gunu'])} kapanışı (kapanmış günlük mum) · {KAYNAK_AD.get(o['kaynak'], o['kaynak'])}"
     rr = ("uygulanmaz" if o["tur"] in ("iptal", "ilk5") else _rr_yaz(o["rr"]) +
@@ -386,6 +401,8 @@ def mesaj(o, piyasa_ad):
              f"Risk/ödül: {rr}",
              f"Piyasa ışığı: {piyasa_ad}",
              kanit_satiri(o["kanit"]), "", TAVSIYE]
+    if o.get("analiz"):
+        satir[-1:-1] = ["Analiz motoru:", o["analiz"], ""]
     return "\n".join(satir)
 
 

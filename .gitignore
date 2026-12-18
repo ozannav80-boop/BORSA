@@ -79,3 +79,6 @@ aksam_ayar.json
 # telegram_ayar.json yukarıdaki telegram*.txt / telegram*.json kurallarıyla dışarıda.
 bildirim_defteri.csv
 bildirim_defteri.tmp
+
+# Analiz motoru canlı veri önbelleği (yeniden indirilebilir)
+olcum/onbellek_canli/

@@ -132,7 +132,8 @@ def _gecis(o, h, l, c, v, n):
              "son_tepe": (int(Ti[-1]), float(h[Ti[-1]])) if Ti else None,
              "son_dip": (int(Di[-1]), float(l[Di[-1]])) if Di else None,
              "aktif_yukari": aktif[+1], "aktif_asagi": aktif[-1], "atr": float(a[-1]) if N else np.nan,
-             "tepeler": [(int(i), float(h[i])) for i in Ti], "dipler": [(int(i), float(l[i])) for i in Di]}
+             "tepeler": [(int(i), float(h[i])) for i in Ti], "dipler": [(int(i), float(l[i])) for i in Di],
+             "yapi_serisi": yapi_t}
     return olaylar, durum
 
 
@@ -261,6 +262,14 @@ def grafik_olaylari(d, adet=3):
                         "etiket": et + (" (H)" if v == "haftalik" else ""), "yon": e["yon"], "vade": v, "tur": e["tur"]})
     out.sort(key=lambda z: pd.Timestamp(z["tarih"]))
     return out[-adet:]
+
+
+def yapi_serisi(d):
+    """Her gün için o güne kadar teyitli tepe/diplerle günlük yapı (Series: yukselis / dusus / yatay / None)."""
+    if len(d) < 10:
+        return pd.Series([None] * len(d), index=d.index, dtype=object)
+    _, du = _gecis(*_diziler(d), GUN_N)
+    return pd.Series(du["yapi_serisi"], index=d.index, dtype=object)
 
 
 DEGISMEZ = ("i", "yon", "tur", "yapi", "seviye", "pivot_i", "kapanis", "hacim_orani", "atr_gucu")

@@ -302,8 +302,16 @@ def _sinyal_listeleri(m, ta):
     return uy, ce
 
 
-def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None):
-    """5 başlıklı kurumsal teknik rapor (markdown). Hata vermez; hesaplanamayan kısım '[EKSIK VERİ]' olarak yazılır."""
+def uret(sembol, d, endeks=None, ta=None, kanit_satirlari=None, karne_cumle=None, analiz=None):
+    """5 başlıklı kurumsal teknik rapor (markdown). Hata vermez; hesaplanamayan kısım '[EKSIK VERİ]' olarak yazılır.
+    analiz: analiz_motoru.Analiz verilirse raporun başına tek motorun kararı (SARTNAME 3) eklenir; karar yalnız oradadır,
+    aşağıdaki 5 başlık bilgi amaçlıdır."""
+    if analiz is not None:
+        import analiz_ekran as _ae
+        govde = uret(sembol, d, endeks, ta, kanit_satirlari, karne_cumle)
+        bas, kalan = govde.split("\n", 1)
+        return (bas + "\n\n#### 0. Analiz motoru (karar yalnız burada)\n\n```\n" + _ae.pdf_bolumu(analiz) + "\n```\n"
+                + "\nAşağıdaki bölümler eski okumalardır; bilgi amaçlıdır.\n" + kalan)
     if ta is None:
         import trader
         ta = trader.analiz(d)

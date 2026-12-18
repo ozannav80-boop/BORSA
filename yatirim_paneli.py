@@ -5760,7 +5760,8 @@ def kurumsal_onbellek(sembol, son_gun, d, endeks, _ta, _kanit_satirlari, karne_c
     import kurumsal_rapor as _kr
     if d is None or len(d) < 260:
         return None
-    return _kr.uret(sembol, d, endeks, ta=_ta, kanit_satirlari=_kanit_satirlari, karne_cumle=karne_cumle)
+    a = ha.guvenli(lambda: analiz_motoru_onbellek(sembol, son_gun, d)) if sembol.endswith(".IS") else None
+    return _kr.uret(sembol, d, endeks, ta=_ta, kanit_satirlari=_kanit_satirlari, karne_cumle=karne_cumle, analiz=a)
 
 
 def trader_karti(ta):
@@ -6104,7 +6105,75 @@ def flas_haberler(haber_ak, et, n=5):
     st.markdown("".join(satir), unsafe_allow_html=True)
 
 
+@st.cache_resource(show_spinner=False)
+def _analiz_evren():
+    import analiz_motoru as _am
+    return _am.evren_yukle()
+
+
+@st.cache_data(ttl=900, show_spinner="Analiz motoru çalışıyor...")
+def analiz_motoru_onbellek(sembol, son_gun, dtum, haber=None):
+    """SARTNAME 3: tek motor. Ekran yalnız bu nesneyi okur."""
+    import analiz_motoru as _am
+    endeks = ha.guvenli(lambda: benchmark_yukle("XU100.IS")) if sembol.endswith(".IS") else None
+    if endeks is None or getattr(endeks, "empty", True):
+        endeks = _am.onbellek_yukle("XU100.IS")
+    info = (BAGLAM.get("info") or {}) if BAGLAM.get("sembol") == sembol else {}
+    bilgi = {k: info.get(k) for k in ("earningsTimestamp", "earningsTimestampStart", "exDividendDate", "mostRecentQuarter")}
+    ham = dtum[["Open", "High", "Low", "Close", "Volume"]]
+    return _am.analiz_et(sembol, ham, endeks, _analiz_evren(), info=bilgi, haber=haber)
+
+
+def analiz_ilk_bakis(a, dtum, sembol, para):
+    """İlk bakış (iki karar, tek cümle, fiyat merdiveni, son BOS/CHoCH, iki senaryo, iptal) + grafik + 6 bölümlü Trader koçu
+    + Kendi planını değerlendir. Yalnız Analiz nesnesini okur (analiz_ekran)."""
+    import analiz_ekran as _ae
+    sol, sag = st.columns([3, 2], gap="medium")
+    with sag:
+        with st.container(border=True):
+            st.markdown(_ae.ilk_bakis_html(a), unsafe_allow_html=True)
+    with sol:
+        cz, yo = _ae.grafik_cizgileri(a)
+        tv_grafik(dtum, {"atr": a.atr}, None, sembol, para, yukseklik=330, sade=True, ek_cizgi=cz, yapi_olaylari=yo)
+    st.markdown("#### Trader koçu")
+    for b in _ae.koc_bolumleri(a):
+        with st.container(border=True):
+            st.markdown(f"**{b['baslik']}**")
+            st.markdown(f"<div style='overflow-wrap:anywhere;color:#D1D5DB;font-size:.9rem'>{_e(b['metin'])}</div>",
+                        unsafe_allow_html=True)
+    st.markdown("#### Kendi planını değerlendir")
+    with st.form("kendi_plan_formu", border=True):
+        c1, c2, c3 = st.columns(3)
+        g = c1.number_input("Giriş", value=float(a.risk["giris"]), step=float(a.risk["fiyat_adimi"]), format="%.2f")
+        z = c2.number_input("Zarar kes", value=float(a.risk["zarar_kes"]), step=float(a.risk["fiyat_adimi"]), format="%.2f")
+        h = c3.number_input("Hedef", value=float(a.risk["hedef"] or a.risk["giris"] * 1.1),
+                            step=float(a.risk["fiyat_adimi"]), format="%.2f")
+        gonder = st.form_submit_button("Değerlendir")
+    if gonder:
+        r = _ae.kendi_plani(a, g, z, h, bist=sembol.endswith(".IS"))
+        for ok, m in r["maddeler"]:
+            st.markdown(f"{'✅' if ok else '⚠️'} {m}")
+        st.caption("Planın motorun kurallarıyla karşılaştırması. " + _ae.TAVSIYE_DEGIL)
+    st.markdown("#### Anlatım")
+    st.markdown(" ".join(a.anlatim))
+
+
 def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
+    """Açılış ekranı (SARTNAME 5): önce tek motorun ilk bakışı ve koçu, kalanı 'Derin analiz' altında."""
+    a = None
+    if vturu == "hisse" and sembol.endswith(".IS"):
+        a = ha.guvenli(lambda: analiz_motoru_onbellek(
+            sembol, kv["son_gun"], dtum, (((haber_ak or {}).get("haberler") or [{}])[0] or {}).get("baslik")))
+    if a is not None:
+        analiz_ilk_bakis(a, dtum, sembol, para)
+        st.divider()
+        if not st.toggle("Derin analiz (eski motorlar, RSI/MACD, formasyonlar: yalnız bilgi)", False, key="ozet_derin"):
+            return
+        st.caption("Aşağıdaki bölümler eski motorlardan gelir ve yalnız bilgidir; karar yukarıdaki analizdir.")
+    _ozet_derin(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
+
+
+def _ozet_derin(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
     """Açılış ekranı: grafik, net çıkarım, trendler, bölgeler; altta notlar ve flaş haberler."""
     import ozet as _oz
     kod = sembol.replace(".IS", "")

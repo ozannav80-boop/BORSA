@@ -28,3 +28,28 @@ Dal: `analiz-motoru-10` (main'den, 18.12.2026). Her madde: durum · kanıt · no
 - Grafik: `tv_grafik` son 3 olayı (günlük+haftalık) kesik çizgi + ok + etiketle varsayılan çiziyor.
 - Test değişikliği: tests/test_istek_denetimi.py eşit tepeli örnekte `in ("BOS","CHoCH")` yerine `== "KIRILIM"` (daha sıkı,
   şartname kuralı).
+
+## 3) TEK MOTOR — TAMAM (kanıt: tests/test_tek_motor.py 11 test; AppTest ile TUPRS Özet açıldı)
+- `analiz_motoru.py`: `analiz_et()` → tek `Analiz` nesnesi (a–k: piyasa, güç, sektör, yapı, seviyeler, hacim/oynaklık,
+  kurulum, risk, uyarılar, benzer durumlar, bağlam; + derin: RSI/MACD yalnız bilgi).
+- `analiz_ekran.py`: hesapsız sunum (ilk bakış, 6 bölümlü koç, grafik çizgileri, Telegram, PDF, kendi planını değerlendir).
+- `anlatim_motoru.py`: en çok 8 cümle.
+- Bağlananlar: Özet (en üstte ilk bakış + grafik + koç + kendi planı, eski içerik "Derin analiz" anahtarı altında),
+  grafik (seviye çizgileri tarih ve dönüş sayısıyla, son 3 BOS/CHoCH), PDF (kurumsal_rapor başına "0. Analiz motoru"),
+  Telegram (bildirim.mesaj'a "Analiz motoru" bölümü; gönderim hâlâ KAPALI).
+- Güç listesi ay sonunda yenilenir (t'den önceki son ay sonu). Sektör: risk/sektor.py eşlemesi; 3'ten az hisse "yetersiz veri".
+- Benzer durumlar: aynı günlük yapı + 200 gün ortalaması tarafı + 3 ay XU100'e göre işaret + kovalama durumu; yalnız t'ye
+  kadarki veri (gelecek getirisi t'yi geçemez). Sonuç TUPRS/BIMAS'ta rastgele güne göre ≈ %0: avantaj görünmüyor.
+- Bağlam: bilanço/temettü yalnız Yahoo info'dan; yoksa "veri yok". TUPRS rafineri marjı: veri yok.
+- Canlı veri `olcum/onbellek_canli/` (18.12.2026'ya kadar, ayrı klasör; ölçüm önbelleğine dokunulmadı).
+- Yeni motorun canlı defteri: `analiz_defteri.csv` (`python -m olcum.analiz_defteri`, yalnız ekler). 18.12.2026: 50 satır,
+  25 BEKLE + 25 UZAK DUR, piyasa KIRMIZI olduğu için ŞARTLAR TAMAM yok.
+
+## 4) KARAR — TAMAM (kanıt: test_tek_motor.py::test_karar_yasaklari, test_risk_elle_hesap)
+- Hisse GÜÇLÜ (≥67) / ORTA / ZAYIF (<34) güç puanından. Giriş ŞARTLAR TAMAM / BEKLE / UZAK DUR.
+- Yasaklar: piyasa KIRMIZI, ilk güçlü engele R/Ö < 1,5, destek sınanmamış, onay yok, kovalama, giriş > en fazla fiyat →
+  ŞARTLAR TAMAM çıkamaz. BEKLE her zaman beklenen fiyatla.
+- Güçlü + ŞARTLAR TAMAM değil → "Güçlü hisse, yanlış yer".
+- İptal: kısa vade günlük kapanış (zarar kes), uzun vade haftalık kapanış (haftalık yapıyı bozan fiyat). Tek kaynak.
+- Plan testi satırı: yeni kurulumlar henüz ölçülmedi; benzer eski türler RAPOR_28'de GEÇMEDİ (yazılıyor).
+- Eşikler (67/34, 1,5, 1 ATR, 2 ATR, kalite 3) yeni ve HENÜZ ÖLÇÜLMEDİ.
