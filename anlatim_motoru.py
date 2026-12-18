@@ -23,10 +23,16 @@ def tek_cumle(a):
 
 def _ne_oldu(a):
     x = a.hacim
-    g5 = a.guc.get("guncel", {}) or {}
-    return (f"{_t(a.tarih)} kapanışında {_kod(a)} {_f(a.fiyat)} TL; son 1 ayda XU100'e göre {_y(g5.get('rs1'))}, "
-            f"son gün hacim 20 günlük ortalamanın {_f(x['hacim_orani'], 1)} katı ve günlük oynaklık (ATR: ortalama gün içi "
-            f"hareket) {_f(a.atr)} TL.")
+    g = a.guc.get("guncel", {}) or {}
+    rs1 = g.get("rs1")
+    yon = "endeksten iyi" if (rs1 or 0) > 0.02 else "endeksten kötü" if (rs1 or 0) < -0.02 else "endeksle aynı yönde"
+    yer = x.get("kapanis_yeri") or 0.5
+    gun = "günün tepesine yakın" if yer >= 0.66 else "günün dibine yakın" if yer <= 0.33 else "günün ortasında"
+    hac = ("yüksek hacimle" if (x["hacim_orani"] or 1) >= 1.3 else "zayıf hacimle" if (x["hacim_orani"] or 1) <= 0.7
+           else "olağan hacimle")
+    ort = "20 günlük ortalamanın üstünde" if a.fiyat > x["sma20"] else "20 günlük ortalamanın altında"
+    return (f"{_t(a.tarih)} kapanışında {_kod(a)} {_f(a.fiyat)} TL ile {gun} ve {hac} kapandı ({_f(x['hacim_orani'], 1)} kat); "
+            f"fiyat {ort}, son 1 ayda {yon} ({_y(rs1)}), günlük oynaklık (ATR: ortalama gün içi hareket) {_f(a.atr)} TL.")
 
 
 def _anlami(a):
@@ -38,12 +44,20 @@ def _anlami(a):
 
 
 def _guc(a):
+    from analiz_motoru import GUC_PARCA
     g = a.guc
     if g.get("puan") is None:
         return "Hisse gücü hesaplanamadı (en az 1 yıllık veri gerekir)."
+    yz = {k: v for k, v in (g.get("yuzdelik") or {}).items() if v is not None}
+    en_iyi = max(yz, key=yz.get) if yz else None
+    en_kotu = min(yz, key=yz.get) if yz else None
     p = g["parcalar"]
-    return (f"Hisse gücü {g['puan']:.0f}/100 ({g['etiket']}, {g['adet']} hisse içinde {g['sira']}.): son 3 ayda "
-            f"XU100'e göre {_y(p.get('rs3'))}, 12 ayda {_y(p.get('rs12'))}.")
+    sk = a.sektor
+    skm = (f"{sk['ad']} sektörü 3 ayda XU100'e göre {_y(sk['3a']['sektor_xu100'])}" if sk.get("yeterli")
+           else f"{sk['ad']} sektöründe karşılaştırma için yeterli hisse yok")
+    return (f"Hisse gücü {g['puan']:.0f}/100 ({g['etiket']}, {g['adet']} hisse içinde {g['sira']}.); en güçlü yanı "
+            f"{GUC_PARCA.get(en_iyi, '—')} ({_y(p.get(en_iyi), 1, en_iyi != 'konum52')}), en zayıf yanı "
+            f"{GUC_PARCA.get(en_kotu, '—')} ({_y(p.get(en_kotu), 1, en_kotu != 'konum52')}); {skm}.")
 
 
 def _bos(a):
@@ -71,22 +85,27 @@ def _seviye(a):
 
 
 def _yukari(a):
-    r, k = a.risk, a.karar
+    r = a.risk
     if r["hedef"] is None:
-        return (f"Yukarı senaryo: {_f(a.yapi['gunluk'].get('tetik_yukari'))} üstünde günlük kapanış gelirse üstte "
-                f"%20 içinde güçlü direnç yok; hedef tanımsız olduğu için R/Ö hesaplanamaz.")
-    return (f"Yukarı senaryo: {_f(r['giris'])} girişte ilk güçlü engel {_f(r['hedef'])} "
-            f"(R/Ö {_f(r['ro'], 1)}: kazanılabilecek/kaybedilebilecek oranı)"
-            + (f", ama önce {_f(r['atlanan'][0]['alt'])} ara direnci var" if r["atlanan"] else "") + ".")
+        return (f"Yukarı senaryo: {_f(a.yapi['gunluk'].get('tetik_yukari'))} üstünde günlük kapanış {_kod(a)} için "
+                f"yolu açar; üstte %20 içinde güçlü direnç olmadığından hedef ve R/Ö tanımsız.")
+    e = r["ilk_guclu"]
+    yeter = "yeterli" if (r["ro"] or 0) >= 1.5 else "yetersiz"
+    return (f"Yukarı senaryo: {_f(r['giris'])} girişte ilk güçlü engel {_f(r['hedef'])} ({e['rol']}, "
+            f"{len(e['uyeler'])} dönüş noktası, en son {_t(e['son_tarih'])}); R/Ö (kazanç/zarar oranı) {_f(r['ro'], 1)} ile "
+            f"{yeter}" + (f", üstelik önce {_f(r['atlanan'][0]['alt'])} ara direnci geçilmeli" if r["atlanan"] else "") + ".")
 
 
 def _asagi(a):
     k = a.karar
     sd = a.seviyeler["destekler"]
-    alt = f", sonraki destek {_f(sd[1]['ust'])}" if len(sd) > 1 else ""
-    return (f"Aşağı senaryo: {_f(k['iptal_kisa'])} altında günlük kapanış kısa vadeli planı bozar{alt}; "
-            + (f"{_f(k['iptal_uzun'])} altında haftalık kapanış uzun vadeli yapıyı bozar." if k.get("iptal_uzun")
-               else "haftalık yapı zaten yükselişte değil."))
+    yh = a.yapi["haftalik"]
+    ilk = (f"{_f(sd[0]['alt'])}–{_f(sd[0]['ust'])} {sd[0]['rol']} bölgesi" if sd else "yakında destek yok")
+    alt = f", ardından {_f(sd[1]['ust'])}" if len(sd) > 1 else ""
+    uz = (f"haftalık {YON_AD.get(yh['yon'])} yapısı ise {_f(k['iptal_uzun'])} altında haftalık kapanışla bozulur"
+          if k.get("iptal_uzun") else f"haftalık yapı {YON_AD.get(yh['yon'])} olduğundan uzun vadede bozulacak yükseliş yok")
+    return (f"Aşağı senaryo: {_f(k['iptal_kisa'])} altında günlük kapanış kısa vadeli planı bozar ve sırada {ilk}{alt} "
+            f"var; {uz}.")
 
 
 def _karsi(a):

@@ -53,3 +53,12 @@ Dal: `analiz-motoru-10` (main'den, 18.12.2026). Her madde: durum · kanıt · no
 - İptal: kısa vade günlük kapanış (zarar kes), uzun vade haftalık kapanış (haftalık yapıyı bozan fiyat). Tek kaynak.
 - Plan testi satırı: yeni kurulumlar henüz ölçülmedi; benzer eski türler RAPOR_28'de GEÇMEDİ (yazılıyor).
 - Eşikler (67/34, 1,5, 1 ATR, 2 ATR, kalite 3) yeni ve HENÜZ ÖLÇÜLMEDİ.
+
+## 5) ANLATIM VE EKRAN — KISMEN (kanıt: olcum/anlatim_tekrar.py; AppTest TUPRS)
+- 8 cümle: ne oldu, anlamı, hisse gücü (en güçlü/zayıf parça + sektör), BOS/CHoCH, en önemli seviye ve nedeni, yukarı,
+  aşağı, karşı argüman + ne beklenir. Terimler ilk geçtiğinde parantezle (ATR, R/Ö, BOS, CHoCH).
+- Aynı cümle oranı (sayı ve kod çıkarılınca, 31 hisse, tüm çiftler): 31.03 %12,8 · 30.06 %10,3 · 30.09 %17,5 · 27.11 %10,7
+  (ilk sürüm %34–39 idi; cümlelere hisseye özel nitel bilgi eklendi).
+- İlk bakış sırası: iki karar, tek cümle, fiyat merdiveni, son BOS/CHoCH, iki senaryo, iptal; altında 6 bölümlü koç,
+  "Kendi planını değerlendir", anlatım; kalanı "Derin analiz" anahtarı.
+- Telefon (375 px) taşma denetimi: madde 7'de ekran görüntüsüyle.
