@@ -70,3 +70,8 @@ Dal: `analiz-motoru-10` (main'den, 18.12.2026). Her madde: durum · kanıt · no
 - Karne (olcum/karne_analiz.py) arka planda yeniden koşuyordu; tamamlanan hisselerde fark 0, yasak 0. [7] gidip gelme oranı raporu sonuca bağlı: KONTROL EDİLMEDİ.
 - Karne: 10/10 DEĞİL. Kanıtlı: [3], [6] (kısmi karne), [8] (%10-17,5). Kısmi: [1], [2], [4], [5], [9]. Bekleyen: [7], [10] (tam test sonrası).
 - Kalan: karne sonucu, tam pytest, BIMAS telefon, kör sınav notlarının düzeltilmesi, gösterge anlatımı hatası.
+
+## Karne turu sonucu (31 hisse x 250 gün = 7750 analiz, olcum/sonuclar/karne_analiz.json)
+- [2] ekranlar arası fark 0. [4] yanlış rol 0, tarihsiz seviye 0. [5] gizli güçlü direnç 0, hesap farkı 0. [6] yasak ŞARTLAR TAMAM 0, fiyatsız BEKLE 0.
+- [7] 0,1 ATR oynatmada karar değişen gün %0,71 (1550 günde 11). Gidip gelme: histerezisle %0,26 (20), histerezissiz %0,31 (24) -> histerezis düzeltmesi raporlandı.
+- Karar dağılımı: BEKLE 5989, UZAK DUR 1753, ŞARTLAR TAMAM 8.

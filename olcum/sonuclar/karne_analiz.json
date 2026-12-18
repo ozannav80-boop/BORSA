@@ -1,0 +1,28 @@
+{
+ "gun": 250,
+ "oynatma_adim": 5,
+ "evren": 31,
+ "toplam": {
+  "analiz": 7750,
+  "fark2": 0,
+  "rol_hata4": 0,
+  "tarihsiz4": 0,
+  "gizli5": 0,
+  "hesap5": 0,
+  "yasak6": 0,
+  "fiyatsiz6": 0,
+  "oynat_gun": 1550,
+  "oynat_degisen": 11,
+  "gidip_gelme": 20,
+  "gidip_gelme_histsiz": 24,
+  "karar": {
+   "BEKLE": 5989,
+   "UZAK DUR": 1753,
+   "ŞARTLAR TAMAM": 8
+  },
+  "oynat_oran": 0.0070967741935483875,
+  "gidip_gelme_oran": 0.0025806451612903226,
+  "gidip_gelme_histsiz_oran": 0.003096774193548387
+ },
+ "ornek_hata": []
+}
