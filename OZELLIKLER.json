@@ -1,0 +1,26 @@
+{
+ "not": "SARTNAME 6: korunması gereken özellikler. tests/test_ozellik_kaybi.py her birini AppTest ile ekranda arar. Silmek/gizlemek kullanıcının adıyla onayını gerektirir (CLAUDE.md).",
+ "ozellikler": [
+  {"ad": "İlk bakış: iki karar", "ekran": "ozet", "ara": ["HİSSE", "GİRİŞ"]},
+  {"ad": "Fiyat merdiveni", "ekran": "ozet", "ara": ["FİYAT MERDİVENİ"]},
+  {"ad": "Son BOS/CHoCH", "ekran": "ozet", "ara": ["SON BOS / CHoCH"]},
+  {"ad": "İki senaryo ve iptal", "ekran": "ozet", "ara": ["İKİ SENARYO", "İPTAL"]},
+  {"ad": "Trader koçu (6 bölüm)", "ekran": "ozet", "ara": ["Trader koçu", "1. Piyasa", "6. Kurulum"]},
+  {"ad": "Kendi planını değerlendir", "ekran": "ozet", "ara": ["Kendi planını değerlendir"]},
+  {"ad": "Minervini", "ekran": "derin", "ara": ["Minervini"]},
+  {"ad": "Wyckoff", "ekran": "derin", "ara": ["Wyckoff"]},
+  {"ad": "VCP", "ekran": "derin", "ara": ["VCP"]},
+  {"ad": "Elder", "ekran": "derin", "ara": ["Elder"]},
+  {"ad": "Weinstein", "ekran": "derin", "ara": ["Weinstein"]},
+  {"ad": "Kademeli plan", "ekran": "derin", "ara": ["Kademeli plan"]},
+  {"ad": "Stop avı", "ekran": "derin", "ara": ["Stop avı"]},
+  {"ad": "Benzer geçmiş", "ekran": "derin", "ara": ["Benzer geçmiş"]},
+  {"ad": "Kalite notu", "ekran": "derin", "ara": ["Kalite notu"]},
+  {"ad": "Analist konuşması", "ekran": "derin", "ara": ["Analist konuşması"]},
+  {"ad": "Büyük oyuncu izi", "ekran": "derin", "ara": ["Büyük oyuncu izi"]},
+  {"ad": "Gösterge anlatımı", "ekran": "derin", "ara": ["Gösterge anlatımı"]},
+  {"ad": "Kanıt şeridi", "ekran": "derin", "ara": ["Kanıt özeti"]},
+  {"ad": "trader_karti", "ekran": "derin", "ara": ["Trader analizi"]},
+  {"ad": "Kurumsal rapor", "ekran": "derin", "ara": ["Kurumsal teknik rapor"]}
+ ]
+}

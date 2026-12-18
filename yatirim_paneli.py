@@ -6170,7 +6170,22 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
         if not st.toggle("Derin analiz (eski motorlar, RSI/MACD, formasyonlar: yalnız bilgi)", False, key="ozet_derin"):
             return
         st.caption("Aşağıdaki bölümler eski motorlardan gelir ve yalnız bilgidir; karar yukarıdaki analizdir.")
+        eski_ozellikler_goster(sembol, dtum, para)
+        st.markdown("#### Eski karar sekmesi (kanıt şeridi, trader kartı, kurumsal rapor: bilgi)")
+        _guvenli(lambda: karar_sekmesi(mk, sembol, BAGLAM.get("hist"), dtum, para, vturu, flags, sembol,
+                                       BAGLAM.get("endeks"), BAGLAM.get("info"), haber_ak, kv, grafik=False),
+                 "Eski karar sekmesi")
     _ozet_derin(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
+
+
+def eski_ozellikler_goster(sembol, dtum, para):
+    """SARTNAME 6: geri getirilen eski analizler (Minervini, Wyckoff, VCP, Elder, kademeli plan, stop avı, benzer geçmiş,
+    kalite notu, analist konuşması, büyük oyuncu izi, gösterge anlatımı...). Yalnız bilgi: AL/SAT üretmez."""
+    import eski_ozellikler as _eo
+    an = ha.guvenli(lambda: teknik_analiz(dtum)) or {}
+    st.markdown("#### Geri getirilen eski analizler (bilgi, AL/SAT değil)")
+    for baslik, metin in _eo.bolumler(dtum, an, sembol, para):
+        st.markdown(f"**{baslik}:** {_e(metin)}", unsafe_allow_html=True)
 
 
 def _ozet_derin(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
