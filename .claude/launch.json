@@ -61,6 +61,38 @@
       ],
       "port": 8512,
       "autoPort": false
+    },
+    {
+      "name": "panel-kayit",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "streamlit",
+        "run",
+        "yatirim_paneli.py",
+        "--server.port",
+        "8514",
+        "--server.headless",
+        "true"
+      ],
+      "port": 8514,
+      "autoPort": false
+    },
+    {
+      "name": "panel-bugun",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "streamlit",
+        "run",
+        "yatirim_paneli.py",
+        "--server.port",
+        "8516",
+        "--server.headless",
+        "true"
+      ],
+      "port": 8516,
+      "autoPort": false
     }
   ]
 }
