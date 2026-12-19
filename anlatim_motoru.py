@@ -136,27 +136,25 @@ def asagi(a):
 
 
 def _engel(a):
-    """Uygun alım yeri yokken iki yönün kısa nedeni (kapılardan okunur, yeni hesap yapmaz)."""
+    """Uygun alım yeri yokken iki yönün kısa nedeni (kapıların neden kodundan okunur, yeni hesap yapmaz)."""
     kp, c = a.seviyeler["kapilar"], a.fiyat
-    n = kp["geri_cekilme"]["neden"]
-    alt = next((b for b in a.seviyeler["tum_alt"] if b["guclu"]), None)
-    if "sınanmadı" in n:
+    n, alt = kp["geri_cekilme"]["kod"], kp["geri_cekilme"]["kod_bolge"]
+    if n == "denenmedi":
         s = "aşağıdaki seviye henüz denenmedi"
-    elif "çok uzak" in n and alt is not None:
+    elif n == "uzak":
         s = f"aşağıdaki {'destek' if alt['rol'] == 'destek' else 'seviye'} {_yuzde(1 - alt['ana'] / c)} uzakta"
-    elif "hedef hesaplanamıyor" in n:
+    elif n == "hedefsiz":
         s = "destek var ama üstünde hedef olacak direnç yok"
-    elif "dar" in n:
+    elif n == "dar":
         s = "desteğin üstünde kazanç yeri dar"
     else:
         s = "aşağıda güçlü destek yok"
-    n = kp["kirilim"]["neden"]
-    ust = kp["kirilim"]["bolge"]
-    if "hacim yetersiz" in n:
+    n, ust = kp["kirilim"]["kod"], kp["kirilim"]["kod_bolge"]
+    if n == "hacimsiz":
         y = "bugünkü aşma hacimsiz kaldı"
-    elif "direnci var" in n and ust is not None:
+    elif n == "dar":
         y = f"yukarıda {_f(ust['ana'])} direncinden sonra yer dar"
-    elif "hedef hesaplanamıyor" in n:
+    elif n == "hedefsiz":
         y = "yukarıda hedef olacak ikinci direnç yok"
     else:
         y = "yukarıda yakında güçlü direnç yok"

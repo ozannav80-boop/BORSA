@@ -248,3 +248,46 @@ def test_seviye_tutunamama_karari_degistirmez(analizler):
         if "seviye_tutunamadi" in tur and "basarisiz_yukari" not in tur:
             assert a.kurulum["tur"] != "basarisiz_kirilim", _ad(a)
             assert "kararı tek başına değiştirmez" in _koc(a), _ad(a)
+
+
+# ---- teslim öncesi kendi denetimimiz: karar cümlesi (PDF ve Telegram'da) kapı nedeninin yazısında kelime arıyordu
+def test_karar_cumlesi_veriyle_tutarli(analizler):
+    """TUPRS: anlatımda 360,25 direnci yazarken karar cümlesi 'yukarıda yakında güçlü direnç yok' diyordu."""
+    n = {"yok": 0, "dar": 0, "denenmedi": 0, "uzak": 0}
+    for a in analizler:
+        kp, sv = a.seviyeler["kapilar"], a.seviyeler
+        if a.karar["giris"] != "BEKLE" or kp["uygunlar"]:
+            continue
+        m, g = a.anlatim[-1], kp["geri_cekilme"]
+        ust = [b for b in sv["direncler"] if b["guclu"]]
+        alt = [b for b in sv["destekler"] if b["guclu"]]
+        if "yukarıda yakında güçlü direnç yok" in m:
+            n["yok"] += 1
+            assert not ust, (_ad(a), m)
+        if "aşağıda güçlü destek yok" in m:
+            assert not alt, (_ad(a), m)
+        if "direncinden sonra yer dar" in m:
+            n["dar"] += 1
+            p = re.search(r"yukarıda ([\d.,]+) direncinden", m)[1]
+            assert p in [AM._f(b["ana"]) for b in sv["hepsi"] if b["guclu"]] and kp["kirilim"]["kod"] == "dar", (_ad(a), m)
+        for kod, s in (("denenmedi", "henüz denenmedi"), ("uzak", "uzakta")):
+            if g["kod"] == kod:
+                n[kod] += 1
+                assert s in m, (_ad(a), kod, m)
+    assert n["dar"] and n["denenmedi"] and n["uzak"], n
+
+
+def test_her_kapi_nedeninin_kodu_var(analizler):
+    """Cümleler yazıdan kelime aramaz; uygun olmayan her kapı nedenini kodla bildirir."""
+    import inspect
+    for a in analizler:
+        for z in (a.seviyeler["kapilar"]["geri_cekilme"], a.seviyeler["kapilar"]["kirilim"]):
+            assert z["uygun"] or z["kod"] in ("yok", "denenmedi", "uzak", "hedefsiz", "dar", "hacimsiz"), (_ad(a), z["neden"])
+    assert '["neden"]' not in inspect.getsource(AN._engel)
+
+
+def test_okuyucu_dosyasi_butun_metinleri_icerir(analizler):
+    from olcum.analiz_12 import metin
+    for a in analizler[:20]:
+        m = metin(a)
+        assert all(c in m for c in a.anlatim) and a.ozet in m, _ad(a)

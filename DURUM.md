@@ -147,7 +147,7 @@ kendisi commit edilmedi.
 - Aynı turda: iptal fiyatının yeri yazılıyor, "denenmemiş" seviyeye "destek" denmiyor, gün içi kapanış yeri tek eşikten.
 - Maddeye 4. okumayla geri dönülüyor.
 
-## GOREV_10 KARNESİ: 10/10 (19.12.2026, kod 4e54c62; hepsi son kodla baştan koşuldu)
+## GOREV_10 karnesi, ilk yazım (19.12.2026, kod 4e54c62) — PUAN GERİ ÇEKİLDİ, aşağıdaki nota bakın
 | # | Madde | Puan | Kanıt |
 |---|---|---|---|
 | 1 | Dar ve yakın seviye | 1 | 31 hisse × 250 gün, 7750 analiz: geniş 0, uzak 0 (karne_analiz.json, seviye_karnesi_yeni.json); 50 hissede de 0 |
@@ -170,3 +170,10 @@ Okuyucunun sınırda dediği yerler (çelişki saymadı, açık bırakıldı): B
 yapıyı da bozar (metin bunu not ediyor). Öbür zor yerler: BOS/CHoCH ile "kırılım" farkı, 4–6. bölümlerin yoğunluğu.
 
 Yapılmayan: main'e birleştirme (GOREV gereği); Telegram gönderimi kapalı; yeni iki alım kapısının kazancı ölçülmedi, bu yüzden gözlem.
+
+### Puan neden geri çekildi (19.12.2026)
+Karne yazıldıktan sonra kendi denetimimizde çelişki bulundu: TUPRS'ın PDF raporundaki anlatımı 360,25'teki direnci yazarken karar
+cümlesi "yukarıda yakında güçlü direnç yok" diyordu. Okuyucuya verilen metinde PDF anlatımı yoktu, bu yüzden dört okumada da
+görülmedi. Kök neden: karar cümlesi, alım kapısının neden YAZISINDA kelime arıyordu; yazı değişince eşleşme sessizce boşa düştü.
+Düzeltme: kapılar nedeni kodla da veriyor (yok / denenmedi / uzak / hedefsiz / dar / hacimsiz), cümle koda bakıyor. Kararlar, fiyatlar
+değişmedi. Yeni 3 test hatayı yakalıyor; okuyucu dosyalarına tek cümle ve PDF anlatımı da eklendi. Karne baştan koşuluyor.

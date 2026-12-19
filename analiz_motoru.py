@@ -552,10 +552,11 @@ def _kapi_hesap(b, giris, guclu_b, atr, bist):
 
 
 def _kapi(ad, b=None, **k):
-    """Kapı sözlüğü. Uygun değilse giriş fiyatı YAZILMAZ (hiçbir ekran uydurma fiyat gösteremez)."""
+    """Kapı sözlüğü. Uygun değilse giriş fiyatı YAZILMAZ (hiçbir ekran uydurma fiyat gösteremez). kod: nedenin türü (yok /
+    denenmedi / uzak / hedefsiz / dar / hacimsiz), kod_bolge: nedenin sözünü ettiği seviye. Başka cümleler yazıya değil koda bakar."""
     out = {"ad": ad, "uygun": False, "onay": False, "dayanak": b is not None, "giris": None, "alt": None, "ust": None,
            "zarar_kes": None, "hedef": None, "hedef_bolge": None, "net_ro": None, "brut_ro": None, "en_fazla": None,
-           "bolge": b, "neden": "", "kural": ""}
+           "bolge": b, "neden": "", "kural": "", "kod": None, "kod_bolge": b}
     out.update(k)
     if not out["uygun"]:
         out.update(giris=None, zarar_kes=None, hedef=None, en_fazla=None)
@@ -570,14 +571,14 @@ def _geri_kapisi(x, sv, atr, guclu_b, bist):
     ilk = guclu_alt[0] if guclu_alt else None
     uzak = lambda z: c - z["ana"] > GERI_MAX_ATR * atr
     if ilk is None:
-        return _kapi(ad, neden="aşağıda fiyatın en az iki kez döndüğü bir destek yok")
+        return _kapi(ad, kod="yok", neden="aşağıda fiyatın en az iki kez döndüğü bir destek yok")
     if ilk is not b:                                                   # en yakın güçlü seviye henüz sınanmamış
         if uzak(ilk):
             b = ilk
         elif b is None or uzak(b):
-            return _kapi(ad, neden=f"{_f(ilk['ana'])} üstüne çıkıldı ama destek olarak henüz denenmedi")
+            return _kapi(ad, kod="denenmedi", neden=f"{_f(ilk['ana'])} üstüne çıkıldı ama destek olarak henüz denenmedi")
     if uzak(b):
-        return _kapi(ad, neden=f"ilk güçlü {'destek' if b['rol'] == 'destek' else 'seviye'} {_f(b['ana'])} fiyattan %{_f((c - b['ana']) / c * 100, 1)} aşağıda, alım için çok uzak")
+        return _kapi(ad, kod="uzak", kod_bolge=b, neden=f"ilk güçlü {'destek' if b['rol'] == 'destek' else 'seviye'} {_f(b['ana'])} fiyattan %{_f((c - b['ana']) / c * 100, 1)} aşağıda, alım için çok uzak")
     ust = b["ust"]
     alt = max(b["alt"], yuvarla(ust - BANT_MAX_ATR * atr, bist, 1))     # bant en çok 0,5 ATR
     onay = bool(l <= ust and c > ust and c > o)                        # banda değdi, üstünde yeşil kapandı
@@ -586,12 +587,12 @@ def _geri_kapisi(x, sv, atr, guclu_b, bist):
     kural = (f"Geri çekilme: {_f(alt)}–{_f(ust)} arasına" if alt < ust else f"Geri çekilme: {_f(ust)} fiyatına") + \
         " inip orada yeşil (açılışın üstünde) kapanış"
     if h["hedef"] is None:
-        return _kapi(ad, b, onay=onay, neden=f"{_f(b['ana'])} desteğinin üstünde güçlü direnç yok: hedef hesaplanamıyor")
+        return _kapi(ad, b, onay=onay, kod="hedefsiz", neden=f"{_f(b['ana'])} desteğinin üstünde güçlü direnç yok: hedef hesaplanamıyor")
     if h["net_ro"] < RO_MIN and b is not ilk:
-        return _kapi(ad, neden=f"{_f(ilk['ana'])} üstüne çıkıldı ama destek olarak henüz denenmedi")
+        return _kapi(ad, kod="denenmedi", neden=f"{_f(ilk['ana'])} üstüne çıkıldı ama destek olarak henüz denenmedi")
     if h["net_ro"] < RO_MIN:
         return _kapi(ad, b, onay=onay, net_ro=h["net_ro"], brut_ro=h["brut_ro"],
-                     neden=(f"{_f(giris)} girişte kazanç yeri dar: hedef {_f(h['hedef'])}, bu alım için zarar kes {_f(h['zarar_kes'])}; masraf sonrası kazanç/zarar oranı "
+                     kod="dar", neden=(f"{_f(giris)} girişte kazanç yeri dar: hedef {_f(h['hedef'])}, bu alım için zarar kes {_f(h['zarar_kes'])}; masraf sonrası kazanç/zarar oranı "
                             f"{_f(h['net_ro'], 1)} (en az 1,5 gerekir)"))
     return _kapi(ad, b, uygun=True, onay=onay, giris=giris, alt=alt, ust=ust, kural=kural, **h)
 
@@ -606,27 +607,29 @@ def _kirilim_kapisi(x, sv, atr, guclu_b, hacim_orani, bist):
     if bugun is not None and hacimli:
         h = _kapi_hesap(bugun, yuvarla(c, bist), guclu_b, atr, bist)
         if h["hedef"] is None:
-            nedenler.append(f"{_f(bugun['ust'])} bugün aşıldı ama üstte güçlü direnç yok: hedef hesaplanamıyor")
+            nedenler.append((f"{_f(bugun['ust'])} bugün aşıldı ama üstte güçlü direnç yok: hedef hesaplanamıyor", "hedefsiz", bugun))
         elif h["net_ro"] >= RO_MIN:
             return _kapi(ad, bugun, uygun=True, onay=True, giris=yuvarla(c, bist), alt=bugun["ust"], ust=yuvarla(c, bist),
                          kural=kural(bugun["ust"]) + " (bugün gerçekleşti)", **h)
         else:
-            nedenler.append(f"{_f(bugun['ust'])} bugün aşıldı ama hemen üstte {araligi(h['hedef_bolge'])} direnci var")
+            nedenler.append((f"{_f(bugun['ust'])} bugün aşıldı ama hemen üstte {araligi(h['hedef_bolge'])} direnci var", "dar", bugun))
     elif bugun is not None:
-        nedenler.append(f"{_f(bugun['ust'])} bugün aşıldı ama hacim yetersiz ({_f(hacim_orani, 1)} kat, en az 1,2 gerekir)")
+        nedenler.append((f"{_f(bugun['ust'])} bugün aşıldı ama hacim yetersiz ({_f(hacim_orani, 1)} kat, en az 1,2 gerekir)",
+                         "hacimsiz", bugun))
     adaylar = [b for b in guclu_b if b["ust"] >= c and (b is sv["icinde"] or abs(b["ana"] - c) <= sv["sinir"])]
     ilk = None
     for b in adaylar:
         h = _kapi_hesap(b, b["ust"], guclu_b, atr, bist)
         if h["hedef"] is None:
-            nedenler.append(f"{_f(b['ust'])} üstünde güçlü direnç yok: hedef hesaplanamıyor")
+            nedenler.append((f"{_f(b['ust'])} üstünde güçlü direnç yok: hedef hesaplanamıyor", "hedefsiz", b))
         elif h["net_ro"] >= RO_MIN:
             return _kapi(ad, b, uygun=True, giris=b["ust"], alt=b["ust"], ust=b["ust"], kural=kural(b["ust"]), **h)
         else:
             ilk = ilk or h
-            nedenler.append(f"{_f(b['ust'])} aşılsa da sıradaki direnç {araligi(h['hedef_bolge'])} yakın, kazanç yeri dar")
+            nedenler.append((f"{_f(b['ust'])} aşılsa da sıradaki direnç {araligi(h['hedef_bolge'])} yakın, kazanç yeri dar", "dar", b))
+    yazi, kod, kb = nedenler[0] if nedenler else ("yukarıda yakında fiyatın en az iki kez döndüğü bir direnç yok", "yok", None)
     return _kapi(ad, adaylar[0] if adaylar else bugun, net_ro=ilk["net_ro"] if ilk else None, onay=bool(bugun is not None and hacimli),
-                 neden=nedenler[0] if nedenler else "yukarıda yakında fiyatın en az iki kez döndüğü bir direnç yok")
+                 neden=yazi, kod=kod, kod_bolge=kb)
 
 
 YOK_METNI = "Şu an ne aşağıda ne yukarıda uygun alım yeri var"

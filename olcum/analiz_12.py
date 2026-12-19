@@ -20,6 +20,7 @@ def metin(a):
     L = [f"# {a.sembol} · {a.tarih:%d.%m.%Y} kapanışı · fiyat {AE._f(a.fiyat)}", "", duz(AE.karar_karti_html(a)), "", "## Anlatım", ""]
     L += [duz(AE.ayrinti_karti_html(a)), "", "## Trader koçu", ""]
     L += [f"**{b['baslik']}** {b['metin']}" for b in AE.koc_bolumleri(a)]
+    L += ["", "## Tek cümle ve PDF'teki anlatım", "", a.ozet, ""] + [f"{i + 1}. {c}" for i, c in enumerate(a.anlatim)]
     L += ["", AE.TAVSIYE_DEGIL]
     return "\n".join(L)
 
