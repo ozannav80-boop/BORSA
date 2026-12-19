@@ -156,17 +156,21 @@ def islem(x, t, kod, p, carpan=None):
     h2 = g + 3 * R if kod == "A1" else None
     parca, kalan, simdi, bir_r, sebep = [], 1.0, st, False, None
     ilk = t + 1
+    gun_ici = g != o[ilk]        # emir gün içinde dolduysa o günün yükseği dolumdan önce olabilir: hedef sayılmaz
     for j in range(ilk, min(t + sure, n - 1) + 1):
         if j > ilk and o[j] <= simdi:
             parca.append((kalan, o[j], j)); kalan, sebep = 0, "stop"; break
         if l[j] <= simdi:
             parca.append((kalan, simdi, j)); kalan, sebep = 0, "stop"; break
-        bir_r = bir_r or h[j] >= g + R
-        if h1 is not None and kalan == 1.0 and h[j] >= h1:
+        hedef_var = not (j == ilk and gun_ici)
+        bir_r = bir_r or (hedef_var and h[j] >= g + R)
+        if hedef_var and h1 is not None and kalan == 1.0 and h[j] >= h1:
             f = o[j] if j > ilk and o[j] >= h1 else h1
             if kod == "A3":
                 parca.append((1.0, f, j)); kalan, sebep = 0, "hedef"; break
             parca.append((0.5, f, j)); kalan, simdi = 0.5, g
+            if l[j] <= g:                # aynı gün girişe de inildi: kalan yarı girişten (temkinli)
+                parca.append((0.5, g, j)); kalan, sebep = 0, "basabas"; break
         if h2 is not None and kalan == 0.5 and h[j] >= h2:
             parca.append((0.5, o[j] if j > ilk and o[j] >= h2 else h2, j)); kalan, sebep = 0, "hedef2"; break
         kural = ((kod == "A1" and (c[j] < x["SMA50"].iloc[j] or (j == t + 5 and not bir_r)))

@@ -8,6 +8,7 @@ Kaynak: kullanıcının 19.12.2026 araştırma raporundaki kurulumlar. Amaç: 1 
   (Geçmişte TL eşiği uygulanmaz: enflasyon yüzünden 2018'in 50 milyonu bugünküyle aynı değil; likit-50 üyeliği onun yerine.)
 - Bedelsiz/bölünme düzeltilmiş kopya + gerçek fiyat çarpanı; her yönde %0,15 komisyon + 1 fiyat adımı.
 - Sinyal t kapanışında, yalnız t'ye kadarki veriyle. Emir yalnız t+1 için geçerli.
+- Emir gün içinde dolduysa o günün yükseği hedef sayılmaz; +2R günü fiyat girişe de indiyse kalan yarı girişten çıkar.
 - Aynı gün hem zarar kes hem hedef → zarar kes. Penceresinde ±%10,5'i aşan gün olan işlem sayılmaz. Aynı hissede aynı
   kurulumdan çakışan işlem yok.
 
