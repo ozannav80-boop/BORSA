@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 
 import anlatim_motoru as _am
-from analiz_motoru import (GECTI, GUNLUK_LIMIT, RO_MIN, TAVSIYE_DEGIL, YOK_METNI, ZK_MIN_ATR, _f, _t, _y, araligi, buyuk_bas,
+from analiz_motoru import (GECTI, GUNLUK_LIMIT, RO_MIN, TAVSIYE_DEGIL, YOK_METNI, ZK_MIN_ATR, _f, _t, _y, araligi, ay_sonu_adi as _ay_sonu, buyuk_bas,
                            fiyat_adimi, net_ro, yuvarla)
 
 RENK = {"GÜÇLÜ": "#10B981", "ORTA": "#F59E0B", "ZAYIF": "#EF4444", "BEKLE": "#F59E0B", "UZAK DUR": "#EF4444",
@@ -44,8 +44,8 @@ def alim_satirlari(a):
     for z in kp["uygunlar"]:
         bas, m = z["kural"].split(": ", 1)
         out.append((bas, f"{m}. Bu alımın zarar kesi {_f(z['zarar_kes'])}, hedefi {_f(z['hedef'])}."))
-    g, t = kp["geri_cekilme"], a.yapi["gunluk"]["tetik_asagi"]
-    if g["uygun"] and not g["onay"] and t is not None and g["ust"] < t < a.fiyat:
+    g, t = kp["geri_cekilme"], _am.inis_dibi_kirar(a)
+    if t is not None:
         out.append(("Not", f"Fiyat {_f(g['ust'])} fiyatına inerse son dip {_f(t)} altına da inmiş olur; o gün karar yeniden hesaplanır, "
                            "UZAK DUR'a dönebilir."))
     if a.piyasa.get("isik") == "kirmizi":
@@ -56,7 +56,8 @@ def alim_satirlari(a):
 def merdiven(a):
     """Fiyat merdiveni (yukarıdan aşağı): [(fiyat, etiket, açıklama, tür)]. tür: direnc / destek / fiyat / zayif / hareketli."""
     sv = a.seviyeler
-    s = [(b["ana"], "Direnç " + araligi(b), b["neden"], "direnc") for b in sv["direncler"]]
+    s = [(b["ana"], "Direnç " + araligi(b), b["neden"] + ("" if b["rol"] == "direnç" else "; bugünkü yönden direnç olarak henüz denenmedi"), "direnc")
+         for b in sv["direncler"]]
     s += [(b["ana"], "Destek " + araligi(b), b["neden"] + ("" if b["rol"] == "destek" else "; üstüne son çıkıştan sonra henüz denenmedi"), "destek")
           for b in sv["destekler"]]
     yazilan = {id(b) for b in sv["direncler"] + sv["destekler"] + [sv["icinde"]] if b}
@@ -66,7 +67,7 @@ def merdiven(a):
               for z in sv["kapilar"]["uygunlar"] if id(z["bolge"]) not in yazilan]
     if sv["icinde"]:
         b = sv["icinde"]
-        s.append((b["ana"], "Fiyatın içinde olduğu bant " + araligi(b), b["neden"] + "; fiyat içindeyken destek ya da direnç sayılmaz", "zayif"))
+        s.append((b["ana"], "Fiyatın içinde olduğu bant " + araligi(b), b["neden"] + "; fiyat üstüne çıkarsa destek, altına inerse direnç olabilir", "zayif"))
     for k, ad in (("zayif_direnc", "Zayıf ara direnç "), ("zayif_destek", "Zayıf ara destek ")):
         if sv[k]:
             s.append((sv[k]["ana"], ad + araligi(sv[k]), sv[k]["neden"], "zayif"))
@@ -78,7 +79,8 @@ def merdiven(a):
 
 SOZLUK = ("ATR: fiyatın bir günde olağan oynama miktarı. BOS: fiyatın gittiği yönde yeni bir tepe ya da dip kırması. "
           "CHoCH: fiyatın gidişe ters yönde ilk kırılması (yön değişiyor olabilir). OBV: yükselen günlerin hacmini ekleyip düşen "
-          "günlerinkini çıkaran toplam. Ortanca: sıralanan sonuçların tam ortadaki değeri.")
+          "günlerinkini çıkaran toplam. Ortanca: sıralanan sonuçların tam ortadaki değeri. Kez döndü: fiyat o seviyede yön değiştirdi, "
+          "yukarı da aşağı da olabilir.")
 
 
 def seviye_notlari(a):
@@ -143,7 +145,7 @@ def karar_karti_html(a):
     alim = "".join(f"<div style='font-size:.88rem;color:{YAZI};line-height:1.35'><b>{_e(b)}:</b> {_e(m)}</div>" for b, m in alim_satirlari(a))
     neden = " ".join(k["nedenler"]) if k["giris"] in ("UZAK DUR", "VERİ YETERSİZ") else ""
     return (f"<div style='max-width:100%;overflow-wrap:anywhere' class='karar-karti'>"
-            f"<div style='display:flex;gap:8px;flex-wrap:wrap'>{rozet('HİSSE', k['hisse'], RENK.get(k['hisse'], YAZI))}"
+            f"<div style='display:flex;gap:8px;flex-wrap:wrap'>{rozet(f"HİSSE ({_ay_sonu(a.guc.get('liste_tarihi'))})", k['hisse'], RENK.get(k['hisse'], YAZI))}"
             f"{rozet('GİRİŞ', k['giris'], giris_rengi(k))}</div>" + kanit
             + (f"<div style='font-size:.85rem;font-weight:600;color:#F59E0B'>{_e(k['etiket'])}</div>" if k.get("etiket") else "")
             + (f"<div style='font-size:.88rem;color:{YAZI}'>{_e(neden)}</div>" if neden else "")
@@ -202,6 +204,8 @@ def koc_bolumleri(a):
     risk_m = ("Karar UZAK DUR: alım planı yazılmaz; kazanç/zarar şartı tutsa bile tek başına alım nedeni değildir." if a.karar["giris"] == "UZAK DUR" else
               "Veri yetersiz: alım planı hesaplanmadı." if a.karar["giris"] == "VERİ YETERSİZ" else
               ("Yalnız izleme hesabı (borsa zayıfken alım yapılmaz). " if rk["onerilen"] and pz.get("isik") == "kirmizi" else "") + rk["metin"])
+    iki_zk = ("Yeni alımın zarar kesi bundan farklı olabilir: iptal, elindeki hissede görünümün bozulduğu yerdir; yeni alımınki, "
+              "alınacağı fiyata göre ayrıca hesaplanır. " if any("zarar kes" in m for _, m in alim_satirlari(a)) else "")
     o = kr["kirilim"]
     durum = ("Bugün oluşmuş bir alım durumu yok." if kr["tur"] == "yok" else f"Bugünkü durumun adı: {kr['ad']}"
              + (f" ({_t(o['tarih'])} günü {_f(o['seviye'])} üstünde kapandı"
@@ -214,7 +218,7 @@ def koc_bolumleri(a):
         {"baslik": "4. Seviyeler", "metin": ". ".join(seviye) + "."},
         {"baslik": "5. Hacim, oynaklık ve uyarılar", "metin": f"{ho['metin']} {uy}"},
         {"baslik": "6. Kurulum, risk ve benzer durumlar",
-         "metin": f"{durum} Kısa vade iptalinin ({_f(a.karar['iptal_kisa'])}) yeri: {a.karar['iptal_kisa_neden']}. {risk_m} {a.benzer['metin']} Bağlam: {a.baglam['metin']}"},
+         "metin": f"{durum} Kısa vade iptalinin ({_f(a.karar['iptal_kisa'])}) yeri: {a.karar['iptal_kisa_neden']}. {iki_zk}{risk_m} {a.benzer['metin']} Bağlam: {a.baglam['metin']}"},
         {"baslik": "Kısaltmalar", "metin": SOZLUK},
     ]
 

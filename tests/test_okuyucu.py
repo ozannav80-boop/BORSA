@@ -266,10 +266,11 @@ def test_karar_cumlesi_veriyle_tutarli(analizler):
             assert not ust, (_ad(a), m)
         if "aşağıda güçlü destek yok" in m:
             assert not alt, (_ad(a), m)
-        if "direncinden sonra yer dar" in m:
+        assert "direncinden sonra" not in m, (_ad(a), m)                  # OYAKC: fiyat bandın içindeyken bant çizgisi 'yukarıda' sayılıyordu
+        if kp["kirilim"]["kod"] == "dar":
             n["dar"] += 1
-            p = re.search(r"yukarıda ([\d.,]+) direncinden", m)[1]
-            assert p in [AM._f(b["ana"]) for b in sv["hepsi"] if b["guclu"]] and kp["kirilim"]["kod"] == "dar", (_ad(a), m)
+            p = re.search(r"([\d.,]+) üstünde yer dar", m)[1]              # karttaki gibi bandın üst ucu
+            assert p == AM._f(kp["kirilim"]["kod_bolge"]["ust"]) and p in kp["kirilim"]["neden"] and kp["kirilim"]["kod"] == "dar", (_ad(a), m)
         for kod, s in (("denenmedi", "henüz denenmedi"), ("uzak", "uzakta")):
             if g["kod"] == kod:
                 n[kod] += 1
@@ -291,3 +292,104 @@ def test_okuyucu_dosyasi_butun_metinleri_icerir(analizler):
     for a in analizler[:20]:
         m = metin(a)
         assert all(c in m for c in a.anlatim) and a.ozet in m, _ad(a)
+
+
+# ---- 5. okuma (PDF anlatımıyla): kesin çelişki 0, ama iki okuyucunun da takıldığı cümleler
+def _aylar(b, tur):
+    t = sorted(u["tarih"] for u in b["uyeler"] if u["tur"] == tur)
+    return AN.aylar(t) if t else None
+
+
+def test_donusun_yonu_dogru(analizler):
+    """ASELS 343,00: 'destek, aralıkta oradan döndü' deniyordu; aralıktaki dönüş tepeydi, yani aşağı yönlü."""
+    n = {"dip": 0, "tepe": 0}
+    for a in analizler:
+        sv = a.seviyeler
+        if sv["destekler"]:
+            b = sv["destekler"][0]
+            for m in (AN.asagi(a), a.anlatim[3]):
+                dip = _aylar(b, "dip")
+                n["dip" if dip else "tepe"] += 1
+                assert (f"{dip}" in m and "yukarı döndü" in m) if dip else (_aylar(b, "tepe") in m and "aşağı dönmüştü" in m), (_ad(a), m)
+        ust = [b for b in ([sv["icinde"]] if sv["icinde"] else []) + sv["tum_ust"] if b["guclu"]]
+        if ust and ust[0] is not sv["icinde"]:
+            m, tepe = AN.yukari(a), _aylar(ust[0], "tepe")
+            assert (f"{tepe} aşağı döndüğü" in m) if tepe else (f"{_aylar(ust[0], 'dip')} yukarı döndüğü" in m), (_ad(a), m)
+    assert n["dip"] and n["tepe"], n
+
+
+def test_sektor_sozu_sayiyla_ayni(analizler):
+    """GARAN: üç aylık fark %0,4 iken 'sektör üç aydır önde' yazıyordu."""
+    for a in analizler:
+        f = (a.sektor.get("3a") or {}).get("sektor_xu100") if a.sektor.get("yeterli") else None
+        m = AN._guc(a)
+        assert "üç aydır" not in m
+        if f is not None and "sektörü" in m:
+            assert ("başa baş" if abs(f) < 0.01 else "önde" if f > 0 else "geride") in m, (_ad(a), f, m)
+
+
+def test_yukari_senaryo_darligi_saklamaz(analizler):
+    """FROTO: kart 'kazanç yeri dar' derken yukarı senaryo hiç uyarmıyordu."""
+    n = 0
+    for a in analizler:
+        kz, sv = a.seviyeler["kapilar"]["kirilim"], a.seviyeler
+        ust = [b for b in ([sv["icinde"]] if sv["icinde"] else []) + sv["tum_ust"] if b["guclu"]]
+        if kz["kod"] == "dar" and len(ust) > 1 and kz["kod_bolge"] is ust[0]:
+            n += 1
+            assert "yer" in AN.yukari(a) and "dar" in AN.yukari(a), (_ad(a), AN.yukari(a))
+    assert n
+
+
+def test_alim_yeri_son_dibi_kiriyorsa_her_metin_soyler(analizler):
+    """EREGL: kart 'o gün karar yeniden hesaplanır' diyordu, tek cümle ile PDF demiyordu."""
+    for a in analizler:
+        kart = any(b == "Not" and "yeniden hesaplanır" in m for b, m in AE.alim_satirlari(a))
+        for m in (a.ozet, a.anlatim[-1]):
+            assert ("yeniden hesaplanır" in m) == kart, (_ad(a), m)
+
+
+def test_denenmemis_direnc_merdivende_yazar(analizler):
+    """BIMAS, EREGL, FROTO, PGSUS: merdiven 'N kez döndü', koç 'direnç olarak henüz denenmedi' diyordu."""
+    for a in analizler:
+        acik = {z[0]: z[2] for z in AE.merdiven(a) if z[3] == "direnc"}
+        for b in a.seviyeler["direncler"]:
+            assert ("henüz denenmedi" in acik[b["ana"]]) == (b["rol"] != "direnç"), (_ad(a), b["ana"])
+
+
+def test_aradaki_hareketli_direnc_planda_yazar(analizler):
+    """ASELS: giriş 361,50 ile hedef 383,50 arasındaki 365,76 planda sayılmıyordu."""
+    for a in analizler:
+        r = a.risk
+        if not r.get("hedef"):
+            continue
+        for h in a.seviyeler["hareketli"]:
+            if h["yon"] == "direnç" and r["giris"] < h["fiyat"] < r["hedef"]:
+                assert AM._f(h["fiyat"]) in r["metin"], (_ad(a), h, r["metin"])
+
+
+def test_iki_zarar_kesin_nedeni_ve_guc_tarihi_yazar(analizler):
+    """BIMAS: 369,00 ile 363,75'in neden farklı olduğu yazmıyordu. KCHOL: karttaki GÜÇLÜ'nün tarihi yoktu."""
+    for a in analizler:
+        if a.karar["giris"] in ("BEKLE", "ŞARTLAR TAMAM") and any("zarar kes" in m for _, m in AE.alim_satirlari(a)):
+            assert "Yeni alımın zarar kesi" in _koc(a), _ad(a)
+        if a.guc.get("liste_tarihi") is not None:
+            assert f"HİSSE ({AM.ay_sonu_adi(a.guc['liste_tarihi'])})" in AE.karar_karti_html(a), _ad(a)
+
+
+def test_direnc_uzakligi_neye_gore_belli_ve_oran_sozu_tek(analizler):
+    """TUPRS: '%2,45 yukarıda' 358,00'a değil bandın başladığı 356,00'a göreydi. THYAO: 'hesaplanamadı' ile oran 1,2 yan yana."""
+    for a in analizler:
+        m = AN._zayif_nokta(a)
+        if "ilk güçlü direnç" in m:
+            assert "başlıyor" in m, m
+        assert not any("hesaplanamadı" in s["metin"] for s in a.karar["sartlar"] if "alım yeri" in s["metin"]), _ad(a)
+
+
+def test_anlatim_kelime_sinirini_asmaz(analizler):
+    """GOREV_10 madde 4: en çok 110 kelime; metin düzeltmeleri anlatımı uzatmasın."""
+    son = []
+    for canli in (False, True):                                       # YKBNK: yalnız güncel veriyle 111 kelime çıkmıştı
+        ev, e = AM.evren_yukle(canli=canli), AM.onbellek_yukle("XU100.IS", canli=canli)
+        son += [a for s in ev if (a := AM.analiz_et(s, ev[s], e, ev, benzer=False))]
+    for a in analizler + son:
+        assert len(" ".join(a.anlatim).split()) <= 110, (_ad(a), len(" ".join(a.anlatim).split()))

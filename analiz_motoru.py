@@ -868,6 +868,9 @@ def risk(x, sv, ip, atr, bist=True, sermaye=VARSAYILAN_SERMAYE, risk_orani=VARSA
               f"({'yeterli' if ro >= RO_MIN else 'yetersiz'}; en az 1,5 gerekir). ")
         if ara:
             m += f"Arada zayıf ara direnç var: {', '.join(_f(b['ana']) for b in ara[:2])}. "
+        ho_ = [_f(h_["fiyat"]) for h_ in sv["hareketli"] if h_["yon"] == "direnç" and giris < h_["fiyat"] < hedef]
+        if ho_:
+            m += f"Arada hareketli direnç (günlük ortalama) da var: {', '.join(ho_)}. "
     if k:
         m += (f"En fazla {_f(en_fazla)} TL'den girilirse oran 1,5 kalır; bu bir alım yeri değil, üst sınırdır. "
               f"{_f(sermaye, 0)} TL sermaye ve %{risk_orani * 100:.0f} riskle {lot} lot (zarar kes çalışırsa kayıp {_f(r * lot, 0)} TL, "
@@ -1041,7 +1044,7 @@ def _sartlar(guc, pz, yapi, sv, ho, kr):
                            f"{_f(z['bolge']['ust'])} {ad_}") for z, ad_ in (
             (g, "desteğine inince alınsa"), (k, "aşılınca alınsa")) if z["net_ro"] is not None and z["bolge"]), (None, ""))
         s.append((False, f"kazanç yeri dar: {yer} masraf sonrası oran {_f(oran, 1)}, en az 1,5 gerekir" if oran is not None else
-                  "uygun alım yeri olmadığı için hesaplanamadı"))
+                  "uygun alım yeri yok, bu yüzden alım planının oranı da yok"))
     return [{"ad": a, "tamam": bool(t), "metin": m} for a, (t, m) in zip(SART_AD, s)]
 
 

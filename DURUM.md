@@ -177,3 +177,12 @@ cümlesi "yukarıda yakında güçlü direnç yok" diyordu. Okuyucuya verilen me
 görülmedi. Kök neden: karar cümlesi, alım kapısının neden YAZISINDA kelime arıyordu; yazı değişince eşleşme sessizce boşa düştü.
 Düzeltme: kapılar nedeni kodla da veriyor (yok / denenmedi / uzak / hedefsiz / dar / hacimsiz), cümle koda bakıyor. Kararlar, fiyatlar
 değişmedi. Yeni 3 test hatayı yakalıyor; okuyucu dosyalarına tek cümle ve PDF anlatımı da eklendi. Karne baştan koşuluyor.
+
+### 5. okuma (PDF anlatımı dahil, kod 3099ae0): 12/12 doğru, kesin çelişki 0, sınırda 16
+Sınırdakiler geçmiş sayılmadı, düzeltildi; karar, fiyat, eşik ve alım kuralı değişmedi, yalnız cümleler. En önemlisi gerçek yanlıştı:
+ASELS 343,00 için "destek, aralıkta oradan döndü" deniyordu, oysa aralıktaki dönüş tepeydi (fiyat oradan düşmüş). Artık her senaryo
+dönüşün yönünü yazıyor. Öbürleri: sektör farkı yüzde 1'den küçükse "başa baş"; yukarı senaryo kazanç yeri darsa söylüyor; alım yeri son
+dibin altındaysa tek cümle ve PDF de uyarıyor; denenmemiş direnç merdivende yazıyor; aradaki hareketli direnç planda; iki zarar kesin
+nedeni; karttaki güç notunun ayı; direnç uzaklığının bandın başına göre olduğu. Yakalayan 9 test eklendi (önce kaldıkları görüldü).
+Kelime sınırı (110) artık güncel veriyle 50 hissede de test ediliyor. Değişen test: karar cümlesi testindeki "direncinden sonra yer dar"
+kalıbı "üst uç üstünde yer dar" oldu; neden: fiyat bandın içindeyken bant çizgisi "yukarıda" sayılıyordu (OYAKC). Test gevşetilmedi.

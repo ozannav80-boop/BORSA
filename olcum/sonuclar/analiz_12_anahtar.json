@@ -37,7 +37,7 @@
   "neden": [
    "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
    "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir).",
-   "Uygun alım yeri olmadığı için hesaplanamadı."
+   "Uygun alım yeri yok, bu yüzden alım planının oranı da yok."
   ],
   "iptal_kisa": 328.25,
   "iptal_uzun": 242.2,
