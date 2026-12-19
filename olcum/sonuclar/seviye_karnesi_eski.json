@@ -1,0 +1,29 @@
+{
+ "analiz": 7750,
+ "seviye": 26544,
+ "genis": 19463,
+ "uzak": 9385,
+ "alim": 5988,
+ "alim_uzak": 1876,
+ "dayanaksiz": 61,
+ "alim_pencere": 5801,
+ "alim_geldi": 3040,
+ "tepki_n": 10490,
+ "tepki": 4126,
+ "ras_n": 10725,
+ "ras": 4216,
+ "net_ro_alti": 0,
+ "iptal_ustte": 208,
+ "destek_yok": 422,
+ "direnc_yok": 276,
+ "iki_kapi_yok": 0,
+ "karar": {
+  "BEKLE": 5988,
+  "UZAK DUR": 1753,
+  "ŞARTLAR TAMAM": 9
+ },
+ "alim_medyan_uzaklik_atr": 1.3823065826288725,
+ "gelme_orani": 0.5240475780037924,
+ "tepki_orani": 0.3933269780743565,
+ "rastgele_orani": 0.3931002331002331
+}
