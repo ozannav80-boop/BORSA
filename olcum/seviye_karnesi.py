@@ -93,10 +93,10 @@ def hisse(args):
     return s, karar, uzakliklar
 
 
-def main(ad="yeni", gun=250):
+def main(ad="yeni", gun=250, isci=5):
     from olcum.evren import BIST
     top, karar, uz = {}, {}, []
-    with ProcessPoolExecutor(2) as ex:
+    with ProcessPoolExecutor(isci) as ex:
         for s, k, u in ex.map(hisse, [(b, gun) for b in BIST]):
             for a, v in s.items():
                 top[a] = top.get(a, 0) + int(v)

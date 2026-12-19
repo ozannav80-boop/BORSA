@@ -157,7 +157,11 @@ def koc_bolumleri(a):
     rol = lambda b: ("fiyat buraya dönüp tutundu, destek olarak çalıştı" if b["rol"] == "destek" else
                      "fiyat buradan geri döndü, direnç olarak çalıştı" if b["rol"] == "direnç" else b["rol"])
     seviye = [f"{_f(b['ana'])}: {rol(b)}" for b in sv["direncler"][::-1] + sv["destekler"]]
-    seviye.append("Her seviye, fiyatın gerçekten döndüğü yerlerdir (sonraki 5 günde en az bir günlük olağan hareket kadar ters yöne "
+    if not sv["direncler"]:
+        seviye.insert(0, "Fiyatın yakınında güçlü direnç yok")
+    if not sv["destekler"]:
+        seviye.append("Fiyatın yakınında güçlü destek yok")
+    seviye.append("Her seviye, fiyatın gerçekten döndüğü yerdir (sonraki 5 günde en az bir günlük olağan hareket kadar ters yöne "
                   "gitti); dönüş günleri grafikte noktayla işaretli")
     uy = " ".join(u["metin"] for u in a.uyarilar) or "Uyarı yok (başarısız kırılım, aşağı kırılım geri testi, hacim uyumsuzluğu)."
     risk_m = ("Karar UZAK DUR: alım planı hesaplanmadı." if a.karar["giris"] == "UZAK DUR" else

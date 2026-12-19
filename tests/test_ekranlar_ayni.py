@@ -263,6 +263,42 @@ def test_grafikte_iptal_cizgisi_gizlenmez(veri, monkeypatch):
     assert {round(p, 2) for p, _, _ in cz} <= cizilen
 
 
+def test_geri_test_kirilimdan_sonra_alttan_yaklasmadir():
+    """30.09.2026'da 31 hissenin 24'ünde seviye o gün kırılıp fiyat düşerken 'alttan dayandı' yazıyordu."""
+    from olcum.evren import BIST
+    ev, e = AM.evren_yukle(canli=False), AM.onbellek_yukle("XU100.IS", canli=False)
+    for s in BIST:
+        for t in ("2026-03-31", "2026-06-30", "2026-09-30", "2026-11-27"):
+            a = AM.analiz_et(s, ev[s], e, ev, tarih=t, benzer=False)
+            for u in [z for z in a.uyarilar if z["tur"] == "asagi_geritest"]:
+                d = ev[s].loc[:a.tarih]
+                gun = pd.to_datetime(u["metin"].split(": ")[1][:10], dayfirst=True)
+                sonra = [i for i in range(len(d) - 3, len(d)) if d.index[i] > gun]
+                # kırılımdan SONRA bir gün: önceki kapanışın üstüne çıkıp seviyeye yarım ATR'den yakın gelmiş
+                assert any(d["High"].iloc[i] > d["Close"].iloc[i - 1] and d["Close"].iloc[i - 1] < u["seviye"]
+                           and d["High"].iloc[i] >= u["seviye"] - 0.5 * a.atr - 1e-6 for i in sonra), (s, t, u["metin"])
+
+
+def test_durumun_adi_onaylanan_kapiyla_ayni():
+    """DOAS 05.08.2026: alım kırılım kapısından onaylanmıştı ama durumun adı 'geri çekilme' yazıyordu."""
+    ev, e = AM.evren_yukle(canli=False), AM.onbellek_yukle("XU100.IS", canli=False)
+    a = AM.analiz_et("DOAS.IS", ev["DOAS.IS"], e, ev, tarih="2026-08-05", benzer=False)
+    ak = a.seviyeler["kapilar"]["aktif"]
+    assert ak["onay"] and ak["ad"] == a.kurulum["tur"] == "kirilim" and a.kurulum["onay"]
+
+
+def test_koc_yakinda_seviye_yoksa_soyler(veri):
+    """Yakında güçlü seviye yokken koç bunu yazmadan genel açıklamaya geçiyordu."""
+    ev, e = veri
+    for s in ev:
+        a = AM.analiz_et(s, ev[s], e, ev, benzer=False)
+        if a is None:
+            continue
+        m = next(b["metin"] for b in AE.koc_bolumleri(a) if "Seviyeler" in b["baslik"])
+        assert ("güçlü direnç yok" in m) == (not a.seviyeler["direncler"]), s
+        assert ("güçlü destek yok" in m) == (not a.seviyeler["destekler"]), s
+
+
 def test_grafikte_her_seviye_tek_cizgi(veri):
     ev, e = veri
     for s in ("TUPRS.IS", "BIMAS.IS", "THYAO.IS", "GARAN.IS", "ASELS.IS", "EREGL.IS"):

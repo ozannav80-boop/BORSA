@@ -16,7 +16,7 @@ def metin(a):
     """Ekrandakinin aynısı, aynı sırayla: kartın ve ayrıntının HTML'i düz yazıya çevrilir."""
     import html
     import re
-    duz = lambda h: "\n".join(x.strip() for x in html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"</div>", "\n", h))).split("\n") if x.strip())
+    duz = lambda h: "\n".join(x.strip() for x in html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"</div>", "\n", h.replace("</span><span", "</span> · <span")))).split("\n") if x.strip())
     L = [f"# {a.sembol} · {a.tarih:%d.%m.%Y} kapanışı · fiyat {AE._f(a.fiyat)}", "", duz(AE.karar_karti_html(a)), "", "## Anlatım", ""]
     L += [duz(AE.ayrinti_karti_html(a)), "", "## Trader koçu", ""]
     L += [f"**{b['baslik']}** {b['metin']}" for b in AE.koc_bolumleri(a)]

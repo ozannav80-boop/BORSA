@@ -688,8 +688,12 @@ def uyarilar(x, yapi_g, atr):
     for e in reversed(ol[-6:]):
         if e["yon"] < 0 and n - 1 - e["i"] <= 20:
             c = float(x["Close"].iloc[-1])
-            hi = float(x["High"].iloc[-3:].max())
-            if c < e["seviye"] and hi >= e["seviye"] - 0.5 * atr:
+            # Geri test: kırılımdan SONRAKİ bir gün (son 3 gün içinde) fiyat seviyeye alttan yükselerek yaklaşmış olmalı.
+            # Kırılım gününün kendisi ya da düşüşün sürdüğü gün geri test değildir.
+            kp, hg = x["Close"].to_numpy(float), x["High"].to_numpy(float)
+            yaklasti = any(kp[j - 1] < e["seviye"] and hg[j] > kp[j - 1] and hg[j] >= e["seviye"] - 0.5 * atr
+                           for j in range(max(e["i"] + 1, n - 3), n))
+            if c < e["seviye"] and yaklasti:
                 out.append({"tur": "asagi_geritest", "metin": f"Aşağı kırılım sonrası geri test: {_t(e['tarih'])} günü "
                             f"kırılan {_f(e['seviye'])} seviyesine aşağıdan yaklaşıldı; seviye artık direnç olabilir.",
                             "seviye": e["seviye"]})
@@ -734,8 +738,11 @@ def kurulum(x, yg, sv, ho, uy, atr):
     son = ol[-1] if ol else None
     n_gun = (len(x) - 1 - son["i"]) if son else None
     destek = sv["destekler"][0] if sv["destekler"] else None
+    aktif = sv["kapilar"]["aktif"]
     if any(u["tur"] == "basarisiz_yukari" for u in uy):
         tur = "basarisiz_kirilim"
+    elif aktif is not None and aktif["onay"]:             # alım bugün bir kapıdan onaylandı: durumun adı o kapıdır
+        tur = aktif["ad"]
     elif son and son["yon"] > 0 and n_gun is not None and n_gun <= 2 and son["gecerli"]:
         tur = "kirilim"
     elif son and son["yon"] > 0 and son["gecerli"] and n_gun is not None and 3 <= n_gun <= 20 \
@@ -750,7 +757,9 @@ def kurulum(x, yg, sv, ho, uy, atr):
     else:
         tur = "yok"
     onay = False
-    if tur == "kirilim":
+    if aktif is not None and aktif["onay"] and tur == aktif["ad"]:
+        onay = True
+    elif tur == "kirilim":
         onay = bool((son.get("hacim_orani") or 0) >= 1.2 and c > son["seviye"])
     elif tur == "geri_test":
         onay = bool(lo <= son["seviye"] + 0.5 * atr and c > son["seviye"] and c >= o)
@@ -828,7 +837,7 @@ def risk(x, sv, ip, atr, bist=True, sermaye=VARSAYILAN_SERMAYE, risk_orani=VARSA
     if hedef is None:
         m += "; üstte güçlü direnç yok, hedef hesaplanamıyor. "
     else:
-        m += (f", ilk güçlü direnç {_f(hedef)}; masraf sonrası kazanç/zarar oranı {_f(ro, 1)} "
+        m += (f", hedef {_f(hedef)} (ilk güçlü direncin hemen altı); masraf sonrası kazanç/zarar oranı {_f(ro, 1)} "
               f"({'yeterli' if ro >= RO_MIN else 'yetersiz'}; en az 1,5 gerekir). ")
         if ara:
             m += f"Arada zayıf ara direnç var: {', '.join(_f(b['ana']) for b in ara[:2])}. "
@@ -986,9 +995,10 @@ def _sartlar(guc, pz, yapi, sv, ho, kr):
     if kp["aktif"] is not None:
         s.append((True, f"masraf sonrası kazanç/zarar oranı {_f(kp['aktif']['net_ro'], 1)} (en az 1,5)"))
     else:
-        oran = next((z["net_ro"] for z in (g, k) if z["net_ro"] is not None), None)
-        s.append((False, "kazanç yeri dar" + (f": masraf sonrası oran {_f(oran, 1)}, en az 1,5 gerekir" if oran is not None else
-                                              " ya da hesaplanamıyor")))
+        oran, yer = next(((z["net_ro"], ad_) for z, ad_ in ((g, "desteğe inince alınsa"), (k, "direnç aşılınca alınsa"))
+                          if z["net_ro"] is not None), (None, ""))
+        s.append((False, f"kazanç yeri dar: {yer} masraf sonrası oran {_f(oran, 1)}, en az 1,5 gerekir" if oran is not None else
+                  "uygun alım yeri olmadığı için hesaplanamadı"))
     return [{"ad": a, "tamam": bool(t), "metin": m} for a, (t, m) in zip(SART_AD, s)]
 
 

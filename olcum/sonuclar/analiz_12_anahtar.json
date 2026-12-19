@@ -5,14 +5,14 @@
   "hisse": "GÜÇLÜ",
   "giris": "BEKLE",
   "neden": [
-   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
-   "İlk güçlü engele R/Ö 1,1 (en az 1,5 gerekir).",
-   "Düşüşte tepki için onay henüz yok.",
-   "Planlanan giriş 328,00; R/Ö 1,5 için en fazla 325,00 olmalı."
+   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "Günlük yapı düşüş, haftalık yapı yükseliş.",
+   "Onay henüz gelmedi.",
+   "Kazanç yeri dar: direnç aşılınca alınsa masraf sonrası oran 0,2, en az 1,5 gerekir."
   ],
-  "iptal_kisa": 310.0,
+  "iptal_kisa": 321.25,
   "iptal_uzun": 313.25,
-  "beklenen": 325.0
+  "beklenen": null
  },
  "02": {
   "sembol": "BIMAS.IS",
@@ -20,14 +20,14 @@
   "hisse": "GÜÇLÜ",
   "giris": "BEKLE",
   "neden": [
-   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
-   "İlk güçlü engele R/Ö 0,7 (en az 1,5 gerekir).",
-   "Kırılan seviye henüz geri test edilmedi (sınanmadı).",
-   "Planlanan giriş 382,75; R/Ö 1,5 için en fazla 379,00 olmalı."
+   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "Günlük yapı kararsız, haftalık yapı kararsız.",
+   "Onay henüz gelmedi.",
+   "Kazanç yeri dar: desteğe inince alınsa masraf sonrası oran 0,8, en az 1,5 gerekir."
   ],
-  "iptal_kisa": 372.0,
+  "iptal_kisa": 369.0,
   "iptal_uzun": 355.9868850708008,
-  "beklenen": 379.0
+  "beklenen": null
  },
  "03": {
   "sembol": "THYAO.IS",
@@ -35,14 +35,13 @@
   "hisse": "GÜÇLÜ",
   "giris": "BEKLE",
   "neden": [
-   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
-   "İlk güçlü engele R/Ö 0,9 (en az 1,5 gerekir).",
-   "Araya giren dirence R/Ö 0,1: önce o direnç geçilmeli.",
-   "Planlanan giriş 337,75; R/Ö 1,5 için en fazla 333,25 olmalı."
+   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "Onay henüz gelmedi.",
+   "Uygun alım yeri olmadığı için hesaplanamadı."
   ],
-  "iptal_kisa": 320.5,
+  "iptal_kisa": 328.25,
   "iptal_uzun": 242.1999969482422,
-  "beklenen": 333.25
+  "beklenen": null
  },
  "04": {
   "sembol": "GARAN.IS",
@@ -50,14 +49,13 @@
   "hisse": "GÜÇLÜ",
   "giris": "BEKLE",
   "neden": [
-   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
-   "İlk güçlü engele R/Ö 0,1 (en az 1,5 gerekir).",
-   "Düşüşte tepki için onay henüz yok.",
-   "Planlanan giriş 139,80; R/Ö 1,5 için en fazla 135,80 olmalı."
+   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "Günlük yapı düşüş, haftalık yapı yükseliş.",
+   "Onay henüz gelmedi."
   ],
-  "iptal_kisa": 132.7,
+  "iptal_kisa": 134.9,
   "iptal_uzun": 120.80000305175781,
-  "beklenen": 135.8
+  "beklenen": 147.7
  },
  "05": {
   "sembol": "ASELS.IS",
@@ -65,13 +63,12 @@
   "hisse": "GÜÇLÜ",
   "giris": "BEKLE",
   "neden": [
-   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
-   "İlk güçlü engele R/Ö 1,0 (en az 1,5 gerekir).",
-   "Planlanan giriş 346,50; R/Ö 1,5 için en fazla 344,25 olmalı."
+   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "Onay henüz gelmedi."
   ],
   "iptal_kisa": 335.0,
   "iptal_uzun": 310.5914364769345,
-  "beklenen": 344.25
+  "beklenen": 361.5
  },
  "06": {
   "sembol": "EREGL.IS",
@@ -79,14 +76,13 @@
   "hisse": "GÜÇLÜ",
   "giris": "BEKLE",
   "neden": [
-   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
-   "İlk güçlü engele R/Ö 1,0 (en az 1,5 gerekir).",
-   "Tanımlı bir giriş kurulumu yok.",
-   "Planlanan giriş 29,76; R/Ö 1,5 için en fazla 29,46 olmalı."
+   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "Günlük yapı kararsız, haftalık yapı düşüş.",
+   "Onay henüz gelmedi."
   ],
-  "iptal_kisa": 28.32,
-  "iptal_uzun": 28.6200008392334,
-  "beklenen": 29.46
+  "iptal_kisa": 28.02,
+  "iptal_uzun": null,
+  "beklenen": 29.16
  },
  "07": {
   "sembol": "KCHOL.IS",
@@ -94,9 +90,9 @@
   "hisse": "GÜÇLÜ",
   "giris": "UZAK DUR",
   "neden": [
-   "Günlük ve haftalık yapı düşüşte."
+   "Hem günlük hem haftalık grafikte tepeler ve dipler alçalıyor."
   ],
-  "iptal_kisa": 170.3,
+  "iptal_kisa": 176.9,
   "iptal_uzun": null,
   "beklenen": null
  },
@@ -106,7 +102,7 @@
   "hisse": "ZAYIF",
   "giris": "UZAK DUR",
   "neden": [
-   "Zayıf hisse ve kırmızı piyasa."
+   "Hisse endeksten zayıf ve borsanın geneli de zayıf."
   ],
   "iptal_kisa": 1.22,
   "iptal_uzun": null,
@@ -118,7 +114,7 @@
   "hisse": "ORTA",
   "giris": "UZAK DUR",
   "neden": [
-   "Günlük ve haftalık yapı düşüşte."
+   "Hem günlük hem haftalık grafikte tepeler ve dipler alçalıyor."
   ],
   "iptal_kisa": 53.7,
   "iptal_uzun": null,
@@ -130,13 +126,14 @@
   "hisse": "ORTA",
   "giris": "BEKLE",
   "neden": [
-   "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında).",
-   "Araya giren dirence R/Ö 0,5: önce o direnç geçilmeli.",
-   "Tanımlı bir giriş kurulumu yok."
+   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "Günlük yapı kararsız, haftalık yapı düşüş.",
+   "Onay henüz gelmedi.",
+   "Kazanç yeri dar: direnç aşılınca alınsa masraf sonrası oran 0,8, en az 1,5 gerekir."
   ],
-  "iptal_kisa": 58.8,
-  "iptal_uzun": 59.44109157026538,
-  "beklenen": 71.19999694824219
+  "iptal_kisa": 58.85,
+  "iptal_uzun": null,
+  "beklenen": null
  },
  "11": {
   "sembol": "PGSUS.IS",
@@ -144,9 +141,9 @@
   "hisse": "ORTA",
   "giris": "UZAK DUR",
   "neden": [
-   "Yukarı kırılım tutunamadı (başarısız kırılım)."
+   "Fiyat bir direnci aştı ama tutunamayıp geri döndü."
   ],
-  "iptal_kisa": 152.2,
+  "iptal_kisa": 156.7,
   "iptal_uzun": 114.5999984741211,
   "beklenen": null
  },
@@ -156,9 +153,9 @@
   "hisse": "ORTA",
   "giris": "UZAK DUR",
   "neden": [
-   "Günlük ve haftalık yapı düşüşte."
+   "Hem günlük hem haftalık grafikte tepeler ve dipler alçalıyor."
   ],
-  "iptal_kisa": 79.0,
+  "iptal_kisa": 79.85,
   "iptal_uzun": null,
   "beklenen": null
  }

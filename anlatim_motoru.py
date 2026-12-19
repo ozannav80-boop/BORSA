@@ -128,6 +128,47 @@ def asagi(a):
     return "Yakında belirgin destek yok; düşüş başlarsa tutunacağı bir yer görünmüyor."
 
 
+def _engel(a):
+    """Uygun alım yeri yokken iki yönün kısa nedeni (kapılardan okunur, yeni hesap yapmaz)."""
+    kp, c = a.seviyeler["kapilar"], a.fiyat
+    n = kp["geri_cekilme"]["neden"]
+    alt = next((b for b in a.seviyeler["tum_alt"] if b["guclu"]), None)
+    if "sınanmadı" in n:
+        s = "aşağıdaki seviye henüz sınanmadı"
+    elif "çok uzak" in n and alt is not None:
+        s = f"aşağıdaki destek {_yuzde(1 - alt['ana'] / c)} uzakta"
+    elif "hedef hesaplanamıyor" in n:
+        s = "destek var ama üstünde hedef olacak direnç yok"
+    elif "dar" in n:
+        s = "desteğin üstünde kazanç yeri dar"
+    else:
+        s = "aşağıda güçlü destek yok"
+    n = kp["kirilim"]["neden"]
+    ust = kp["kirilim"]["bolge"]
+    if "hacim yetersiz" in n:
+        y = "bugünkü aşma hacimsiz kaldı"
+    elif "direnci var" in n and ust is not None:
+        y = f"yukarıda {_f(ust['ana'])} direncinin hemen ardında bir direnç daha var"
+    elif "hedef hesaplanamıyor" in n:
+        y = "yukarıda hedef olacak ikinci direnç yok"
+    else:
+        y = "yukarıda yakında güçlü direnç yok"
+    return f"{s}, {y}"
+
+
+def asagi_ve_iptal(a):
+    """Düz metinde aşağı senaryo ile iptal tek cümle: destek ve onu bozan fiyat birlikte okunur."""
+    sv, ip = a.seviyeler, f"{_f(a.karar['iptal_kisa'])} altında kapanırsa kısa vadeli görünüm bozulur"
+    if sv["destekler"]:
+        b = sv["destekler"][0]
+        yeni = "" if b["rol"] == "destek" else "yeni aşıldı, henüz sınanmadı; "
+        return f"Düşerse ilk güçlü destek {_f(b['ana'])} ({yeni}{aylar(b['tarihler'])} oradan döndü); {ip}."
+    n = a.karar.get("iptal_kisa_neden") or ""
+    if "son dibin" in n:
+        return f"Yakında belirgin destek yok, tek dayanak son dip; {ip}."
+    return f"{asagi(a)[:-1]}; {ip}."
+
+
 def iptal(a):
     return f"{_f(a.karar['iptal_kisa'])} altında kapanırsa kısa vadeli görünüm bozulur."
 
@@ -139,7 +180,8 @@ def _zayif_nokta(a):
     h = a.hacim
     if "basarisiz_yukari" in u:
         return f"Zayıf nokta: {_f(u['basarisiz_yukari']['seviye'])} üstüne çıkış tutmadı, fiyat geri döndü."
-    if "asagi_geritest" in u:
+    # Seviyenin altına bugün inildiyse bunu ilk cümle zaten söyler; aynı olay ikinci kez yazılmaz
+    if "asagi_geritest" in u and f"{_f(u['asagi_geritest']['seviye'])} seviyesinin altına indi" not in _ne_oldu(a):
         return f"Zayıf nokta: fiyat, kısa süre önce altına düştüğü {_f(u['asagi_geritest']['seviye'])} seviyesine alttan dayandı."
     if h["kovalama"]:
         return "Zayıf nokta: fiyat kısa sürede çok yükseldi, buradan almak geç kalmak olabilir."
@@ -173,6 +215,8 @@ def _karar(a):
     if k["giris"] == "VERİ YETERSİZ":
         return k["nedenler"][0]
     ek = "; borsa zayıfken alım yapılmaz, yalnız izlenir" if (a.seviyeler["kapilar"]["uygunlar"] and a.piyasa.get("isik") == "kirmizi") else ""
+    if k["giris"] == "BEKLE" and not a.seviyeler["kapilar"]["uygunlar"]:
+        ek = f"; {_engel(a)}"
     return f"Karar {k['giris']}: {kisa_alim(a)}{ek}."
 
 
@@ -183,4 +227,5 @@ def parcalar(a):
 
 
 def anlatim(a):
-    return list(parcalar(a).values())
+    p = parcalar(a)
+    return [p["ne_oldu"], p["guc"], p["yukari"], asagi_ve_iptal(a), p["zayif"], p["karar"]]

@@ -116,3 +116,7 @@ kendisi commit edilmedi.
 - Bilanço tepkisi yalnız açıklanma gününden; panelde çekilen bilanço, temettü, haber ve dış etken motora ulaşıyor.
 - "Güven %63" → "Teknik uyum puanı 63/100"; "Kalite puanı" → "Bilanço kalite skoru"; ikisinde de "kazanma olasılığı değildir".
 - Değişen eski test: tests/test_aksam_gorevi.py (yeni dosya gönderim listesinde olduğu için örnek depoya o da eklendi; sıkılık aynı).
+- Anlatım (karne 7): aşağı senaryo ile iptal tek cümlede; "BEKLE"de iki yönün kısa nedeni yazılıyor. Hisseler arası aynı cümle
+  oranı %23–36'dan %7–14'e indi (sınır %20; `python -m olcum.anlatim_tekrar`). Cümleler en çok 109 kelime.
+- 250 günlük karnenin yakaladığı iki motor hatası düzeltildi: (1) "geri test" artık kırılımdan SONRA alttan yaklaşma ister (30.09.2026'da
+  seviyeyi o gün kıran hisselere de yazılıyordu); (2) alım bir kapıdan onaylanınca durumun adı o kapıdır (DOAS 05.08.2026).
