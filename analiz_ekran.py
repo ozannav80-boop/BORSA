@@ -10,8 +10,8 @@ import math
 from pathlib import Path
 
 import anlatim_motoru as _am
-from analiz_motoru import (GECTI, GUNLUK_LIMIT, RO_MIN, TAVSIYE_DEGIL, YOK_METNI, ZK_MIN_ATR, _f, _t, _y, araligi, fiyat_adimi,
-                           net_ro, yuvarla)
+from analiz_motoru import (GECTI, GUNLUK_LIMIT, RO_MIN, TAVSIYE_DEGIL, YOK_METNI, ZK_MIN_ATR, _f, _t, _y, araligi, buyuk_bas,
+                           fiyat_adimi, net_ro, yuvarla)
 
 RENK = {"GÜÇLÜ": "#10B981", "ORTA": "#F59E0B", "ZAYIF": "#EF4444", "BEKLE": "#F59E0B", "UZAK DUR": "#EF4444",
         "VERİ YOK": "#9CA3AF", "VERİ YETERSİZ": "#9CA3AF"}
@@ -37,7 +37,7 @@ def alim_satirlari(a):
     if k["giris"] == "VERİ YETERSİZ":
         return [("Hesaplanmadı", "Veri eksik ya da eski.")]
     if not kp["uygunlar"]:
-        bas = lambda m: m[0].upper() + m[1:]
+        bas = buyuk_bas
         return [("Yok", YOK_METNI + "."), ("Aşağıda", bas(kp["geri_cekilme"]["neden"]) + "."),
                 ("Yukarıda", bas(kp["kirilim"]["neden"]) + ".")]
     out = []
@@ -174,11 +174,9 @@ def koc_bolumleri(a):
 
 
 def grafik_cizgileri(a):
-    """tv_grafik ek_cizgi: [(fiyat, etiket, renk)] — her seviye TEK ince çizgi, etikette dönüş tarihleri. + yapı olayları."""
+    """tv_grafik ek_cizgi: [(fiyat, etiket, renk)] — her seviye TEK ince çizgi (dönüş günleri: donus_noktalari). + yapı olayları."""
     sv, k = a.seviyeler, a.karar
-    trh = lambda b: " ".join(f"{t:%d.%m}" for t in b["tarihler"][-3:])
-    out = [(b["ana"], f"DİRENÇ {trh(b)}", "neg") for b in sv["direncler"]]
-    out += [(b["ana"], f"DESTEK {trh(b)}", "poz") for b in sv["destekler"]]
+    out = [(b["ana"], "DİRENÇ", "neg") for b in sv["direncler"]] + [(b["ana"], "DESTEK", "poz") for b in sv["destekler"]]
     out.append((k["iptal_kisa"], "İPTAL", "turuncu"))
     if k["giris"] in ("BEKLE", "ŞARTLAR TAMAM"):
         out += [(z["giris"], "ALIM YERİ (geri çekilme)" if z["ad"] == "geri_cekilme" else "ALIM YERİ (kırılım)", "ai")
@@ -191,6 +189,12 @@ def donus_noktalari(a):
     sv = a.seviyeler
     return [(z["tarih"], z["fiyat"], z["tur"], rk) for liste, rk in ((sv["direncler"], "neg"), (sv["destekler"], "poz"))
             for b in liste for z in b["uyeler"]]
+
+
+def donus_yazisi(a):
+    """Grafiğin altındaki açıklama: her ana seviyenin bütün dönüş günleri."""
+    sv = a.seviyeler
+    return [f"{_f(b['ana'])} ({', '.join(f'{t:%d.%m}' for t in b['tarihler'])})" for b in sv["direncler"][::-1] + sv["destekler"]]
 
 
 def al_listesi_satiri(sembol, d, olcum=None):
@@ -262,6 +266,22 @@ def celiski_kaydet(a, sorun, yol=None):
                                ensure_ascii=False) + "\n")
     except OSError:
         pass
+
+
+def liste_celiskisi(a, z):
+    """Hisse sayfası ile BIST 50 listesi (Bugün / tarayıcı; motor_liste satırı) aynı gün için aynı şeyi mi söylüyor?
+    z yoksa ya da başka günün kaydıysa kıyas yapılmaz. Dönüş: sorun listesi."""
+    if not z or z.get("gun") != f"{a.tarih:%Y-%m-%d}":
+        return []
+    import motor_liste as ML
+    b, s = ML.satir(a), []
+    for alan, ad in (("giris", "giriş kararı"), ("hisse", "hisse gücü"), ("iptal", "iptal fiyatı")):
+        if b[alan] != z.get(alan):
+            s.append(f"Bugün listesinde {ad} {z.get(alan)}, burada {b[alan]}")
+    f = lambda q: [(k["ad"], k["giris"], k["zarar_kes"], k["hedef"]) for k in q]
+    if f(b["alim"]) != f(z.get("alim") or []):
+        s.append("Bugün listesindeki alım yeri farklı")
+    return s
 
 
 def kendi_plani(a, giris, zarar_kes, hedef, sermaye=None, risk_orani=None, bist=True):

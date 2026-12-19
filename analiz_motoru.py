@@ -117,10 +117,11 @@ def bist50():
 
 
 def evren_yukle(canli=True):
-    """BIST 50 (+ ölçüm evreni 31 hisse) önbellekten: {sembol: DataFrame}."""
+    """Güç listesinin evreni önbellekten: {sembol: DataFrame}. Canlı kullanımda yalnız BIST 50 (site, tarayıcı, akşam görevi ve
+    hisse sayfası aynı listeyi kullansın); ölçümde (canli=False) ölçüm evreninin 31 hissesi de eklenir."""
     from olcum.evren import BIST
     out = {}
-    for s in sorted(set(bist50()) | set(BIST)):
+    for s in sorted(set(bist50()) | (set() if canli else set(BIST))):
         d = onbellek_yukle(s, canli)
         if d is not None and len(d) > 60:
             out[s] = d
@@ -128,6 +129,18 @@ def evren_yukle(canli=True):
 
 
 _EVREN = None
+
+
+def evren_ayarla(ev):
+    """Panel BIST 50'yi toplu indirdiyse (sitede önbellek yok) varsayılan evren o olur. None: önbellekten yeniden okunur."""
+    global _EVREN
+    _EVREN = ev or None
+
+
+def _iz(evren, endeks):
+    """Veri değişince önbellek de değişsin: son günler ve son kapanışların toplamı."""
+    return (len(evren or {}), round(sum(float(d["Close"].iloc[-1]) for d in (evren or {}).values()), 4),
+            None if endeks is None else (endeks.index[-1], float(endeks["Close"].iloc[-1])))
 
 
 def _evren_varsayilan():
@@ -194,8 +207,7 @@ _PIYASA_ONBELLEK = {}
 
 
 def piyasa(endeks, evren, tarih):
-    k = (pd.Timestamp(tarih) if tarih is not None else None, len(evren or {}),
-         None if endeks is None else endeks.index[-1])
+    k = (pd.Timestamp(tarih) if tarih is not None else None, _iz(evren, endeks))
     if k not in _PIYASA_ONBELLEK:
         _PIYASA_ONBELLEK[k] = _piyasa(endeks, evren, tarih)
     return _PIYASA_ONBELLEK[k]
@@ -212,12 +224,11 @@ def _piyasa(endeks, evren, tarih):
         s50, s200 = c.rolling(50).mean(), c.rolling(200).mean()
         cc, a50, a200 = float(c.iloc[-1]), float(s50.iloc[-1]), float(s200.iloc[-1])
         egim = float(s200.iloc[-1] / s200.iloc[-21] - 1)
-        if cc > a200 and a50 > a200:
+        # Bugün sayfası ve tarayıcıyla aynı ışık (trader_kurulum.piyasa_serisi; tests/test_ekranlar_ayni.py eşitliği denetler)
+        if cc > a50 and a50 > float(s50.iloc[-11]):
             isik = "yesil"
-        elif cc < a200 and a50 < a200:
-            isik = "kirmizi"
         else:
-            isik = "sari"
+            isik = "sari" if cc > a200 else "kirmizi"
         atrp = (_atr(e, 20) / c)
         op, med = float(atrp.iloc[-1]), float(atrp.iloc[-252:].median())
         out.update({"isik": isik, "isik_ad": {"yesil": "YEŞİL", "sari": "SARI", "kirmizi": "KIRMIZI"}[isik],
@@ -291,7 +302,7 @@ def guc_listesi(evren, endeks, tarih):
     t0 = ay_sonu(tarih, endeks)
     if t0 is None:
         return None, None
-    anahtar = (t0, tuple(sorted(evren)))
+    anahtar = (t0, tuple(sorted(evren)), _iz(evren, endeks))
     if anahtar in _GUC_ONBELLEK:
         return _GUC_ONBELLEK[anahtar], t0
     ham = {s: _guc_ham(d, endeks, t0) for s, d in evren.items()}
@@ -493,6 +504,11 @@ def sec_seviyeler(bolgeler, c, atr, ortalama=None):
             "zayif_direnc": ilk([b for b in ust_b if not b["guclu"] and yakin(b)]),
             "uzak_destek": ilk([b for b in guclu(alt_b) if not yakin(b)]),
             "uzak_direnc": ilk([b for b in guclu(ust_b) if not yakin(b)]), "hareketli": hareketli}
+
+
+def buyuk_bas(m):
+    """İlk harfi Türkçe kurala göre büyütür (i → İ)."""
+    return {"i": "İ", "ı": "I"}.get(m[0], m[0].upper()) + m[1:] if m else m
 
 
 def araligi(b):
@@ -900,7 +916,8 @@ def baglam(sembol, x, info=None, haber=None, etken=None):
     out["bilanco"] = bil
     out["temettu"] = tem
     tepki = None
-    son_bil = _ts("mostRecentQuarter")
+    # Tepki yalnız bilinen AÇIKLANMA gününden ölçülür. mostRecentQuarter dönemin bittiği gündür, açıklanma günü değildir.
+    son_bil = bil if bil is not None and pd.Timestamp(bil) <= x.index[-1] else None
     if son_bil is not None:
         ix = x.index.searchsorted(pd.Timestamp(son_bil))
         c = x["Close"].to_numpy(float)
@@ -909,9 +926,10 @@ def baglam(sembol, x, info=None, haber=None, etken=None):
     out["bilanco_tepki"] = tepki
     out["haber"] = haber
     out["etken"] = etken
-    parca = [f"Bilanço tarihi: {bil.strftime('%d.%m.%Y') if bil else 'veri yok'}",
+    parca = [f"Bilanço: {bil.strftime('%d.%m.%Y') if bil else 'açıklanma tarihi bilinmiyor'}",
              f"temettü: {tem.strftime('%d.%m.%Y') if tem else 'veri yok'}"]
-    parca.append("son bilanço tepkisi: " + (", ".join(f"{g} gün {_y(v)}" for g, v in tepki.items()) if tepki else "veri yok"))
+    parca.append("bilançodan sonraki tepki: " + (", ".join(f"{g} gün {_y(v)}" for g, v in tepki.items()) if tepki else
+                                                  "henüz açıklanmadı" if bil else "ölçülmedi"))
     parca.append(f"haber: {haber if haber else 'veri yok'}")
     parca.append(f"sektör etkeni: {etken if etken else ('rafineri marjı — veri yok' if 'TUPRS' in sembol else 'veri yok')}")
     out["metin"] = "; ".join(parca) + "."
@@ -998,7 +1016,7 @@ def karar(guc, pz, yapi, sv, ho, kr, rk, uy, ip, veri=None):
         giris, nedenler = "ŞARTLAR TAMAM", ["Altı şartın altısı da tamam."]
     else:
         giris = "BEKLE"
-        nedenler = [z["metin"][0].upper() + z["metin"][1:] + "." for z in eksik]
+        nedenler = [buyuk_bas(z["metin"]) + "." for z in eksik]
     bek = bek_m = None
     if giris == "BEKLE":
         if kp["uygunlar"]:

@@ -1947,7 +1947,7 @@ def a2_kalite_goster(yillar, info, wacc, banka, tl):
     kp = a2_kalite_puani(pio, alt, ben, tata, spread, nakit, banka)
 
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Kalite puanı", f"{kp['puan']:.0f}/100" if kp else "Yok", f"{kp['n']} bileşen" if kp else "yetersiz veri", delta_color="off")
+    k1.metric("Bilanço kalite skoru", f"{kp['puan']:.0f}/100" if kp else "Yok", f"{kp['n']} bileşen" if kp else "yetersiz veri", delta_color="off")
     k2.metric("Piotroski F", f"{pio['puan']}/{pio['test']}" if pio else "Yok",
               ("güçlü" if pio['puan'] >= 8 else "orta" if pio['puan'] >= 5 else "zayıf") if pio and pio["test"] >= 6 else "veri eksik", delta_color="off")
     k3.metric("Altman Z''", a2_f(alt["z"]) if alt else "Yok", alt["bolge"] if alt else "veri eksik", delta_color="off")
@@ -1978,7 +1978,7 @@ def a2_kalite_goster(yillar, info, wacc, banka, tl):
     if satir:
         st.dataframe(pd.DataFrame(satir, columns=["Ölçü", "Değer", "Durum", "Ne demek?"]), hide_index=True, width="stretch")
     if kp:
-        st.caption("Kalite puanı = eldeki bileşenlerin (Piotroski, Altman, Beneish, tahakkuk, ROIC-WACC farkı, nakit dönüşümü) basit ortalaması. "
+        st.caption("Bilanço kalite skoru (kazanma olasılığı değildir) = eldeki bileşenlerin (Piotroski, Altman, Beneish, tahakkuk, ROIC-WACC farkı, nakit dönüşümü) basit ortalaması. "
                    "Her bileşen yeşil=100, sarı=50-60, kırmızı=0 olarak puanlanır; mekanik bir özettir, tek başına karar gerekçesi değildir.")
 
     with st.expander("Piotroski testleri (hangisi geçti, hangisi kaldı)"):
@@ -3204,14 +3204,25 @@ def a3_pdf_olustur(c, sec):
     def kapak():
         ekle(P(f"{ad} ({sembol}) — Yatırım Analiz Raporu", "baslik"),
              P(f"Rapor tarihi: {simdi:%d.%m.%Y %H:%M} · Son fiyat tarihi: {hist.index[-1]:%d.%m.%Y} · Para birimi: {para or '—'} · Kaynak: Yahoo Finance", "alt"))
-        sk = lambda k: k["sinyal"] + (f" (güven %{k['guven']})" if k["sinyal"] in ("AL", "SAT") else "")
-        satir = [["Fiyat", "Kısa vade (1–2 gün)", "Uzun vade (~1 ay)", "Temel skor", "Kalite puanı"],
+        sk = lambda k: k["sinyal"] + (f" (teknik uyum puanı {k['guven']}/100)" if k["sinyal"] in ("AL", "SAT") else "")
+        satir = [["Fiyat", "Kısa vade (1–2 gün)", "Uzun vade (~1 ay)", "Temel skor", "Bilanço kalite skoru"],
                  [f"{c['son']:,.2f} {para} ({(c['son'] / c['onceki'] - 1) * 100:+.2f}%)", sk(mk["kisa"]) if mk else "—", sk(mk["uzun"]) if mk else "—",
                   f"{c['fskor']}/100 (kapsam %{c['kapsam']})" if c["fskor"] is not None else "Yok", kalite_metin]]
         ekle(tablo(satir, [0.24, 0.2, 0.2, 0.2, 0.16]), rl.Spacer(1, 4))
+        am_ = c.get("analiz")
+        if am_ is not None:                    # karar yalnız burada: ekrandaki Analiz nesnesinin aynısı (analiz_ekran.pdf_bolumu)
+            import analiz_ekran as _ae
+            ekle(P("Analiz motoru kararı", "h1"))
+            for s_ in _ae.pdf_bolumu(am_).split("\n"):
+                if s_.strip():
+                    ekle(P(s_))
+            ekle(rl.Spacer(1, 4))
         pl, nk = c.get("plan"), c.get("net")
         if nk:
-            ekle(P(f"NET KARAR: {nk['etiket']}", "h2"), P(nk["cumle"]))
+            if am_ is None:
+                ekle(P(f"NET KARAR: {nk['etiket']}", "h2"), P(nk["cumle"]))
+            else:
+                ekle(P(f"Eski motorun görünümü (yalnız bilgi, karar değildir): {nk['etiket']}", "h2"), P(nk["cumle"]))
             if pl and pl.get("alim_ust") is not None:
                 ekle(tablo([["Alım bölgesi", "Zarar kes", "Hedef 1", "Hedef 2", "Risk/ödül"],
                             [f"{fp(pl['alim_alt'])} – {fp(pl['alim_ust'])}", f"{fp(pl['stop'])} ({pl['stop_yuzde'] * 100:+.1f}%)",
@@ -3236,8 +3247,8 @@ def a3_pdf_olustur(c, sec):
             k = mk[hz]
             ekle(P(f"{ad_v}: {k['sinyal']}", "h2"))
             if k["sinyal"] in ("AL", "SAT"):
-                ekle(tablo([["Giriş", "Stop", "Hedef", "Risk/ödül", "Güven"],
-                            [fp(k["giris"]), fp(k["stop"]), fp(k["hedef"]), fp(k["risk_odul"]), f"%{k['guven']}"]], [0.2] * 5))
+                ekle(tablo([["Giriş", "Stop", "Hedef", "Risk/ödül", "Teknik uyum puanı"],
+                            [fp(k["giris"]), fp(k["stop"]), fp(k["hedef"]), fp(k["risk_odul"]), f"{k['guven']}/100"]], [0.2] * 5))
                 ekle(P(f"Gün sonu {fp(k['gecersiz'])} {'altında' if k['sinyal'] == 'AL' else 'üstünde'} kapanırsa analiz geçersizdir."))
             for n_ in k["nedenler"]:
                 ekle(P("- " + n_))
@@ -3367,7 +3378,7 @@ def a3_pdf_olustur(c, sec):
             if nakit is not None:
                 sat.append(["Nakit dönüşümü (FCF/net kâr)", f"{nakit * 100:.0f}%", "iyi" if nakit >= Dc("0.8") else "orta" if nakit >= Dc("0.5") else "zayıf"])
             if kp:
-                sat.append(["Birleşik kalite puanı", f"{kp['puan']:.0f}/100", f"{kp['n']} bileşenin basit ortalaması"])
+                sat.append(["Bilanço kalite skoru (kazanma olasılığı değildir)", f"{kp['puan']:.0f}/100", f"{kp['n']} bileşenin basit ortalaması"])
             ekle(tablo(sat, [0.45, 0.2, 0.35]))
             ekle(P("Piotroski 8-9 güçlü, 0-4 zayıf. Altman: 2.6 üstü güvenli, 1.1 altı sıkıntı. Beneish: -1.78 üstü yüksek risk (kanıt değil, istatistiksel uyarı). "
                    "Puanlar mekanik özettir, tek başına karar gerekçesi değildir.", "k"))
@@ -3997,6 +4008,12 @@ def _analize_git(kod):
     st.session_state["gorunum"] = "Özet"
 
 
+def _tarayicidan_ac(kod):
+    """Tarayıcı listesinden hisse aç (sembol kutusu çizildikten sonra çağrılır: bir sonraki çalıştırmada main() uygular)."""
+    st.session_state["acilacak_sembol"] = kod
+    st.rerun()
+
+
 def _b50_kart(i, z, kanit_notu, yer, eski=False):
     import karar_dili as _kd
     kod = z["sembol"].replace(".IS", "")
@@ -4022,13 +4039,13 @@ def _b50_kart(i, z, kanit_notu, yer, eski=False):
 def bist50_tarayici(yer="trader"):
     """TRADER sekmesinin en üstü ve Araçlar → Tarayıcı: tek düğmeyle BIST 50 taraması."""
     st.markdown("#### BIST 50 tarayıcı")
-    st.caption("1–5 iş günü için alıma uygun görünen hisseler. Yalnızca kapanmış günlük mumlar kullanılır.")
+    st.caption("BIST 50 hisselerinin kararı; hisse sayfasındaki analiz motorunun aynısı. Yalnızca kapanmış günlük mumlar kullanılır.")
     if st.button("BIST 50'yi tara", key=f"b50_tara_{yer}", type="primary", icon=":material/radar:", width="stretch"):
         cubuk = st.progress(0.0, text="Başlıyor...")
         try:
             r = _tara.tam_tarama(ilerleme=lambda o, m: cubuk.progress(min(max(float(o), 0.0), 1.0), text=m))
-            r.pop("veri", None)
-            r.pop("xu", None)
+            import motor_liste as _ml2
+            r["motor"] = _ml2.olustur(r.pop("veri", None) or {}, r.pop("xu", None))   # karar: hisse sayfasındaki motor
             st.session_state["b50_sonuc"] = r
         except Exception as ex:
             st.error(f"Tarama yapılamadı: {ex}. Biraz sonra yeniden dene.")
@@ -4042,7 +4059,6 @@ def bist50_tarayici(yer="trader"):
         return
     durum, kanit_notu = _tara.kanit_durumu()
     piy = r.get("piyasa") or {}
-    st.markdown(f"### {_e(r['ozet'])}")
     tarih = f"{pd.Timestamp(r['tarih']):%d.%m.%Y}" if r.get("tarih") is not None else "—"
     renk = {"yesil": "green", "sari": "orange", "kirmizi": "red"}.get(piy.get("durum"), "gray")
     st.caption(f"Veri: {tarih} kapanışı · Piyasa ışığı: :{renk}[{piy.get('metin', '—')}] · "
@@ -4054,36 +4070,41 @@ def bist50_tarayici(yer="trader"):
     eski = _gec.tarama_eski(r.get("tarih"), _ens.beklenen_son_kapanis("XU100.IS"))
     if eski:
         st.warning("Bu tarama son kapanıştan eski: kartlardaki senaryolar güncellenmeli. Yeniden tara.")
-    if not r["uygun"]:   # kırmızı ışığın nedeni tek kutuda (TRADER'da hemen altında piyasa bandı da var)
-        st.info(_tara.UYGUN_YOK + (" Piyasa ışığı kırmızı (BIST100 200 günlük ortalamasının altında), bu yüzden hiçbir "
-                                   "hisse uygun sayılmaz." if piy.get("durum") == "kirmizi" else ""))
-    for i, z in enumerate(r["uygun"][:_tara.KART_N]):
-        _b50_kart(i, z, kanit_notu, yer, eski)
-    tum = st.expander(f"Tüm liste ({len(r['uygun'])} uygun · {len(r['bekle'])} beklemede · {len(r['uzak'])} uzak dur"
-                      + (f" · {len(r['hatalar'])} veri alınamadı" if r["hatalar"] else "") + ")",
-                      key=f"b50_tum_{yer}", on_change="rerun")
-    with tum:
-        if tum.open:
-            if len(r["uygun"]) > _tara.KART_N:
-                st.markdown("**Diğer uygunlar**")
-                for z in r["uygun"][_tara.KART_N:]:
-                    st.markdown(f"- **{z['sembol'][:-3]}** · giriş {_tara.fiyat_yaz(z['giris'])}, zarar kes "
-                                f"{_tara.fiyat_yaz(z['stop'])}, hedef {_tara.fiyat_yaz(z['tp1'])}, R/Ö {_tara.rr_yaz(z['rr'])}")
-            if r["bekle"]:
-                st.markdown(f"**{_kd.DURUMLAR['teyit']}** · şart henüz oluşmadı")
-                for z in r["bekle"]:
-                    st.markdown(f"- **{z['sembol'][:-3]}** ({_tara.fiyat_yaz(z['fiyat'])}): {_e(z['kosul'])}")
-            if r["uzak"]:
-                st.markdown(f"**{_kd.DURUMLAR['uzak']}**")
-                for z in r["uzak"]:
-                    st.markdown(f"- **{z['sembol'][:-3]}**: {_e(z['neden'])}")
-            if r["hatalar"]:
-                st.markdown("**Veri alınamadı**")
-                st.markdown(", ".join(f"{s[:-3]} ({m})" for s, m in r["hatalar"].items()))
-            kodlar = sorted(z["sembol"][:-3] for z in r["uygun"] + r["bekle"] + r["uzak"])
-            c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
-            sec = c1.selectbox("Bir hissenin analizini aç", kodlar, key=f"b50_sec_{yer}")
-            c2.button("Aç", key=f"b50_sec_ac_{yer}", width="stretch", on_click=_analize_git, args=(sec,))
+    with st.container(border=True):
+        motor_listesi_kutusu(r.get("motor"), f"b50_{yer}", _tarayicidan_ac)
+    with st.expander(ESKI_TARAMA, key=f"b50_eski_{yer}", expanded=False):
+        st.caption("Aşağıdaki etiketler eski tarama kuralından gelir. O kural geçmiş testte geçmedi (RAPOR_32); karar yukarıdadır.")
+        st.markdown(f"### {_e(r['ozet'])}")
+        if not r["uygun"]:   # kırmızı ışığın nedeni tek kutuda (TRADER'da hemen altında piyasa bandı da var)
+            st.info(_tara.UYGUN_YOK + (" Piyasa ışığı kırmızı (BIST100 200 günlük ortalamasının altında), bu yüzden hiçbir "
+                                       "hisse uygun sayılmaz." if piy.get("durum") == "kirmizi" else ""))
+        for i, z in enumerate(r["uygun"][:_tara.KART_N]):
+            _b50_kart(i, z, kanit_notu, yer, eski)
+        tum = st.expander(f"Tüm liste ({len(r['uygun'])} uygun · {len(r['bekle'])} beklemede · {len(r['uzak'])} uzak dur"
+                          + (f" · {len(r['hatalar'])} veri alınamadı" if r["hatalar"] else "") + ")",
+                          key=f"b50_tum_{yer}", on_change="rerun")
+        with tum:
+            if tum.open:
+                if len(r["uygun"]) > _tara.KART_N:
+                    st.markdown("**Diğer uygunlar**")
+                    for z in r["uygun"][_tara.KART_N:]:
+                        st.markdown(f"- **{z['sembol'][:-3]}** · giriş {_tara.fiyat_yaz(z['giris'])}, zarar kes "
+                                    f"{_tara.fiyat_yaz(z['stop'])}, hedef {_tara.fiyat_yaz(z['tp1'])}, R/Ö {_tara.rr_yaz(z['rr'])}")
+                if r["bekle"]:
+                    st.markdown(f"**{_kd.DURUMLAR['teyit']}** · şart henüz oluşmadı")
+                    for z in r["bekle"]:
+                        st.markdown(f"- **{z['sembol'][:-3]}** ({_tara.fiyat_yaz(z['fiyat'])}): {_e(z['kosul'])}")
+                if r["uzak"]:
+                    st.markdown(f"**{_kd.DURUMLAR['uzak']}**")
+                    for z in r["uzak"]:
+                        st.markdown(f"- **{z['sembol'][:-3]}**: {_e(z['neden'])}")
+                if r["hatalar"]:
+                    st.markdown("**Veri alınamadı**")
+                    st.markdown(", ".join(f"{s[:-3]} ({m})" for s, m in r["hatalar"].items()))
+                kodlar = sorted(z["sembol"][:-3] for z in r["uygun"] + r["bekle"] + r["uzak"])
+                c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
+                sec = c1.selectbox("Bir hissenin analizini aç", kodlar, key=f"b50_sec_{yer}")
+                c2.button("Aç", key=f"b50_sec_ac_{yer}", width="stretch", on_click=_analize_git, args=(sec,))
     if st.button("Risk hesabı: kaç lot almalıyım?", key=f"b50_rh_bos_{yer}", icon=":material/calculate:",
                  width="stretch"):
         risk_penceresi()
@@ -4514,6 +4535,38 @@ def al_listesi_kutusu(simdi, durum=None):
         st.caption(_als.TAVSIYE)
 
 
+ESKI_TARAMA = "Eski tarama (ölçülmüş, geçmedi: gözlem)"
+import motor_liste as _ml  # noqa: E402
+
+
+def motor_listesi_kutusu(d, yer, ac):
+    """BIST 50 kararları (analiz_motoru). Bugün sayfası ve BIST 50 tarayıcısı aynı kutuyu gösterir. ac(kod): hisseyi açar."""
+    g = _ml.gorunum(d)
+    if not g:
+        st.markdown("**BIST 50 kararları:** kayıt yok. Akşam görevi her iş günü 19:00'dan sonra yazar.")
+        st.caption(_als.TAVSIYE)
+        return
+    st.markdown("**BIST 50 kararları**" + (f" · {g['tarih']:%d.%m.%Y} kapanışı" if g["tarih"] else ""))
+    st.markdown(g["sayim"])
+    if not g["tamam"]:
+        st.markdown("**:blue[Bugün şartları tamam hisse yok.]**" + (" Borsanın geneli zayıfken hiçbir hissede şartlar tamam sayılmaz."
+                                                                  if g["isik"] == "kirmizi" else ""))
+    for z in g["tamam"]:
+        st.markdown("- " + _ml.satir_metni(z) + f" **Kanıt: {z['kanit']}.**")
+    for ad, liste in (("Alım yeri izlenenler", g["yerli"]), ("Bekle, uygun alım yeri yok", g["yersiz"]), ("Uzak dur", g["uzak"]),
+                      ("Veri yetersiz", g["veri"])):
+        if liste:
+            with st.expander(f"{ad} ({len(liste)})", expanded=False):
+                for z in liste:
+                    st.markdown("- " + _ml.satir_metni(z))
+    c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
+    sec = c1.selectbox("Bir hissenin analizini aç", [z["sembol"][:-3] for z in d["kararlar"]], key=f"ml_sec_{yer}", index=None,
+                       placeholder="Hisse seç")
+    if c2.button("Aç", key=f"ml_ac_{yer}", width="stretch", disabled=not sec):
+        ac(sec)
+    st.caption("Kanıt: bu kararların şartları geçmiş veride henüz ölçülmedi; gözlemdir. " + _als.TAVSIYE)
+
+
 def bugun_sayfasi():
     simdi = _aksam.istanbul_simdi()
     try:
@@ -4544,8 +4597,10 @@ def bugun_sayfasi():
         st.markdown(f"{isik} **:{g['renk']}[{g['cumle']}]**")
         st.caption(g["anlam"])
 
-    # 2) BIST 50 taraması
-    with st.container(border=True, key="bg_tarama"):
+    # 2) BIST 50 kararları: hisse sayfasındaki motorun aynısı (akşam görevi yazar); eski tarama ayrıntıda, yalnız gözlem
+    with st.container(border=True, key="bg_motor"):
+        motor_listesi_kutusu(_ml.oku(), "bg", _bugun_ac)
+    with st.expander(ESKI_TARAMA, key="bg_tarama", expanded=False):
         if not g["var"]:
             st.markdown("**BIST 50 taraması (1–5 gün):** kayıt yok. Akşam görevi her iş günü 19:00'dan sonra yazar; "
                         "elle taramak için Hisse analizi → TRADER.")
@@ -5101,6 +5156,14 @@ h1{font-size:1.55rem!important;} h2{font-size:1.25rem!important;} h3{font-size:1
  border:1px solid var(--kenar);border-radius:12px;}
 @keyframes parilti{0%{background-position:100% 50%}100%{background-position:0 50%}}
 @media (max-width: 900px){ .plan .satir{grid-template-columns:1fr;} .plan .sart{grid-column:1;} }
+/* telefonda karar kaydırmadan görünsün: varlık türü, sembol ve Yenile tek satırda */
+@media (max-width:640px){
+ .st-key-ust_satir [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:8px!important;}
+ .st-key-ust_satir [data-testid="stColumn"]{min-width:0!important;width:auto!important;flex:1 1 0!important;}
+ .st-key-ust_satir [data-testid="stColumn"]:nth-child(3){flex:0 0 44px!important;}
+ .st-key-ust_satir button{padding:0!important;} .st-key-ust_satir button p{font-size:0!important;}
+ .st-key-ust_satir button p span{font-size:1.2rem!important;}
+}
 </style>
 """
 
@@ -5527,7 +5590,7 @@ def ui_motor_karti(baslik, k):
     renk = {"AL": "poz", "SAT": "neg"}.get(k["sinyal"], "ai")
     satir = []
     if k["sinyal"] in ("AL", "SAT"):
-        satir.append(f"Güven <b class='mono'>%{k['guven']}</b> · Giriş <span class='mono'>{_fpn(k['giris'])}</span> · "
+        satir.append(f"Teknik uyum puanı <b class='mono'>{k['guven']}/100</b> (kazanma olasılığı değildir) · Giriş <span class='mono'>{_fpn(k['giris'])}</span> · "
                      f"Stop <span class='mono'>{_fpn(k['stop'])}</span> · Hedef <span class='mono'>{_fpn(k['hedef'])}</span>")
         satir.append(f"Gün sonu <span class='mono'>{_fpn(k['gecersiz'])}</span> {'altında' if k['sinyal'] == 'AL' else 'üstünde'} "
                      "kapanırsa analiz geçersiz.")
@@ -5593,18 +5656,24 @@ def cizgi_ele(cizgi, atr, pay=0.25):
     return kalan
 
 
-def olay_etiketi(sira, yer, yerler, pay=14):
-    """BOS/CHoCH yazıları üst üste binmesin: aynı tarafta `pay` mumdan yakın yazı varsa öbür tarafa geçer; orası da doluysa
-    yalnız ok çizilir (yazısı grafiğin altındaki açıklamada). `yerler`: konmuş yazılar [(mum sırası, taraf)]."""
-    for y in (yer, "belowBar" if yer == "aboveBar" else "aboveBar"):
-        if all(k != y or abs(sira - s) >= pay for s, k in yerler):
-            yerler.append((sira, y))
+def tr_sayi(v, ondalik=2):
+    """1234.5 → '1.234,50' (kart ve anlatımla aynı yazım)."""
+    return f"{float(v):,.{ondalik}f}".translate(str.maketrans(",.", ".,"))
+
+
+def olay_etiketi(sira, yer, yerler, en=14, cevir=True):
+    """Grafikteki yazılar üst üste binmesin (3 aylık görünüm): aynı tarafta yazıya değecek kadar yakın başka yazı varsa öbür
+    tarafa geçer (cevir); orası da doluysa yazısız çizilir (yazı grafiğin altındaki açıklamada durur).
+    en: yazının kapladığı mum sayısı; yerler: konmuş yazılar [(mum sırası, taraf, en)]."""
+    for y in (yer, "belowBar" if yer == "aboveBar" else "aboveBar")[:2 if cevir else 1]:
+        if all(k != y or abs(sira - s) >= (en + e) / 2 for s, k, e in yerler):
+            yerler.append((sira, y, en))
             return y, True
     return yer, False
 
 
 def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik=470, ta=None, sade=False, ek_cizgi=None,
-              yapi_olaylari=None, donusler=None):
+              yapi_olaylari=None, donusler=None, donus_yazisi=None):
     """donusler: analiz_ekran.donus_noktalari → ana seviyelerin gerçek dönüş günleri, mumun üstünde/altında küçük nokta.
     sade=True: yalnızca SMA20/50/200 ve plan çizgileri (Bollinger, SMA100, trend çizgisi, izler, pivot gizli).
     TradingView Lightweight Charts: mumlar, hacim, Bollinger, 20/50/100/200 günlük ortalamalar, trend çizgileri,
@@ -5649,10 +5718,6 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
     if p.get("kirilim") and not (p.get("hedef1") and abs(p["kirilim"] - p["hedef1"]) < 0.3 * p.get("atr", 0)):
         cizgi.append({"p": r_(p["kirilim"]), "c": "#F59E0B", "t": "KIRILIM", "s": 2})
     isaret = []
-    for tt, _p, tur, rk in donusler or []:
-        if pd.Timestamp(tt) >= pd.Timestamp(x.index[0]).tz_localize(None).normalize():
-            isaret.append({"time": pd.Timestamp(tt).strftime("%Y-%m-%d"), "position": "aboveBar" if tur == "tepe" else "belowBar",
-                           "color": "#F87171" if rk == "neg" else "#10B981", "shape": "circle", "size": 0.6, "text": ""})
     for tur, tarihler in (olaylar or {}).items():
         T_ = _py.TURLER[tur]
         for tt in tarihler:
@@ -5676,10 +5741,17 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
                           {"time": t1.strftime("%Y-%m-%d"), "value": r_(e["seviye"])}],
                     "c": rk, "w": 2, "ad": "", "son": False, "s": 2})
         yer, yazi = olay_etiketi(sum(g <= t1 for g in gunler), "aboveBar" if e["yon"] > 0 else "belowBar", yerler)
-        etk = f"{e['etiket']} {_fpn(e['seviye'])}"
+        etk = f"{e['etiket']} {tr_sayi(e['seviye'])}"
         olay_yazi.append(f"{etk} ({t1:%d.%m})")
         isaret.append({"time": t1.strftime("%Y-%m-%d"), "position": yer, "color": rk,
                        "shape": "arrowUp" if e["yon"] > 0 else "arrowDown", "text": etk if yazi else ""})
+    for tt, _p, tur, rk in sorted(donusler or [], key=lambda z: z[0], reverse=True):   # ana seviyelerin dönüş günleri
+        tt = _n(tt)
+        if tt >= _n(x.index[0]):
+            yer = "aboveBar" if tur == "tepe" else "belowBar"
+            _, yazi = olay_etiketi(sum(g <= tt for g in gunler), yer, yerler, 6, cevir=False)
+            isaret.append({"time": tt.strftime("%Y-%m-%d"), "position": yer, "color": "#F87171" if rk == "neg" else "#10B981",
+                           "shape": "circle", "size": 0.6, "text": f"{tt:%d.%m}" if yazi else ""})
     tg = ta or {}
     if tg.get("bant"):
         b0, b1, bu, ba = tg["bant"]
@@ -5700,20 +5772,22 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
     renk_ = {"poz": "#10B981", "neg": "#F87171", "turuncu": "#F59E0B"}
     cizgi = [{"p": r_(v), "c": renk_.get(rk, "#A5B4FC"), "t": et, "s": 0 if et else 2, "w": 1}
              for v, et, rk in (ek_cizgi or []) if v is not None] + cizgi
-    cizgi = cizgi_ele(cizgi, p.get("atr") or 0.005 * fiyat)
+    if donusler is None:          # tek motorun çizgileri elenmez: kartta yazan iptal ve seviyelerin hepsi grafikte durur
+        cizgi = cizgi_ele(cizgi, p.get("atr") or 0.005 * fiyat)
     isaret.sort(key=lambda m: m["time"])
     alt_p = {"h": [{"time": t[i], "value": round(float(v), 4), "color": ("rgba(16,185,129,0.65)" if v >= 0 else "rgba(239,68,68,0.65)")}
                    for i, v in enumerate(x["MACDh"]) if pd.notna(v)],
              "m": [{"time": t[i], "value": round(float(v), 4)} for i, v in enumerate(x["MACD"]) if pd.notna(v)],
              "s": [{"time": t[i], "value": round(float(v), 4)} for i, v in enumerate(x["MACDs"]) if pd.notna(v)],
              "r": [{"time": t[i], "value": round(float(v), 2)} for i, v in enumerate(x["RSI"]) if pd.notna(v)]}
-    veri = {"mum": mum, "hacim": hacim, "ort": ort, "cizgi": cizgi, "isaret": isaret, "prec": prec, "mm": 10 ** -prec, "alt": alt_p}
+    veri = {"mum": mum, "hacim": hacim, "ort": ort, "cizgi": cizgi, "isaret": isaret, "prec": prec, "mm": 10 ** -prec, "alt": alt_p,
+            "sade": bool(sade)}
     lejant = " · ".join([f"<span style='color:{o['c']}'>━</span> {o['ad']}" for o in ort if o["ad"]] +
                         ["<span style='color:#38BDF8'>┅</span>/<span style='color:#FB923C'>┅</span> son 3 yapı kırılımı "
                          "(BOS: trend yönünde, CHoCH: trende ters ilk kırılım, (H): haftalık)"
                          + (": " + ", ".join(olay_yazi) if olay_yazi else "")]
-                        + (["<span style='color:#F87171'>━ ●</span> direnç ve dönüş günleri",
-                            "<span style='color:#10B981'>━ ●</span> destek ve dönüş günleri",
+                        + (["<span style='color:#F87171'>━ ●</span> direnç, <span style='color:#10B981'>━ ●</span> destek ve fiyatın "
+                            "döndüğü günler" + (": " + _e("; ".join(donus_yazisi)) if donus_yazisi else ""),
                             "<span style='color:#F59E0B'>━</span> iptal (zarar kes)"] if donusler is not None else
                            ["<span style='color:#10B981'>━</span> alım bölgesi / harita seviyesi",
                             "<span style='color:#F59E0B'>━</span> kilit direnç", "<span style='color:#F87171'>━</span> iptal (zarar kes)"])
@@ -5744,7 +5818,9 @@ if (!window.LightweightCharts) {{
   el.innerHTML = '<div style="padding:48px;color:#9CA3AF;font-size:13px">Grafik kütüphanesi yüklenemedi (internet bağlantısı gerekir).</div>';
 }} else {{
   const LC = LightweightCharts;
+  const f = (x) => x.toLocaleString('tr-TR', {{minimumFractionDigits:D.prec, maximumFractionDigits:D.prec}});
   const ch = LC.createChart(el, {{autoSize:true,
+    localization:{{priceFormatter:f}},
     layout:{{background:{{type:'solid',color:'#0F1420'}},textColor:'#9CA3AF',fontFamily:'Inter, sans-serif',fontSize:11}},
     grid:{{vertLines:{{color:'rgba(31,41,55,0.3)'}},horzLines:{{color:'rgba(31,41,55,0.55)'}}}},
     rightPriceScale:{{borderColor:'#1F2937',scaleMargins:{{top:0.06,bottom:0.18}}}},
@@ -5757,11 +5833,11 @@ if (!window.LightweightCharts) {{
     v.priceScale().applyOptions({{scaleMargins:{{top:0.85,bottom:0}}}}); v.setData(D.hacim);
   }}
   for (const m of D.ort) {{ const l = ch.addLineSeries({{color:m.c,lineWidth:m.w,lineStyle:m.s||0,priceLineVisible:false,lastValueVisible:m.son,crosshairMarkerVisible:false,
+    ...(D.sade ? {{autoscaleInfoProvider:()=>null}} : {{}}),   // sade grafikte ölçeği ortalamalar değil mumlar belirler
     priceFormat:{{type:'price',precision:D.prec,minMove:D.mm}}}}); l.setData(m.d); }}
   for (const p of D.cizgi) {{ s.createPriceLine({{price:p.p,color:p.c,lineWidth:p.w||(p.t?2:1),lineStyle:p.s,axisLabelVisible:p.t!=='',title:p.t}}); }}
   s.setMarkers(D.isaret);
   const leg = document.getElementById('leg');
-  const f = (x) => x.toFixed(D.prec);
   const yaz = (b) => {{ if(!b) return; const k = b.close>=b.open ? '#10B981':'#EF4444';
     leg.innerHTML = 'A '+f(b.open)+'  Y '+f(b.high)+'  D '+f(b.low)+'  <span style="color:'+k+'">K '+f(b.close)+'</span>'; }};
   yaz(D.mum[D.mum.length-1]);
@@ -5820,7 +5896,7 @@ def kurumsal_onbellek(sembol, son_gun, d, endeks, _ta, _kanit_satirlari, karne_c
     import kurumsal_rapor as _kr
     if d is None or len(d) < 260:
         return None
-    a = ha.guvenli(lambda: analiz_motoru_onbellek(sembol, son_gun, d)) if sembol.endswith(".IS") else None
+    a = ha.guvenli(lambda: analiz_al(sembol, son_gun, d)) if sembol.endswith(".IS") else None
     return _kr.uret(sembol, d, endeks, ta=_ta, kanit_satirlari=_kanit_satirlari, karne_cumle=karne_cumle, analiz=a)
 
 
@@ -6165,23 +6241,94 @@ def flas_haberler(haber_ak, et, n=5):
     st.markdown("".join(satir), unsafe_allow_html=True)
 
 
-@st.cache_resource(show_spinner=False)
-def _analiz_evren():
+@st.cache_resource(ttl=1800, show_spinner="BIST 50 verisi hazırlanıyor...")
+def _evren_onbellek():
     import analiz_motoru as _am
-    return _am.evren_yukle()
+    ev = _am.evren_yukle()
+    son = max((d.index[-1].date() for d in ev.values()), default=None)
+    if len(ev) < _am.GUC_MIN_HISSE or son < _ens.beklenen_son_kapanis("XU100.IS"):
+        veri = (ha.guvenli(lambda: _tara.veri_getir(_am.bist50() + [_tara.XU])) or ({}, {}))[0]
+        yeni = {s: x for s, x in veri.items() if s != _tara.XU and x is not None and len(x) > 60}
+        if len(yeni) >= max(_am.GUC_MIN_HISSE, 0.9 * len(ev)):
+            ev = yeni
+    return ev
+
+
+def _analiz_evren():
+    """BIST 50 fiyatları (güç listesi, sektör, piyasa genişliği): önce akşam görevinin önbelleği; yoksa (sitede hiç yok) ya da
+    eskiyse tarayıcıyla aynı toplu indirme. Boş sonuç önbellekte tutulmaz, bir sonraki açılışta yeniden denenir."""
+    import analiz_motoru as _am
+    ev = _evren_onbellek()
+    if len(ev) < _am.GUC_MIN_HISSE:
+        _evren_onbellek.clear()
+    _am.evren_ayarla(ev)
+    return ev
+
+
+def etken_yazisi(et):
+    """Panelde hesaplanan dış etkenin (petrol, kur…) tek cümlesi; hesaplanmadıysa None."""
+    return (et or {}).get("ozet") or None
+
+
+def bist_hisse(sembol, vturu="hisse"):
+    return vturu == "hisse" and sembol.endswith(".IS")
 
 
 @st.cache_data(ttl=900, show_spinner="Analiz motoru çalışıyor...")
-def analiz_motoru_onbellek(sembol, son_gun, dtum, haber=None):
+def analiz_motoru_onbellek(sembol, son_gun, dtum, haber=None, bilgi=(), etken=None, veri_notu=None):
     """SARTNAME 3: tek motor. Ekran yalnız bu nesneyi okur."""
     import analiz_motoru as _am
     endeks = ha.guvenli(lambda: benchmark_yukle("XU100.IS")) if sembol.endswith(".IS") else None
     if endeks is None or getattr(endeks, "empty", True):
         endeks = _am.onbellek_yukle("XU100.IS")
-    info = (BAGLAM.get("info") or {}) if BAGLAM.get("sembol") == sembol else {}
-    bilgi = {k: info.get(k) for k in ("earningsTimestamp", "earningsTimestampStart", "exDividendDate", "mostRecentQuarter")}
     ham = dtum[["Open", "High", "Low", "Close", "Volume"]]
-    return _am.analiz_et(sembol, ham, endeks, _analiz_evren(), info=bilgi, haber=haber)
+    return _am.analiz_et(sembol, ham, endeks, _analiz_evren(), info=dict(bilgi), haber=haber, etken=etken, veri_notu=veri_notu)
+
+
+def analiz_al(sembol, son_gun, dtum):
+    """Bütün ekranların (Özet, Analiz, kurumsal rapor, PDF) tek girişi: aynı girdiler, aynı Analiz nesnesi. Panelde çekilen
+    bilanço/temettü tarihi, son haber ve dış etken buradan motora gider; veri bayatsa motor 'VERİ YETERSİZ' der."""
+    import analiz_motoru as _am
+    b = BAGLAM if BAGLAM.get("sembol") == sembol else {}
+    info = b.get("info") or {}
+    bilgi = tuple((k, info.get(k)) for k in ("earningsTimestamp", "earningsTimestampStart", "exDividendDate"))
+    son, bek = pd.Timestamp(dtum.index[-1]).date(), _ens.beklenen_son_kapanis(sembol)
+    notu = (f"son fiyat {son:%d.%m.%Y} tarihli, {bek:%d.%m.%Y} kapanışı bekleniyordu: veri bayat"
+            if (bek - son).days > _am.BAYAT_GUN else None)
+    return analiz_motoru_onbellek(sembol, son_gun, dtum, b.get("haber_baslik"), bilgi, b.get("etken_yazi"), notu)
+
+
+def veri_satiri(sembol, dtum):
+    """Kaynak, son veri tarihi ve varsa hata nedeni (DUZELTME F4)."""
+    from veri import hata_nedeni
+    e = ha.guvenli(lambda: benchmark_yukle("XU100.IS"))
+    var = e is not None and not getattr(e, "empty", True)
+    m = (f"Kaynak: Yahoo Finance · son fiyat: {pd.Timestamp(dtum.index[-1]):%d.%m.%Y} kapanışı · BIST100: "
+         + (f"{pd.Timestamp(e.index[-1]):%d.%m.%Y}" if var else f"alınamadı ({hata_nedeni('XU100.IS') or 'neden bilinmiyor'}), "
+                                                                    "kayıtlı veri kullanıldı"))
+    h = hata_nedeni(sembol)
+    return m + (f" · eksik: {h}" if h else "")
+
+
+def analiz_karti(a, sembol, dtum):
+    """Özet ve Analiz sekmelerinin ortak karar kartı. Ekrana basmadan önce çelişki kilidi: kart, Telegram, PDF, grafik ve aynı günün
+    BIST 50 listesi (Bugün sayfası) karşılaştırılır; fark varsa karar gösterilmez, neden yazılır ve kaydedilir.
+    Dönüş: kart gösterildi mi."""
+    import analiz_ekran as _ae
+    import motor_liste as _ml
+    sorun = _ae.celiski(a) + _ae.liste_celiskisi(a, _ml.bul(ha.guvenli(_ml.oku), sembol))
+    if sorun:
+        _ae.celiski_kaydet(a, sorun)
+        st.error("Veri çelişkisi: ekranlar arasında fark bulundu, bu yüzden karar gösterilmiyor. Neden: "
+                 + "; ".join(sorun) + ". " + _ae.TAVSIYE_DEGIL)
+        return False
+    with st.container(border=True):
+        st.markdown(_ae.karar_karti_html(a), unsafe_allow_html=True)
+        al = ha.guvenli(lambda: _ae.al_listesi_satiri(sembol, _als.oku()))
+        if al:
+            st.caption(al)
+        st.caption(veri_satiri(sembol, dtum))
+    return True
 
 
 def analiz_ilk_bakis(a, dtum, sembol, para):
@@ -6189,23 +6336,14 @@ def analiz_ilk_bakis(a, dtum, sembol, para):
     (anlatım, iki senaryo, 6 şart, merdiven, son BOS/CHoCH), 6 bölümlü Trader koçu ve Kendi planını değerlendir.
     Yalnız Analiz nesnesini okur (analiz_ekran). Ekrana basmadan önce çelişki kilidi çalışır."""
     import analiz_ekran as _ae
-    sorun = _ae.celiski(a)
-    if sorun:
-        _ae.celiski_kaydet(a, sorun)
-        st.error("Veri çelişkisi: ekranlar arasında fark bulundu, bu yüzden karar gösterilmiyor. Neden: "
-                 + "; ".join(sorun) + ". " + _ae.TAVSIYE_DEGIL)
-        return
     sol, sag = st.columns([2, 3], gap="medium")
     with sol:
-        with st.container(border=True):
-            st.markdown(_ae.karar_karti_html(a), unsafe_allow_html=True)
-            al = ha.guvenli(lambda: _ae.al_listesi_satiri(sembol, _als.oku()))
-            if al:
-                st.caption(al)
+        if not analiz_karti(a, sembol, dtum):
+            return
     with sag:
         cz, yo = _ae.grafik_cizgileri(a)
-        tv_grafik(dtum, {"atr": a.atr}, None, sembol, para, yukseklik=330, sade=True, ek_cizgi=cz, yapi_olaylari=yo,
-                  donusler=_ae.donus_noktalari(a))
+        tv_grafik(dtum, {"atr": a.atr}, None, sembol, para, yukseklik=400, sade=True, ek_cizgi=cz, yapi_olaylari=yo,
+                  donusler=_ae.donus_noktalari(a), donus_yazisi=_ae.donus_yazisi(a))
     st.markdown("#### Anlatım")
     with st.container(border=True):
         st.markdown(_ae.ayrinti_karti_html(a), unsafe_allow_html=True)
@@ -6234,8 +6372,7 @@ def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):
     """Açılış ekranı (SARTNAME 5): önce tek motorun ilk bakışı ve koçu, kalanı 'Derin analiz' altında."""
     a = None
     if vturu == "hisse" and sembol.endswith(".IS"):
-        a = ha.guvenli(lambda: analiz_motoru_onbellek(
-            sembol, kv["son_gun"], dtum, (((haber_ak or {}).get("haberler") or [{}])[0] or {}).get("baslik")))
+        a = ha.guvenli(lambda: analiz_al(sembol, kv["son_gun"], dtum))
     if a is not None:
         analiz_ilk_bakis(a, dtum, sembol, para)
         st.divider()
@@ -6794,6 +6931,22 @@ def okuma_karti(ok):
 
 
 def analiz_ekrani(kv, mk, sembol, dtum, vturu, haber_ak=None):
+    """Analiz sekmesi: Özet'teki Analiz nesnesinin aynısı (karar kartı, anlatım, 6 şart, merdiven). Eski koç altta, 'eski motor'
+    etiketiyle durur; karar üretmez. Motorun çalışmadığı varlıklarda (ABD, altın, döviz) eski koç gösterilir."""
+    a = ha.guvenli(lambda: analiz_al(sembol, kv["son_gun"], dtum)) if bist_hisse(sembol, vturu) else None
+    if a is None:
+        eski_koc_ekrani(kv, mk, sembol, dtum, vturu, haber_ak)
+        return
+    import analiz_ekran as _ae
+    if analiz_karti(a, sembol, dtum):
+        with st.container(border=True):
+            st.markdown(_ae.ayrinti_karti_html(a), unsafe_allow_html=True)
+    with st.expander("Derin analiz: eski motor (yalnız bilgi, karar değildir)"):
+        st.caption("Bu bölüm eski motordan gelir; yukarıdaki kararla farklı görünebilir. Geçerli olan yukarıdaki karardır.")
+        eski_koc_ekrani(kv, mk, sembol, dtum, vturu, haber_ak)
+
+
+def eski_koc_ekrani(kv, mk, sembol, dtum, vturu, haber_ak=None):
     """Trader koçu biçimi: karar, gürültü temizliği, sade görünüm, koşullu plan, iptal/tuzak, araştırma notu."""
     import ozet as _oz
     ta = ha.guvenli(lambda: trader_onbellek(sembol, kv["son_gun"], dtum))
@@ -7142,7 +7295,7 @@ def main():
                    ("gorunum", "Özet")):
         st.session_state.setdefault(_k, _v)
 
-    ust1, ust2, ust3 = st.columns([1.3, 2, 0.7], vertical_alignment="bottom")
+    ust1, ust2, ust3 = st.container(key="ust_satir").columns([1.3, 2, 0.7], vertical_alignment="bottom")
     with ust1:
         tur_sec = st.selectbox("Varlık türü", ["Hisse (BIST / ABD)", "Altın & Emtia", "Döviz", "Endeksler", "Kripto"], key="tur_sec")
     with ust2:
@@ -7173,7 +7326,11 @@ def main():
             vturu = varlik_turu(sembol)
     if hist is None or hist.empty:
         iskelet.empty()
-        st.error(f"'{sembol}' için veri bulunamadı. Sembolü kontrol et (BIST için sonuna .IS ekle).")
+        from veri import hata_nedeni
+        neden = hata_nedeni(sembol, "fiyat")
+        ha.guvenli(lambda: (yukle_varlik.clear(sembol), yukle.clear(sembol)))       # boş sonuç 15 dakika önbellekte kalmasın
+        st.error(f"'{sembol}' için veri bulunamadı. " + (f"Neden: {neden}. " if neden else "")
+                 + "Sembolü kontrol et (BIST için sonuna .IS ekle) ya da biraz sonra yeniden dene. Kaynak: Yahoo Finance.")
         st.stop()
     if tur_sec.startswith("Hisse"):
         st.session_state["son_sembol"] = st.session_state.get("sembol_girdi", "")
@@ -7228,13 +7385,14 @@ def main():
     st.markdown(f"<div style='margin:2px 0 6px'><div style='color:#9CA3AF;font-size:.95rem'>{_e(ad_)} · "
                 f"<span class='mono'>{_e(sembol)}</span></div>"
                 f"<div style='display:flex;align-items:baseline;gap:12px'>"
-                f"<span class='mono' style='font-size:2.1rem;font-weight:600;letter-spacing:-.02em'>{son:,.2f} {_e(para)}</span>"
-                f"<span class='mono {'poz' if deg >= 0 else 'neg'}' style='font-size:1.1rem'>{deg * 100:+.2f}% bugün</span></div></div>",
+                f"<span class='mono' style='font-size:2.1rem;font-weight:600;letter-spacing:-.02em'>{tr_sayi(son)} {_e(para)}</span>"
+                f"<span class='mono {'poz' if deg >= 0 else 'neg'}' style='font-size:1.1rem'>{"+" if deg >= 0 else "-"}%{tr_sayi(abs(deg) * 100)} bugün</span></div></div>",
                 unsafe_allow_html=True)
     if mk_hata:
         st.error(f"Motor kararı üretilemedi: {mk_hata}")
     haber_ak = ha.guvenli(lambda: haber_akisi(sembol, info, haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])))
     kv = karar_verisi(mk, sembol, hist, dtum, vturu, info)
+    BAGLAM.update(haber_baslik=(((haber_ak or {}).get("haberler") or [{}])[0] or {}).get("baslik"), etken_yazi=etken_yazisi(kv["et"]))
     plan_, nk_ = kv["p"], kv["nk"]
     daha = st.segmented_control("Görünüm", ["Özet", "Analiz", "Olasılık", "TRADER", "Araçlar"], key="gorunum",
                                 label_visibility="collapsed") or "Özet"
@@ -7296,7 +7454,8 @@ def main():
                     _guvenli(lambda: a3_pdf_goster(dict(
                         sembol=sembol, ad=ad_, para=para, dtum=dtum, an_f=an_al, mk=mk, flags=flags, info=info, hist=hist, v=v, m=m,
                         son=son, onceki=onceki, fskor=fskor, kapsam=kapsam, gun=GUN, maliyet=MALIYET, gun_yil=gun_yil,
-                        bench=MOTOR_ENDEKS[sembol.endswith(".IS")] if vturu == "hisse" else "", plan=plan_, net=nk_)), "PDF")
+                        bench=MOTOR_ENDEKS[sembol.endswith(".IS")] if vturu == "hisse" else "", plan=plan_, net=nk_,
+                        analiz=ha.guvenli(lambda: analiz_al(sembol, kv["son_gun"], dtum)) if bist_hisse(sembol, vturu) else None)), "PDF")
     if mk and _kayit.mod() == "csv":   # sitede yazılmaz: ziyaretçilerin baktığı hisseler birikmesin (defteri akşam defteri yazar)
         _defter.deftere_yaz(sembol, mk, son, plan=plan_, etiket=(nk_ or {}).get("etiket"))
 

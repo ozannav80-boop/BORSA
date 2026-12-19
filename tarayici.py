@@ -728,6 +728,13 @@ def aksam_calis(simdi=None, yazdir=print):
     r = tam_tarama(simdi=simdi, yenile=True)
     import bugun as BG   # Bugün sayfasının özeti (yalnız piyasa verisi); yazılamazsa adım başarısız sayılır, sonra yeniden denenir
     BG.ozet_yaz(BG.ozet_olustur(r, simdi))
+    try:     # BIST 50 kararları (analiz_motoru): Bugün sayfası bunu okur; hatası tarayıcıyı durdurmaz
+        import motor_liste as ML
+        ml = ML.olustur(r["veri"], r["xu"], yazildi=f"{simdi:%Y-%m-%d %H:%M}")
+        ML.yaz(ml)
+        yazdir("Motor kararları: " + ML.gorunum(ml)["sayim"])
+    except Exception as ex:
+        yazdir(f"Motor kararları yazılamadı ({type(ex).__name__}: {str(ex)[:80]}).")
     try:     # AL listesi (AL_SINYALI_PLAN.md): hatası tarayıcıyı ve akşam defterini durdurmaz
         import al_sinyali as AS
         AS.aksam_calis(r["veri"], r["xu"], simdi, yazdir)

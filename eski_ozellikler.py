@@ -183,6 +183,8 @@ def adx_yorum(x):
 
 
 def otomatik_yorum_grafik(d, an, plan, haf, k_stop, k_hedef):
+    # Plan verilmeden de çalışır (eskiden TypeError): ADX doğrudan veriden; giriş/stop/hedef satırları yalnız plan varsa yazılır
+    _adx = plan["adx"] if plan else float(adx(d)[0].iloc[-1])
     s, fiyat, a = d.iloc[-1], an["fiyat"], an["atr"]
     ks = an["destek"][0][0] if an["destek"] else None
     kr = an["direnc"][0][0] if an["direnc"] else None
@@ -195,7 +197,7 @@ def otomatik_yorum_grafik(d, an, plan, haf, k_stop, k_hedef):
         egilim = "belirsiz"
     L = ["#### Otomatik yorum (kural tabanlı)", "**Mevcut durum**",
          f"- Göstergelerin ağırlığı: {an['yuk']} olumlu / {an['asg']} olumsuz / {an['nt']} nötr, yani eğilim **{egilim}**.",
-         f"- Trend gücü: ADX {plan['adx']:.0f} ({adx_yorum(plan['adx'])}); RSI {s['RSI']:.0f}."]
+         f"- Trend gücü: ADX {_adx:.0f} ({adx_yorum(_adx)}); RSI {s['RSI']:.0f}."]
     if haf:
         L.append("- Zaman dilimi uyumu: " + haf["uyum"])
     if hv and pd.notna(s["HACIM_ORT"]) and s["HACIM_ORT"] > 0:
@@ -207,32 +209,39 @@ def otomatik_yorum_grafik(d, an, plan, haf, k_stop, k_hedef):
         L.append("- Son 5 günde 20 günlük dip altında kapanış (aşağı kırılım) oldu" + (" ve hacim teyidi var." if (son5["KALT"] & son5["KTEYIT"]).any() else "; hacim teyidi yok."))
     L.append("\n**Senaryolar**")
     if kr:
-        h1 = an["direnc"][1][0] if len(an["direnc"]) > 1 else plan["hedef"]
-        L.append(f"- 🟢 **Yükseliş:** Günlük kapanış {fp(kr)} üstüne atarsa (hacim 20 günlük ortalamanın 1.5 katını aşarsa teyit güçlenir) ilk durak {fp(h1)}.")
+        h1 = an["direnc"][1][0] if len(an["direnc"]) > 1 else plan["hedef"] if plan else None
+        L.append(f"- 🟢 **Yükseliş:** Günlük kapanış {fp(kr)} üstüne atarsa (hacim 20 günlük ortalamanın 1.5 katını aşarsa teyit güçlenir)"
+                 + (f" ilk durak {fp(h1)}." if h1 is not None else " üstte başka yakın direnç görünmüyor."))
+    elif not plan:
+        L.append("- 🟢 **Yükseliş:** Üstte yakın direnç yok.")
     else:
         L.append(f"- 🟢 **Yükseliş:** Üstte yakın direnç yok; trend sürerse izleyen stop {fp(plan['izleyen'])} seviyesi takip edilebilir.")
     if ks:
-        d1 = an["destek"][1][0] if len(an["destek"]) > 1 else plan["stop"]
-        L.append(f"- 🔴 **Düşüş:** Günlük kapanış {fp(ks)} altına inerse ilk durak {fp(d1)}.")
+        d1 = an["destek"][1][0] if len(an["destek"]) > 1 else plan["stop"] if plan else None
+        L.append(f"- 🔴 **Düşüş:** Günlük kapanış {fp(ks)} altına inerse "
+                 + (f"ilk durak {fp(d1)}." if d1 is not None else "altta başka yakın destek görünmüyor."))
+    elif not plan:
+        L.append("- 🔴 **Düşüş:** Altta yakın destek yok.")
     else:
         L.append(f"- 🔴 **Düşüş:** Altta yakın destek yok; ATR bazlı ilk referans {fp(plan['stop'])}.")
     if ks and kr:
         L.append(f"- ⚪ **Yatay:** Fiyat {fp(ks)} – {fp(kr)} bandında kalırsa yatay seyir sürer"
-                 + (" (ADX de yatay piyasaya işaret ediyor)" if plan["adx"] < 20 else "")
+                 + (" (ADX de yatay piyasaya işaret ediyor)" if _adx < 20 else "")
                  + "; bu bant içinde trend sinyalleri sık yanıltır, kırılım yönü beklenir.")
     L.append("\n**Geçersiz kılma seviyesi**")
-    yuk_gecersiz = fp(ks - 0.5 * a) if ks else fp(plan["stop"])
-    asg_gecersiz = fp(kr + 0.5 * a) if kr else fp(fiyat + k_stop * a)
+    yuk_gecersiz = fp(ks - 0.5 * a) if ks else fp(plan["stop"] if plan else fiyat - 2 * a)
+    asg_gecersiz = fp(kr + 0.5 * a) if kr else fp(fiyat + (k_stop or 2) * a)
     if egilim == "yukarı":
         L.append(f"- Yükseliş görüşü, günlük kapanış **{yuk_gecersiz}** altına inerse geçersiz sayılır.")
     elif egilim == "aşağı":
         L.append(f"- Düşüş görüşü, günlük kapanış **{asg_gecersiz}** üstüne çıkarsa geçersiz sayılır.")
     else:
         L.append(f"- Net bir eğilim yok. Yukarı görüş {yuk_gecersiz} altında, aşağı görüş {asg_gecersiz} üstünde geçersiz olur.")
-    L.append("\n**Stop ve hedef (ATR tabanlı, uzun pozisyon varsayımıyla)**")
-    L.append(f"- Stop: **{fp(plan['stop'])}** (giriş − {k_stop:g}×ATR, fiyatın %{plan['risk_yuzde']:.1f}'i). "
-             f"Hedef: **{fp(plan['hedef'])}** (+{k_hedef:g}×ATR, %{plan['kazanc_yuzde']:.1f}). Risk/getiri: **{plan['rr']:.2f}**.")
-    L.append(f"- İzleyen stop (22 günlük zirve − 3×ATR): {fp(plan['izleyen'])}. Fiyat yükseldikçe bu seviye de yukarı taşınır.")
+    if plan:
+        L.append("\n**Stop ve hedef (ATR tabanlı, uzun pozisyon varsayımıyla)**")
+        L.append(f"- Stop: **{fp(plan['stop'])}** (giriş − {k_stop:g}×ATR, fiyatın %{plan['risk_yuzde']:.1f}'i). "
+                 f"Hedef: **{fp(plan['hedef'])}** (+{k_hedef:g}×ATR, %{plan['kazanc_yuzde']:.1f}). Risk/getiri: **{plan['rr']:.2f}**.")
+        L.append(f"- İzleyen stop (22 günlük zirve − 3×ATR): {fp(plan['izleyen'])}. Fiyat yükseldikçe bu seviye de yukarı taşınır.")
     L.append("\n**Yöntemin sınırları ve sinyalin yanıltabileceği durumlar**")
     L += ["- Göstergeler fiyattan türetilir ve gecikmelidir; hareketin bir kısmı olmadan sinyal vermezler.",
           "- Yatay piyasada (ADX < 20) trend ve kesişim sinyalleri sık yanlış çıkar.",
@@ -1223,7 +1232,7 @@ def bolumler(d, an, sembol="", para=""):
                                   float(d["Close"].iloc[-1]) + 3 * a))
     ekle("Stop avı / likidite", lambda: likidite_analizi(d, a))
     ekle("Benzer geçmiş", lambda: benzer_gecmis(d))
-    ekle("Kalite notu", lambda: [f"{fp(k[0])}: {kalite_notu(an, k[0], k[1])}" for k in (an.get("destek") or [])[:2]
+    ekle("Kalite notu", lambda: ["Teknik uyum puanıdır, kazanma olasılığı değildir."] + [f"{fp(k[0])}: {kalite_notu(an, k[0], k[1])}" for k in (an.get("destek") or [])[:2]
                                   + (an.get("direnc") or [])[:2] if len(k) >= 2 and not isinstance(k[1], dict)])
     ekle("Analist konuşması", lambda: analist_konusma(d, an, ns, ana_trend_oku(d, haf), kisa_vade_oku(d), sembol, para))
     ekle("Büyük oyuncu izi", lambda: buyuk_oyuncu_izi(d))

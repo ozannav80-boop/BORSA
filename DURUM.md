@@ -102,3 +102,17 @@ kendisi commit edilmedi.
   kaldırıldı (histerezis yok); ±0,1 ATR denemesi endeksi de aynı güne kesiyor (yoksa "veri bayat" kararı çıkıyordu). Yeni
   sayaçlar: geniş seviye, uzak seviye, uzak alım, oranı düşük alım, üstte uzun iptal, çelişki kilidi.
 - SARTNAME.md: yalnız "BEKLE'de fiyat yoksa yok der" ve net R/Ö satırları.
+
+## Madde 4: karar, anlatım, ekran (DUZELTME C ve F) — kod TAMAM (kanıt: tests/test_ekranlar_ayni.py; önce 13'ü de kaldı)
+- Tek liste `motor_liste.py`: Bugün sayfası, BIST 50 tarayıcısı ve hisse sayfası aynı motorun kararını gösteriyor. Akşam görevi
+  `olcum/sonuclar/motor_kararlari.json` yazar (yalnız piyasa verisi; boş veri dünkü kaydı ezmez). Eski tarama "Eski tarama
+  (ölçülmüş, geçmedi: gözlem)" başlığı altında duruyor, silinmedi.
+- Ek bulgu: Bugün sayfasının piyasa ışığı ile motorunki 750 günün 287'sinde farklıydı. Motor artık Bugün'ün ışığını kullanıyor
+  (kırmızı = BIST100 200 günlük ortalamasının altında; eskisinden sıkı). Sonuca göre seçilmedi, tek tanıma indirildi.
+- Güç listesi canlıda yalnız BIST 50 (eskiden bir ekran 52, diğeri 50 hisse kullanıyordu). Sitede önbellek yoksa toplu indirme.
+- Analiz sekmesi Özet'teki nesnenin aynısı; eski koç altta "eski motor" etiketiyle. PDF'in başında da aynı karar.
+- Çelişki kilidi: fark varsa karar yerine "Veri çelişkisi" ve nedeni; kayıt olcum/sonuclar/celiski_kaydi.jsonl.
+- Veri: kaynak, son veri tarihi, hata nedeni kartın altında; bayat veride "VERİ YETERSİZ".
+- Bilanço tepkisi yalnız açıklanma gününden; panelde çekilen bilanço, temettü, haber ve dış etken motora ulaşıyor.
+- "Güven %63" → "Teknik uyum puanı 63/100"; "Kalite puanı" → "Bilanço kalite skoru"; ikisinde de "kazanma olasılığı değildir".
+- Değişen eski test: tests/test_aksam_gorevi.py (yeni dosya gönderim listesinde olduğu için örnek depoya o da eklendi; sıkılık aynı).

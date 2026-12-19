@@ -1,0 +1,638 @@
+{
+ "surum": "motor-2",
+ "veri_gunu": "2026-12-18",
+ "yazildi": null,
+ "isik": "kirmizi",
+ "kararlar": [
+  {
+   "sembol": "AEFES.IS",
+   "gun": "2026-12-18",
+   "fiyat": 15.07,
+   "hisse": "ORTA",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 14.43,
+   "alim": [
+    {
+     "ad": "kirilim",
+     "kural": "Kırılım: 15,87 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
+     "giris": 15.87,
+     "zarar_kes": 15.41,
+     "hedef": 17.11
+    }
+   ]
+  },
+  {
+   "sembol": "AKBNK.IS",
+   "gun": "2026-12-18",
+   "fiyat": 57.05,
+   "hisse": "ORTA",
+   "giris": "UZAK DUR",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 54.55,
+   "alim": []
+  },
+  {
+   "sembol": "AKSEN.IS",
+   "gun": "2026-12-18",
+   "fiyat": 63.4,
+   "hisse": "ORTA",
+   "giris": "UZAK DUR",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 60.75,
+   "alim": []
+  },
+  {
+   "sembol": "ALARK.IS",
+   "gun": "2026-12-18",
+   "fiyat": 107.2,
+   "hisse": "GÜÇLÜ",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 103.1,
+   "alim": []
+  },
+  {
+   "sembol": "ASELS.IS",
+   "gun": "2026-12-18",
+   "fiyat": 354.25,
+   "hisse": "GÜÇLÜ",
+   "giris": "BEKLE",
+   "sart": 4,
+   "kanit": "ölçülmedi",
+   "iptal": 335.75,
+   "alim": [
+    {
+     "ad": "kirilim",
+     "kural": "Kırılım: 361,50 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
+     "giris": 361.5,
+     "zarar_kes": 350.0,
+     "hedef": 383.5
+    }
+   ]
+  },
+  {
+   "sembol": "ASTOR.IS",
+   "gun": "2026-12-18",
+   "fiyat": 162.1,
+   "hisse": "ORTA",
+   "giris": "BEKLE",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 142.9,
+   "alim": []
+  },
+  {
+   "sembol": "BIMAS.IS",
+   "gun": "2026-12-18",
+   "fiyat": 390.5,
+   "hisse": "GÜÇLÜ",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 369.25,
+   "alim": [
+    {
+     "ad": "kirilim",
+     "kural": "Kırılım: 417,75 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
+     "giris": 417.75,
+     "zarar_kes": 407.75,
+     "hedef": 440.5
+    }
+   ]
+  },
+  {
+   "sembol": "BRSAN.IS",
+   "gun": "2026-12-18",
+   "fiyat": 694.5,
+   "hisse": "GÜÇLÜ",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 670.0,
+   "alim": [
+    {
+     "ad": "kirilim",
+     "kural": "Kırılım: 714,50 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
+     "giris": 714.5,
+     "zarar_kes": 690.0,
+     "hedef": 759.5
+    }
+   ]
+  },
+  {
+   "sembol": "BTCIM.IS",
+   "gun": "2026-12-18",
+   "fiyat": 1.8,
+   "hisse": "ZAYIF",
+   "giris": "UZAK DUR",
+   "sart": 1,
+   "kanit": "ölçülmedi",
+   "iptal": 1.66,
+   "alim": []
+  },
+  {
+   "sembol": "CANTE.IS",
+   "gun": "2026-12-18",
+   "fiyat": 0.78,
+   "hisse": "ZAYIF",
+   "giris": "UZAK DUR",
+   "sart": 0,
+   "kanit": "ölçülmedi",
+   "iptal": 0.73,
+   "alim": []
+  },
+  {
+   "sembol": "CCOLA.IS",
+   "gun": "2026-12-18",
+   "fiyat": 80.3,
+   "hisse": "GÜÇLÜ",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 77.65,
+   "alim": [
+    {
+     "ad": "kirilim",
+     "kural": "Kırılım: 88,25 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
+     "giris": 88.25,
+     "zarar_kes": 85.6,
+     "hedef": 93.4
+    }
+   ]
+  },
+  {
+   "sembol": "CIMSA.IS",
+   "gun": "2026-12-18",
+   "fiyat": 40.9,
+   "hisse": "ORTA",
+   "giris": "UZAK DUR",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 39.12,
+   "alim": []
+  },
+  {
+   "sembol": "CVKMD.IS",
+   "gun": "2026-12-18",
+   "fiyat": 9.88,
+   "hisse": "ZAYIF",
+   "giris": "UZAK DUR",
+   "sart": 1,
+   "kanit": "ölçülmedi",
+   "iptal": 9.09,
+   "alim": []
+  },
+  {
+   "sembol": "CWENE.IS",
+   "gun": "2026-12-18",
+   "fiyat": 14.37,
+   "hisse": "ORTA",
+   "giris": "BEKLE",
+   "sart": 1,
+   "kanit": "ölçülmedi",
+   "iptal": 12.76,
+   "alim": []
+  },
+  {
+   "sembol": "DOAS.IS",
+   "gun": "2026-12-18",
+   "fiyat": 103.9,
+   "hisse": "ZAYIF",
+   "giris": "UZAK DUR",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 98.65,
+   "alim": []
+  },
+  {
+   "sembol": "ECILC.IS",
+   "gun": "2026-12-18",
+   "fiyat": 43.26,
+   "hisse": "ZAYIF",
+   "giris": "UZAK DUR",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 40.32,
+   "alim": []
+  },
+  {
+   "sembol": "EKGYO.IS",
+   "gun": "2026-12-18",
+   "fiyat": 15.17,
+   "hisse": "ORTA",
+   "giris": "UZAK DUR",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 14.51,
+   "alim": []
+  },
+  {
+   "sembol": "ENERY.IS",
+   "gun": "2026-12-18",
+   "fiyat": 15.0,
+   "hisse": "GÜÇLÜ",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 14.67,
+   "alim": []
+  },
+  {
+   "sembol": "ENKAI.IS",
+   "gun": "2026-12-18",
+   "fiyat": 78.3,
+   "hisse": "ORTA",
+   "giris": "UZAK DUR",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 73.95,
+   "alim": []
+  },
+  {
+   "sembol": "EREGL.IS",
+   "gun": "2026-12-18",
+   "fiyat": 30.18,
+   "hisse": "GÜÇLÜ",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 28.64,
+   "alim": [
+    {
+     "ad": "geri_cekilme",
+     "kural": "Geri çekilme: 29,14–29,48 arasına inip orada yeşil (açılışın üstünde) kapanış",
+     "giris": 29.48,
+     "zarar_kes": 28.64,
+     "hedef": 32.28
+    }
+   ]
+  },
+  {
+   "sembol": "FROTO.IS",
+   "gun": "2026-12-18",
+   "fiyat": 63.15,
+   "hisse": "ORTA",
+   "giris": "BEKLE",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 58.85,
+   "alim": []
+  },
+  {
+   "sembol": "GARAN.IS",
+   "gun": "2026-12-18",
+   "fiyat": 139.8,
+   "hisse": "GÜÇLÜ",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 134.9,
+   "alim": [
+    {
+     "ad": "kirilim",
+     "kural": "Kırılım: 147,70 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
+     "giris": 147.7,
+     "zarar_kes": 144.1,
+     "hedef": 157.1
+    }
+   ]
+  },
+  {
+   "sembol": "GLRMK.IS",
+   "gun": "2026-12-18",
+   "fiyat": 115.9,
+   "hisse": "ORTA",
+   "giris": "UZAK DUR",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 104.5,
+   "alim": []
+  },
+  {
+   "sembol": "GUBRF.IS",
+   "gun": "2026-12-18",
+   "fiyat": 269.0,
+   "hisse": "ORTA",
+   "giris": "BEKLE",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 241.5,
+   "alim": []
+  },
+  {
+   "sembol": "HALKB.IS",
+   "gun": "2026-12-18",
+   "fiyat": 34.98,
+   "hisse": "ORTA",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 31.86,
+   "alim": [
+    {
+     "ad": "kirilim",
+     "kural": "Kırılım: 35,32 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
+     "giris": 35.32,
+     "zarar_kes": 34.2,
+     "hedef": 38.1
+    }
+   ]
+  },
+  {
+   "sembol": "HEKTS.IS",
+   "gun": "2026-12-18",
+   "fiyat": 1.47,
+   "hisse": "ZAYIF",
+   "giris": "UZAK DUR",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 1.34,
+   "alim": []
+  },
+  {
+   "sembol": "ISCTR.IS",
+   "gun": "2026-12-18",
+   "fiyat": 11.09,
+   "hisse": "ORTA",
+   "giris": "BEKLE",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 10.65,
+   "alim": []
+  },
+  {
+   "sembol": "KCHOL.IS",
+   "gun": "2026-12-18",
+   "fiyat": 181.1,
+   "hisse": "GÜÇLÜ",
+   "giris": "UZAK DUR",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 176.9,
+   "alim": []
+  },
+  {
+   "sembol": "KRDMD.IS",
+   "gun": "2026-12-18",
+   "fiyat": 35.04,
+   "hisse": "GÜÇLÜ",
+   "giris": "UZAK DUR",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 33.58,
+   "alim": []
+  },
+  {
+   "sembol": "MAVI.IS",
+   "gun": "2026-12-18",
+   "fiyat": 26.36,
+   "hisse": "ZAYIF",
+   "giris": "UZAK DUR",
+   "sart": 0,
+   "kanit": "ölçülmedi",
+   "iptal": 25.12,
+   "alim": []
+  },
+  {
+   "sembol": "MGROS.IS",
+   "gun": "2026-12-18",
+   "fiyat": 415.0,
+   "hisse": "ZAYIF",
+   "giris": "UZAK DUR",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 398.75,
+   "alim": []
+  },
+  {
+   "sembol": "OYAKC.IS",
+   "gun": "2026-12-18",
+   "fiyat": 17.68,
+   "hisse": "ORTA",
+   "giris": "UZAK DUR",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 16.94,
+   "alim": []
+  },
+  {
+   "sembol": "PETKM.IS",
+   "gun": "2026-12-18",
+   "fiyat": 14.81,
+   "hisse": "ZAYIF",
+   "giris": "UZAK DUR",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 13.65,
+   "alim": []
+  },
+  {
+   "sembol": "PGSUS.IS",
+   "gun": "2026-12-18",
+   "fiyat": 167.9,
+   "hisse": "ORTA",
+   "giris": "UZAK DUR",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 162.2,
+   "alim": []
+  },
+  {
+   "sembol": "SAHOL.IS",
+   "gun": "2026-12-18",
+   "fiyat": 74.3,
+   "hisse": "ORTA",
+   "giris": "BEKLE",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 72.0,
+   "alim": []
+  },
+  {
+   "sembol": "SASA.IS",
+   "gun": "2026-12-18",
+   "fiyat": 1.28,
+   "hisse": "ZAYIF",
+   "giris": "UZAK DUR",
+   "sart": 0,
+   "kanit": "ölçülmedi",
+   "iptal": 1.19,
+   "alim": []
+  },
+  {
+   "sembol": "SISE.IS",
+   "gun": "2026-12-18",
+   "fiyat": 30.78,
+   "hisse": "ORTA",
+   "giris": "UZAK DUR",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 29.14,
+   "alim": []
+  },
+  {
+   "sembol": "TAVHL.IS",
+   "gun": "2026-12-18",
+   "fiyat": 284.25,
+   "hisse": "GÜÇLÜ",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 274.25,
+   "alim": [
+    {
+     "ad": "kirilim",
+     "kural": "Kırılım: 311,00 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
+     "giris": 311.0,
+     "zarar_kes": 301.0,
+     "hedef": 345.0
+    }
+   ]
+  },
+  {
+   "sembol": "TCELL.IS",
+   "gun": "2026-12-18",
+   "fiyat": 82.55,
+   "hisse": "ORTA",
+   "giris": "UZAK DUR",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 79.85,
+   "alim": []
+  },
+  {
+   "sembol": "THYAO.IS",
+   "gun": "2026-12-18",
+   "fiyat": 337.75,
+   "hisse": "GÜÇLÜ",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 328.25,
+   "alim": []
+  },
+  {
+   "sembol": "TOASO.IS",
+   "gun": "2026-12-18",
+   "fiyat": 288.0,
+   "hisse": "GÜÇLÜ",
+   "giris": "BEKLE",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 272.0,
+   "alim": []
+  },
+  {
+   "sembol": "TRALT.IS",
+   "gun": "2026-12-18",
+   "fiyat": 33.12,
+   "hisse": "ORTA",
+   "giris": "UZAK DUR",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 31.64,
+   "alim": []
+  },
+  {
+   "sembol": "TRMET.IS",
+   "gun": "2026-12-18",
+   "fiyat": 99.85,
+   "hisse": "ORTA",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 94.05,
+   "alim": []
+  },
+  {
+   "sembol": "TSKB.IS",
+   "gun": "2026-12-18",
+   "fiyat": 8.63,
+   "hisse": "ORTA",
+   "giris": "BEKLE",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 8.08,
+   "alim": [
+    {
+     "ad": "kirilim",
+     "kural": "Kırılım: 8,98 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
+     "giris": 8.98,
+     "zarar_kes": 8.73,
+     "hedef": 9.61
+    }
+   ]
+  },
+  {
+   "sembol": "TTKOM.IS",
+   "gun": "2026-12-18",
+   "fiyat": 41.98,
+   "hisse": "ORTA",
+   "giris": "UZAK DUR",
+   "sart": 3,
+   "kanit": "ölçülmedi",
+   "iptal": 40.16,
+   "alim": []
+  },
+  {
+   "sembol": "TUPRS.IS",
+   "gun": "2026-12-18",
+   "fiyat": 347.5,
+   "hisse": "GÜÇLÜ",
+   "giris": "BEKLE",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 321.25,
+   "alim": []
+  },
+  {
+   "sembol": "TURSG.IS",
+   "gun": "2026-12-18",
+   "fiyat": 2.59,
+   "hisse": "ZAYIF",
+   "giris": "UZAK DUR",
+   "sart": 1,
+   "kanit": "ölçülmedi",
+   "iptal": 2.47,
+   "alim": []
+  },
+  {
+   "sembol": "ULKER.IS",
+   "gun": "2026-12-18",
+   "fiyat": 57.5,
+   "hisse": "ZAYIF",
+   "giris": "UZAK DUR",
+   "sart": 0,
+   "kanit": "ölçülmedi",
+   "iptal": 54.7,
+   "alim": []
+  },
+  {
+   "sembol": "VAKBN.IS",
+   "gun": "2026-12-18",
+   "fiyat": 26.28,
+   "hisse": "ORTA",
+   "giris": "BEKLE",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 24.9,
+   "alim": []
+  },
+  {
+   "sembol": "YKBNK.IS",
+   "gun": "2026-12-18",
+   "fiyat": 30.94,
+   "hisse": "ORTA",
+   "giris": "BEKLE",
+   "sart": 2,
+   "kanit": "ölçülmedi",
+   "iptal": 30.06,
+   "alim": []
+  }
+ ]
+}

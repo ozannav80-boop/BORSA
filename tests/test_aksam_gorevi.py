@@ -320,6 +320,10 @@ def test_gonder_yalnizca_listedeki_dosyalar_gider(depo):
     al_sinyali.yaz({"veri_gunu": "2026-12-31", "rejim": "negatif", "endeks": 10700.0, "sma200": 13200.0, "n_hisse": 50,
                     "sinyal": [], "yakin": [], "yazildi": "2026-12-31 19:20", "canli": {}},
                    yerel / "olcum" / "sonuclar" / "al_listesi.json")
+    import motor_liste                                              # BIST 50 kararları da siteye gider (GOREV_10 / DUZELTME F1)
+    motor_liste.yaz({"surum": motor_liste.SURUM, "veri_gunu": "2026-12-31", "yazildi": "2026-12-31 19:20", "isik": "kirmizi",
+                     "kararlar": [{"sembol": "THYAO.IS", "gun": "2026-12-31", "fiyat": 300.0, "hisse": "ORTA", "giris": "UZAK DUR",
+                                   "sart": 1, "kanit": "ölçülmedi", "iptal": 290.0, "alim": []}]}, yerel / "olcum" / "sonuclar" / "motor_kararlari.json")
     ok, m = A.gonder(yerel, git=git, dene=True)
     assert ok and "siralama_defteri.csv" in m and "tarama_ozeti.json" in m and "takip" not in m
     assert _g(yerel, "rev-parse", "HEAD") == _g(uzak, "rev-parse", "main")   # dene: hiçbir şey değişmedi

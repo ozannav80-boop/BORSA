@@ -47,7 +47,8 @@ BASARI_ORANI = 0.90
 
 # Siteye gereken, kişisel veri içermeyen dosyalar. Portföy, takip, işlem ve diğer canlı defterler burada YOK.
 GONDERILECEK = ("siralama_defteri.csv", "olcum/sonuclar/siralama.json", "olcum/sonuclar/aksam_durum.json",
-                "olcum/sonuclar/tarama_ozeti.json", "olcum/sonuclar/al_listesi.json")
+                "olcum/sonuclar/tarama_ozeti.json", "olcum/sonuclar/al_listesi.json",
+                "olcum/sonuclar/motor_kararlari.json")
 # Bu adlar hiçbir koşulda gönderilmez (ikinci kilit; .gitignore'daki kişisel kayıtlar).
 ASLA = ("portfoy", "takip", "islem_gunlugu", "sanal_islemler", "gercek_islemler", "analist_cagrilari",
         "trader_ayar", "tahmin_defteri", "secret", "token", ".env", "aksam_ayar", "telegram", "bildirim")
@@ -309,6 +310,14 @@ def kisisel_veri_denetimi(kok=KOK, dosyalar=GONDERILECEK):
         except Exception:
             ic = ["okunamadı"]
         sorun += [f"al_listesi.json: {s}" for s in ic]
+    f = Path(kok) / "olcum" / "sonuclar" / "motor_kararlari.json"
+    if f.exists():                       # BIST 50 kararları: yalnız piyasa verisi ve BIST 50 hisseleri
+        import motor_liste
+        try:
+            ic = motor_liste.denetle(json.loads(f.read_text(encoding="utf-8")))
+        except Exception:
+            ic = ["okunamadı"]
+        sorun += [f"motor_kararlari.json: {s}" for s in ic]
     return sorun
 
 

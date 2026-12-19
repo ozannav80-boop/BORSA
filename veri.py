@@ -18,6 +18,44 @@ SENTETIK = {"GRAM-ALTIN": ("GC=F", "Gram Altın (TL, hesaplanan)"), "GRAM-GUMUS"
 ONS_GRAM = 31.1035
 
 
+# ======================= HATA NEDENİ =======================
+HATA = {}                        # {(ne, sembol): neden}. Fonksiyonlar yine None döndürür; neden buradan ekrana yazılır.
+
+
+def _neden(ex):
+    m = f"{type(ex).__name__} {ex}".lower()
+    if "ratelimit" in m or "too many" in m or "429" in m:
+        return "Yahoo geçici olarak çok istek dedi"
+    if any(k in m for k in ("connection", "timeout", "resolve", "network", "curl", "bağlantı")):
+        return "internet bağlantısı kurulamadı"
+    return f"beklenmeyen hata ({type(ex).__name__})"
+
+
+def _hata(ne, sembol, ex=None):
+    """ex None ise 'başarılı ama boş' demektir."""
+    HATA[(ne, sembol)] = _neden(ex) if ex is not None else "Yahoo bu sembol için veri döndürmedi"
+
+
+def hata_nedeni(sembol, ne=None):
+    """Son yüklemede oluşan hata(lar)ın sade metni; yoksa None."""
+    m = [f"{n}: {v}" for (n, s), v in HATA.items() if s == sembol and (ne is None or n == ne)]
+    return "; ".join(m) or None
+
+
+def _gecmis(ne, sembol, **k):
+    """Yahoo geçmişi; hata ya da boş sonuçta None ve HATA kaydı, başarıda kayıt silinir."""
+    try:
+        h = fiyatsiz_satirlari_at(yf.Ticker(sembol).history(auto_adjust=True, **k))   # bölünme/temettüye göre düzeltilmiş
+    except Exception as ex:
+        _hata(ne, sembol, ex)
+        return None
+    if h is None or h.empty:
+        _hata(ne, sembol)
+    else:
+        HATA.pop((ne, sembol), None)
+    return h
+
+
 # ======================= YÜKLEME =======================
 def fiyatsiz_satirlari_at(h):
     """Yahoo bazen son günü fiyatsız (NaN) ama hacimli döndürür; o satırlar atılır."""
@@ -31,16 +69,16 @@ def yukle(sembol):
     from concurrent.futures import ThreadPoolExecutor
 
     def _hist():
-        try:
-            return fiyatsiz_satirlari_at(yf.Ticker(sembol).history(period="max", auto_adjust=True))  # bölünme/temettüye göre düzeltilmiş
-        except Exception:
-            return None
+        return _gecmis("fiyat", sembol, period="max")
 
     def _v():
         try:
-            return ha.veri_topla(sembol)
-        except (SystemExit, Exception):
+            r = ha.veri_topla(sembol)
+        except (SystemExit, Exception) as ex:
+            _hata("şirket bilgisi", sembol, ex if not isinstance(ex, SystemExit) else None)
             return None
+        HATA.pop(("şirket bilgisi", sembol), None)
+        return r
 
     with ThreadPoolExecutor(max_workers=2) as ex:      # tam geçmiş ve şirket bilgisi aynı anda
         fh, fv = ex.submit(_hist), ex.submit(_v)
@@ -49,19 +87,13 @@ def yukle(sembol):
 
 @st.cache_data(ttl=900, show_spinner="Endeks verisi çekiliyor...")
 def benchmark_yukle(sembol):
-    try:
-        return fiyatsiz_satirlari_at(yf.Ticker(sembol).history(period="max", auto_adjust=True))
-    except Exception:
-        return None
+    return _gecmis("endeks", sembol, period="max")
 
 
 @st.cache_data(ttl=900, show_spinner=False)
 def saatlik_yukle(sembol):
     """Son günlerin 60 dakikalık verisi (motorun 60 dk onayı için)."""
-    try:
-        return yf.Ticker(sembol).history(period="5d", interval="60m", auto_adjust=True)
-    except Exception:
-        return None
+    return _gecmis("60 dakikalık veri", sembol, period="5d", interval="60m")
 
 
 def varlik_turu(sembol):
@@ -93,7 +125,8 @@ def yukle_varlik(sembol):
             ons = yf.Ticker(ana).history(period="max", auto_adjust=True)
             kur = yf.Ticker("USDTRY=X").history(period="max", auto_adjust=True)
             hist = sentetik_gram(ons, kur)
-        except Exception:
+        except Exception as ex:
+            _hata("fiyat", sembol, ex)
             hist = None
         return hist, {"info": {"currency": "TRY", "longName": ad}, "fin": None, "bs": None, "cf": None}
     hist, v = yukle(sembol)
