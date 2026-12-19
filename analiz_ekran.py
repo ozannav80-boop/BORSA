@@ -43,13 +43,14 @@ def alim_satirlari(a):
     out = []
     for z in kp["uygunlar"]:
         bas, m = z["kural"].split(": ", 1)
-        out.append((bas, f"{m}. Bu alımın zarar kesi {_f(z['zarar_kes'])}, hedefi {_f(z['hedef'])}."))
+        out.append((bas, f"{m}. Bu alımın zarar kesi {_f(z['zarar_kes'])}, hedefi {_f(z['hedef'])}."
+                    + (f" Giriş payı çok dar: {_f(z['en_fazla'])} üstünde açılırsa plan geçersizdir." if z["pay_dar"] else "")))
     g, t = kp["geri_cekilme"], _am.inis_dibi_kirar(a)
     if t is not None:
         out.append(("Not", f"Fiyat {_f(g['ust'])} fiyatına inerse son dip {_f(t)} altına da inmiş olur; o gün karar yeniden hesaplanır, "
                            "UZAK DUR'a dönebilir."))
     if a.piyasa.get("isik") == "kirmizi":
-        out.append(("Dikkat", "Borsanın geneli zayıf: bu yerler yalnız izlenir, alım yapılmaz."))
+        out.append(("Dikkat", "Borsa zayıfken bu yerler yalnız izlenir, alım yapılmaz."))
     return out
 
 
@@ -131,6 +132,18 @@ def ilk_bakis(a):
             "sartlar": k["sartlar"], "sart_sayisi": k["sart_sayisi"], "beklenen": k.get("beklenen_metin"), "nedenler": k["nedenler"]}
 
 
+def sart_metni(a, s, merd):
+    """Şart satırı. Seviyenin dönüş günleri fiyat merdiveninde yazıyorsa burada ikinci kez yazılmaz."""
+    for b in a.seviyeler["hepsi"]:
+        if ", " + b["neden"] in s["metin"] and any(z[0] == b["ana"] and z[2].startswith(b["neden"]) for z in merd):
+            return s["metin"].replace(", " + b["neden"], " (dönüş günleri fiyat merdiveninde)")
+    if a.karar["giris"] == "UZAK DUR" and s["ad"] == "Kazanç / zarar" and s["tamam"]:
+        return s["metin"] + "; yalnız hesap, alım nedeni değil"
+    if a.karar["giris"] == "BEKLE" and s["ad"] == "Kazanç / zarar" and not s["tamam"] and a.seviyeler["kapilar"]["geri_cekilme"]["kod"] == "dar":
+        return "kazanç yeri dar (hesabı yukarıda, alım yeri bölümünde)"
+    return s["metin"]
+
+
 def _baslik(m):
     return f"<div style='font-size:.72rem;color:{GRI};margin-top:8px;letter-spacing:.04em'>{m}</div>"
 
@@ -160,7 +173,7 @@ def ayrinti_karti_html(a):
     ib, p = ilk_bakis(a), _am.parcalar(a)
     rk = {"direnc": "#F87171", "fiyat": "#F9FAFB", "destek": "#34D399", "zayif": GRI, "hareketli": GRI}
     sart = "".join(f"<div style='font-size:.85rem;color:{YAZI if s['tamam'] else GRI}'>{'✓' if s['tamam'] else '✗'} <b>{_e(s['ad'])}</b>: "
-                   f"{_e(s['metin'])}</div>" for s in ib["sartlar"])
+                   f"{_e(sart_metni(a, s, ib['merdiven']))}</div>" for s in ib["sartlar"])
     m = "".join(f"<div style='display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed #1F2937;"
                 f"color:{rk[t]};font-size:{'.8rem' if t in ('zayif', 'hareketli') else '.92rem'};"
                 f"font-weight:{700 if t == 'fiyat' else 400}'><span style='overflow-wrap:anywhere'>{_e(et)}</span>"
@@ -185,14 +198,14 @@ def koc_bolumleri(a):
         gun = _t(b["asildi_tarih"]) if b.get("asildi_tarih") is not None else None
         al, us = _f(b["alt"]), _f(b["ust"])                  # seviye bir bant olabilir: cümle bandın hangi ucu olduğunu söyler
         if b["rol"] == "destek":
-            return (f"fiyat {gun} günü {us} üstüne çıktı, " if gun else "fiyat ") + f"geri geldiğinde {al} altında kapanmadı: destek olarak çalışıyor"
+            return (f"fiyat {gun} günü {us} üstüne çıktı, " if gun else "fiyat ") + f"geri geldiğinde {al} altında günlük kapanış yapmadı: destek olarak çalışıyor"
         if b["rol"] == "direnç":
-            return (f"fiyat {gun} günü {al} altına indi, " if gun else "fiyat ") + f"geri geldiğinde {us} üstünde kapanmadı: direnç olarak çalışıyor"
+            return (f"fiyat {gun} günü {al} altına indi, " if gun else "fiyat ") + f"geri geldiğinde {us} üstünde günlük kapanış yapmadı: direnç olarak çalışıyor"
         if gun and b["ust"] < a.fiyat:
-            return f"fiyat {gun} günü {us} üstüne çıktı, o günden beri geri gelmedi: destek olarak henüz denenmedi"
+            return f"fiyat {gun} günü {us} üstüne çıktı, o günden beri geri gelmedi"
         if gun:
-            return f"fiyat {gun} günü {al} altına indi, o günden beri geri gelmedi: direnç olarak henüz denenmedi"
-        return "bugünkü yönden henüz denenmedi"
+            return f"fiyat {gun} günü {al} altına indi, o günden beri geri gelmedi"
+        return "bugünkü yönden denenmesi bekleniyor"
     seviye = [f"{_f(b['ana'])}: {rol(b)}" for b in sv["direncler"][::-1] + sv["destekler"]]
     if not sv["direncler"]:
         seviye.insert(0, "Fiyatın yakınında güçlü direnç yok")

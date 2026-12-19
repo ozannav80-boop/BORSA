@@ -245,9 +245,9 @@ def olay_cumlesi(e, bugun=None):
     gd = e.get("geri_dondu")
     birim = "gün" if e.get("vade", "gunluk") == "gunluk" else "hafta"
     dn = (f"3 {birim} içinde seviyenin öbür tarafına geri döndü (tutunamadı)" if gd else
-          f"3 {birim} içinde geri dönmedi" if gd is False else f"3 {birim} henüz dolmadı")
+          f"3 {birim} içinde {'günlük' if birim == 'gün' else 'haftalık'} kapanış geri dönmedi" if gd is False else f"3 {birim} henüz dolmadı")
     gc = (f"bugünkü kapanış {'yeniden' if gd or e.get('arada_dondu') else 'hâlâ'} kırılım tarafında" if e.get("gecerli") else
-          "bugünkü kapanış seviyenin öbür tarafında: olay artık geçerli değil")
+          "bugünkü kapanış seviyenin öbür tarafında: bu kırılım artık geçersiz")
     vade = "günlük" if e.get("vade", "gunluk") == "gunluk" else "haftalık"
     tur = {"BOS": "BOS", "CHoCH": "CHoCH", "KIRILIM": "kırılım"}[e["tur"]]
     return (f"{tarih}: {vade} {tur} {yon} — {_f(e['seviye'])} {ne} kapanış ({_f(e['kapanis'])}"

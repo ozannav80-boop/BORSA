@@ -45,6 +45,7 @@ UZUN_UZAK = 0.15               # uzun vade iptali fiyattan %15'ten uzaksa "plan 
 BAYAT_GUN = 5                  # son mum endeksten 5 takvim gününden eskiyse veri bayat
 ZK_MIN_ATR = 1.0               # zarar kes girişten en az 1 ATR uzak
 ZK_PAY_ATR = 0.25              # zarar kes destek bölgesinin 0,25 ATR altında
+PAY_DAR_ATR = 0.25            # giriş ile en yüksek giriş arası bundan azsa "giriş payı çok dar" yazılır (yalnız uyarı)
 RO_MIN = 1.5                   # ilk güçlü dirence masraf sonrası (net) kazanç/zarar oranı en az 1,5
 KOVALAMA_ATR = 2.0             # 20 günlük ortalamadan 2 ATR uzak = kovalama
 HACIM_GUN = 20
@@ -67,6 +68,8 @@ def _y(x, nd=1, isaret=True):
     if x is None or (isinstance(x, float) and not math.isfinite(x)):
         return "—"
     s = f"{x * 100:+.{nd}f}" if isaret else f"{x * 100:.{nd}f}"
+    if not any(z in s for z in "123456789"):                          # yuvarlanınca sıfır: '%-0,0' yazılmaz
+        s = s.lstrip("+-")
     return "%" + s.replace(".", ",")
 
 
@@ -547,8 +550,10 @@ def _kapi_hesap(b, giris, guclu_b, atr, bist):
     if hb is None:
         return {"zarar_kes": zk, "hedef": None, "hedef_bolge": None, "net_ro": None, "brut_ro": None, "en_fazla": None}
     hedef = yuvarla(hb["alt"], bist, -1)
+    ef = en_fazla_giris(zk, hedef, bist)
     return {"zarar_kes": zk, "hedef": hedef, "hedef_bolge": hb, "net_ro": net_ro(giris, zk, hedef, bist),
-            "brut_ro": (hedef - giris) / (giris - zk), "en_fazla": en_fazla_giris(zk, hedef, bist)}
+            "brut_ro": (hedef - giris) / (giris - zk), "en_fazla": ef,
+            "pay_dar": ef is not None and ef - giris < PAY_DAR_ATR * atr}
 
 
 def _kapi(ad, b=None, **k):
@@ -556,7 +561,7 @@ def _kapi(ad, b=None, **k):
     denenmedi / uzak / hedefsiz / dar / hacimsiz), kod_bolge: nedenin sözünü ettiği seviye. Başka cümleler yazıya değil koda bakar."""
     out = {"ad": ad, "uygun": False, "onay": False, "dayanak": b is not None, "giris": None, "alt": None, "ust": None,
            "zarar_kes": None, "hedef": None, "hedef_bolge": None, "net_ro": None, "brut_ro": None, "en_fazla": None,
-           "bolge": b, "neden": "", "kural": "", "kod": None, "kod_bolge": b}
+           "bolge": b, "neden": "", "kural": "", "kod": None, "kod_bolge": b, "pay_dar": False}
     out.update(k)
     if not out["uygun"]:
         out.update(giris=None, zarar_kes=None, hedef=None, en_fazla=None)
@@ -875,8 +880,6 @@ def risk(x, sv, ip, atr, bist=True, sermaye=VARSAYILAN_SERMAYE, risk_orani=VARSA
         m += (f"En fazla {_f(en_fazla)} TL'den girilirse oran 1,5 kalır; bu bir alım yeri değil, üst sınırdır. "
               f"{_f(sermaye, 0)} TL sermaye ve %{risk_orani * 100:.0f} riskle {lot} lot (zarar kes çalışırsa kayıp {_f(r * lot, 0)} TL, "
               f"masraf hariç). Günlük limit %{GUNLUK_LIMIT * 100:.0f}: hisse tabana ({_f(taban)}) boşlukla açılırsa kayıp {_f(taban_kayip, 0)} TL olabilir.")
-        if en_fazla is not None and en_fazla - giris < 0.25 * atr:
-            m += " Giriş payı çok dar: fiyat bu üst sınırın üstünde açılırsa plan geçersizdir."
     out["metin"] = m.strip()
     return out
 
@@ -1013,11 +1016,10 @@ def _sartlar(guc, pz, yapi, sv, ho, kr):
     kapi = kp["aktif"] or (g if g["dayanak"] else k if k["dayanak"] else None)
     yg, yh = yapi["gunluk"]["yon"], yapi["haftalik"]["yon"]
     isik = pz.get("isik")
-    s = [(isik in ("yesil", "sari"), {"yesil": "borsanın geneli güçlü", "sari": "borsanın geneli kararsız", "kirmizi":
-                                      "borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında)"}.get(isik, "endeks verisi yok"))]
+    s = [(isik in ("yesil", "sari"), {"yesil": "piyasa ışığı yeşil", "sari": "piyasa ışığı sarı", "kirmizi":
+                                      "BIST100 uzun vadeli ortalamasının altında"}.get(isik, "endeks verisi yok"))]
     et = guc.get("etiket")
-    s.append((et in ("GÜÇLÜ", "ORTA"), {"GÜÇLÜ": "hisse endekse göre güçlü", "ORTA": "hisse endekse göre orta güçte", "ZAYIF":
-                                       "hisse endekse göre zayıf"}[et] + f" ({ay_sonu_adi(guc.get('liste_tarihi'))} sıralaması)"
+    s.append((et in ("GÜÇLÜ", "ORTA"), f"{ay_sonu_adi(guc.get('liste_tarihi'))} güç puanı sınırın ({GUC_ZAYIF}) " + ("altında" if et == "ZAYIF" else "üstünde")
               if et in ("GÜÇLÜ", "ORTA", "ZAYIF") else "hisse gücü için veri yok"))
     if kr["tur"] == "basarisiz_kirilim":
         s.append((False, "son yukarı kırılım tutunamadı"))
@@ -1063,7 +1065,8 @@ def karar(guc, pz, yapi, sv, ho, kr, rk, uy, ip, veri=None):
     elif kr["tur"] == "basarisiz_kirilim" or (yg == "dusus" and yh == "dusus") or (hisse == "ZAYIF" and isik == "kirmizi"):
         giris, nedenler = "UZAK DUR", []
         if kr["tur"] == "basarisiz_kirilim":
-            nedenler.append("Fiyat bir direnci aştı ama tutunamayıp geri döndü.")
+            u = next((u for u in uy or [] if u["tur"] == "basarisiz_yukari" and u.get("seviye") is not None), None)
+            nedenler.append(f"Fiyat {_f(u['seviye']) + ' direncini' if u else 'bir direnci'} aştı ama tutunamayıp geri döndü.")
         if yg == "dusus" and yh == "dusus":
             nedenler.append("Hem günlük hem haftalık grafikte tepeler ve dipler alçalıyor.")
         if hisse == "ZAYIF" and isik == "kirmizi":

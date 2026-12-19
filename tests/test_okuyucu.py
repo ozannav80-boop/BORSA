@@ -202,7 +202,7 @@ def test_kapanmadi_cumlesi_dogru_fiyati_soyler(analizler):
     var = 0
     for a in analizler:
         x = AM.kes(AM.naif(ev[a.sembol]), a.tarih)["Close"]
-        for m in re.finditer(r"fiyat (\d\d\.\d\d\.\d{4}) günü [\d.,]+ (?:üstüne çıktı|altına indi), geri geldiğinde ([\d.,]+) (altında|üstünde) kapanmadı", _koc(a)):
+        for m in re.finditer(r"fiyat (\d\d\.\d\d\.\d{4}) günü [\d.,]+ (?:üstüne çıktı|altına indi), geri geldiğinde ([\d.,]+) (altında|üstünde) günlük kapanış yapmadı", _koc(a)):
             var += 1
             p = float(m[2].replace(".", "").replace(",", "."))
             son = x[x.index > AM.pd.to_datetime(m[1], format="%d.%m.%Y")]
@@ -391,5 +391,109 @@ def test_anlatim_kelime_sinirini_asmaz(analizler):
     for canli in (False, True):                                       # YKBNK: yalnız güncel veriyle 111 kelime çıkmıştı
         ev, e = AM.evren_yukle(canli=canli), AM.onbellek_yukle("XU100.IS", canli=canli)
         son += [a for s in ev if (a := AM.analiz_et(s, ev[s], e, ev, benzer=False))]
+    uzun = {"TOASO": ("2026-01-13", "2026-01-15", "2026-05-12"), "KCHOL": ("2026-01-22",), "ISCTR": ("2026-11-19",), "GARAN": ("2026-02-05",),
+            "FROTO": ("2026-01-19",), "EREGL": ("2026-04-27",), "BRSAN": ("2025-12-31",), "TSKB": ("2026-11-11",)}
+    son += [a for s, g in uzun.items() for t in g                      # 12.500 analizin taramasında sınırı aşan günler (111-113 kelime)
+            if s + ".IS" in ev and (a := AM.analiz_et(s + ".IS", ev[s + ".IS"], e, ev, tarih=t, benzer=False))]
     for a in analizler + son:
         assert len(" ".join(a.anlatim).split()) <= 110, (_ad(a), len(" ".join(a.anlatim).split()))
+
+
+def _ekran(a):
+    """Hisse sayfasında aynı anda duran metin: kart, ayrıntı ve koç (HTML'siz)."""
+    import html
+    duz = lambda h: html.unescape(re.sub(r"<[^>]+>", " | ", h))
+    return duz(AE.karar_karti_html(a)) + " | " + duz(AE.ayrinti_karti_html(a)) + " | " + " | ".join(b["metin"] for b in AE.koc_bolumleri(a))
+
+
+def test_ayni_donus_gunleri_ekranda_iki_kez_yazmaz(analizler):
+    """GOREV_10 karnesi 8: '2 kez döndü: 26.08 ve 02.12' hem 6 şartta hem fiyat merdiveninde yazıyordu (300 analizin 232'si)."""
+    for a in analizler:
+        n = [x.strip() for x in re.findall(r"\d+ kez döndü: [^|;(]+", _ekran(a))]
+        assert len(n) == len(set(n)), (_ad(a), n)
+        for b in a.seviyeler["destekler"] + a.seviyeler["direncler"]:         # bilgi kaybolmadı: merdivende duruyor
+            assert any(b["neden"] in z[2] for z in AE.merdiven(a)), (_ad(a), b["ana"])
+
+
+def test_denenmedi_notu_kocta_ve_senaryoda_tekrarlanmaz(analizler):
+    """TUPRS: 324,50 için 'henüz denenmedi' aşağı senaryoda, merdivende ve koçta, üç kez yazıyordu. Yeri merdiven."""
+    for a in analizler:
+        assert "henüz denenmedi" not in _koc(a) and "henüz denenmedi" not in AN.asagi(a), _ad(a)
+        for b in a.seviyeler["destekler"]:
+            assert any(z[0] == b["ana"] and ("henüz denenmedi" in z[2]) == (b["rol"] != "destek") for z in AE.merdiven(a)), _ad(a)
+
+
+def test_dar_giris_payi_kartta_yazar(analizler):
+    """ASELS: alım için yalnız 0,25 TL pay vardı; plan neredeyse uygulanamazdı ama bunu yalnız koç bölümü söylüyordu."""
+    n = 0
+    for a in analizler:
+        kart = AE.karar_karti_html(a)
+        if a.karar["giris"] not in ("BEKLE", "ŞARTLAR TAMAM"):
+            continue
+        for z in a.seviyeler["kapilar"]["uygunlar"]:
+            dar = z["en_fazla"] - z["giris"] < 0.25 * a.atr
+            n += dar
+            assert (f"Giriş payı çok dar: {AM._f(z['en_fazla'])} üstünde" in kart) == dar, (_ad(a), z["giris"], z["en_fazla"])
+        assert "Giriş payı çok dar" not in _koc(a), _ad(a)                    # aynı uyarı ikinci kez yazılmaz
+    assert n
+
+
+def test_iki_direnc_yakin_sozu_neye_yakin_soyler(analizler):
+    """SASA: 'iki direnç çok yakın' fiyata yakın sanılıyordu; oysa birbirlerine yakınlar."""
+    for a in analizler:
+        assert "iki direnç çok yakın" not in AN.yukari(a), _ad(a)
+
+
+def test_zayif_nokta_kararin_nedenini_tekrar_etmez(analizler):
+    """TCELL: 'haftalık grafikte tepeler ve dipler alçalıyor', PGSUS: 'üstüne çıkış tutmadı' hem zayıf noktada hem kararın nedenindeydi."""
+    n = {"dusus": 0, "tutmadi": 0}
+    for a in analizler:
+        neden, z = " ".join(a.karar["nedenler"]), AN._zayif_nokta(a)
+        if a.karar["giris"] != "UZAK DUR":
+            continue
+        if "tepeler ve dipler alçalıyor" in neden:
+            n["dusus"] += 1
+            assert "alçalıyor" not in z, (_ad(a), z)
+        if "tutunamayıp" in neden:
+            n["tutmadi"] += 1
+            assert "çıkış tutmadı" not in z, (_ad(a), z)
+            u = next((u for u in a.uyarilar if u["tur"] == "basarisiz_yukari"), None)
+            assert u is None or AM._f(u["seviye"]) in neden, (_ad(a), neden)          # hangi seviye olduğu kaybolmasın
+        if "Hisse endeksten zayıf" in neden:
+            assert "endeksten zayıf" not in AN._guc(a) and "borsanın geneli" not in AN._guc(a), (_ad(a), AN._guc(a))
+    assert n["dusus"] and n["tutmadi"], n
+
+
+def test_sart_listesi_guc_ve_piyasa_cumlesini_tekrar_etmez(analizler):
+    """Aynı kartta 'borsanın geneli zayıf' ve 'endekse göre güçlü' ikinci kez yazıyordu; şart satırı artık ölçütü söyler."""
+    for a in analizler:
+        for s in a.karar["sartlar"][:2]:
+            assert "borsanın geneli" not in s["metin"] and "endekse göre" not in s["metin"] and s["metin"], (_ad(a), s)
+
+
+def test_kapanisa_gore_oldugu_yazar(analizler):
+    """KCHOL, GARAN, PGSUS: gün içinde seviyenin öbür yanına geçilmişti, 'geri dönmedi' / 'kapanmadı' gün içini de sanıldı."""
+    import piyasa_yapisi as PY
+    for a in analizler:
+        for m in AE.son_olay_metni(a):
+            assert "içinde geri dönmedi" not in m and "olay artık geçerli değil" not in m, (_ad(a), m)
+        assert not re.search(r"(altında|üstünde) kapanmadı", _koc(a)), _ad(a)
+
+
+def test_tek_cumle_borsa_zayifken_alim_yapilmayacagini_soyler(analizler):
+    """GARAN, ASELS, EREGL: yalnız tek cümleyi okuyan, seviye aşılınca alım yapılır sanıyordu."""
+    for a in analizler:
+        izle = a.karar["giris"] == "BEKLE" and a.seviyeler["kapilar"]["uygunlar"] and a.piyasa.get("isik") == "kirmizi"
+        assert ("borsa zayıf, yalnız izlenir" in a.ozet) == bool(izle), (_ad(a), a.ozet)
+
+
+def test_eksi_sifir_yazilmaz():
+    assert AM._y(-0.0001) == AM._y(0.0001) == "%0,0" and AM._y(-0.012) == "%-1,2"
+
+
+def test_ayni_neden_ekranda_iki_kez_yazmaz(analizler):
+    """'Yakında belirgin destek yok' hem aşağı senaryoda hem merdiven notunda, yetersiz oran hem alım yerinde hem 6 şartta yazıyordu."""
+    for a in analizler:
+        kart = (AE.karar_karti_html(a) + AE.ayrinti_karti_html(a)).lower()
+        for m in ("yakında belirgin destek yok", "yakında belirgin direnç yok", "en az 1,5 gerekir"):
+            assert kart.count(m) <= 1, (_ad(a), m)

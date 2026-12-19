@@ -6,6 +6,7 @@ Kullanım: python -m olcum.karne_analiz [--gun 250] [--adim 1]
 """
 import json
 import math
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -47,7 +48,7 @@ def hisse_karnesi(args):
     gunler = list(d.index[-gun:])
     s = {"analiz": 0, "fark2": 0, "rol_hata4": 0, "tarihsiz4": 0, "gizli5": 0, "hesap5": 0, "yasak6": 0,
          "fiyatsiz6": 0, "yok_yazan": 0, "uzun_iptal_ustte": 0, "genis_seviye": 0, "uzak_seviye": 0, "uzak_alim": 0,
-         "zayif_ro_alim": 0, "kilit": 0, "oynat_gun": 0, "oynat_degisen": 0, "gidip_gelme": 0,
+         "zayif_ro_alim": 0, "kilit": 0, "uzun_anlatim": 0, "cok_sayili_cumle": 0, "tekrar_donus": 0, "oynat_gun": 0, "oynat_degisen": 0, "gidip_gelme": 0,
          "karar": {}, "ornek_hata": []}
     gecmis = []
     for i, t in enumerate(gunler):
@@ -71,6 +72,12 @@ def hisse_karnesi(args):
                 ok &= all(AM._f(z[q]) in m for q in ("zarar_kes", "hedef") for m in (tg, pdf, AE.karar_karti_html(a)))
         ok &= yo == a.yapi["grafik"] and (r["hedef"] is None or k["giris"] == "UZAK DUR" or AM._f(r["hedef"]) in pdf)
         s["kilit"] += bool(AE.celiski(a))
+        # GOREV_10 madde 4 ve karne 8: en çok 110 kelime, cümlede en çok 2 sayı, aynı dönüş günleri ekranda bir kez
+        s["uzun_anlatim"] += len(" ".join(a.anlatim).split()) > 110
+        s["cok_sayili_cumle"] += any(len(re.findall(r"\d+(?:[.,]\d+)*", c)) > 2 for c in a.anlatim)
+        ekran = AE.karar_karti_html(a) + AE.ayrinti_karti_html(a) + " ".join(b["metin"] for b in AE.koc_bolumleri(a))
+        dg = [x.strip() for x in re.findall(r"\d+ kez döndü: [^<;(]+", ekran)]
+        s["tekrar_donus"] += len(dg) != len(set(dg))
         # GOREV_10 karnesi 1, 3, 4, 6
         sn = min(AM.UZAK_ATR * a.atr, AM.UZAK_ORAN * a.fiyat)
         for b in a.seviyeler["destekler"] + a.seviyeler["direncler"]:

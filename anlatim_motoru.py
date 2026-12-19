@@ -69,7 +69,8 @@ def kisa_alim(a):
 def tek_cumle(a):
     k = a.karar
     ek = f" ({k['etiket']})" if k.get("etiket") else ""
-    return (f"{_kod(a)} {_f(a.fiyat)}: hisse {k['hisse']}, karar {k['giris']}{ek}; {kisa_alim(a)}; iptal {_f(k['iptal_kisa'])} altında "
+    izle = ", borsa zayıf, yalnız izlenir" if k["giris"] == "BEKLE" and a.seviyeler["kapilar"]["uygunlar"] and a.piyasa.get("isik") == "kirmizi" else ""
+    return (f"{_kod(a)} {_f(a.fiyat)}: hisse {k['hisse']}, karar {k['giris']}{ek}; {kisa_alim(a)}{izle}; iptal {_f(k['iptal_kisa'])} altında "
             "günlük kapanış.")
 
 
@@ -118,6 +119,9 @@ def _guc(a):
         esit = abs(sf) < 0.01                                          # yüzde 1'den küçük fark 'önde' sayılmaz
         sm = f"{sk['ad']} sektörü üç ayda {'endeksle başa baş' if esit else 'önde' if sf > 0 else 'geride'}, "
         geride = sf <= 0
+    if a.karar["giris"] == "UZAK DUR" and any("Hisse endeksten zayıf" in n for n in a.karar["nedenler"]):
+        # Kararın nedeni zaten "hisse de borsa da zayıf": aynı bilgi ikinci kez yazılmaz, yalnız ayrıntısı verilir
+        return f"Hissenin {ay_sonu_adi(a.guc.get('liste_tarihi'))} listesindeki {neden}" + (f"; {sm.rstrip(', ')}." if sm else ".")
     # "ama" yalnız zıt iki şeyi bağlar: hemen önceki söz (sektör, yoksa hisse) iyiyken borsa zayıf ya da tersi
     ayni = (geride if sm else et == "ZAYIF") == (a.piyasa.get("isik") == "kirmizi")
     return f"{ad}, {neden}; {sm}{pz if ayni or esit else 'ama ' + pz}."
@@ -133,14 +137,14 @@ def yukari(a):
                  "verilemiyor.") if t and t > a.fiyat else
                 "Yukarıda son bir yılda dönüş görülen güçlü bir direnç yok; yükseliş sürebilir ama hedef verilemiyor.")
     ilk, sira = ust[0], (ust[1] if len(ust) > 1 else None)
-    nere = "içinde bulunduğu bandın üst ucu" if ilk is sv["icinde"] else (
+    nere = "bulunduğu bandın üst ucu" if ilk is sv["icinde"] else (
         f"{yonlu_aylar(ilk, 'tepe')} aşağı döndüğü direnç" if yonlu_aylar(ilk, "tepe") else f"{yonlu_aylar(ilk, 'dip')} yukarı döndüğü, sonra kırılan seviye")
     if sira is None:
         return f"{_f(ilk['ust'])} üstünde kapanırsa ({nere}) yükseliş güçlenir; daha yukarıda güçlü direnç yok, hedef verilemiyor."
     dar, kz = sira["alt"] - ilk["ust"] < a.atr, sv["kapilar"]["kirilim"]
     kapi_dar = kz["kod"] == "dar" and kz["kod_bolge"] is ilk
     return (f"{_f(ilk['ust'])} üstünde kapanırsa ({nere}) {_f(sira['ana'])} seviyesine gidebilir"
-            + ("; iki direnç çok yakın, yer dar." if dar else "; kazanç yeri dar." if kapi_dar else "."))
+            + ("; iki direnç birbirine yakın, yer dar." if dar else "; kazanç yeri dar." if kapi_dar else "."))
 
 
 def asagi(a):
@@ -148,14 +152,14 @@ def asagi(a):
     sv = a.seviyeler
     if sv["destekler"]:
         b = sv["destekler"][0]
-        ad = f"destek {_f(b['ana'])}" if b["rol"] == "destek" else f"seviye {_f(b['ana'])} (son çıkıştan sonra henüz denenmedi)"
+        ad = f"destek {_f(b['ana'])}" if b["rol"] == "destek" else f"seviye {_f(b['ana'])}"      # denenmediği merdivende yazar
         return f"Düşerse ilk güçlü {ad}; fiyat {donus_alttan(b)}."
     if sv["uzak_destek"]:
-        return f"Yakında belirgin destek yok; ilk güçlü seviye %{_f((1 - sv['uzak_destek']['ana'] / a.fiyat) * 100, 0)} aşağıda, düşüş hızlı olabilir."
+        return f"Düşerse ilk güçlü seviye %{_f((1 - sv['uzak_destek']['ana'] / a.fiyat) * 100, 0)} aşağıda, düşüş hızlı olabilir."
     ne = "sürerse" if a.yapi["gunluk"]["yon"] == "dusus" else "başlarsa"
     if sv["zayif_destek"]:
         return f"Yakında güçlü destek yok, yalnız zayıf bir ara destek var ({_f(sv['zayif_destek']['ana'])}); düşüş {ne} hızlı olabilir."
-    return f"Yakında belirgin destek yok; düşüş {ne} tutunacağı bir yer görünmüyor."
+    return f"Düşüş {ne} tutunacağı bir yer görünmüyor."
 
 
 def _engel(a):
@@ -167,7 +171,7 @@ def _engel(a):
     elif n == "uzak":
         s = f"aşağıdaki {'destek' if alt['rol'] == 'destek' else 'seviye'} {_yuzde(1 - alt['ana'] / c)} uzakta"
     elif n == "hedefsiz":
-        s = "destek var ama üstünde hedef olacak direnç yok"
+        s = "desteğin üstünde hedef olacak direnç yok"
     elif n == "dar":
         s = "desteğin üstünde kazanç yeri dar"
     else:
@@ -178,7 +182,7 @@ def _engel(a):
     elif n == "dar":
         y = f"{_f(ust['ust'])} üstünde yer dar"
     elif n == "hedefsiz":
-        y = "yukarıda hedef olacak ikinci direnç yok"
+        y = "yukarıda ikinci bir direnç yok"
     else:
         y = "yukarıda yakında güçlü direnç yok"
     return f"{s}, {y}"
@@ -190,7 +194,7 @@ def asagi_ve_iptal(a):
     if sv["destekler"]:
         b = sv["destekler"][0]
         ad, ek = ("destek", "") if b["rol"] == "destek" else ("seviye", ", son çıkıştan sonra denenmedi")
-        return f"Düşerse ilk güçlü {ad} {_f(b['ana'])} ({donus_alttan(b)}{ek}); {ip}."
+        return f"Düşerse ilk güçlü {ad} {_f(b['ana'])} ({donus_alttan(b).replace('oradan ', '')}{ek}); {ip}."
     n = a.karar.get("iptal_kisa_neden") or ""
     if sv["zayif_destek"]:
         return f"Yakında güçlü destek yok, yalnız zayıf bir ara destek var; {ip}."
@@ -208,6 +212,9 @@ def _zayif_nokta(a):
     u = {z["tur"]: z for z in a.uyarilar}
     yz = {k: v for k, v in (a.guc.get("yuzdelik") or {}).items() if v is not None and k in GUC_SOZ}
     h = a.hacim
+    yazilan = " ".join(a.karar["nedenler"]) if a.karar["giris"] == "UZAK DUR" else ""     # kararın nedeni burada tekrar edilmez
+    if "tutunamayıp" in yazilan:
+        u = {k: v for k, v in u.items() if k not in ("basarisiz_yukari", "seviye_tutunamadi")}
     if "basarisiz_yukari" in u:
         return f"Zayıf nokta: {_f(u['basarisiz_yukari']['seviye'])} üstüne çıkış tutmadı, fiyat geri döndü."
     if "seviye_tutunamadi" in u:
@@ -221,7 +228,7 @@ def _zayif_nokta(a):
         return f"Zayıf nokta: yükselişe katılım az, işlem hacmi olağanın {_f(h['hacim_orani'], 1)} katı."
     if "obv_negatif" in u:
         return "Zayıf nokta: fiyat yeni tepe yaptı ama hacim bunu desteklemedi."
-    if a.yapi["haftalik"]["yon"] == "dusus":
+    if a.yapi["haftalik"]["yon"] == "dusus" and "alçalıyor" not in yazilan:
         return "Zayıf nokta: haftalık grafikte tepeler ve dipler hâlâ alçalıyor."
     if a.gun["degisim"] < -0.01 and (h["hacim_orani"] or 0) >= 1.3:
         return f"Zayıf nokta: düşüş yüksek hacimle geldi, işlem hacmi olağanın {_f(h['hacim_orani'], 1)} katı."
@@ -232,9 +239,10 @@ def _zayif_nokta(a):
             return f"Zayıf nokta: {GUC_SOZ[k]} getirisi endeksin {_yuzde(v)} gerisinde."
     sv = a.seviyeler
     if sv["direncler"] and sv["direncler"][0]["alt"] - a.fiyat < a.atr:
-        return f"Zayıf nokta: ilk güçlü direnç yalnız {_yuzde(sv['direncler'][0]['alt'] / a.fiyat - 1)} yukarıda başlıyor, yükselecek yer dar."
+        return f"Zayıf nokta: ilk güçlü direnç yalnız {_yuzde(sv['direncler'][0]['alt'] / a.fiyat - 1)} yukarıda başlıyor."
     if sv["destekler"]:
-        return f"Zayıf nokta: ilk güçlü destek {_yuzde(1 - sv['destekler'][0]['ana'] / a.fiyat)} aşağıda, arada tutunacak yer az."
+        ad = "destek" if sv["destekler"][0]["rol"] == "destek" else "seviye"
+        return f"Zayıf nokta: ilk güçlü {ad} {_yuzde(1 - sv['destekler'][0]['ana'] / a.fiyat)} aşağıda, arada tutunacak yer az."
     if yz:
         return "Zayıf nokta: altında yakın bir destek yok, düşüş başlarsa sert olabilir."
     return "Zayıf nokta: yeterli veri olmadığı için tablo eksik."
