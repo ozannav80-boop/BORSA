@@ -146,3 +146,27 @@ kendisi commit edilmedi.
   için UZAK DUR üretmez, metin bunu açıkça söylüyor. İstenirse ayrı bir ölçümle (ön kayıtlı) denenebilir.
 - Aynı turda: iptal fiyatının yeri yazılıyor, "denenmemiş" seviyeye "destek" denmiyor, gün içi kapanış yeri tek eşikten.
 - Maddeye 4. okumayla geri dönülüyor.
+
+## GOREV_10 KARNESİ: 10/10 (19.12.2026, kod 4e54c62; hepsi son kodla baştan koşuldu)
+| # | Madde | Puan | Kanıt |
+|---|---|---|---|
+| 1 | Dar ve yakın seviye | 1 | 31 hisse × 250 gün, 7750 analiz: geniş 0, uzak 0 (karne_analiz.json, seviye_karnesi_yeni.json); 50 hissede de 0 |
+| 2 | Gerçek seviye | 1 | Tarihsiz seviye 0; 6 grafikte gözle yanlış çizgi 0; TUPRS 358,00/367,50 ve 324,50/314,50 beklenene 1 ATR (12,52) içinde |
+| 3 | Alım yeri | 1 | 1,5 ATR'den uzak 0, güçlü seviyeye dayanmayan 0; uygun yer yoksa "yok" (4346 gün) |
+| 4 | Risk | 1 | BIMAS, EREGL, AEFES, TUPRS elle hesap = motor; 7750 analizde hesap farkı 0; net oranı 1,5 altı önerilen alım 0 |
+| 5 | Çelişki yok | 1 | Ekranlar arası karar/fiyat farkı 0 (7750 analiz ve 50 hisse), çelişki kilidi 0 |
+| 6 | Yasaklar | 1 | Yasak ŞARTLAR TAMAM 0; fiyatın üstünde uzun iptal 0; önbelleksiz sitede sahte "100 GÜÇLÜ" yok |
+| 7 | Anlaşılırlık | 1 | 4. okumada geçti: 12/12 doğru, çelişki 0 (54 → 4 → 1 → 0); 3 yer "sınırda", aşağıda |
+| 8 | Ekran | 1 | 375 px'te 6 ekranda taşma 0, hata 0; karar, alım yeri, zarar kes kaydırmadan görünüyor |
+| 9 | Dürüstlük | 1 | Her kararın altında kanıt satırı; eski/yeni ölçüm aşağıda, kötü yanıyla |
+| 10 | Sağlamlık | 1 | 739 test geçti, 14 atlandı, 0 kaldı (geleceği görme ve özellik kaybı testi dahil); yedekle 56 dosya aynı, 1'ine yalnız satır eklenmiş |
+
+Ölçüm (7750 analiz), eski → yeni: geniş seviye 19463 → 0; uzak seviye 9385 → 0; çok uzak alım yeri 1876 → 0; dayanaksız alım yeri
+61 → 0; fiyatın üstünde iptal 208 → 0; alım yerine 10 günde ulaşma %52,4 → %56,8; seviyeden dönme %39,3 → %39,7; rastgele fiyattan
+dönme %39,3 → %39,4. SONUÇ: seviyeler rastgele bir fiyattan anlamlı biçimde iyi DEĞİL; kâr avantajı gösterilmedi.
+
+Okuyucunun sınırda dediği yerler (çelişki saymadı, açık bırakıldı): BIMAS'ta eldeki hisse ile yeni alımın zarar kesi farklı (369,00 ve
+363,75), nedeni yazmıyor; "sektör üç aydır önde" üç ayın toplamıdır, son ay geride olabilir (GARAN); EREGL'de alım yerine inilmesi günlük
+yapıyı da bozar (metin bunu not ediyor). Öbür zor yerler: BOS/CHoCH ile "kırılım" farkı, 4–6. bölümlerin yoğunluğu.
+
+Yapılmayan: main'e birleştirme (GOREV gereği); Telegram gönderimi kapalı; yeni iki alım kapısının kazancı ölçülmedi, bu yüzden gözlem.
