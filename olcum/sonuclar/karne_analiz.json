@@ -1,9 +1,9 @@
 {
- "gun": 60,
+ "gun": 250,
  "oynatma_adim": 5,
  "evren": 31,
  "toplam": {
-  "analiz": 1860,
+  "analiz": 7750,
   "fark2": 0,
   "rol_hata4": 0,
   "tarihsiz4": 0,
@@ -11,22 +11,23 @@
   "hesap5": 0,
   "yasak6": 0,
   "fiyatsiz6": 0,
-  "yok_yazan": 1093,
+  "yok_yazan": 4346,
   "uzun_iptal_ustte": 0,
   "genis_seviye": 0,
   "uzak_seviye": 0,
   "uzak_alim": 0,
   "zayif_ro_alim": 0,
   "kilit": 0,
-  "oynat_gun": 372,
-  "oynat_degisen": 2,
-  "gidip_gelme": 5,
+  "oynat_gun": 1550,
+  "oynat_degisen": 11,
+  "gidip_gelme": 49,
   "karar": {
-   "UZAK DUR": 525,
-   "BEKLE": 1335
+   "BEKLE": 5911,
+   "UZAK DUR": 1810,
+   "ŞARTLAR TAMAM": 29
   },
-  "oynat_oran": 0.005376344086021506,
-  "gidip_gelme_oran": 0.002688172043010753
+  "oynat_oran": 0.0070967741935483875,
+  "gidip_gelme_oran": 0.00632258064516129
  },
  "ornek_hata": []
 }
