@@ -624,7 +624,7 @@ def _kirilim_kapisi(x, sv, atr, guclu_b, hacim_orani, bist):
             return _kapi(ad, b, uygun=True, giris=b["ust"], alt=b["ust"], ust=b["ust"], kural=kural(b["ust"]), **h)
         else:
             ilk = ilk or h
-            nedenler.append(f"{_f(b['ust'])} aşılsa da hemen üstünde {araligi(h['hedef_bolge'])} direnci var")
+            nedenler.append(f"{_f(b['ust'])} aşılsa da sıradaki direnç {araligi(h['hedef_bolge'])} yakın, kazanç yeri dar")
     return _kapi(ad, adaylar[0] if adaylar else bugun, net_ro=ilk["net_ro"] if ilk else None, onay=bool(bugun is not None and hacimli),
                  neden=nedenler[0] if nedenler else "yukarıda yakında fiyatın en az iki kez döndüğü bir direnç yok")
 
@@ -683,7 +683,7 @@ def uyarilar(x, yapi_g, atr):
     for e in reversed(ol[-6:]):
         if e["yon"] > 0 and e["geri_dondu"] and n - 1 - e["i"] <= 10:
             out.append({"tur": "basarisiz_yukari", "metin": f"Başarısız yukarı kırılım: {_t(e['tarih'])} günü "
-                        f"{_f(e['seviye'])} üstünde kapandı, 3 gün içinde altına geri döndü (yukarıda alanlar tuzakta).",
+                        f"{_f(e['seviye'])} üstünde kapandı, 3 gün içinde altına geri döndü (o gün alanlar zararda kalmış olabilir).",
                         "seviye": e["seviye"]})
             break
     for e in reversed(ol[-6:]):
@@ -696,7 +696,7 @@ def uyarilar(x, yapi_g, atr):
                            for j in range(max(e["i"] + 1, n - 3), n))
             if c < e["seviye"] and yaklasti:
                 out.append({"tur": "asagi_geritest", "metin": f"Aşağı kırılım sonrası geri test: {_t(e['tarih'])} günü "
-                            f"kırılan {_f(e['seviye'])} seviyesine aşağıdan yaklaşıldı; seviye artık direnç olabilir.",
+                            f"kırılan {_f(e['seviye'])} seviyesine aşağıdan yaklaşıldı; üstünde kapanış gelmezse direnç olarak çalışmış olur.",
                             "seviye": e["seviye"]})
             break
     if "Volume" in x and len(x) > 60:
@@ -972,6 +972,12 @@ KANIT = {       # (durum, açıklama). Yeşil renk yalnız GECTI ise kullanılı
 SART_AD = ("Piyasa", "Hisse gücü", "Yapı", "Seviye", "Hacim / onay", "Kazanç / zarar")
 
 
+def ay_sonu_adi(t):
+    """'kasım sonu': güç listesinin ait olduğu gün (liste ayda bir, ay sonunda çıkar)."""
+    import anlatim_motoru as AN
+    return f"{AN.AY[pd.Timestamp(t).month - 1]} sonu" if t is not None else "ay sonu"
+
+
 def _sartlar(guc, pz, yapi, sv, ho, kr):
     """Altı şart: [{ad, tamam, metin}]. ŞARTLAR TAMAM ancak altısı birden tamamsa çıkar."""
     kp = sv["kapilar"]
@@ -983,7 +989,8 @@ def _sartlar(guc, pz, yapi, sv, ho, kr):
                                       "borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında)"}.get(isik, "endeks verisi yok"))]
     et = guc.get("etiket")
     s.append((et in ("GÜÇLÜ", "ORTA"), {"GÜÇLÜ": "hisse endekse göre güçlü", "ORTA": "hisse endekse göre orta güçte", "ZAYIF":
-                                       "hisse endekse göre zayıf"}.get(et, "hisse gücü için veri yok")))
+                                       "hisse endekse göre zayıf"}[et] + f" ({ay_sonu_adi(guc.get('liste_tarihi'))} sıralaması)"
+              if et in ("GÜÇLÜ", "ORTA", "ZAYIF") else "hisse gücü için veri yok"))
     if kr["tur"] == "basarisiz_kirilim":
         s.append((False, "son yukarı kırılım tutunamadı"))
     else:
@@ -994,8 +1001,8 @@ def _sartlar(guc, pz, yapi, sv, ho, kr):
     elif ho["kovalama"]:
         s.append((False, "fiyat son 20 günün ortalamasından çok uzaklaştı, kovalama riski var"))
     else:
-        ne = ("beklenen destek" if kapi["ad"] == "geri_cekilme" else "bugün aşılan direnç" if kapi["bolge"]["ust"] < (sv.get("fiyat") or 0) else
-              "aşılması beklenen direnç")
+        ne = ("izlenen destek" if kapi["ad"] == "geri_cekilme" else "bugün aşılan direnç" if kapi["bolge"]["ust"] < (sv.get("fiyat") or 0) else
+              "izlenen direnç (fiyat henüz altında)")
         s.append((True, f"{ne} {_f(kapi['bolge']['ana'])}, {kapi['bolge']['neden']}"))
     if kapi and kapi["onay"]:
         s.append((True, "bugün desteğe değip üstünde yeşil kapandı" if kapi["ad"] == "geri_cekilme" else

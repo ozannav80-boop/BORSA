@@ -60,7 +60,7 @@ def _ne_oldu(a):
     gecis = []
     for b in a.seviyeler["hepsi"]:
         if b["guclu"] and o <= b["ust"] < c:
-            gecis.append((0, abs(b["ana"] - c), f"{_f(b['ana'])} seviyesini aştı"))
+            gecis.append((0, abs(b["ana"] - c), f"{'yeniden ' if b['rol'] == 'destek' else ''}{_f(b['ana'])} seviyesinin üstüne çıktı"))
         elif b["guclu"] and o >= b["alt"] > c:
             gecis.append((0, abs(b["ana"] - c), f"{_f(b['ana'])} seviyesinin altına indi"))
     for gun, ad in ((50, "orta"), (200, "uzun")):
@@ -77,7 +77,7 @@ def _ne_oldu(a):
     if ic is not None and ic["guclu"]:
         return f"{bas}; fiyat, daha önce {aylar(ic['tarihler'])} döndüğü {_f(ic['ana'])} seviyesinde duruyor."
     yer = a.hacim.get("kapanis_yeri") or 0.5
-    return f"{bas} ve günü {'en yüksek fiyatına yakın' if yer >= 0.66 else 'en düşük fiyatına yakın' if yer <= 0.33 else 'gün içi aralığının ortasında'} kapattı."
+    return f"{bas} ve günü {'en yüksek fiyatına yakın' if yer >= 0.8 else 'en düşük fiyatına yakın' if yer <= 0.2 else 'gün içi aralığının üst yarısında' if yer >= 0.6 else 'gün içi aralığının alt yarısında' if yer <= 0.4 else 'gün içi aralığının ortasında'} kapattı."
 
 
 def _guc(a):
@@ -88,14 +88,17 @@ def _guc(a):
     if et not in ("GÜÇLÜ", "ORTA", "ZAYIF") or not yz:
         return f"Hissenin gücü ölçülemedi, veri yok; {pz}."
     iyi, kotu = max(yz, key=yz.get), min(yz, key=yz.get)
-    ad = {"GÜÇLÜ": "Hisse endeksten güçlü", "ORTA": "Hisse endekse göre orta güçte", "ZAYIF": "Hisse endeksten zayıf"}[et]
-    neden = (f"öbür hisselere göre en iyi yanı {GUC_SOZ[iyi]} getirisi" if et != "ZAYIF" else
-             f"öbür hisselere göre en zayıf yanı {GUC_SOZ[kotu]} getirisi")
+    from analiz_motoru import ay_sonu_adi
+    ad = (f"Hisse {ay_sonu_adi(a.guc.get('liste_tarihi'))} sıralamasında "
+          + {"GÜÇLÜ": "endeksten güçlü", "ORTA": "endekse göre orta güçte", "ZAYIF": "endeksten zayıf"}[et])
+    neden = (f"en iyi derecesi {GUC_SOZ[iyi]} getiride" if et != "ZAYIF" else f"en kötü derecesi {GUC_SOZ[kotu]} getiride")
     sk = a.sektor
-    sm = ""
+    sm, geride = "", False
     if sk.get("yeterli") and (sk.get("3a") or {}).get("sektor_xu100") is not None:
         sm = f"{sk['ad']} sektörü üç aydır {'önde' if sk['3a']['sektor_xu100'] > 0 else 'geride'}, "
-    ayni = (et == "ZAYIF") == (a.piyasa.get("isik") == "kirmizi")
+        geride = sk["3a"]["sektor_xu100"] <= 0
+    # "ama" yalnız zıt iki şeyi bağlar: hemen önceki söz (sektör, yoksa hisse) iyiyken borsa zayıf ya da tersi
+    ayni = (geride if sm else et == "ZAYIF") == (a.piyasa.get("isik") == "kirmizi")
     return f"{ad}, {neden}; {sm}{pz if ayni else 'ama ' + pz}."
 
 

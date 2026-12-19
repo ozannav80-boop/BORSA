@@ -131,3 +131,10 @@ kendisi commit edilmedi.
 - Değişen denetim: olcum/karne_analiz.py `yasak_mi`. Neden: 250 günlük karne TUPRS 05.06.2026'da 1 "yasak" saydı. Alım, sınanmış 229,00
   desteğine dayanıyordu; denetim ise fiyata en yakın (o gün aşılmış, alımın dayanmadığı) 235,20 seviyesine bakıyordu. Kural GOREV_10
   madde 3'teki gibi: en yakın güçlü VE sınanmış destek. Denetim bu desteği artık kendisi buluyor; uzaklık ve onay da denetleniyor.
+
+## GOREV_10 madde 7, okuyucu 2. tur (19.12.2026)
+- Yeni bir okuyucu: 12/12 doğru, çelişki 54'ten 4'e, zor 35. Sıfır olmadığı için GEÇMEDİ. 250 günlük karne aynı kodla: 7750 analiz, yasak 0.
+- Düzeltildi: "hâlâ kırılım tarafında" yalnız fiyat arada hiç geri dönmediyse yazılır (ASELS); "altında kapanmadı" cümlesi bandın hangi
+  ucu olduğunu yazar (ASELS, EREGL); güç cümlesi "kasım sonu sıralamasında" diye tarihli (KCHOL). Her biri testle (önce kaldı, sonra geçti).
+- Zor yerlerden: kısaltmalar satırı, "ama" yalnız zıt iki şeyi bağlar, çok uzak yapı fiyatı notu, geri testin nedeni.
+- Okuyucunun "veriden bakılmalı" dediği üç yer doğru çıktı (BIMAS 03.08 geniş gün; KCHOL 12.01'den beri 178,00 altı kapanış yok).

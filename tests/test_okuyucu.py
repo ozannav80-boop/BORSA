@@ -67,6 +67,13 @@ def test_plan_seviyeleri_merdivende_ve_kullanilmaz_denmez(analizler):
                 assert AM._f(b["ana"]) in yer, (_ad(a), AM._f(b["ana"]))
 
 
+def test_uzak_dur_plan_seviyesi_yazmaz(analizler):
+    """KCHOL: karar UZAK DUR iken 'giriş ile hedef arasında' notu çıkıyordu; plan yoksa giriş de yoktur."""
+    for a in analizler:
+        if a.karar["giris"] in ("UZAK DUR", "VERİ YETERSİZ"):
+            assert "Giriş ile hedef" not in " ".join(AE.seviye_notlari(a)), _ad(a)
+
+
 def test_zarar_kes_kime_ait_belli(analizler):
     """Aynı kartta iki zarar kes: biri beklenen alımın, biri elinde olanın. Oran yazılan kapıda zarar kes de yazılır."""
     for a in analizler:
@@ -156,3 +163,51 @@ def test_yasak_denetimi_dayanagi_kendisi_bulur():
                  seviyeler={"tum_alt": [yeni, eski], "kapilar": {"aktif": {"ad": "geri_cekilme", "onay": True, "bolge": bolge}}})
     assert not yasak_mi(a(eski))
     assert yasak_mi(a(yeni)) and yasak_mi(a(eski, isik="kirmizi")) and yasak_mi(a(eski, ro=1.4)) and yasak_mi(a(eski, atr=3.0))
+
+
+# ---- okuyucu 2. tur (19.12.2026, 4 çelişki)
+def test_hala_yalniz_hic_geri_donmediyse_yazilir(analizler):
+    """ASELS: kırılım sonrası bir kapanış seviyenin altındaydı ama 'hâlâ kırılım tarafında' yazıyordu."""
+    import piyasa_yapisi as PY
+    from olcum.evren import BIST
+    ev = AM.evren_yukle(canli=False)
+    var = 0
+    for s in BIST:
+        for t in TARIHLER:
+            x = AM.kes(AM.naif(ev[s]), t)
+            for v in ("gunluk", "haftalik"):
+                e = PY.vade_durumu(x, v)["son_olay"]
+                if not e or not e["gecerli"]:
+                    continue
+                y = x if v == "gunluk" else PY.haftalik_veri(x)
+                son = y["Close"].to_numpy(float)[e["i"] + 1:]
+                dondu = bool((son < e["seviye"]).any() if e["yon"] > 0 else (son > e["seviye"]).any())
+                var += dondu
+                assert ("hâlâ kırılım" in PY.olay_cumlesi(e)) == (not dondu), (s, t, v)
+    assert var
+
+
+def test_kapanmadi_cumlesi_dogru_fiyati_soyler(analizler):
+    """EREGL: 28,90 seviyesi için 'altında kapanmadı' denmişti, 28,68 kapanışı vardı; kastedilen bandın alt ucuydu (28,62)."""
+    from olcum.evren import BIST  # noqa: F401
+    ev = AM.evren_yukle(canli=False)
+    var = 0
+    for a in analizler:
+        x = AM.kes(AM.naif(ev[a.sembol]), a.tarih)["Close"]
+        for m in re.finditer(r"fiyat (\d\d\.\d\d\.\d{4}) günü [\d.,]+ (?:üstüne çıktı|altına indi), geri geldiğinde ([\d.,]+) (altında|üstünde) kapanmadı", _koc(a)):
+            var += 1
+            p = float(m[2].replace(".", "").replace(",", "."))
+            son = x[x.index > AM.pd.to_datetime(m[1], format="%d.%m.%Y")]
+            tol = AM.fiyat_adimi(p)
+            assert not ((son < p - tol) if m[3] == "altında" else (son > p + tol)).any(), (_ad(a), m[0])
+    assert var > 20
+
+
+def test_guc_cumlesi_tarihli(analizler):
+    """KCHOL: 'endeksten güçlü' ay sonu listesinden geliyordu ama bugünkü getiriler endeksin gerisindeydi."""
+    for a in analizler:
+        if a.guc.get("puan") is None:
+            continue
+        ay = AN.AY[a.guc["liste_tarihi"].month - 1]
+        assert f"{ay} sonu" in " ".join(a.anlatim).lower(), _ad(a)
+        assert f"{ay} sonu" in next(s["metin"] for s in a.karar["sartlar"] if s["ad"] == "Hisse gücü"), _ad(a)

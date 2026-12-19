@@ -76,6 +76,11 @@ def merdiven(a):
     return sorted(s, key=lambda z: (-z[0], z[3] != "fiyat"))
 
 
+SOZLUK = ("ATR: fiyatın bir günde olağan oynama miktarı. BOS: fiyatın gittiği yönde yeni bir tepe ya da dip kırması. "
+          "CHoCH: fiyatın gidişe ters yönde ilk kırılması (yön değişiyor olabilir). OBV: yükselen günlerin hacmini ekleyip düşen "
+          "günlerinkini çıkaran toplam. Ortanca: sıralanan sonuçların tam ortadaki değeri.")
+
+
 def seviye_notlari(a):
     """Merdivende olmayan seviye bilgisi: yakında yoksa 'yok', uzaktakiler yalnız burada."""
     sv, n = a.seviyeler, []
@@ -88,6 +93,12 @@ def seviye_notlari(a):
     aday = [sv["uzak_direnc"], sv["uzak_destek"]] + [b for b in sv["tum_ust"] if b["guclu"]][:2] + [
         z["hedef_bolge"] for z in (sv["kapilar"]["geri_cekilme"], sv["kapilar"]["kirilim"])]
     uz = {_f(b["ana"]): b["ana"] for b in aday if b and id(b) not in gosterilen}
+    if a.karar["giris"] in ("BEKLE", "ŞARTLAR TAMAM") and a.risk["onerilen"] and a.risk["hedef"]:                # planda adı geçen zayıf ara dirençler de burada dursun
+        yazili = {_f(z[0]) for z in merdiven(a)}
+        ara = [_f(b["ana"]) for b in sv["tum_ust"] if not b["guclu"] and a.risk["giris"] < b["ana"] < a.risk["hedef"]
+               and _f(b["ana"]) not in yazili]
+        if ara:
+            n.append(f"Giriş ile hedef arasında zayıf ara direnç: {', '.join(ara[:2])}.")
     if uz:
         n.append("Daha uzaktaki seviyeler (alım yeri olamaz, hedef ya da engel olabilir): "
                  + ", ".join(f"{m} ({_y(p / a.fiyat - 1, 0)})" for m, p in sorted(uz.items(), key=lambda z: -z[1])) + ".")
@@ -170,14 +181,15 @@ def koc_bolumleri(a):
            f"{_y(pz.get('genislik200_20'), 0, False)}); endeks oynaklığı {pz.get('oynaklik_ad', 'veri yok')}.")
     def rol(b):
         gun = _t(b["asildi_tarih"]) if b.get("asildi_tarih") is not None else None
+        al, us = _f(b["alt"]), _f(b["ust"])                  # seviye bir bant olabilir: cümle bandın hangi ucu olduğunu söyler
         if b["rol"] == "destek":
-            return (f"fiyat {gun} günü üstüne çıktı, " if gun else "fiyat ") + "geri geldiğinde altında kapanmadı: destek olarak çalışıyor"
+            return (f"fiyat {gun} günü {us} üstüne çıktı, " if gun else "fiyat ") + f"geri geldiğinde {al} altında kapanmadı: destek olarak çalışıyor"
         if b["rol"] == "direnç":
-            return (f"fiyat {gun} günü altına indi, " if gun else "fiyat ") + "geri geldiğinde üstünde kapanmadı: direnç olarak çalışıyor"
+            return (f"fiyat {gun} günü {al} altına indi, " if gun else "fiyat ") + f"geri geldiğinde {us} üstünde kapanmadı: direnç olarak çalışıyor"
         if gun and b["ust"] < a.fiyat:
-            return f"fiyat {gun} günü üstüne çıktı, o günden beri geri gelmedi: destek olarak henüz denenmedi"
+            return f"fiyat {gun} günü {us} üstüne çıktı, o günden beri geri gelmedi: destek olarak henüz denenmedi"
         if gun:
-            return f"fiyat {gun} günü altına indi, o günden beri geri gelmedi: direnç olarak henüz denenmedi"
+            return f"fiyat {gun} günü {al} altına indi, o günden beri geri gelmedi: direnç olarak henüz denenmedi"
         return "bugünkü yönden henüz denenmedi"
     seviye = [f"{_f(b['ana'])}: {rol(b)}" for b in sv["direncler"][::-1] + sv["destekler"]]
     if not sv["direncler"]:
@@ -192,7 +204,8 @@ def koc_bolumleri(a):
               ("Yalnız izleme hesabı (borsa zayıfken alım yapılmaz). " if rk["onerilen"] and pz.get("isik") == "kirmizi" else "") + rk["metin"])
     o = kr["kirilim"]
     durum = ("Bugün oluşmuş bir kurulum yok." if kr["tur"] == "yok" else f"Bugünkü durumun adı: {kr['ad']}"
-             + (f" ({_t(o['tarih'])} günü {_f(o['seviye'])} üstünde kapandı)" if o else "") + ".")
+             + (f" ({_t(o['tarih'])} günü {_f(o['seviye'])} üstünde kapandı"
+                + ("; bugün gün içinde bu fiyata yaklaştı" if kr["tur"] == "geri_test" else "") + ")" if o else "") + ".")
     return [
         {"baslik": "1. Piyasa", "metin": f"{pz['trend_metin']} {gen}"},
         {"baslik": "2. Hisse gücü ve sektör", "metin": f"{g['metin']} {sk['metin']}"},
@@ -201,6 +214,7 @@ def koc_bolumleri(a):
         {"baslik": "5. Hacim, oynaklık ve uyarılar", "metin": f"{ho['metin']} {uy}"},
         {"baslik": "6. Kurulum, risk ve benzer durumlar",
          "metin": f"{durum} {risk_m} {a.benzer['metin']} Bağlam: {a.baglam['metin']}"},
+        {"baslik": "Kısaltmalar", "metin": SOZLUK},
     ]
 
 

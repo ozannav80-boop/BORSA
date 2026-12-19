@@ -128,6 +128,7 @@ def _gecis(o, h, l, c, v, n):
         else:
             e["geri_dondu"] = bool(np.any(sonra < p) if yon > 0 else np.any(sonra > p))
         e["gecerli"] = bool(son_c > p) if yon > 0 else bool(son_c < p)
+        e["arada_dondu"] = bool(np.any(c[t + 1:] < p) if yon > 0 else np.any(c[t + 1:] > p))     # olaydan beri hiç geri döndü mü
     durum = {"yapi": yapi_t[-1] if N else None,
              "son_tepe": (int(Ti[-1]), float(h[Ti[-1]])) if Ti else None,
              "son_dip": (int(Di[-1]), float(l[Di[-1]])) if Di else None,
@@ -206,15 +207,17 @@ def vade_durumu(d, vade="gunluk"):
         ad = (f"kararsız: {YAPI_AD.get(son['yapi'], '').split(' (')[0]} yapısına ters CHoCH geldi "
               f"({'yukarı' if son['yon'] > 0 else 'aşağı'}), dönüş deneniyor")
     kapanis = "günlük" if vade == "gunluk" else "haftalık"
+    son_c = float(x["Close"].iloc[-1]) if len(x) else None
+    uz = lambda p: " (bugünkü fiyattan çok uzak)" if son_c and abs(p / son_c - 1) > 0.25 else ""
     if bozan is not None:
-        metin = (f"{'Günlük' if vade == 'gunluk' else 'Haftalık'} yapı {ad}. Yapıyı bozacak fiyat {_f(bozan)}: "
+        metin = (f"{'Günlük' if vade == 'gunluk' else 'Haftalık'} yapı {ad}. Yapıyı bozacak fiyat {_f(bozan)}{uz(bozan)}: "
                  f"{kapanis} kapanış bu fiyatın {'altında' if bozan_yon == 'alti' else 'üstünde'} olursa.")
     else:
         parca = []
         if tetik_y is not None:
-            parca.append(f"{_f(tetik_y)} üstünde {kapanis} kapanış yukarı")
+            parca.append(f"{_f(tetik_y)}{uz(tetik_y)} üstünde {kapanis} kapanış yukarı")
         if tetik_a is not None:
-            parca.append(f"{_f(tetik_a)} altında {kapanis} kapanış aşağı")
+            parca.append(f"{_f(tetik_a)}{uz(tetik_a)} altında {kapanis} kapanış aşağı")
         metin = f"{'Günlük' if vade == 'gunluk' else 'Haftalık'} yapı {ad}." + (
             " Yön için: " + ", ".join(parca) + " kırılım olur." if parca else "")
     return {"vade": vade, "yon": yon, "yon_ad": ad, "pivot_yapi": yp, "son_olay": son, "son_3": ol[-3:],
@@ -243,7 +246,7 @@ def olay_cumlesi(e, bugun=None):
     birim = "gün" if e.get("vade", "gunluk") == "gunluk" else "hafta"
     dn = (f"3 {birim} içinde seviyenin öbür tarafına geri döndü (tutunamadı)" if gd else
           f"3 {birim} içinde geri dönmedi" if gd is False else f"3 {birim} henüz dolmadı")
-    gc = (f"bugünkü kapanış {'yeniden' if gd else 'hâlâ'} kırılım tarafında" if e.get("gecerli") else
+    gc = (f"bugünkü kapanış {'yeniden' if gd or e.get('arada_dondu') else 'hâlâ'} kırılım tarafında" if e.get("gecerli") else
           "bugünkü kapanış seviyenin öbür tarafında: olay artık geçerli değil")
     vade = "günlük" if e.get("vade", "gunluk") == "gunluk" else "haftalık"
     tur = {"BOS": "BOS", "CHoCH": "CHoCH", "KIRILIM": "kırılım"}[e["tur"]]
