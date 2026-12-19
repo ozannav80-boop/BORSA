@@ -47,7 +47,7 @@ BASARI_ORANI = 0.90
 
 # Siteye gereken, kişisel veri içermeyen dosyalar. Portföy, takip, işlem ve diğer canlı defterler burada YOK.
 GONDERILECEK = ("siralama_defteri.csv", "olcum/sonuclar/siralama.json", "olcum/sonuclar/aksam_durum.json",
-                "olcum/sonuclar/tarama_ozeti.json")
+                "olcum/sonuclar/tarama_ozeti.json", "olcum/sonuclar/al_listesi.json")
 # Bu adlar hiçbir koşulda gönderilmez (ikinci kilit; .gitignore'daki kişisel kayıtlar).
 ASLA = ("portfoy", "takip", "islem_gunlugu", "sanal_islemler", "gercek_islemler", "analist_cagrilari",
         "trader_ayar", "tahmin_defteri", "secret", "token", ".env", "aksam_ayar", "telegram", "bildirim")
@@ -301,6 +301,14 @@ def kisisel_veri_denetimi(kok=KOK, dosyalar=GONDERILECEK):
         except Exception:
             ic = ["okunamadı"]
         sorun += [f"tarama_ozeti.json: {s}" for s in ic]
+    f = Path(kok) / "olcum" / "sonuclar" / "al_listesi.json"
+    if f.exists():                       # AL listesi: yalnız piyasa verisi ve BIST 50 hisseleri
+        import al_sinyali
+        try:
+            ic = al_sinyali.denetle(json.loads(f.read_text(encoding="utf-8")))
+        except Exception:
+            ic = ["okunamadı"]
+        sorun += [f"al_listesi.json: {s}" for s in ic]
     return sorun
 
 

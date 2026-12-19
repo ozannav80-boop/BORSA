@@ -110,6 +110,8 @@ def ozet(t, ras):
     return {"n": int(len(t)), "isabet": float((t.net > 0).mean()), "net": float(t.net.mean()), "fazla": float(t.fazla.mean()),
             "alt": b["alt"], "ust": b["ust"], "R": float(t.R.mean()), "ort_kazanc": float(kz.mean()) if len(kz) else None,
             "ort_kayip": float(ky.mean()) if len(ky) else None, "pf": float(kz.sum() / -ky.sum()) if ky.sum() < 0 else None,
+            "medyan_fazla": float(t.fazla.median()),
+            "en_iyi10_haric": float(t.fazla.sort_values().iloc[:-10].mean()) if len(t) > 30 else None,
             "gun": float(t.gun.mean()), "rastgele95": float(np.quantile(ras, 0.95)), "yuzdelik": float((ras < t.fazla.mean()).mean())}
 
 
@@ -149,6 +151,9 @@ def main():
           "|---|---|---|---|---|---|---|---|---|---|---|"] + sat + ["", "## Etiket", ""]
     md += [f"- {k} {S.AD[k]}: **{v['etiket']}** (ön kayıttaki tam geçme şartı: {'geçti' if v['gecti'] else 'geçmedi'}; "
            f"{v['sinyal']} sinyalin {v['acilmadi']} tanesinde emir dolmadı)" for k, v in js["kurulum"].items()]
+    b = js["kurulum"]["A5"]["birlikte"]
+    md += ["", f"**A5 uyarısı:** medyan işlem XU100'e göre {y(b['medyan_fazla'])}; en iyi 10 işlem çıkarılınca ortalama "
+           f"{y(b['en_iyi10_haric'])}. Avantaj az sayıda büyük kazanca dayanıyor, doğrulama döneminde endeksi geçemedi."]
     md += ["", "Hayatta kalma yanlılığı sürüyor (borsadan çıkan hisselerin verisi yok): sonuçlar olduğundan iyi görünebilir. "
            + S.TAVSIYE, ""]
     (KOK / "RAPOR_35_AL_SINYALI.md").write_text("\n".join(md), encoding="utf-8")

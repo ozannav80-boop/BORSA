@@ -82,3 +82,7 @@ bildirim_defteri.tmp
 
 # Analiz motoru canlı veri önbelleği (yeniden indirilebilir)
 olcum/onbellek_canli/
+
+# AL sinyali canlı defteri (al_sinyali.py); siteye yalnız al_listesi.json gider
+al_sinyali_defteri.csv
+olcum/sonuclar/al_listesi.tmp

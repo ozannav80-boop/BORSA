@@ -316,6 +316,10 @@ def test_gonder_yalnizca_listedeki_dosyalar_gider(depo):
                     "n_uzak": 47, "n_veri_yok": 0, "uygun": [], "liste_eski": False,
                     "piyasa": {"durum": "kirmizi", "endeks": 10700.0, "sma50": 11300.0, "sma200": 13200.0}},
                    yerel / "olcum" / "sonuclar" / "tarama_ozeti.json")
+    import al_sinyali
+    al_sinyali.yaz({"veri_gunu": "2026-12-31", "rejim": "negatif", "endeks": 10700.0, "sma200": 13200.0, "n_hisse": 50,
+                    "sinyal": [], "yakin": [], "yazildi": "2026-12-31 19:20", "canli": {}},
+                   yerel / "olcum" / "sonuclar" / "al_listesi.json")
     ok, m = A.gonder(yerel, git=git, dene=True)
     assert ok and "siralama_defteri.csv" in m and "tarama_ozeti.json" in m and "takip" not in m
     assert _g(yerel, "rev-parse", "HEAD") == _g(uzak, "rev-parse", "main")   # dene: hiçbir şey değişmedi

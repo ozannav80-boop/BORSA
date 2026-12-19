@@ -210,3 +210,255 @@ def olcum_oku(dosya=None):
         return json.loads(Path(dosya or OLCUM).read_text(encoding="utf-8"))
     except Exception:
         return {}
+
+
+# ---------------------------------------------------------------- canlı tarama
+def _yuvarla(f):
+    a = fiyat_adimi(f)
+    return round(round(f / a) * a, 2)
+
+
+def tara(veri, xu, olcum=None, canli=None, motor=None):
+    """Son kapanmış gün için liste. veri: {sembol: OHLCV}. Dönüş: JSON'a yazılabilir sözlük (yalnız piyasa verisi)."""
+    olcum = olcum if olcum is not None else olcum_oku()
+    ku = olcum.get("kurulum", {})
+    et = {k: etiket(ku.get(k), (canli or {}).get(k)) for k in KOD}
+    xu = xu[xu["Close"].notna()]
+    gun = max(x.index[-1] for x in veri.values())
+    paket = {s: hazirla(x, xu) for s, x in veri.items() if len(x) >= MIN_GUN and x.index[-1] == gun}
+    guclu = goreli_esik(paket)
+    c = xu["Close"].astype(float)
+    rejim = piyasa_rejimi(xu[xu.index <= gun]).iloc[-1]
+    out = {"veri_gunu": f"{gun:%Y-%m-%d}", "rejim": rejim if isinstance(rejim, str) else None, "endeks": round(float(c.iloc[-1]), 2),
+           "sma200": round(float(c.rolling(200).mean().iloc[-1]), 2), "n_hisse": len(paket), "sinyal": [], "yakin": []}
+    if xu.index[-1] < gun:                     # endeks bayatsa piyasa bilinmiyor: AL üretilmez
+        out["rejim"] = None
+    for s, x in paket.items():
+        t = len(x) - 1
+        if not x["TUTAR"].iloc[t] >= MIN_TUTAR:
+            continue
+        ks = kosullar(x, guclu[s])
+        son, a = float(x["Close"].iloc[t]), float(x["ATR"].iloc[t])
+        for kod in KOD:
+            if out["rejim"] is None or not ks[kod].iloc[t]:
+                continue
+            p = plan(x, t, kod)
+            if p is None:
+                continue
+            z = {"sembol": s, "kod": kod, "etiket": et[kod], "kapanis": _yuvarla(son), "stop": _yuvarla(p["stop"]),
+                 "alt": _yuvarla(p["alt"]), "ust": _yuvarla(p["ust"]),
+                 "hedef": None if p["hedef1"] is None else _yuvarla(p["hedef1"]),
+                 "cikis": _yuvarla(float(x["DIP10"].iloc[t])) if kod == "A5" else None,
+                 "son_gun": f"{gun + pd.offsets.BDay(SURE[kod]):%Y-%m-%d}", "motor": None}
+            if motor and et[kod] in (ONAYLI, DENEME):
+                try:
+                    z["motor"] = motor(s)
+                except Exception:
+                    z["motor"] = None
+            out["sinyal"].append(z)
+        esik = 0.95 * float(x["ZIRVE"].iloc[t])
+        oran = float(x["Volume"].iloc[t] / x["VORT"].iloc[t]) if x["VORT"].iloc[t] > 0 else 0.0
+        if np.isfinite(esik) and not ks["A5"].iloc[t]:
+            out["yakin"].append({"sembol": s, "kapanis": _yuvarla(son), "fiyat": _yuvarla(esik), "fiyat_tamam": son >= esik,
+                                 "uzaklik": round(max(esik / son - 1, 0), 4), "hacim": round(oran, 2), "hacim_tamam": oran > 1.5,
+                                 "oynak": not bool(x["TEMEL"].iloc[t])})
+    sira = {ONAYLI: 0, DENEME: 1, IZLE: 2, ALMA: 3}
+    out["sinyal"].sort(key=lambda z: (sira[z["etiket"]], z["sembol"], z["kod"]))
+    out["yakin"] = sorted((z for z in out["yakin"] if not z["oynak"]), key=lambda z: (z["uzaklik"], -z["hacim"]))[:5]
+    return out
+
+
+ALAN = {"veri_gunu", "rejim", "endeks", "sma200", "n_hisse", "sinyal", "yakin", "yazildi", "canli"}
+SINYAL_ALAN = {"sembol", "kod", "etiket", "kapanis", "stop", "alt", "ust", "hedef", "cikis", "son_gun", "motor"}
+YAKIN_ALAN = {"sembol", "kapanis", "fiyat", "fiyat_tamam", "uzaklik", "hacim", "hacim_tamam", "oynak"}
+MOTOR_DURUM = {"ŞARTLAR TAMAM", "BEKLE", "UZAK DUR", "VERİ YOK", "VERİ YETERSİZ", None}
+
+
+def denetle(d, izin=None):
+    """Siteye giden dosyada yalnız beklenen alanlar mı var? Sorun listesi (boşsa temiz)."""
+    if not isinstance(d, dict):
+        return ["sözlük değil"]
+    if izin is None:
+        izin = set(json.loads((KOK / "bist50.json").read_text(encoding="utf-8"))["semboller"])
+    sorun = [f"beklenmeyen alan {sorted(set(d) - ALAN)}"] if set(d) - ALAN else []
+    for ad, alan in (("sinyal", SINYAL_ALAN), ("yakin", YAKIN_ALAN)):
+        for z in d.get(ad) or []:
+            if not isinstance(z, dict) or set(z) - alan:
+                sorun.append(f"{ad}: beklenmeyen alan")
+            elif z.get("sembol") not in izin:
+                sorun.append(f"{ad}: listede olmayan sembol")
+            elif ad == "sinyal" and (z.get("kod") not in KOD or z.get("etiket") not in (ONAYLI, DENEME, ALMA, IZLE)
+                                     or z.get("motor") not in MOTOR_DURUM):
+                sorun.append("sinyal: bilinmeyen kod, etiket ya da durum")
+    for k, v in (d.get("canli") or {}).items():
+        if k not in KOD or set(v) - {"n", "net", "fazla"}:
+            sorun.append("canli: beklenmeyen alan")
+    return sorun
+
+
+def yaz(d, dosya=None):
+    s = denetle(d)
+    if s:
+        raise ValueError("AL listesi denetimi: " + "; ".join(s))
+    dosya = Path(dosya or LISTE)
+    g = dosya.with_suffix(".tmp")
+    g.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(g, dosya)
+
+
+def oku(dosya=None):
+    try:
+        d = json.loads(Path(dosya or LISTE).read_text(encoding="utf-8"))
+        return d if not denetle(d) else None
+    except Exception:
+        return None
+
+
+# ---------------------------------------------------------------- canlı defter (yalnız satır eklenir)
+KOLON = ["veri_gunu", "sembol", "kod", "etiket", "kapanis", "alt", "ust", "stop", "hedef", "yazildi"]
+
+
+def deftere_yaz(d, dosya=None):
+    dosya = Path(dosya or DEFTER)
+    var = set()
+    if dosya.exists():
+        with open(dosya, encoding="utf-8-sig", newline="") as f:
+            var = {(r["veri_gunu"], r["sembol"], r["kod"]) for r in csv.DictReader(f)}
+    yeni = [z for z in d["sinyal"] if (d["veri_gunu"], z["sembol"], z["kod"]) not in var]
+    if yeni:
+        bas = not dosya.exists()
+        with open(dosya, "a", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, KOLON, extrasaction="ignore")
+            if bas:
+                w.writeheader()
+            for z in yeni:
+                w.writerow({**z, "veri_gunu": d["veri_gunu"], "yazildi": d.get("yazildi")})
+    return len(yeni)
+
+
+def canli_karne(veri, xu, dosya=None):
+    """Defterdeki sinyallerin sonucu, ölçümle aynı işlem kuralı ve maliyetle: {kod: {n, net, fazla}}."""
+    dosya = Path(dosya or DEFTER)
+    if not dosya.exists():
+        return {}
+    with open(dosya, encoding="utf-8-sig", newline="") as f:
+        satir = sorted(csv.DictReader(f), key=lambda r: r["veri_gunu"])
+    paket, serbest, top = {}, {}, {}
+    for r in satir:
+        s, kod, gun = r["sembol"], r["kod"], pd.Timestamp(r["veri_gunu"])
+        if s not in veri or serbest.get((s, kod), pd.Timestamp(0)) >= gun:
+            continue
+        x = paket.setdefault(s, hazirla(veri[s], xu))
+        if gun not in x.index:
+            continue
+        t = x.index.get_loc(gun)
+        p = plan(x, t, kod)
+        z = islem(x, t, kod, p) if p else {"durum": "acilmadi"}
+        if z["durum"] == "bekliyor":
+            serbest[(s, kod)] = x.index[-1]
+        if z["durum"] != "kapandi":
+            continue
+        a, b = x.index[t + 1], x.index[z["t_cikis"]]
+        serbest[(s, kod)] = b
+        if a not in xu.index or b not in xu.index:
+            continue
+        top.setdefault(kod, []).append((z["net"], z["net"] - (float(xu["Close"][b]) / float(xu["Open"][a]) - 1)))
+    return {k: {"n": len(v), "net": float(np.mean([i for i, _ in v])), "fazla": float(np.mean([j for _, j in v]))}
+            for k, v in top.items()}
+
+
+def aksam_calis(veri, xu, simdi, yazdir=print):
+    """Akşam görevi adımı: puanla, tara, deftere ekle, siteye giden listeyi yaz."""
+    def motor(s):
+        import analiz_motoru as AM
+        a = AM.analiz_et(s, veri[s], xu, veri, benzer=False)
+        return None if a is None else a.karar["giris"]
+    kr = canli_karne(veri, xu)
+    d = tara(veri, xu, canli=kr, motor=motor)
+    d.update(yazildi=f"{simdi:%Y-%m-%d %H:%M}", canli=kr)
+    n = deftere_yaz(d)
+    yaz(d)
+    al = [z["sembol"].replace(".IS", "") for z in d["sinyal"] if z["etiket"] in (ONAYLI, DENEME)]
+    yazdir(f"AL listesi: {', '.join(al) if al else 'bugün AL yok'} · deftere {n} satır.")
+    return d
+
+
+# ---------------------------------------------------------------- ekran metinleri
+def _tl(x):
+    return f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _yz(x, nd=1, isaret=False):
+    return "%" + (f"{x * 100:+.{nd}f}" if isaret else f"{x * 100:.{nd}f}").replace(".", ",").replace("-", "−")
+
+
+def _gun(s):
+    return f"{pd.Timestamp(s):%d.%m.%Y}"
+
+
+def gecmis_cumlesi(o):
+    b = (o or {}).get("birlikte") or {}
+    if not b.get("n"):
+        return "Geçmiş ölçümü yok."
+    m = (f"2018–2024'te benzer {b['n']} işlem: {_yz(b['isabet'], 0)} kazandı, ortalama kazanç {_yz(b['ort_kazanc'], 1, True)}, "
+         f"ortalama kayıp {_yz(b['ort_kayip'], 1, True)}, endekse göre işlem başı {_yz(b['fazla'], 2, True)}.")
+    h = b.get("en_iyi10_haric")
+    if b["fazla"] > 0 and h is not None and h <= 0:
+        m += " Dikkat: en iyi 10 işlem çıkarılınca bu avantaj kalmıyor."
+    return m
+
+
+def gorunum(d, olcum, beklenen=None):
+    """Bugün sayfası için hazır cümleler. beklenen: olması gereken son veri günü (bugun.beklenen_veri_gunu)."""
+    g = {"tarih": None, "uyari": None, "al": [], "yok": None, "neden": "", "yakin": [], "diger": []}
+    if not d:
+        g.update(yok="AL listesi henüz yok.", neden="Akşam görevi her iş günü 19:00'dan sonra yazar.")
+        return g
+    ku = (olcum or {}).get("kurulum", {})
+    g["tarih"] = _gun(d["veri_gunu"])
+    eski = beklenen is not None and pd.Timestamp(d["veri_gunu"]) < pd.Timestamp(beklenen)
+    if eski:
+        g["uyari"] = (f"Liste eski: {g['tarih']} kapanışına ait, {_gun(beklenen)} bekleniyordu (tatil olabilir). "
+                      "Buradaki fiyatlarla işlem yapma.")
+    for z in d["sinyal"]:
+        ad, kisa = AD[z["kod"]], z["sembol"].replace(".IS", "")
+        if z["etiket"] not in (ONAYLI, DENEME) or eski:
+            ne = {ALMA: "geçmiş testte maliyet sonrası kazandırmadı ya da endeksin gerisinde kaldı", IZLE: "yeterli geçmiş örnek yok"}
+            g["diger"].append(f"**{kisa}** · {ad}: {z['etiket'] if not eski else 'liste eski'}"
+                              + (f", {ne[z['etiket']]}." if z["etiket"] in ne else "."))
+            continue
+        onay = z["etiket"] == ONAYLI
+        kayip = z["kapanis"] and (1 - z["stop"] / z["kapanis"])
+        if z["kod"] in ("A4", "A5"):
+            al = f"**Al:** ertesi iş günü açılışında (son kapanış {_tl(z['kapanis'])} TL)"
+        else:
+            al = f"**Al:** {_tl(z['alt'])} – {_tl(z['ust'])} TL, yalnız ertesi iş günü"
+        sat = (f"**Hedef:** {_tl(z['hedef'])} TL" if z["hedef"] else
+               f"**Hedef:** sabit hedef yok; yükseldikçe tut. Kapanış son 10 günün dibinin altına inerse sat (bugün {_tl(z['cikis'])} TL)"
+               if z["cikis"] else "**Hedef:** sabit hedef yok, süre dolunca sat")
+        g["al"].append({
+            "kod": kisa, "etiket": z["etiket"], "renk": "green" if onay else "orange",
+            "durum": f"{ad}. {NEDEN[z['kod']]} " + ("**Testi ve canlı denemeyi geçti.**" if onay else
+                                                   "**Henüz kanıtlanmadı:** önce kâğıt üzerinde izle; alacaksan normal riskinin yarısıyla."),
+            "plan": f"{al}  \n**Zarar kes:** {_tl(z['stop'])} TL (kapanıştan {_yz(kayip)} aşağıda)  \n{sat}  \n"
+                    f"**En geç çıkış:** {_gun(z['son_gun'])} (tatillere göre kayabilir)",
+            "gecmis": gecmis_cumlesi(ku.get(z["kod"])),
+            "motor": (f"Hisse ekranındaki kısa vade kararı: {z['motor']}. O karar destek ve dirence bakar, bu liste zirveye yakınlığa "
+                      "ve hacme bakar; ikisi farklı olabilir.") if z.get("motor") else None})
+    if not g["al"]:
+        g["yok"] = "Bugün AL sinyali yok."
+        e, s2 = _tl(d["endeks"]), _tl(d["sma200"])
+        g["neden"] = {"negatif": f"Piyasa zayıf: BIST100 {e}, 200 günlük ortalamasının ({s2}) altında ve 50 günlük ortalaması "
+                                 "düşüyor. Bu durumda hiçbir hisseye AL verilmez.",
+                      "notr": f"Piyasa kararsız (BIST100 {e}, 200 günlük ortalama {s2}). AL için endeks bu ortalamanın üstünde, 50 "
+                              "günlük ortalama da yükseliyor olmalı.",
+                      "pozitif": "Piyasa uygun ama bugün hiçbir hissede şartların hepsi birlikte oluşmadı.",
+                      None: "Endeks verisi eksik olduğu için AL üretilmedi."}[d["rejim"]]
+    for z in d["yakin"]:
+        ek = [] if z["fiyat_tamam"] else [f"{_tl(z['fiyat'])} TL üstünde kapanış ({_yz(z['uzaklik'])} yukarıda)"]
+        if not z["hacim_tamam"]:
+            ek.append(f"hacim 20 günlük ortalamanın 1,5 katını geçmeli (bugün {z['hacim']:.1f} kat)".replace(".", ","))
+        if d["rejim"] != "pozitif":
+            ek.append("piyasa düzelmeli")
+        g["yakin"].append(f"**{z['sembol'].replace('.IS', '')}** ({_tl(z['kapanis'])} TL): " + "; ".join(ek) + ".")
+    return g

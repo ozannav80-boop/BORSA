@@ -728,6 +728,11 @@ def aksam_calis(simdi=None, yazdir=print):
     r = tam_tarama(simdi=simdi, yenile=True)
     import bugun as BG   # Bugün sayfasının özeti (yalnız piyasa verisi); yazılamazsa adım başarısız sayılır, sonra yeniden denenir
     BG.ozet_yaz(BG.ozet_olustur(r, simdi))
+    try:     # AL listesi (AL_SINYALI_PLAN.md): hatası tarayıcıyı ve akşam defterini durdurmaz
+        import al_sinyali as AS
+        AS.aksam_calis(r["veri"], r["xu"], simdi, yazdir)
+    except Exception as ex:
+        yazdir(f"AL listesi yazılamadı ({type(ex).__name__}: {str(ex)[:80]}).")
     n = deftere_yaz(defter_satirlari(r))
     yazdir(f"BIST 50 tarayıcı ({pd.Timestamp(r['tarih']):%d.%m.%Y}): {r['ozet']} Deftere {max(n, 0)} satır yazıldı"
            + (f"; veri alınamadı: {', '.join(s.replace('.IS', '') for s in r['hatalar'])}" if r["hatalar"] else "") + ".")

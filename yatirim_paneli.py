@@ -4462,6 +4462,7 @@ def aksam_uyarisi_goster():
 # Telefondan, borsa bilmeyen kullanıcı için: kaydırmadan piyasa ışığı, BIST 50 taraması ve aylık ilk-5. Ağdan veri
 # indirmez; akşam görevinin yazdığı olcum/sonuclar/tarama_ozeti.json, siralama.json ve siralama_defteri.csv okunur.
 import bugun as _bg  # noqa: E402
+import al_sinyali as _als  # noqa: E402
 
 GUN_ADI = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
 
@@ -4478,6 +4479,39 @@ def _bugun_ac(kod):
     """Bugün sayfasından bir hissenin analizine geç; sembol kutusu main() başında doldurulur."""
     st.session_state["acilacak_sembol"] = kod
     st.switch_page(analiz_sayfasi())
+
+
+def al_listesi_kutusu(simdi, durum=None):
+    """Bugün sayfasının en üstü: AL listesi. Hesap yapmaz; akşam görevinin yazdığı dosyayı gösterir (al_sinyali.py)."""
+    d = _als.oku()
+    bek = _bg.beklenen_veri_gunu(simdi, durum, date.fromisoformat(d["veri_gunu"])) if d else None
+    g = _als.gorunum(d, _als.olcum_oku(), bek)
+    with st.container(border=True, key="bg_al"):
+        st.markdown("**Bugünün AL sinyalleri**" + (f" · {g['tarih']} kapanışı" if g["tarih"] else ""))
+        if g["uyari"]:
+            st.warning(g["uyari"])
+        for i, z in enumerate(g["al"]):
+            with st.container(border=True, key=f"bg_al_{i}"):
+                st.markdown(f"### {z['kod']} · :{z['renk']}[{z['etiket']}]")
+                st.markdown(z["durum"])
+                st.markdown(z["plan"])
+                st.caption(z["gecmis"])
+                if z["motor"]:
+                    st.caption(z["motor"])
+                if st.button("Analizi aç", key=f"bg_al_ac_{i}", icon=":material/chevron_right:"):
+                    _bugun_ac(z["kod"])
+        if g["yok"]:
+            st.markdown(f"**:blue[{g['yok']}]**")
+            st.caption(g["neden"])
+        if g["yakin"]:
+            with st.expander("AL'a en yakın 5 hisse ve eksikleri", expanded=False):
+                for m in g["yakin"]:
+                    st.markdown("- " + m)
+        if g["diger"]:
+            with st.expander(f"Şartı oluşan ama AL verilmeyen {len(g['diger'])} durum", expanded=False):
+                for m in g["diger"]:
+                    st.markdown("- " + m)
+        st.caption(_als.TAVSIYE)
 
 
 def bugun_sayfasi():
@@ -4501,6 +4535,8 @@ def bugun_sayfasi():
         st.warning(uy)
     elif au:
         st.warning(au)
+
+    al_listesi_kutusu(simdi, durum)
 
     # 1) tek cümlelik durum
     with st.container(border=True, key="bg_durum"):

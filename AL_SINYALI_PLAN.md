@@ -42,3 +42,13 @@ Kaynak: kullanıcının 19.12.2026 araştırma raporundaki kurulumlar. Amaç: 1 
 - **ALMA:** N ≥ 30 ama bu iki ortalamadan biri ≤ 0. (Yalnız net > 0 yetmez: enflasyonda rastgele hisse de TL'de kazandırır.)
 - **İZLE:** N < 30.
 Şartlar ve eşikler sonuca bakılarak değiştirilmez; ters bulgu kural yapılmaz. Beş kurulum = beş deneme.
+
+## Sonuç (19.12.2026, olcum/RAPOR_35_AL_SINYALI.md)
+- Tam geçme şartını sağlayan kurulum YOK; "AL - ONAYLI" çıkmaz.
+- A5 → **AL - DENEME**: 673 işlem, ort. net %+3,74, XU100'e göre %+0,77 (%90 aralık %−0,09 … %+1,61). Doğrulamada %−0,18;
+  medyan işlem %−1,96; en iyi 10 işlem çıkarılınca %−0,19. Yani avantaj az sayıda büyük kazanca dayanıyor.
+- A1, A3, A4 → ALMA. A2 → İZLE (7 işlem).
+- Ekran: Bugün sayfasının en üstü (`al_listesi_kutusu`). Akşam görevi `olcum/sonuclar/al_listesi.json` yazar; canlı defter
+  `al_sinyali_defteri.csv` (yalnız eklenir, gitignore).
+- `analiz_motoru` kararı değişmedi; AL kartında farklıysa adıyla yazılır. DUZELTME.md F2 ("ekranlar arası karar farkı 0")
+  yapılırken bu liste ayrı, adı belli bir kural olarak ele alınmalı.
