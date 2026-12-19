@@ -25,7 +25,7 @@ analiz_et(...) tek Analiz nesnesi döndürür. Özet, Trader koçu, grafik, anla
  e. Seviyeler: en çok 2 destek, 2 direnç, nedenleriyle. Rol geçmiş kapanıştan: destek / direnç / yeni aşıldı, sınanmadı. Fiyatı içeren bölge otomatik destek olmaz. 1 ATR'den yakınlar birleşir, genişlik en çok 1,5 ATR. Kalite puanı yalnızca hangisinin gösterileceğini seçer.
  f. Hacim ve oynaklık: hacim / 20 gün ortalaması, çaba/sonuç, kapanışın gün içindeki yeri, ATR %, sıkışma. 20 günlük ortalamadan 2 ATR uzaksa "kovalama" uyarısı.
  g. Kurulum: geri çekilme / kırılım / geri test / sıkışma / başarısız kırılım / düşüşte tepki / yok. Her birinin giriş, onay, iptal, hedef kuralı ayrı.
- h. Risk: ana R/Ö ilk güçlü engele göre; atlanan direnç gizlenmez. Zarar kes en az 1 ATR. "En fazla şu fiyattan" sınırı. Lot = sermaye x risk / (giriş - zarar kes). Günlük limit tek ayardan (şu an %10), taban riski yazılır.
+ h. Risk: ana R/Ö ilk güçlü engele göre; atlanan direnç gizlenmez. Zarar kes en az 1 ATR. "En fazla şu fiyattan" sınırı. R/Ö masraf sonrasıdır (her yönde binde 1,5 komisyon + 1 fiyat adımı). Lot = sermaye x risk / (giriş - zarar kes). Günlük limit tek ayardan (şu an %10), taban riski yazılır.
  i. Uyarılar: başarısız yukarı kırılım, aşağı kırılım sonrası geri test, negatif OBV uyumsuzluğu.
  j. Benzer durumlar: sayı, 5/20 gün sonra XU100'e göre medyan, kazanma oranı, en kötü %10, rastgele günle fark. 30'dan azsa "örnek yetersiz".
  k. Bağlam: bilanço/temettü tarihi, son bilançodan 1/5/20 gün sonraki tepki, haber, sektör etkeni (TUPRS: rafineri marjı). Yoksa "veri yok".
@@ -34,7 +34,7 @@ RSI, MACD, formasyonlar, Fibonacci, mum formasyonları, harmonikler, stokastik y
 4) KARAR
 - Hisse: GÜÇLÜ / ORTA / ZAYIF. Giriş: ŞARTLAR TAMAM / BEKLE / UZAK DUR.
 - Güçlü hisse + kötü giriş = "Güçlü hisse, yanlış yer".
-- Piyasa kırmızı, ilk engele R/Ö 1,5 altı veya destek sınanmamışsa ŞARTLAR TAMAM çıkamaz. BEKLE ise beklenen fiyat yazılır.
+- Piyasa kırmızı, ilk engele masraf sonrası (net) R/Ö 1,5 altı veya destek sınanmamışsa ŞARTLAR TAMAM çıkamaz. BEKLE ise uygun alım yerinin fiyatı yazılır; uygun alım yeri yoksa "yok" denir ve nedeni yazılır, fiyat uydurulmaz (GOREV_10).
 - İptal: kısa vade günlük, uzun vade haftalık kapanış. Her yerde aynı.
 - Plan türü testi geçmediyse kararın altında tek satırla yaz.
 
@@ -54,7 +54,7 @@ RSI, MACD, formasyonlar, Fibonacci, mum formasyonları, harmonikler, stokastik y
 [3] BOS/CHoCH: elle hazırlanmış 6 örnek doğru; veri gün gün eklenince geçmiş olay değişmiyor.
 [4] Her seviyenin grafikte tarihi ve nedeni var; yanlış rol 0.
 [5] Gizlenen güçlü direnç 0; R/Ö, lot ve fiyat adımı elle hesapla aynı.
-[6] Yasak durumda çıkan ŞARTLAR TAMAM 0; BEKLE'lerin hepsinde fiyat var.
+[6] Yasak durumda çıkan ŞARTLAR TAMAM 0; BEKLE'lerin hepsinde ya uygun alım yerinin fiyatı ya da açıkça "yok" yazıyor (GOREV_10).
 [7] Fiyat 0,1 ATR oynayınca karar değişen gün oranı raporlanmış; gereksiz gidip gelmeler düzeltilmiş.
 [8] Sayılar çıkarılınca iki hisse arasında aynı cümle oranı %20'nin altında.
 [9] Kör sınav: 12 farklı gerçek analizi (TUPRS 18.12.2026 ve BIMAS 16.12.2026 dahil) kodu görmeyen ayrı alt ajan okur; kararı, nedenini ve iptal fiyatını 12'sinde de doğru söyler.

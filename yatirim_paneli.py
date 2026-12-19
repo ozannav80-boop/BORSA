@@ -5593,9 +5593,20 @@ def cizgi_ele(cizgi, atr, pay=0.25):
     return kalan
 
 
+def olay_etiketi(sira, yer, yerler, pay=14):
+    """BOS/CHoCH yazıları üst üste binmesin: aynı tarafta `pay` mumdan yakın yazı varsa öbür tarafa geçer; orası da doluysa
+    yalnız ok çizilir (yazısı grafiğin altındaki açıklamada). `yerler`: konmuş yazılar [(mum sırası, taraf)]."""
+    for y in (yer, "belowBar" if yer == "aboveBar" else "aboveBar"):
+        if all(k != y or abs(sira - s) >= pay for s, k in yerler):
+            yerler.append((sira, y))
+            return y, True
+    return yer, False
+
+
 def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik=470, ta=None, sade=False, ek_cizgi=None,
-              yapi_olaylari=None):
-    """sade=True: yalnızca SMA20/50/200 ve plan çizgileri (Bollinger, SMA100, trend çizgisi, izler, pivot gizli).
+              yapi_olaylari=None, donusler=None):
+    """donusler: analiz_ekran.donus_noktalari → ana seviyelerin gerçek dönüş günleri, mumun üstünde/altında küçük nokta.
+    sade=True: yalnızca SMA20/50/200 ve plan çizgileri (Bollinger, SMA100, trend çizgisi, izler, pivot gizli).
     TradingView Lightweight Charts: mumlar, hacim, Bollinger, 20/50/100/200 günlük ortalamalar, trend çizgileri,
     işlem planı çizgileri, büyük oyuncu izleri; altta MACD ve RSI. Ortalamaların güncel değeri sağ eksende yazar.
     ta: trader.analiz()['grafik'] → yatay bant kutusu, tepe/dip etiketleri (YT/AT/YD/AD), pivot ve POC çizgisi."""
@@ -5638,6 +5649,10 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
     if p.get("kirilim") and not (p.get("hedef1") and abs(p["kirilim"] - p["hedef1"]) < 0.3 * p.get("atr", 0)):
         cizgi.append({"p": r_(p["kirilim"]), "c": "#F59E0B", "t": "KIRILIM", "s": 2})
     isaret = []
+    for tt, _p, tur, rk in donusler or []:
+        if pd.Timestamp(tt) >= pd.Timestamp(x.index[0]).tz_localize(None).normalize():
+            isaret.append({"time": pd.Timestamp(tt).strftime("%Y-%m-%d"), "position": "aboveBar" if tur == "tepe" else "belowBar",
+                           "color": "#F87171" if rk == "neg" else "#10B981", "shape": "circle", "size": 0.6, "text": ""})
     for tur, tarihler in (olaylar or {}).items():
         T_ = _py.TURLER[tur]
         for tt in tarihler:
@@ -5650,7 +5665,8 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
         import piyasa_yapisi as _PYS
         yapi_olaylari = ha.guvenli(lambda: _PYS.grafik_olaylari(d, 3)) or []
     _n = lambda z: (pd.Timestamp(z).tz_localize(None) if pd.Timestamp(z).tzinfo else pd.Timestamp(z)).normalize()
-    for e in yapi_olaylari:
+    yerler, olay_yazi, gunler = [], [], [_n(i) for i in x.index]
+    for e in sorted(yapi_olaylari, key=lambda z: _n(z["tarih"]), reverse=True):   # yeni olay önce: etiketi o alır
         ilk = _n(x.index[0])
         t0, t1 = max(_n(e["pivot_tarih"]), ilk), _n(e["tarih"])
         if t1 < ilk:
@@ -5659,9 +5675,11 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
         ort.append({"d": [{"time": t0.strftime("%Y-%m-%d"), "value": r_(e["seviye"])},
                           {"time": t1.strftime("%Y-%m-%d"), "value": r_(e["seviye"])}],
                     "c": rk, "w": 2, "ad": "", "son": False, "s": 2})
-        isaret.append({"time": t1.strftime("%Y-%m-%d"), "position": "aboveBar" if e["yon"] > 0 else "belowBar",
-                       "color": rk, "shape": "arrowUp" if e["yon"] > 0 else "arrowDown",
-                       "text": f"{e['etiket']} {_fpn(e['seviye'])}"})
+        yer, yazi = olay_etiketi(sum(g <= t1 for g in gunler), "aboveBar" if e["yon"] > 0 else "belowBar", yerler)
+        etk = f"{e['etiket']} {_fpn(e['seviye'])}"
+        olay_yazi.append(f"{etk} ({t1:%d.%m})")
+        isaret.append({"time": t1.strftime("%Y-%m-%d"), "position": yer, "color": rk,
+                       "shape": "arrowUp" if e["yon"] > 0 else "arrowDown", "text": etk if yazi else ""})
     tg = ta or {}
     if tg.get("bant"):
         b0, b1, bu, ba = tg["bant"]
@@ -5680,7 +5698,7 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
         cizgi.append({"p": r_(tg["poc"]), "c": "#64748B", "t": "POC", "s": 1})
     # işlem planı v2 (PLAN.md 29): seçili vadenin bandı, zarar kes, TP1, TP2 (önce gelen daha önemli)
     renk_ = {"poz": "#10B981", "neg": "#F87171", "turuncu": "#F59E0B"}
-    cizgi = [{"p": r_(v), "c": renk_.get(rk, "#A5B4FC"), "t": et, "s": 0 if et else 2}
+    cizgi = [{"p": r_(v), "c": renk_.get(rk, "#A5B4FC"), "t": et, "s": 0 if et else 2, "w": 1}
              for v, et, rk in (ek_cizgi or []) if v is not None] + cizgi
     cizgi = cizgi_ele(cizgi, p.get("atr") or 0.005 * fiyat)
     isaret.sort(key=lambda m: m["time"])
@@ -5692,9 +5710,13 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
     veri = {"mum": mum, "hacim": hacim, "ort": ort, "cizgi": cizgi, "isaret": isaret, "prec": prec, "mm": 10 ** -prec, "alt": alt_p}
     lejant = " · ".join([f"<span style='color:{o['c']}'>━</span> {o['ad']}" for o in ort if o["ad"]] +
                         ["<span style='color:#38BDF8'>┅</span>/<span style='color:#FB923C'>┅</span> son 3 yapı kırılımı "
-                         "(BOS: trend yönünde, CHoCH: trende ters ilk kırılım, (H): haftalık)",
-                         "<span style='color:#10B981'>━</span> alım bölgesi / harita seviyesi",
-                         "<span style='color:#F59E0B'>━</span> kilit direnç", "<span style='color:#F87171'>━</span> iptal (zarar kes)"]
+                         "(BOS: trend yönünde, CHoCH: trende ters ilk kırılım, (H): haftalık)"
+                         + (": " + ", ".join(olay_yazi) if olay_yazi else "")]
+                        + (["<span style='color:#F87171'>━ ●</span> direnç ve dönüş günleri",
+                            "<span style='color:#10B981'>━ ●</span> destek ve dönüş günleri",
+                            "<span style='color:#F59E0B'>━</span> iptal (zarar kes)"] if donusler is not None else
+                           ["<span style='color:#10B981'>━</span> alım bölgesi / harita seviyesi",
+                            "<span style='color:#F59E0B'>━</span> kilit direnç", "<span style='color:#F87171'>━</span> iptal (zarar kes)"])
                         + ([] if sade else ["<span style='color:#A78BFA'>●</span>/<span style='color:#F472B6'>●</span> büyük oyuncu izi "
                                             "(T toplama, K kırılım, S silkeleme, D mal boşaltma)"])
                         + (["<span style='color:#34D399'>■</span>/<span style='color:#F87171'>■</span> YT yükselen tepe, YD yükselen dip, "
@@ -5736,7 +5758,7 @@ if (!window.LightweightCharts) {{
   }}
   for (const m of D.ort) {{ const l = ch.addLineSeries({{color:m.c,lineWidth:m.w,lineStyle:m.s||0,priceLineVisible:false,lastValueVisible:m.son,crosshairMarkerVisible:false,
     priceFormat:{{type:'price',precision:D.prec,minMove:D.mm}}}}); l.setData(m.d); }}
-  for (const p of D.cizgi) {{ s.createPriceLine({{price:p.p,color:p.c,lineWidth:p.t?2:1,lineStyle:p.s,axisLabelVisible:p.t!=='',title:p.t}}); }}
+  for (const p of D.cizgi) {{ s.createPriceLine({{price:p.p,color:p.c,lineWidth:p.w||(p.t?2:1),lineStyle:p.s,axisLabelVisible:p.t!=='',title:p.t}}); }}
   s.setMarkers(D.isaret);
   const leg = document.getElementById('leg');
   const f = (x) => x.toFixed(D.prec);
@@ -6163,16 +6185,30 @@ def analiz_motoru_onbellek(sembol, son_gun, dtum, haber=None):
 
 
 def analiz_ilk_bakis(a, dtum, sembol, para):
-    """İlk bakış (iki karar, tek cümle, fiyat merdiveni, son BOS/CHoCH, iki senaryo, iptal) + grafik + 6 bölümlü Trader koçu
-    + Kendi planını değerlendir. Yalnız Analiz nesnesini okur (analiz_ekran)."""
+    """Önce karar kartı (iki karar, kanıt, alım yeri, iptal; telefonda kaydırmadan görünür), yanında grafik; altında ayrıntı
+    (anlatım, iki senaryo, 6 şart, merdiven, son BOS/CHoCH), 6 bölümlü Trader koçu ve Kendi planını değerlendir.
+    Yalnız Analiz nesnesini okur (analiz_ekran). Ekrana basmadan önce çelişki kilidi çalışır."""
     import analiz_ekran as _ae
-    sol, sag = st.columns([3, 2], gap="medium")
-    with sag:
-        with st.container(border=True):
-            st.markdown(_ae.ilk_bakis_html(a), unsafe_allow_html=True)
+    sorun = _ae.celiski(a)
+    if sorun:
+        _ae.celiski_kaydet(a, sorun)
+        st.error("Veri çelişkisi: ekranlar arasında fark bulundu, bu yüzden karar gösterilmiyor. Neden: "
+                 + "; ".join(sorun) + ". " + _ae.TAVSIYE_DEGIL)
+        return
+    sol, sag = st.columns([2, 3], gap="medium")
     with sol:
+        with st.container(border=True):
+            st.markdown(_ae.karar_karti_html(a), unsafe_allow_html=True)
+            al = ha.guvenli(lambda: _ae.al_listesi_satiri(sembol, _als.oku()))
+            if al:
+                st.caption(al)
+    with sag:
         cz, yo = _ae.grafik_cizgileri(a)
-        tv_grafik(dtum, {"atr": a.atr}, None, sembol, para, yukseklik=330, sade=True, ek_cizgi=cz, yapi_olaylari=yo)
+        tv_grafik(dtum, {"atr": a.atr}, None, sembol, para, yukseklik=330, sade=True, ek_cizgi=cz, yapi_olaylari=yo,
+                  donusler=_ae.donus_noktalari(a))
+    st.markdown("#### Anlatım")
+    with st.container(border=True):
+        st.markdown(_ae.ayrinti_karti_html(a), unsafe_allow_html=True)
     st.markdown("#### Trader koçu")
     for b in _ae.koc_bolumleri(a):
         with st.container(border=True):
@@ -6192,8 +6228,6 @@ def analiz_ilk_bakis(a, dtum, sembol, para):
         for ok, m in r["maddeler"]:
             st.markdown(f"{'✅' if ok else '⚠️'} {m}")
         st.caption("Planın motorun kurallarıyla karşılaştırması. " + _ae.TAVSIYE_DEGIL)
-    st.markdown("#### Anlatım")
-    st.markdown(" ".join(a.anlatim))
 
 
 def ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak):

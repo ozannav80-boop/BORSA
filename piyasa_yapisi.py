@@ -219,7 +219,7 @@ def vade_durumu(d, vade="gunluk"):
             " Yön için: " + ", ".join(parca) + " kırılım olur." if parca else "")
     return {"vade": vade, "yon": yon, "yon_ad": ad, "pivot_yapi": yp, "son_olay": son, "son_3": ol[-3:],
             "bozan_fiyat": bozan, "bozan_yon": bozan_yon, "tetik_yukari": tetik_y, "tetik_asagi": tetik_a,
-            "olay_sayisi": len(ol), "metin": metin, "son_tarih": x.index[-1] if len(x) else None}
+            "olay_sayisi": len(ol), "dipler": du["dipler"][-12:], "metin": metin, "son_tarih": x.index[-1] if len(x) else None}
 
 
 def oku(d):

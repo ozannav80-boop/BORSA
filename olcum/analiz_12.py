@@ -13,15 +13,12 @@ LISTE = [("TUPRS.IS", "2026-12-18"), ("BIMAS.IS", "2026-12-16"), ("THYAO.IS", "2
 
 def metin(a):
     import analiz_ekran as AE
-    ib = AE.ilk_bakis(a)
-    L = [f"# {a.sembol} · {a.tarih:%d.%m.%Y} kapanışı", "", f"HİSSE: {ib['hisse']} · GİRİŞ: {ib['giris']}"]
-    if ib["etiket"]:
-        L.append(ib["etiket"])
-    L += ["", ib["ozet"], "", "Fiyat merdiveni:"] + [f"- {et}" for _, et, _ in ib["merdiven"]]
-    L += ["", "Son BOS/CHoCH:"] + [f"- {x}" for x in ib["son_olay"]]
-    L += ["", f"▲ {ib['senaryo']['yukari']}", f"▼ {ib['senaryo']['asagi']}", ""] + [f"- {x}" for x in ib["iptal"]]
-    L += ["", "Neden bu karar: " + " ".join(ib["nedenler"]), f"Plan testi: {ib['plan_testi']}", "", "## Anlatım", ""]
-    L += [" ".join(a.anlatim), "", "## Trader koçu", ""]
+    """Ekrandakinin aynısı, aynı sırayla: kartın ve ayrıntının HTML'i düz yazıya çevrilir."""
+    import html
+    import re
+    duz = lambda h: "\n".join(x.strip() for x in html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"</div>", "\n", h))).split("\n") if x.strip())
+    L = [f"# {a.sembol} · {a.tarih:%d.%m.%Y} kapanışı · fiyat {AE._f(a.fiyat)}", "", duz(AE.karar_karti_html(a)), "", "## Anlatım", ""]
+    L += [duz(AE.ayrinti_karti_html(a)), "", "## Trader koçu", ""]
     L += [f"**{b['baslik']}** {b['metin']}" for b in AE.koc_bolumleri(a)]
     L += ["", AE.TAVSIYE_DEGIL]
     return "\n".join(L)

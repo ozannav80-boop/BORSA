@@ -1,38 +1,83 @@
 """Analiz nesnesinin sunumu (SARTNAME.md madde 5). Hesap YAPMAZ: yalnız Analiz alanlarını biçimlendirir.
 
-Özet (ilk bakış), Trader koçu, grafik çizgileri, Telegram ve PDF metni buradan çıkar; böylece ekranlar arası sayı farkı
-olamaz (karne [2]). Tek istisna `kendi_plani`: kullanıcının yazdığı plan, motorun AYNI kurallarıyla (R/Ö, en az 1 ATR zarar
-kes, lot formülü, fiyat adımı) değerlendirilir. Streamlit'siz. Yatırım tavsiyesi değildir.
+Özet, Analiz, Trader koçu, grafik çizgileri, Telegram ve PDF metni buradan çıkar; böylece ekranlar arası sayı farkı olamaz.
+Tek istisna `kendi_plani`: kullanıcının yazdığı plan, motorun AYNI kurallarıyla (net kazanç/zarar oranı, en az 1 ATR zarar kes,
+lot formülü, fiyat adımı) değerlendirilir. Streamlit'siz. Yatırım tavsiyesi değildir.
 """
 import html
+import json
 import math
+from pathlib import Path
 
-import pandas as pd
+import anlatim_motoru as _am
+from analiz_motoru import (GECTI, GUNLUK_LIMIT, RO_MIN, TAVSIYE_DEGIL, YOK_METNI, ZK_MIN_ATR, _f, _t, _y, araligi, fiyat_adimi,
+                           net_ro, yuvarla)
 
-from analiz_motoru import (GUNLUK_LIMIT, KURULUM_AD, RO_MIN, TAVSIYE_DEGIL, YON_AD, ZK_MIN_ATR, _f, _t, _y,
-                           fiyat_adimi, yuvarla)
-
-RENK = {"GÜÇLÜ": "#10B981", "ORTA": "#F59E0B", "ZAYIF": "#EF4444", "ŞARTLAR TAMAM": "#10B981", "BEKLE": "#F59E0B",
-        "UZAK DUR": "#EF4444"}
+RENK = {"GÜÇLÜ": "#10B981", "ORTA": "#F59E0B", "ZAYIF": "#EF4444", "BEKLE": "#F59E0B", "UZAK DUR": "#EF4444",
+        "VERİ YOK": "#9CA3AF", "VERİ YETERSİZ": "#9CA3AF"}
+GRI, YAZI = "#9CA3AF", "#E5E7EB"
 
 
 def _e(x):
     return html.escape(str(x))
 
 
+def giris_rengi(k):
+    """ŞARTLAR TAMAM yalnız kuralın testi geçtiyse yeşildir; değilse turuncu (kanıtsız)."""
+    if k["giris"] == "ŞARTLAR TAMAM":
+        return "#10B981" if k.get("kanit") == GECTI else "#F59E0B"
+    return RENK.get(k["giris"], "#F9FAFB")
+
+
+def alim_satirlari(a):
+    """Alım yeri: [(başlık, metin)]. Yalnız kapılardan; uygun kapı yoksa 'Yok' ve nedenleri. Fiyat uydurulmaz."""
+    k, kp = a.karar, a.seviyeler["kapilar"]
+    if k["giris"] == "UZAK DUR":
+        return [("Aranmıyor", "Karar UZAK DUR olduğu için alım yeri verilmez.")]
+    if k["giris"] == "VERİ YETERSİZ":
+        return [("Hesaplanmadı", "Veri eksik ya da eski.")]
+    if not kp["uygunlar"]:
+        bas = lambda m: m[0].upper() + m[1:]
+        return [("Yok", YOK_METNI + "."), ("Aşağıda", bas(kp["geri_cekilme"]["neden"]) + "."),
+                ("Yukarıda", bas(kp["kirilim"]["neden"]) + ".")]
+    out = []
+    for z in kp["uygunlar"]:
+        bas, m = z["kural"].split(": ", 1)
+        out.append((bas, f"{m}. Zarar kes {_f(z['zarar_kes'])}, hedef {_f(z['hedef'])}."))
+    if a.piyasa.get("isik") == "kirmizi":
+        out.append(("Dikkat", "Borsanın geneli zayıf: bu yerler yalnız izlenir, alım yapılmaz."))
+    return out
+
+
 def merdiven(a):
-    """Fiyat merdiveni (yukarıdan aşağı): [(fiyat, etiket, tür)]. tür: direnc / fiyat / destek / iptal / beklenen."""
-    sv, k, r = a.seviyeler, a.karar, a.risk
-    s = []
-    for b in sv["direncler"]:
-        s.append((b["alt"], f"Direnç {_f(b['alt'])}–{_f(b['ust'])} ({b['rol']}, {_t(b['son_tarih'])})", "direnc"))
-    s.append((a.fiyat, f"Fiyat {_f(a.fiyat)} ({_t(a.tarih)} kapanış)", "fiyat"))
-    for b in sv["destekler"]:
-        s.append((b["ust"], f"Destek {_f(b['alt'])}–{_f(b['ust'])} ({b['rol']}, {_t(b['son_tarih'])})", "destek"))
-    if k.get("beklenen_fiyat") is not None:
-        s.append((k["beklenen_fiyat"], f"Beklenen fiyat {_f(k['beklenen_fiyat'])}", "beklenen"))
-    s.append((k["iptal_kisa"], f"İptal {_f(k['iptal_kisa'])} (günlük kapanış altında)", "iptal"))
-    return sorted(s, key=lambda z: -z[0])
+    """Fiyat merdiveni (yukarıdan aşağı): [(fiyat, etiket, açıklama, tür)]. tür: direnc / destek / fiyat / zayif / hareketli."""
+    sv = a.seviyeler
+    s = [(b["ana"], "Direnç " + araligi(b), b["neden"], "direnc") for b in sv["direncler"]]
+    s += [(b["ana"], "Destek " + araligi(b), b["neden"] + ("" if b["rol"] == "destek" else "; yeni aşıldı, henüz sınanmadı"), "destek")
+          for b in sv["destekler"]]
+    if sv["icinde"]:
+        b = sv["icinde"]
+        s.append((b["ana"], "Fiyatın içinde olduğu bant " + araligi(b), b["neden"] + "; ne destek ne direnç sayılır", "zayif"))
+    for k, ad in (("zayif_direnc", "Zayıf ara direnç "), ("zayif_destek", "Zayıf ara destek ")):
+        if sv[k]:
+            s.append((sv[k]["ana"], ad + araligi(sv[k]), sv[k]["neden"], "zayif"))
+    for h in sv["hareketli"]:
+        s.append((h["fiyat"], f"Hareketli {h['yon']} {_f(h['fiyat'])}", f"son {h['gun']} günün ortalaması", "hareketli"))
+    s.append((a.fiyat, f"Fiyat {_f(a.fiyat)}", f"{_t(a.tarih)} kapanışı", "fiyat"))
+    return sorted(s, key=lambda z: (-z[0], z[3] != "fiyat"))
+
+
+def seviye_notlari(a):
+    """Merdivende olmayan seviye bilgisi: yakında yoksa 'yok', uzaktakiler yalnız burada."""
+    sv, n = a.seviyeler, []
+    if not sv["direncler"]:
+        n.append("Yakında belirgin direnç yok.")
+    if not sv["destekler"]:
+        n.append("Yakında belirgin destek yok.")
+    uz = [f"{_f(sv[k]['ana'])} ({_y(sv[k]['ana'] / a.fiyat - 1, 0)})" for k in ("uzak_direnc", "uzak_destek") if sv[k]]
+    if uz:
+        n.append("Uzak seviyeler (bugünkü karar için kullanılmaz): " + ", ".join(uz) + ".")
+    return n
 
 
 def son_olay_metni(a):
@@ -43,50 +88,64 @@ def son_olay_metni(a):
 
 def senaryolar(a):
     """İki senaryo: anlatımın yukarı ve aşağı cümleleri (aynı metin, tekrar hesap yok)."""
-    return {"yukari": a.anlatim[5] if len(a.anlatim) > 5 else "", "asagi": a.anlatim[6] if len(a.anlatim) > 6 else ""}
+    return {"yukari": _am.yukari(a), "asagi": _am.asagi(a)}
+
+
+def kanit_satiri(a):
+    return f"Kanıt: {a.karar['kanit']}. {a.karar['plan_testi']}"
 
 
 def ilk_bakis(a):
     """İlk bakış verisi (ekran ve test aynı yapıyı okur)."""
     k = a.karar
-    return {"hisse": k["hisse"], "giris": k["giris"], "etiket": k.get("etiket"), "ozet": a.ozet,
-            "merdiven": merdiven(a), "son_olay": son_olay_metni(a), "senaryo": senaryolar(a),
-            "iptal": [k["iptal_kisa_metin"], k["iptal_uzun_metin"]], "plan_testi": k["plan_testi"],
-            "beklenen": k.get("beklenen_metin"), "nedenler": k["nedenler"]}
+    return {"hisse": k["hisse"], "giris": k["giris"], "etiket": k.get("etiket"), "ozet": a.ozet, "kanit": k["kanit"],
+            "alim": alim_satirlari(a), "merdiven": merdiven(a), "seviye_notu": seviye_notlari(a), "son_olay": son_olay_metni(a),
+            "senaryo": senaryolar(a), "iptal": [k["iptal_kisa_metin"], k["iptal_uzun_metin"]], "plan_testi": k["plan_testi"],
+            "sartlar": k["sartlar"], "sart_sayisi": k["sart_sayisi"], "beklenen": k.get("beklenen_metin"), "nedenler": k["nedenler"]}
 
 
-def ilk_bakis_html(a):
-    ib = ilk_bakis(a)
-    rk = {"direnc": "#F87171", "fiyat": "#F9FAFB", "destek": "#34D399", "iptal": "#F59E0B", "beklenen": "#A5B4FC"}
-    rozet = lambda ad, deg: (f"<div style='flex:1;min-width:140px;border:1px solid #1F2937;border-radius:10px;padding:8px 10px'>"
-                             f"<div style='font-size:.72rem;color:#9CA3AF'>{ad}</div><div style='font-size:1.25rem;font-weight:700;"
-                             f"color:{RENK.get(deg, '#F9FAFB')}'>{_e(deg)}</div></div>")
+def _baslik(m):
+    return f"<div style='font-size:.72rem;color:{GRI};margin-top:8px;letter-spacing:.04em'>{m}</div>"
+
+
+def karar_karti_html(a):
+    """Kaydırmadan görülecek kısım: iki karar, kanıt durumu, alım yeri, iptal (zarar kes)."""
+    k = a.karar
+    tamam = k["giris"] == "ŞARTLAR TAMAM"
+    rozet = lambda ad, deg, renk: (f"<div style='flex:1;min-width:120px'><div style='font-size:.72rem;color:{GRI}'>{ad}</div>"
+                                   f"<div style='font-size:1.25rem;font-weight:700;line-height:1.2;color:{renk}'>{_e(deg)}</div></div>")
+    kanit = (f"<div style='font-size:1.25rem;font-weight:700;color:{giris_rengi(k)}'>Kanıt: {_e(k['kanit'])}</div>" if tamam else "")
+    alim = "".join(f"<div style='font-size:.88rem;color:{YAZI};line-height:1.35'><b>{_e(b)}:</b> {_e(m)}</div>" for b, m in alim_satirlari(a))
+    neden = " ".join(k["nedenler"]) if k["giris"] in ("UZAK DUR", "VERİ YETERSİZ") else ""
+    return (f"<div style='max-width:100%;overflow-wrap:anywhere' class='karar-karti'>"
+            f"<div style='display:flex;gap:8px;flex-wrap:wrap'>{rozet('HİSSE', k['hisse'], RENK.get(k['hisse'], YAZI))}"
+            f"{rozet('GİRİŞ', k['giris'], giris_rengi(k))}</div>" + kanit
+            + (f"<div style='font-size:.85rem;font-weight:600;color:#F59E0B'>{_e(k['etiket'])}</div>" if k.get("etiket") else "")
+            + (f"<div style='font-size:.88rem;color:{YAZI}'>{_e(neden)}</div>" if neden else "")
+            + _baslik("ALIM YERİ") + alim + _baslik("İPTAL (ZARAR KES)")
+            + f"<div style='font-size:.95rem;color:#F59E0B;font-weight:600'>{_e(k['iptal_kisa_metin'])}</div>"
+            f"<div style='font-size:.75rem;color:{GRI};margin-top:6px'>{_e(('' if tamam else 'Kanıt: ' + k['kanit'] + '. ') + k['plan_testi'])} "
+            f"{TAVSIYE_DEGIL}</div></div>")
+
+
+def ayrinti_karti_html(a):
+    """Kararın altındaki ayrıntı: 6 şart, ne oldu, iki senaryo, merdiven, son BOS/CHoCH, uzun vade."""
+    ib, p = ilk_bakis(a), _am.parcalar(a)
+    rk = {"direnc": "#F87171", "fiyat": "#F9FAFB", "destek": "#34D399", "zayif": GRI, "hareketli": GRI}
+    sart = "".join(f"<div style='font-size:.85rem;color:{YAZI if s['tamam'] else GRI}'>{'✓' if s['tamam'] else '✗'} <b>{_e(s['ad'])}</b>: "
+                   f"{_e(s['metin'])}</div>" for s in ib["sartlar"])
     m = "".join(f"<div style='display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed #1F2937;"
-                f"color:{rk[t]}'><span style='overflow-wrap:anywhere'>{_e(et.split(' (')[0])}</span>"
-                f"<span style='font-size:.75rem;color:#9CA3AF;text-align:right;overflow-wrap:anywhere'>"
-                f"{_e(et.split(' (', 1)[1][:-1]) if ' (' in et else ''}</span></div>" for _, et, t in ib["merdiven"])
-    return (f"<div style='max-width:100%;overflow-wrap:anywhere'>"
-            f"<div style='display:flex;gap:8px;flex-wrap:wrap'>{rozet('HİSSE', ib['hisse'])}{rozet('GİRİŞ', ib['giris'])}</div>"
-            + (f"<div style='margin-top:6px;font-weight:600;color:#F59E0B'>{_e(ib['etiket'])}</div>" if ib["etiket"] else "")
-            + f"<div style='margin:8px 0;color:#E5E7EB'>{_e(ib['ozet'])}</div>"
-            f"<div style='font-size:.72rem;color:#9CA3AF;margin-top:4px'>FİYAT MERDİVENİ</div>{m}"
-            f"<div style='font-size:.72rem;color:#9CA3AF;margin-top:8px'>SON BOS / CHoCH</div>"
-            + "".join(f"<div style='font-size:.85rem;color:#D1D5DB'>{_e(x)}</div>" for x in ib["son_olay"])
-            + f"<div style='font-size:.72rem;color:#9CA3AF;margin-top:8px'>İKİ SENARYO</div>"
-            f"<div style='font-size:.85rem;color:#34D399'>▲ {_e(ib['senaryo']['yukari'])}</div>"
-            f"<div style='font-size:.85rem;color:#F87171'>▼ {_e(ib['senaryo']['asagi'])}</div>"
-            f"<div style='font-size:.72rem;color:#9CA3AF;margin-top:8px'>İPTAL</div>"
-            + "".join(f"<div style='font-size:.85rem;color:#F59E0B'>{_e(x)}</div>" for x in ib["iptal"])
-            + f"<div style='font-size:.78rem;color:#9CA3AF;margin-top:8px'>Plan testi: {_e(ib['plan_testi'])}</div>"
-            f"<div style='font-size:.72rem;color:#6B7280;margin-top:4px'>{TAVSIYE_DEGIL}</div></div>")
-
-
-def _onay(kr):
-    if kr["tur"] == "yok":
-        return "kurulum yok"
-    if kr["tur"] == "kirilim":
-        return "kırılım hacimle " + ("onaylı" if kr["onay"] else "onaysız") + "; geri test henüz yok"
-    return "onay " + ("var" if kr["onay"] else "yok")
+                f"color:{rk[t]};font-size:{'.8rem' if t in ('zayif', 'hareketli') else '.92rem'};"
+                f"font-weight:{700 if t == 'fiyat' else 400}'><span style='overflow-wrap:anywhere'>{_e(et)}</span>"
+                f"<span style='font-size:.75rem;color:{GRI};text-align:right;overflow-wrap:anywhere'>{_e(ac)}</span></div>"
+                for _, et, ac, t in ib["merdiven"])
+    cum = lambda x, renk=YAZI: f"<div style='font-size:.88rem;color:{renk};margin-top:2px'>{_e(x)}</div>"
+    return (f"<div style='max-width:100%;overflow-wrap:anywhere'>" + cum(p["ne_oldu"]) + cum(p["guc"]) + cum(p["zayif"])
+            + _baslik("İKİ SENARYO") + cum("▲ " + p["yukari"], "#34D399") + cum("▼ " + p["asagi"], "#F87171")
+            + _baslik(f"6 ŞARTTAN {ib['sart_sayisi']} TANESİ TAMAM") + sart
+            + _baslik("FİYAT MERDİVENİ") + m + "".join(cum(x, GRI) for x in ib["seviye_notu"])
+            + _baslik("SON BOS / CHoCH (grafikte son yön kırılması)") + "".join(cum(x, "#D1D5DB") for x in ib["son_olay"])
+            + _baslik("UZUN VADE") + cum(a.karar["iptal_uzun_metin"], "#F59E0B") + "</div>")
 
 
 def koc_bolumleri(a):
@@ -95,61 +154,118 @@ def koc_bolumleri(a):
     gen = (f"BIST 50'de 50 günlük ortalama üstündeki hisse {_y(pz.get('genislik50'), 0, False)} (20 gün önce "
            f"{_y(pz.get('genislik50_20'), 0, False)}), 200 günlük üstündeki {_y(pz.get('genislik200'), 0, False)} (20 gün önce "
            f"{_y(pz.get('genislik200_20'), 0, False)}); endeks oynaklığı {pz.get('oynaklik_ad', 'veri yok')}.")
-    seviye = []
-    for b in sv["destekler"] + sv["direncler"]:
-        seviye.append(f"{_f(b['alt'])}–{_f(b['ust'])}: {b['rol']}; {b['neden']}; kalite {_f(b['kalite'], 1)}"
-                      + (" (güçlü)" if b["guclu"] else ""))
-    if sv.get("icinde"):
-        b = sv["icinde"]
-        seviye.append(f"Fiyat {_f(b['alt'])}–{_f(b['ust'])} bölgesinin içinde: bu bölge destek sayılmaz.")
-    uy = " ".join(u["metin"] for u in a.uyarilar) or "Uyarı yok (başarısız kırılım, aşağı kırılım geri testi, OBV uyumsuzluğu)."
+    rol = lambda b: ("fiyat buraya dönüp tutundu, destek olarak çalıştı" if b["rol"] == "destek" else
+                     "fiyat buradan geri döndü, direnç olarak çalıştı" if b["rol"] == "direnç" else b["rol"])
+    seviye = [f"{_f(b['ana'])}: {rol(b)}" for b in sv["direncler"][::-1] + sv["destekler"]]
+    seviye.append("Her seviye, fiyatın gerçekten döndüğü yerlerdir (sonraki 5 günde en az bir günlük olağan hareket kadar ters yöne "
+                  "gitti); dönüş günleri grafikte noktayla işaretli")
+    uy = " ".join(u["metin"] for u in a.uyarilar) or "Uyarı yok (başarısız kırılım, aşağı kırılım geri testi, hacim uyumsuzluğu)."
+    risk_m = ("Karar UZAK DUR: alım planı hesaplanmadı." if a.karar["giris"] == "UZAK DUR" else
+              "Veri yetersiz: alım planı hesaplanmadı." if a.karar["giris"] == "VERİ YETERSİZ" else rk["metin"])
     return [
         {"baslik": "1. Piyasa", "metin": f"{pz['trend_metin']} {gen}"},
         {"baslik": "2. Hisse gücü ve sektör", "metin": f"{g['metin']} {sk['metin']}"},
-        {"baslik": "3. Yapı (BOS / CHoCH)", "metin": f"{a.yapi['gunluk']['metin']} {a.yapi['haftalik']['metin']}"},
-        {"baslik": "4. Seviyeler", "metin": " · ".join(seviye) or "Fiyatın %20 yakınında seviye yok."},
+        {"baslik": "3. Yapı (tepe ve diplerin yönü)", "metin": f"{a.yapi['gunluk']['metin']} {a.yapi['haftalik']['metin']}"},
+        {"baslik": "4. Seviyeler", "metin": ". ".join(seviye) + "."},
         {"baslik": "5. Hacim, oynaklık ve uyarılar", "metin": f"{ho['metin']} {uy}"},
         {"baslik": "6. Kurulum, risk ve benzer durumlar",
-         "metin": f"Kurulum: {kr['ad']} ({_onay(kr)}). {kr['kural']} "
-                  + (f"(Karar {a.karar['giris']}: aşağıdaki giriş/lot hesabı yalnız bilgi.) " if a.karar['giris'] == 'UZAK DUR' else "")
-                  + f"{rk['metin']} "
-                  f"{a.benzer['metin']} Bağlam: {a.baglam['metin']}"},
+         "metin": f"Bugünkü durumun adı: {kr['ad']}. {risk_m} {a.benzer['metin']} Bağlam: {a.baglam['metin']}"},
     ]
 
 
 def grafik_cizgileri(a):
-    """tv_grafik ek_cizgi: [(fiyat, etiket, renk)]; etikette tarih ve neden. + yapı olayları (son 3)."""
-    sv, k, r = a.seviyeler, a.karar, a.risk
-    out = []
-    for b in sv["direncler"]:
-        out.append((b["alt"], f"DİRENÇ {_t(b['son_tarih'])[:5]} {len(b['uyeler'])} dönüş", "neg"))
-    for b in sv["destekler"]:
-        out.append((b["ust"], f"DESTEK {_t(b['son_tarih'])[:5]} {len(b['uyeler'])} dönüş", "poz"))
-    out.append((k["iptal_kisa"], "İPTAL (günlük)", "turuncu"))
-    if r["hedef"] is not None:
-        out.append((r["hedef"], "İLK GÜÇLÜ ENGEL", "neg"))
-    if k.get("beklenen_fiyat") is not None:
-        out.append((k["beklenen_fiyat"], "BEKLENEN", "ai"))
+    """tv_grafik ek_cizgi: [(fiyat, etiket, renk)] — her seviye TEK ince çizgi, etikette dönüş tarihleri. + yapı olayları."""
+    sv, k = a.seviyeler, a.karar
+    trh = lambda b: " ".join(f"{t:%d.%m}" for t in b["tarihler"][-3:])
+    out = [(b["ana"], f"DİRENÇ {trh(b)}", "neg") for b in sv["direncler"]]
+    out += [(b["ana"], f"DESTEK {trh(b)}", "poz") for b in sv["destekler"]]
+    out.append((k["iptal_kisa"], "İPTAL", "turuncu"))
+    if k["giris"] in ("BEKLE", "ŞARTLAR TAMAM"):
+        out += [(z["giris"], "ALIM YERİ (geri çekilme)" if z["ad"] == "geri_cekilme" else "ALIM YERİ (kırılım)", "ai")
+                for z in sv["kapilar"]["uygunlar"]]
     return out, a.yapi["grafik"]
+
+
+def donus_noktalari(a):
+    """Grafikte işaretlenecek dönüş günleri: [(tarih, fiyat, 'tepe'|'dip', renk anahtarı)] — yalnız gösterilen ana seviyeler."""
+    sv = a.seviyeler
+    return [(z["tarih"], z["fiyat"], z["tur"], rk) for liste, rk in ((sv["direncler"], "neg"), (sv["destekler"], "poz"))
+            for b in liste for z in b["uyeler"]]
+
+
+def al_listesi_satiri(sembol, d, olcum=None):
+    """Hisse Bugün'deki AL listesindeyse (al_sinyali.py, ayrı kural) tek satır: etiket ve kanıt durumu. Değilse None."""
+    z = next((z for z in (d or {}).get("sinyal") or [] if z.get("sembol") == sembol and str(z.get("etiket", "")).startswith("AL")), None)
+    if z is None:
+        return None
+    import al_sinyali as S
+    onay = z["etiket"] == S.ONAYLI
+    return (f"Bugün sayfasındaki AL listesinde de var: {z['etiket']} ({S.AD[z['kod']]}, {_t(d['veri_gunu'])} kapanışı). Bu ayrı bir kuraldır; "
+            + ("testi ve canlı denemeyi geçti." if onay else "kanıt durumu: henüz kanıtlanmadı, deneme aşamasında."))
 
 
 def telegram_metni(a):
     k = a.karar
+    al = [f"{b}: {m}" for b, m in alim_satirlari(a)]
     return "\n".join([f"{a.sembol.replace('.IS', '')} {_f(a.fiyat)} ({_t(a.tarih)})",
                       f"Hisse: {k['hisse']} · Giriş: {k['giris']}" + (f" · {k['etiket']}" if k.get("etiket") else ""),
-                      a.ozet, k["iptal_kisa_metin"], k["iptal_uzun_metin"], f"Plan testi: {k['plan_testi']}", TAVSIYE_DEGIL])
+                      kanit_satiri(a), "Alım yeri:"] + al + [k["iptal_kisa_metin"], k["iptal_uzun_metin"], TAVSIYE_DEGIL])
 
 
 def pdf_bolumu(a):
     """PDF / kurumsal rapor için düz metin bölümü."""
     satir = [f"ANALİZ MOTORU — {a.sembol} {_t(a.tarih)}", telegram_metni(a), "", "Anlatım:"]
     satir += [f"{i + 1}. {c}" for i, c in enumerate(a.anlatim)]
+    satir += ["", "Seviyeler:"] + [f"- {et}: {ac}" for _, et, ac, _ in merdiven(a)] + seviye_notlari(a)
     satir += ["", "Trader koçu:"] + [f"{b['baslik']}: {b['metin']}" for b in koc_bolumleri(a)]
     return "\n".join(satir)
 
 
+def cikti_fiyatlari(metin):
+    """Bir metindeki bütün sayılar (kuruşlu fiyatlar) — çelişki kilidi ve testler için."""
+    import re
+    return {float(x.replace(".", "").replace(",", ".")) for x in re.findall(r"\d{1,3}(?:\.\d{3})*,\d{2}(?!\d)", metin)}
+
+
+def celiski(a):
+    """Canlı çelişki kilidi: ekrana basmadan önce Telegram, PDF, grafik ve kart aynı kararı ve fiyatları taşıyor mu?
+    Dönüş: sorun listesi (boşsa temiz)."""
+    k, kp, s = a.karar, a.seviyeler["kapilar"], []
+    ciktilar = {"Telegram": telegram_metni(a), "PDF": pdf_bolumu(a), "kart": karar_karti_html(a)}
+    for ad, m in ciktilar.items():
+        if k["giris"] not in m or k["hisse"] not in m:
+            s.append(f"{ad}: karar farklı")
+        if _f(k["iptal_kisa"]) not in m:
+            s.append(f"{ad}: iptal fiyatı farklı")
+        if k["giris"] in ("BEKLE", "ŞARTLAR TAMAM"):
+            s += [f"{ad}: alım yeri fiyatı eksik" for z in kp["uygunlar"] if _f(z["zarar_kes"]) not in m]
+    cz = [p for p, _, _ in grafik_cizgileri(a)[0]]
+    if k["iptal_kisa"] not in cz or any(b["ana"] not in cz for b in a.seviyeler["destekler"] + a.seviyeler["direncler"]):
+        s.append("grafik: seviye eksik")
+    if not k["iptal_kisa"] < a.fiyat or (k["iptal_uzun"] is not None and k["iptal_uzun"] > k["iptal_kisa"] + 1e-9):
+        s.append("iptal fiyatları sırası bozuk")
+    if k["giris"] == "ŞARTLAR TAMAM" and (k["sart_sayisi"] != 6 or a.piyasa.get("isik") == "kirmizi"):
+        s.append("karar şartlarla uyuşmuyor")
+    if any(z["net_ro"] < RO_MIN for z in kp["uygunlar"]):
+        s.append("kazanç/zarar oranı yetersiz alım yeri")
+    return s
+
+
+CELISKI_KAYDI = Path(__file__).resolve().parent / "olcum" / "sonuclar" / "celiski_kaydi.jsonl"
+
+
+def celiski_kaydet(a, sorun, yol=None):
+    """Bulunan çelişkiyi dosyaya ekler (yalnız satır ekler). Dosya yazılamazsa ekran yine uyarıyı gösterir."""
+    try:
+        with open(yol or CELISKI_KAYDI, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"sembol": a.sembol, "gun": str(a.tarih)[:10], "karar": a.karar["giris"], "neden": sorun},
+                               ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
 def kendi_plani(a, giris, zarar_kes, hedef, sermaye=None, risk_orani=None, bist=True):
-    """Kullanıcının planını motorun aynı kurallarıyla değerlendirir. Dönüş: {uygun, maddeler [(ok, metin)], ro, lot}."""
+    """Kullanıcının planını motorun aynı kurallarıyla değerlendirir. Dönüş: {uygun, maddeler [(ok, metin)], ro (net), lot}."""
     sermaye = sermaye or a.risk["sermaye"]
     risk_orani = risk_orani or a.risk["risk_orani"]
     m = []
@@ -160,22 +276,19 @@ def kendi_plani(a, giris, zarar_kes, hedef, sermaye=None, risk_orani=None, bist=
         ok = abs(round(p / adim) * adim - p) < 1e-6
         m.append((ok, f"{ad} {_f(p)}: fiyat adımı {_f(adim)} ile {'uyumlu' if ok else 'uyumsuz, en yakın ' + _f(yuvarla(p, bist))}."))
     r = giris - zarar_kes
-    m.append((r >= ZK_MIN_ATR * a.atr - 1e-9, f"Zarar kes girişten {_f(r / a.atr, 1)} ATR uzak (en az 1 ATR)."))
-    ust = [b for b in a.seviyeler["tum_ust"] if b["alt"] > giris]
-    engel = next((b for b in ust if b["guclu"]), None)
-    atlanan = [b for b in ust if b["alt"] < hedef and (engel is None or b["alt"] <= engel["alt"])]
-    ro = (hedef - giris) / r
-    m.append((ro >= RO_MIN, f"R/Ö {_f(ro, 1)} (en az 1,5)."))
-    if atlanan:
-        b = atlanan[0]
-        ro_ilk = (b["alt"] - giris) / r
-        m.append((ro_ilk >= RO_MIN, f"Hedefe giderken {_f(b['alt'])}–{_f(b['ust'])} direnci aşılmalı; ona R/Ö {_f(ro_ilk, 1)}."))
-    m.append((a.piyasa.get("isik") != "kirmizi", f"Piyasa ışığı {a.piyasa.get('isik_ad')}."))
-    sk = zarar_kes
-    destek = a.seviyeler["destekler"][0] if a.seviyeler["destekler"] else None
+    m.append((r >= ZK_MIN_ATR * a.atr - 1e-9, f"Zarar kes girişten {_f(r / a.atr, 1)} ATR uzak (en az 1 ATR; ATR: bir günlük olağan hareket)."))
+    ro = net_ro(giris, zarar_kes, hedef, bist)
+    m.append((ro >= RO_MIN, f"Masraf sonrası kazanç/zarar oranı {_f(ro, 1)} (en az 1,5)."))
+    engel = next((b for b in a.seviyeler["tum_ust"] if giris < b["alt"] < hedef and b["guclu"]), None)
+    if engel:
+        ro_ilk = net_ro(giris, zarar_kes, engel["alt"], bist)
+        m.append((ro_ilk >= RO_MIN, f"Hedefe giderken {araligi(engel)} direnci aşılmalı; oraya kadar oran {_f(ro_ilk, 1)}."))
+    m.append((a.piyasa.get("isik") in ("yesil", "sari"), f"Piyasa ışığı {a.piyasa.get('isik_ad')}."))
+    destek = next((b for b in a.seviyeler["tum_alt"] if b["guclu"] and b["alt"] < giris), None)
     if destek:
-        m.append((sk < destek["alt"], f"Zarar kes en yakın desteğin ({_f(destek['alt'])}–{_f(destek['ust'])}) "
-                                      f"{'altında' if sk < destek['alt'] else 'üstünde: destek içinde/üstünde stop erken çalışabilir'}."))
+        alti = zarar_kes < destek["alt"]
+        m.append((alti, f"Zarar kes en yakın güçlü desteğin ({araligi(destek)}) "
+                        f"{'altında' if alti else 'üstünde: destek çalışmadan zarar kes çalışabilir'}."))
     lot = int(math.floor(sermaye * risk_orani / r))
     taban = yuvarla(a.fiyat * (1 - GUNLUK_LIMIT), bist, 1)
     m.append((True, f"{_f(sermaye, 0)} TL ve %{risk_orani * 100:.1f} riskle {lot} lot; taban ({_f(taban)}) riski "

@@ -80,7 +80,12 @@ def test_karar_yasaklari(ornek):
             assert a.piyasa.get("isik") != "kirmizi"
             assert r["ro"] is not None and r["ro"] >= AM.RO_MIN
         if k["giris"] == "BEKLE":
-            assert k["beklenen_fiyat"] is not None
+            # GOREV_10 madde 3: uygun alım yeri yoksa fiyat uydurulmaz, açıkça "yok" denir; varsa fiyat yazılır.
+            uygun = a.seviyeler["kapilar"]["uygunlar"]
+            assert (k["beklenen_fiyat"] is not None) == bool(uygun)
+            if not uygun:
+                assert AM.YOK_METNI in k["beklenen_metin"] and AE.alim_satirlari(a)[0][0] == "Yok"
+                assert AM.YOK_METNI in AE.telegram_metni(a) and AM.YOK_METNI in AE.pdf_bolumu(a)
         if k["hisse"] == "GÜÇLÜ" and k["giris"] != "ŞARTLAR TAMAM":
             assert k["etiket"] == "Güçlü hisse, yanlış yer"
         assert len(a.anlatim) <= 8
@@ -98,7 +103,12 @@ def test_risk_elle_hesap(ornek):
             adim = fiyat_adimi(p, True)
             assert abs(round(p / adim) * adim - p) < 1e-6
         if r["hedef"]:
-            assert abs(r["ro"] - (r["hedef"] - r["giris"]) / (r["giris"] - r["zarar_kes"])) < 1e-9
+            # GOREV_10 madde 4: oran masraf sonrası (her yönde binde 1,5 komisyon + 1 fiyat adımı); brüt oran ayrı alanda.
+            al = (r["giris"] + fiyat_adimi(r["giris"], True)) * 1.0015
+            sat = lambda p: (p - fiyat_adimi(p, True)) * 0.9985
+            assert abs(r["ro"] - (sat(r["hedef"]) - al) / (al - sat(r["zarar_kes"]))) < 1e-9
+            assert abs(r["ro_brut"] - (r["hedef"] - r["giris"]) / (r["giris"] - r["zarar_kes"])) < 1e-9
+            assert r["ro"] < r["ro_brut"]
             # ilk güçlü engel ile giriş arasında güçlü direnç gizlenmez
             ara = [b for b in a.seviyeler["tum_ust"] if r["giris"] < b["alt"] < r["hedef"] and b["guclu"]]
             assert not ara

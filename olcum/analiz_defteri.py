@@ -16,7 +16,7 @@ sys.path.insert(0, str(KOK))
 DEFTER = KOK / "analiz_defteri.csv"
 ALAN = ["kayit", "veri_gunu", "sembol", "fiyat", "hisse", "guc", "giris", "kurulum", "beklenen", "giris_fiyat",
         "zarar_kes", "hedef", "ro", "iptal_kisa", "iptal_uzun", "yon_gunluk", "yon_haftalik", "piyasa", "motor"]
-MOTOR_SURUM = "analiz_motoru v1 (18.12.2026)"
+MOTOR_SURUM = "analiz_motoru v2 (19.12.2026)"
 
 
 def _var_olanlar(dosya):

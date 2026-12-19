@@ -30,23 +30,28 @@ OLCULMEDI = "henüz ölçülmedi"
 GUNLUK_LIMIT = 0.10            # BIST pay piyasası günlük fiyat değişim sınırı (tek ayar; taban riski bundan)
 VARSAYILAN_SERMAYE = 100_000.0
 VARSAYILAN_RISK = 0.01         # işlem başına sermayenin %1'i
-SEVIYE_BAKIS = 250             # seviye adayları: son 250 gün teyitli tepe/dip
+SEVIYE_BAKIS = 250             # en eski aday: son 250 gün (120 günden eskisi yalnız haftalık tepe/dip ise)
+GUNLUK_BAKIS = 120             # günlük tepe/dip adayları son 120 gün
 SEVIYE_N = 3
-BIRLESME_ATR = 1.0             # 1 ATR'den yakın adaylar birleşir
-GENISLIK_MAX_ATR = 1.5         # bölge genişliği en çok 1,5 ATR
-GENISLIK_MIN_ATR = 0.2
-SEVIYE_UZAK = 0.20             # gösterilecek seviyeler fiyattan en çok %20 uzakta
-GUCLU_KALITE = 3.0             # "güçlü engel": kalite puanı en az 3
+TEPKI_ATR, TEPKI_GUN = 1.0, 5  # gerçek dönüş: sonraki 5 günde ters yönde en az 1 ATR
+BIRLESME_ATR = 0.5             # komşu dönüşler arası en çok 0,5 ATR ise aynı seviye
+GENISLIK_MAX_ATR = 0.6         # bölge genişliği en çok 0,6 ATR
+UZAK_ATR, UZAK_ORAN = 3.0, 0.10  # gösterilen seviye fiyattan en çok min(3 ATR, %10) uzakta
+GERI_MAX_ATR = 1.5             # geri çekilme alımı en çok 1,5 ATR aşağıda
+BANT_MAX_ATR = 0.5             # alım bandı en çok 0,5 ATR geniş
+KIRILIM_HACIM = 1.2            # kırılım onayı: hacim 20 günlük ortalamanın en az 1,2 katı
+GUC_MIN_HISSE = 20             # güç listesi 20'den az hisseyle hesaplanmaz ("VERİ YOK")
+UZUN_UZAK = 0.15               # uzun vade iptali fiyattan %15'ten uzaksa "plan için çok uzak"
+BAYAT_GUN = 5                  # son mum endeksten 5 takvim gününden eskiyse veri bayat
 ZK_MIN_ATR = 1.0               # zarar kes girişten en az 1 ATR uzak
 ZK_PAY_ATR = 0.25              # zarar kes destek bölgesinin 0,25 ATR altında
-RO_MIN = 1.5                   # ilk engele R/Ö en az 1,5
+RO_MIN = 1.5                   # ilk güçlü dirence masraf sonrası (net) kazanç/zarar oranı en az 1,5
 KOVALAMA_ATR = 2.0             # 20 günlük ortalamadan 2 ATR uzak = kovalama
 HACIM_GUN = 20
 SIKISMA_ORAN = 0.75            # ATR(20) / ATR(100) < 0,75 = sıkışma
 GUC_GUCLU, GUC_ZAYIF = 67, 34  # hisse gücü 0-100: ≥67 GÜÇLÜ, <34 ZAYIF
 SEKTOR_MIN = 3
 BENZER_MIN = 30
-HISTEREZIS_ATR = 0.15          # karar sınırına bu kadar yakın fiyat, bir önceki günün kararını korur (madde 7 [7])
 
 YON_AD = {"yukselis": "yükseliş", "dusus": "düşüş", "yatay": "kararsız", None: "okunamadı"}
 
@@ -120,6 +125,32 @@ def evren_yukle(canli=True):
         if d is not None and len(d) > 60:
             out[s] = d
     return out
+
+
+_EVREN = None
+
+
+def _evren_varsayilan():
+    global _EVREN
+    if _EVREN is None:
+        _EVREN = evren_yukle()
+    return _EVREN
+
+
+def veri_durumu(x, endeks, tarih=None, not_=None):
+    """Veri eksik ya da bayatsa neden metni (karar üretilmez). Geçmiş analizde (tarih verilmiş) endeks aynı güne kesilir."""
+    son = x.index[-1]
+    e = kes(endeks, tarih)
+    neden = not_
+    if neden is None and (e is None or len(e) < 221):
+        neden = "endeks (BIST100) verisi yok ya da çok kısa"
+    if neden is None and (e.index[-1] - son).days > BAYAT_GUN:
+        neden = f"hissenin son verisi {_t(son)}, endeksinki {_t(e.index[-1])}: veri bayat"
+    if neden is None and (son - e.index[-1]).days > BAYAT_GUN:
+        neden = f"endeksin son verisi {_t(e.index[-1])}: piyasa durumu bilinmiyor"
+    if neden is None and not np.isfinite(x[["Open", "High", "Low", "Close"]].iloc[-1].to_numpy(float)).all():
+        neden = "son günün fiyatı eksik"
+    return {"neden": neden, "yeterli": neden is None, "son_tarih": son}
 
 
 def naif(d):
@@ -265,7 +296,7 @@ def guc_listesi(evren, endeks, tarih):
         return _GUC_ONBELLEK[anahtar], t0
     ham = {s: _guc_ham(d, endeks, t0) for s, d in evren.items()}
     ham = {s: v for s, v in ham.items() if v}
-    if not ham:
+    if len(ham) < GUC_MIN_HISSE:                  # az hisseyle yüzdelik uydurma olur (tek hisse = sahte 100 puan)
         return None, t0
     tab = pd.DataFrame(ham).T.astype(float)
     yuz = tab.rank(pct=True)
@@ -288,7 +319,7 @@ def hisse_gucu(sembol, d, endeks, evren, tarih):
     guncel = _guc_ham(d, endeks, tarih) or {}
     if not g or g["puan"] is None:
         return {"puan": None, "etiket": "VERİ YOK", "sira": None, "adet": 0, "liste_tarihi": t0, "parcalar": {},
-                "guncel": guncel, "metin": "Hisse gücü için en az 1 yıllık veri ve endeks gerekir."}
+                "guncel": guncel, "metin": f"Hisse gücü: VERİ YOK (en az {GUC_MIN_HISSE} hissenin 1 yıllık verisi ve endeks gerekir)."}
     p = g["puan"]
     et = "GÜÇLÜ" if p >= GUC_GUCLU else "ZAYIF" if p < GUC_ZAYIF else "ORTA"
     pr = g["parcalar"]
@@ -362,75 +393,239 @@ def _rol(x, alt, ust, c):
     return ("direnç" if sinandi else "yeni kırıldı, sınanmadı"), sinandi, x.index[k]
 
 
-def seviyeler(x, atr, bist=True):
-    """Bütün bölgeler (fiyata göre sıralı) + seçilenler. Her bölge: alt, ust, orta, kalite, uyeler [(tarih, fiyat, tür)],
-    rol, sinandi, neden, ilk_tarih, son_tarih."""
+def donusler(x):
+    """Gerçek dönüşler: teyitli günlük tepe/dip (n=3) ve sonraki 5 günde ters yönde en az 1 ATR hareket. Tepki oluşana
+    kadar aday değildir (gelecek görülmez). Son 120 gün; daha eskisi (en çok 250 gün) yalnız tamamlanmış haftalık grafikte
+    de tepe/dip ise. Dönüş: [{tarih, fiyat, tur ('tepe'|'dip'), haftalik}]."""
     from seviyeler import _pivotlar
     y = x.tail(SEVIYE_BAKIS)
     h, l = y["High"].to_numpy(float), y["Low"].to_numpy(float)
-    ph, pl = _pivotlar(h, l, SEVIYE_N)
-    son_teyit = len(y) - 1 - SEVIYE_N                 # i+n'de bilinir: yalnız teyitli olanlar
-    aday = [(y.index[i], float(h[i]), "tepe") for i in ph if i <= son_teyit] + \
-           [(y.index[i], float(l[i]), "dip") for i in pl if i <= son_teyit]
-    i52h, i52l = int(np.argmax(h)), int(np.argmin(l))
-    aday += [(y.index[i52h], float(h[i52h]), "52 hafta en yüksek"), (y.index[i52l], float(l[i52l]), "52 hafta en düşük")]
-    aday.sort(key=lambda z: z[1])
+    a = _atr(x).tail(len(y)).to_numpy(float)
+    n = len(y)
+
+    def tepki(i, tur):
+        hh, ll = h[i + 1:i + 1 + TEPKI_GUN], l[i + 1:i + 1 + TEPKI_GUN]
+        if not len(hh) or not np.isfinite(a[i]):
+            return False
+        return bool((h[i] - ll.min() if tur == "tepe" else hh.max() - l[i]) >= TEPKI_ATR * a[i])
+
+    ph, pl = _pivotlar(h, l, SEVIYE_N)               # i+n. günde bilinir: yalnız teyitli olanlar döner
+    adaylar = {("tepe", int(i)) for i in PY._tekille(ph, h, SEVIYE_N)} | {("dip", int(i)) for i in PY._tekille(pl, l, SEVIYE_N)}
+    w = PY.haftalik_veri(y)                           # yalnız tamamlanmış haftalar
+    haftalik = set()
+    if len(w) > 2 * PY.HAFTA_N:
+        yer = y.index.searchsorted(w.index)           # haftanın son işlem günü
+        wh, wl = _pivotlar(w["High"].to_numpy(float), w["Low"].to_numpy(float), PY.HAFTA_N)
+        for tur, liste in (("tepe", wh), ("dip", wl)):
+            for j in liste:
+                b0, b1 = (int(yer[j - 1]) + 1 if j else 0), int(yer[j]) + 1
+                dilim = h[b0:b1] if tur == "tepe" else l[b0:b1]
+                haftalik.add((tur, b0 + int(np.argmax(dilim) if tur == "tepe" else np.argmin(dilim))))
+    out = []
+    for tur, i in sorted(adaylar | haftalik, key=lambda z: z[1]):
+        hf = (tur, i) in haftalik
+        if (hf or i >= n - GUNLUK_BAKIS) and tepki(i, tur):
+            out.append({"tarih": y.index[i], "fiyat": float(h[i] if tur == "tepe" else l[i]), "tur": tur, "haftalik": hf})
+    return out
+
+
+def _gun_ay(t, bugun):
+    t = pd.Timestamp(t)
+    return f"{t:%d.%m}" if t.year == pd.Timestamp(bugun).year else f"{t:%d.%m.%Y}"
+
+
+def _donus_metni(tarihler, haftalik, bugun):
+    g = [_gun_ay(t, bugun) for t in tarihler]
+    s = g[-1] if len(g) == 1 else ", ".join(g[:-1]) + " ve " + g[-1]
+    return f"{len(g)} kez döndü: {s}" + (" (haftalık grafikte de dönüş)" if haftalik else "")
+
+
+def seviyeler(x, atr, bist=True):
+    """Bütün bölgeler (fiyat sırasıyla). Küme: komşu dönüşler arası en çok 0,5 ATR, toplam genişlik en çok 0,6 ATR. Ana çizgi
+    = dönüşlerin medyanı. Tek dönüşlü seviye tek çizgidir. Güçlü = en az 2 ayrı dönüş ya da haftalık dönüş."""
     kumeler = []
-    for a in aday:
+    sinirla = lambda k: (yuvarla(min(z["fiyat"] for z in k), bist, -1), yuvarla(max(z["fiyat"] for z in k), bist, 1))
+    for z in sorted(donusler(x), key=lambda z: z["fiyat"]):
         if kumeler:
-            k = kumeler[-1]
-            yeni_alt, yeni_ust = min(k[0][1], a[1]), max(k[-1][1], a[1])
-            if a[1] - k[-1][1] <= BIRLESME_ATR * atr and yeni_ust - yeni_alt <= GENISLIK_MAX_ATR * atr:
-                k.append(a)
+            alt, ust = sinirla(kumeler[-1] + [z])
+            if z["fiyat"] - kumeler[-1][-1]["fiyat"] <= BIRLESME_ATR * atr and ust - alt <= GENISLIK_MAX_ATR * atr:
+                kumeler[-1].append(z)
                 continue
-        kumeler.append([a])
-    c = float(x["Close"].iloc[-1])
+        kumeler.append([z])
+    c, bugun = float(x["Close"].iloc[-1]), x.index[-1]
     bolgeler = []
     for k in kumeler:
-        fiyatlar = [z[1] for z in k]
-        alt, ust = min(fiyatlar), max(fiyatlar)
-        if ust - alt < GENISLIK_MIN_ATR * atr:
-            m = (alt + ust) / 2
-            alt, ust = m - GENISLIK_MIN_ATR * atr / 2, m + GENISLIK_MIN_ATR * atr / 2
-        alt, ust = yuvarla(alt, bist, -1), yuvarla(ust, bist, 1)
-        tarihler = sorted({z[0] for z in k})
-        dokunus = len({(z[0], z[2]) for z in k if z[2] in ("tepe", "dip")})
-        yakin = any((x.index[-1] - z[0]).days <= 90 for z in k)
-        uc = any("52 hafta" in z[2] for z in k)
-        kalite = dokunus + (0.5 if yakin else 0) + (1.0 if uc else 0)
+        ana = yuvarla(float(np.median([z["fiyat"] for z in k])), bist)
+        alt, ust = (ana, ana) if len(k) == 1 else sinirla(k)
+        tarihler = sorted({z["tarih"] for z in k})
+        hf = any(z["haftalik"] for z in k)
         rol, sinandi, asildi = _rol(x.tail(SEVIYE_BAKIS), alt, ust, c)
-        turler = sorted({z[2] for z in k})
-        if dokunus:
-            neden = (f"{dokunus} kez dönüş noktası ({', '.join(turler)}; "
-                     f"{', '.join(_t(t) for t in tarihler[-3:])})")
-        else:
-            neden = f"{', '.join(turler)} ({', '.join(_t(t) for t in tarihler[-3:])})"
-        bolgeler.append({"alt": alt, "ust": ust, "orta": (alt + ust) / 2, "kalite": kalite, "uyeler": k, "rol": rol,
-                         "sinandi": sinandi, "asildi_tarih": asildi, "neden": neden, "ilk_tarih": tarihler[0],
-                         "son_tarih": tarihler[-1], "guclu": kalite >= GUCLU_KALITE})
+        bolgeler.append({"alt": alt, "ust": ust, "ana": ana, "orta": ana, "uyeler": k, "donus": len(tarihler),
+                         "haftalik": hf, "guclu": len(tarihler) >= 2 or hf, "rol": rol, "sinandi": sinandi,
+                         "asildi_tarih": asildi, "neden": _donus_metni(tarihler, hf, bugun), "tarihler": tarihler,
+                         "ilk_tarih": tarihler[0], "son_tarih": tarihler[-1]})
     return bolgeler
 
 
-def sec_seviyeler(bolgeler, c, atr):
-    """En çok 2 destek + 2 direnç. Kalite yalnız hangisinin gösterileceğini seçer. İlk güçlü direnç ve ondan önceki
-    (atlanan) en yakın direnç her zaman gösterilir."""
-    alt_b = [b for b in bolgeler if b["ust"] < c and c - b["ust"] <= SEVIYE_UZAK * c]
-    ust_b = [b for b in bolgeler if b["alt"] > c and b["alt"] - c <= SEVIYE_UZAK * c]
-    icinde = [b for b in bolgeler if b["alt"] <= c <= b["ust"]]
-    destek = sorted(sorted(alt_b, key=lambda b: -b["kalite"])[:2], key=lambda b: -b["ust"])
-    ust_b.sort(key=lambda b: b["alt"])
-    ilk_guclu = next((b for b in ust_b if b["guclu"]), None)
-    atlanan = [b for b in ust_b if ilk_guclu is not None and b["alt"] < ilk_guclu["alt"]]
-    if ilk_guclu is not None:
-        direnc = ([atlanan[0]] if atlanan else []) + [ilk_guclu]
-        if len(direnc) < 2:
-            kalan = [b for b in ust_b if b is not ilk_guclu]
-            direnc += kalan[:1]
-    else:
-        direnc = ust_b[:2]
-    direnc = sorted(direnc, key=lambda b: b["alt"])
-    return {"destekler": destek, "direncler": direnc, "icinde": icinde[0] if icinde else None,
-            "ilk_guclu_direnc": ilk_guclu, "atlanan_direncler": atlanan, "tum_ust": ust_b, "tum_alt": alt_b}
+def uzaklik_siniri(c, atr):
+    """Gösterilecek seviyeler için en çok uzaklık: 3 ATR ya da fiyatın %10'u, hangisi yakınsa."""
+    return min(UZAK_ATR * atr, UZAK_ORAN * c)
+
+
+def sec_seviyeler(bolgeler, c, atr, ortalama=None):
+    """Fiyata EN YAKIN en çok 2 güçlü destek + 2 güçlü direnç, uzaklık sınırı içinde. Sınırın dışındakiler 'uzak', tek
+    dönüşlüler 'zayif' diye ayrı tutulur. ortalama: {50: fiyat, 200: fiyat} → hareketli destek/direnç."""
+    sinir = uzaklik_siniri(c, atr)
+    yakin = lambda b: abs(b["ana"] - c) <= sinir
+    uzk = lambda b: abs(b["ana"] - c)
+    alt_b = sorted((b for b in bolgeler if b["ust"] < c), key=uzk)
+    ust_b = sorted((b for b in bolgeler if b["alt"] > c), key=uzk)
+    icinde = next((b for b in bolgeler if b["alt"] <= c <= b["ust"]), None)
+    guclu = lambda l: [b for b in l if b["guclu"]]
+    ilk = lambda l: l[0] if l else None
+    hareketli = []
+    for gun, p in (ortalama or {}).items():
+        if p is not None and math.isfinite(p) and abs(p - c) <= sinir:
+            hareketli.append({"gun": gun, "fiyat": float(p), "yon": "destek" if p < c else "direnç"})
+    return {"destekler": [b for b in guclu(alt_b) if yakin(b)][:2], "direncler": [b for b in guclu(ust_b) if yakin(b)][:2],
+            "icinde": icinde, "ilk_guclu_direnc": ilk(guclu(ust_b)), "tum_ust": ust_b, "tum_alt": alt_b, "sinir": sinir,
+            "zayif_destek": ilk([b for b in alt_b if not b["guclu"] and yakin(b)]),
+            "zayif_direnc": ilk([b for b in ust_b if not b["guclu"] and yakin(b)]),
+            "uzak_destek": ilk([b for b in guclu(alt_b) if not yakin(b)]),
+            "uzak_direnc": ilk([b for b in guclu(ust_b) if not yakin(b)]), "hareketli": hareketli}
+
+
+def araligi(b):
+    """'358,00 (356,00–360,25)' ya da tek çizgide '347,75'."""
+    return _f(b["ana"]) + ("" if b["alt"] == b["ust"] else f" ({_f(b['alt'])}–{_f(b['ust'])})")
+
+
+# ---------------------------------------------------------------- e2. alım yeri: iki kapı
+def net_ro(giris, zarar_kes, hedef, bist=True):
+    """Masraf sonrası kazanç/zarar oranı: her yönde %0,15 komisyon + 1 fiyat adımı (olcum/maliyet.py)."""
+    from olcum.maliyet import KOMISYON
+    al = (giris + fiyat_adimi(giris, bist)) * (1 + KOMISYON)
+    sat = lambda p: (p - fiyat_adimi(p, bist)) * (1 - KOMISYON)
+    r = al - sat(zarar_kes)
+    return (sat(hedef) - al) / r if r > 0 else None
+
+
+def en_fazla_giris(zarar_kes, hedef, bist=True):
+    """Net oranın 1,5 kaldığı en yüksek giriş fiyatı. Yalnız üst sınırdır, alım yeri değildir."""
+    p = yuvarla((hedef + RO_MIN * zarar_kes) / (1 + RO_MIN), bist, -1)
+    while p > zarar_kes and (net_ro(p, zarar_kes, hedef, bist) or 0) < RO_MIN:
+        p = yuvarla(p - fiyat_adimi(p, bist) * 0.999, bist, -1)
+    return p if p > zarar_kes else None
+
+
+def _zarar_kes(yapi_alt, giris, atr, bist):
+    """Yapının 0,25 ATR altı ve girişten en az 1 ATR (hangisi aşağıdaysa), fiyat adımına aşağı yuvarlı."""
+    return yuvarla(min(yapi_alt - ZK_PAY_ATR * atr, giris - ZK_MIN_ATR * atr), bist, -1)
+
+
+def _kapi_hesap(b, giris, guclu_b, atr, bist):
+    """Bir bölgeye dayanan girişin zarar kesi, hedefi (üstteki ilk güçlü direncin alt ucu) ve net oranı."""
+    zk = _zarar_kes(b["alt"], giris, atr, bist)
+    hb = next((z for z in guclu_b if z["alt"] > giris and z is not b), None)
+    if hb is None:
+        return {"zarar_kes": zk, "hedef": None, "hedef_bolge": None, "net_ro": None, "brut_ro": None, "en_fazla": None}
+    hedef = yuvarla(hb["alt"], bist, -1)
+    return {"zarar_kes": zk, "hedef": hedef, "hedef_bolge": hb, "net_ro": net_ro(giris, zk, hedef, bist),
+            "brut_ro": (hedef - giris) / (giris - zk), "en_fazla": en_fazla_giris(zk, hedef, bist)}
+
+
+def _kapi(ad, b=None, **k):
+    """Kapı sözlüğü. Uygun değilse giriş fiyatı YAZILMAZ (hiçbir ekran uydurma fiyat gösteremez)."""
+    out = {"ad": ad, "uygun": False, "onay": False, "dayanak": b is not None, "giris": None, "alt": None, "ust": None,
+           "zarar_kes": None, "hedef": None, "hedef_bolge": None, "net_ro": None, "brut_ro": None, "en_fazla": None,
+           "bolge": b, "neden": "", "kural": ""}
+    out.update(k)
+    if not out["uygun"]:
+        out.update(giris=None, zarar_kes=None, hedef=None, en_fazla=None)
+    return out
+
+
+def _geri_kapisi(x, sv, atr, guclu_b, bist):
+    o, l, c = (float(x[k].iloc[-1]) for k in ("Open", "Low", "Close"))
+    ad = "geri_cekilme"
+    guclu_alt = [b for b in sv["tum_alt"] if b["guclu"]]
+    b = next((z for z in guclu_alt if z["sinandi"] and z["rol"] == "destek"), None)
+    ilk = guclu_alt[0] if guclu_alt else None
+    uzak = lambda z: c - z["ana"] > GERI_MAX_ATR * atr
+    if ilk is None:
+        return _kapi(ad, neden="aşağıda fiyatın en az iki kez döndüğü bir destek yok")
+    if ilk is not b:                                                   # en yakın güçlü seviye henüz sınanmamış
+        if uzak(ilk):
+            b = ilk
+        elif b is None or uzak(b):
+            return _kapi(ad, neden=f"{_f(ilk['ana'])} yeni aşıldı, destek olduğu henüz sınanmadı")
+    if uzak(b):
+        return _kapi(ad, neden=f"ilk güçlü destek {_f(b['ana'])} fiyattan %{_f((c - b['ana']) / c * 100, 1)} aşağıda, alım için çok uzak")
+    ust = b["ust"]
+    alt = max(b["alt"], yuvarla(ust - BANT_MAX_ATR * atr, bist, 1))     # bant en çok 0,5 ATR
+    onay = bool(l <= ust and c > ust and c > o)                        # banda değdi, üstünde yeşil kapandı
+    giris = yuvarla(c, bist) if onay else ust
+    h = _kapi_hesap(b, giris, guclu_b, atr, bist)
+    kural = (f"Geri çekilme: {_f(alt)}–{_f(ust)} arasına" if alt < ust else f"Geri çekilme: {_f(ust)} fiyatına") + \
+        " inip orada yeşil (açılışın üstünde) kapanış"
+    if h["hedef"] is None:
+        return _kapi(ad, b, onay=onay, neden=f"{_f(b['ana'])} desteğinin üstünde güçlü direnç yok: hedef hesaplanamıyor")
+    if h["net_ro"] < RO_MIN and b is not ilk:
+        return _kapi(ad, neden=f"{_f(ilk['ana'])} yeni aşıldı, destek olduğu henüz sınanmadı")
+    if h["net_ro"] < RO_MIN:
+        return _kapi(ad, b, onay=onay, net_ro=h["net_ro"], brut_ro=h["brut_ro"],
+                     neden=(f"{_f(giris)} girişte kazanç yeri dar: ilk direnç {_f(h['hedef'])}, masraf sonrası kazanç/zarar oranı "
+                            f"{_f(h['net_ro'], 1)} (en az 1,5 gerekir)"))
+    return _kapi(ad, b, uygun=True, onay=onay, giris=giris, alt=alt, ust=ust, kural=kural, **h)
+
+
+def _kirilim_kapisi(x, sv, atr, guclu_b, hacim_orani, bist):
+    ad = "kirilim"
+    c, once = float(x["Close"].iloc[-1]), float(x["Close"].iloc[-2])
+    hacimli = (hacim_orani or 0) >= KIRILIM_HACIM
+    kural = lambda p: f"Kırılım: {_f(p)} üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı"
+    nedenler = []
+    bugun = next((b for b in reversed(guclu_b) if once <= b["ust"] < c), None)          # bugün aşılan en üst güçlü seviye
+    if bugun is not None and hacimli:
+        h = _kapi_hesap(bugun, yuvarla(c, bist), guclu_b, atr, bist)
+        if h["hedef"] is None:
+            nedenler.append(f"{_f(bugun['ust'])} bugün aşıldı ama üstte güçlü direnç yok: hedef hesaplanamıyor")
+        elif h["net_ro"] >= RO_MIN:
+            return _kapi(ad, bugun, uygun=True, onay=True, giris=yuvarla(c, bist), alt=bugun["ust"], ust=yuvarla(c, bist),
+                         kural=kural(bugun["ust"]) + " (bugün gerçekleşti)", **h)
+        else:
+            nedenler.append(f"{_f(bugun['ust'])} bugün aşıldı ama hemen üstte {araligi(h['hedef_bolge'])} direnci var")
+    elif bugun is not None:
+        nedenler.append(f"{_f(bugun['ust'])} bugün aşıldı ama hacim yetersiz ({_f(hacim_orani, 1)} kat, en az 1,2 gerekir)")
+    adaylar = [b for b in guclu_b if b["ust"] >= c and (b is sv["icinde"] or abs(b["ana"] - c) <= sv["sinir"])]
+    ilk = None
+    for b in adaylar:
+        h = _kapi_hesap(b, b["ust"], guclu_b, atr, bist)
+        if h["hedef"] is None:
+            nedenler.append(f"{_f(b['ust'])} üstünde güçlü direnç yok: hedef hesaplanamıyor")
+        elif h["net_ro"] >= RO_MIN:
+            return _kapi(ad, b, uygun=True, giris=b["ust"], alt=b["ust"], ust=b["ust"], kural=kural(b["ust"]), **h)
+        else:
+            ilk = ilk or h
+            nedenler.append(f"{_f(b['ust'])} aşılsa da hemen üstünde {araligi(h['hedef_bolge'])} direnci var")
+    return _kapi(ad, adaylar[0] if adaylar else bugun, net_ro=ilk["net_ro"] if ilk else None, onay=bool(bugun is not None and hacimli),
+                 neden=nedenler[0] if nedenler else "yukarıda yakında fiyatın en az iki kez döndüğü bir direnç yok")
+
+
+YOK_METNI = "Şu an ne aşağıda ne yukarıda uygun alım yeri var"
+
+
+def kapilar(x, sv, atr, ho, bist=True):
+    """Alım yeri yalnız buradan çıkar: geri çekilme kapısı ve kırılım kapısı. Uygun değilse nedeni yazılır, fiyat verilmez.
+    'aktif': onaylı kapı, yoksa fiyata en yakın uygun kapı, yoksa None."""
+    c = float(x["Close"].iloc[-1])
+    hepsi = sv["tum_alt"] + ([sv["icinde"]] if sv["icinde"] else []) + sv["tum_ust"]
+    guclu_b = sorted((b for b in hepsi if b["guclu"]), key=lambda b: b["ana"])
+    g = _geri_kapisi(x, sv, atr, guclu_b, bist)
+    k = _kirilim_kapisi(x, sv, atr, guclu_b, ho.get("hacim_orani"), bist)
+    uygun = sorted((z for z in (g, k) if z["uygun"]), key=lambda z: (not z["onay"], abs(z["giris"] - c)))
+    metin = None if uygun else f"{YOK_METNI}. Aşağıda: {g['neden']}. Yukarıda: {k['neden']}."
+    return {"geri_cekilme": g, "kirilim": k, "aktif": uygun[0] if uygun else None, "uygunlar": uygun, "metin": metin}
 
 
 # ---------------------------------------------------------------- f. hacim ve oynaklık
@@ -510,12 +705,12 @@ KURULUM_KURAL = {
     "basarisiz_kirilim": "Giriş yok. Yukarı kırılım tutunamadı. Fikri bozan: kırılan seviyenin yeniden üstünde kapanış.",
     "dususte_tepki": "Düşüş yapısında tepki: trend tersine olduğu için giriş yalnız CHoCH (son alçalan tepenin üstünde "
                      "günlük kapanış) sonrası. İptal: son dibin altında kapanış.",
-    "yok": "Tanımlı bir giriş kurulumu yok: beklenen fiyata gelinmesi beklenir.",
+    "yok": "Tanımlı bir kurulum yok.",
 }
 
 
 def kurulum(x, yg, sv, ho, uy, atr):
-    """Son günün kurulumu ve kuralı. yg: günlük vade_durumu. sv: sec_seviyeler çıktısı."""
+    """Son günün kurulumu (durumun adı) ve genel kuralı. Alım yeri buradan değil, yalnız kapılardan (kapilar) çıkar."""
     c, o = float(x["Close"].iloc[-1]), float(x["Open"].iloc[-1])
     lo = float(x["Low"].iloc[-1])
     yon = yg["yon"]
@@ -530,7 +725,7 @@ def kurulum(x, yg, sv, ho, uy, atr):
     elif son and son["yon"] > 0 and son["gecerli"] and n_gun is not None and 3 <= n_gun <= 20 \
             and lo <= son["seviye"] + 0.5 * atr:
         tur = "geri_test"
-    elif yon == "yukselis" and destek and c - destek["ust"] <= 1.0 * atr:
+    elif yon == "yukselis" and destek and c - destek["ust"] <= GERI_MAX_ATR * atr:
         tur = "geri_cekilme"
     elif ho["sikisma"]:
         tur = "sikisma"
@@ -544,63 +739,88 @@ def kurulum(x, yg, sv, ho, uy, atr):
     elif tur == "geri_test":
         onay = bool(lo <= son["seviye"] + 0.5 * atr and c > son["seviye"] and c >= o)
     elif tur == "geri_cekilme":
-        onay = bool(c > destek["ust"] and c >= o)
+        onay = sv["kapilar"]["geri_cekilme"]["onay"]
     elif tur == "sikisma":
         onay = False
     return {"tur": tur, "ad": KURULUM_AD[tur], "kural": KURULUM_KURAL[tur], "onay": onay,
             "kirilim": son if tur in ("kirilim", "geri_test", "basarisiz_kirilim") else None}
 
 
-# ---------------------------------------------------------------- h. risk
-def risk(x, kr, sv, yg, atr, bist=True, sermaye=VARSAYILAN_SERMAYE, risk_orani=VARSAYILAN_RISK):
+# ---------------------------------------------------------------- h. risk ve iptal
+def iptaller(x, sv, yg, yh, atr, bist=True):
+    """Kısa vade iptali (günlük kapanış) ve uzun vade iptali (haftalık kapanış). İkisi de fiyatın altındadır; kısa iptal
+    uzun iptalin altında olamaz.
+    Kısa: geri çekilme kapısı uygunsa ya da kapı bugün onaylandıysa kapının zarar kesi; değilse en yakın güçlü desteğin 0,25
+    ATR altı; o da yoksa son teyitli günlük dip; o da yoksa fiyatın 1,5 ATR altı. Her durumda fiyattan en az 1 ATR uzak."""
     c = float(x["Close"].iloc[-1])
+    g, ak = sv["kapilar"]["geri_cekilme"], sv["kapilar"]["aktif"]
     destek = sv["destekler"][0] if sv["destekler"] else None
-    tur = kr["tur"]
-    if tur in ("kirilim", "geri_test") and kr["kirilim"]:
-        giris = c
-        yapisal = kr["kirilim"]["seviye"] - ZK_PAY_ATR * atr
+    dip = yg.get("tetik_asagi")
+    if ak is not None and ak["onay"]:
+        kisa, neden = ak["zarar_kes"], f"{_f(ak['bolge']['ana'])} seviyesinin altı"
+    elif g["uygun"]:
+        kisa, neden = g["zarar_kes"], f"{_f(g['bolge']['ana'])} desteğinin altı"
     elif destek is not None:
-        giris = c if tur == "geri_cekilme" else min(c, destek["ust"] + 0.25 * atr)
-        yapisal = destek["alt"] - ZK_PAY_ATR * atr
+        kisa, neden = _zarar_kes(destek["alt"], c, atr, bist), f"{_f(destek['ana'])} desteğinin altı"
+    elif dip is not None and dip < c and c - dip <= sv["sinir"]:
+        kisa, neden = _zarar_kes(dip, c, atr, bist), f"son dibin ({_f(dip)}) altı"
     else:
-        giris = c
-        yapisal = c - 1.5 * atr
-    zk_ham = min(yapisal, giris - ZK_MIN_ATR * atr)
-    for b in sv["destekler"]:                      # zarar kes bir destek bölgesinin içinde kalmaz
-        if b["alt"] <= zk_ham <= b["ust"]:
-            zk_ham = b["alt"] - ZK_PAY_ATR * atr
-    giris_r = yuvarla(giris, bist)
-    zk = yuvarla(zk_ham, bist, -1)
-    if giris_r - zk < ZK_MIN_ATR * atr - 1e-9:
-        zk = yuvarla(giris_r - ZK_MIN_ATR * atr, bist, -1)
-    ust = [b for b in sv["tum_ust"] if b["alt"] > giris_r]
-    ilk_guclu = next((b for b in ust if b["guclu"]), None)
-    atlanan = [b for b in ust if ilk_guclu is not None and b["alt"] < ilk_guclu["alt"]]
-    ilk_engel = ust[0] if ust else None
-    hedef = yuvarla(ilk_guclu["alt"], bist, -1) if ilk_guclu else None
-    r = giris_r - zk
-    ro = (hedef - giris_r) / r if hedef is not None and r > 0 else None
-    ro_ilk = (yuvarla(ilk_engel["alt"], bist, -1) - giris_r) / r if ilk_engel is not None and r > 0 else None
-    en_fazla = None
-    if hedef is not None:
-        en_fazla = yuvarla((hedef + RO_MIN * zk) / (1 + RO_MIN), bist, -1)   # R/Ö tam 1,5 olan giriş
+        kisa, neden = yuvarla(c - 1.5 * atr, bist, -1), "yakında dip ya da destek yok; hissenin 1,5 günlük olağan hareketi kadar altı"
+    tetik = yh.get("tetik_asagi") if yh.get("yon") != "dusus" else None
+    dipler = [p for _, p in reversed(yh.get("dipler") or [])]
+    uzun = next((p for p in ([tetik] if tetik is not None else []) + dipler if p <= kisa), None)
+    if yh.get("yon") == "dusus":                       # bozuk yapıda altta "bozulacak" bir fiyat yok
+        uzun = None
+        duz = yh.get("tetik_yukari") or yh.get("bozan_fiyat")
+        um = ("Uzun vade yapısı bozuk" + (f": {_f(duz)} üstünde haftalık kapanış düzeltir." if duz and duz > c else "."))
+    elif uzun is None:
+        um = "Uzun vade: haftalık grafikte altta dayanılacak bir dip yok."
+    elif (c - uzun) / c > UZUN_UZAK:
+        um = f"Uzun vade iptal: {_f(uzun)} altında haftalık kapanış (%{_f((c - uzun) / c * 100, 0)} aşağıda, plan için çok uzak)."
+    else:
+        um = f"Uzun vade iptal: {_f(uzun)} altında haftalık kapanış."
+    return {"iptal_kisa": kisa, "iptal_kisa_neden": neden, "iptal_uzun": uzun, "iptal_uzun_metin": um}
+
+
+def risk(x, sv, ip, atr, bist=True, sermaye=VARSAYILAN_SERMAYE, risk_orani=VARSAYILAN_RISK):
+    """Aktif kapının hesabı; uygun kapı yoksa 'bugünkü fiyattan alınsa ne olurdu' hesabı (onerilen=False, yalnız bilgi)."""
+    c = float(x["Close"].iloc[-1])
+    k = sv["kapilar"]["aktif"]
+    if k is not None:
+        giris, zk, hedef, ro, brut, en_fazla, engel = (k["giris"], k["zarar_kes"], k["hedef"], k["net_ro"], k["brut_ro"],
+                                                       k["en_fazla"], k["hedef_bolge"])
+    else:
+        giris, zk = yuvarla(c, bist), ip["iptal_kisa"]
+        engel = next((b for b in sv["tum_ust"] if b["guclu"]), None)
+        hedef = yuvarla(engel["alt"], bist, -1) if engel else None
+        ro = net_ro(giris, zk, hedef, bist) if hedef else None
+        brut = (hedef - giris) / (giris - zk) if hedef else None
+        en_fazla = en_fazla_giris(zk, hedef, bist) if hedef else None
+    ara = [b for b in sv["tum_ust"] if b["alt"] > giris and not b["guclu"] and hedef is not None and b["alt"] < hedef]
+    r = giris - zk
     lot = int(math.floor(sermaye * risk_orani / r)) if r > 0 else 0
     taban = yuvarla(c * (1 - GUNLUK_LIMIT), bist, 1)
     tavan = yuvarla(c * (1 + GUNLUK_LIMIT), bist, -1)
-    taban_kayip = (giris_r - taban) * lot if lot else 0.0
-    out = {"giris": giris_r, "zarar_kes": zk, "hedef": hedef, "ro": ro, "ro_ilk_engel": ro_ilk,
-           "ilk_engel": ilk_engel, "ilk_guclu": ilk_guclu, "atlanan": atlanan, "en_fazla": en_fazla, "lot": lot,
-           "risk_tl": r * lot, "sermaye": sermaye, "risk_orani": risk_orani, "taban": taban, "tavan": tavan,
-           "taban_kayip": taban_kayip, "gunluk_limit": GUNLUK_LIMIT, "zk_atr": r / atr if atr else None,
-           "fiyat_adimi": fiyat_adimi(giris_r, bist)}
-    at = ("; araya giren daha zayıf direnç: " + ", ".join(f"{_f(b['alt'])}–{_f(b['ust'])}" for b in atlanan)
-          + f" (bu dirence R/Ö {_f(ro_ilk, 1)})") if atlanan else ""
-    out["metin"] = (f"Giriş {_f(giris_r)}, zarar kes {_f(zk)} ({_f(out['zk_atr'], 1)} ATR), ilk güçlü engel "
-                    f"{_f(hedef) if hedef else 'yok (üstte güçlü direnç yok)'}; R/Ö {_f(ro, 1)}{at}. "
-                    + (f"En fazla {_f(en_fazla)} TL'den girilirse R/Ö 1,5 kalır. " if en_fazla else "")
-                    + f"{_f(sermaye, 0)} TL sermaye ve %{risk_orani * 100:.0f} riskle {lot} lot (risk {_f(r * lot, 0)} TL). "
-                    + f"Günlük limit %{GUNLUK_LIMIT * 100:.0f}: taban {_f(taban)}; tabana kadar açılışta düşüş "
-                      f"{_f(taban_kayip, 0)} TL kayıp demek (zarar kes boşlukta çalışmayabilir).")
+    taban_kayip = (giris - taban) * lot if lot else 0.0
+    out = {"onerilen": k is not None, "kapi": k["ad"] if k else None, "giris": giris, "zarar_kes": zk, "hedef": hedef, "ro": ro,
+           "ro_brut": brut, "ilk_guclu": engel, "atlanan": ara, "en_fazla": en_fazla, "lot": lot, "risk_tl": r * lot,
+           "sermaye": sermaye, "risk_orani": risk_orani, "taban": taban, "tavan": tavan, "taban_kayip": taban_kayip,
+           "gunluk_limit": GUNLUK_LIMIT, "zk_atr": r / atr if atr else None, "fiyat_adimi": fiyat_adimi(giris, bist)}
+    bas = (f"Plan ({'geri çekilme' if k['ad'] == 'geri_cekilme' else 'kırılım'}): giriş {_f(giris)}" if k else
+           f"Bugünkü fiyattan ({_f(giris)}) alınsaydı (öneri değil, yalnız hesap)")
+    m = f"{bas}, zarar kes {_f(zk)}"
+    if hedef is None:
+        m += "; üstte güçlü direnç yok, hedef hesaplanamıyor. "
+    else:
+        m += (f", ilk güçlü direnç {_f(hedef)}; masraf sonrası kazanç/zarar oranı {_f(ro, 1)} "
+              f"({'yeterli' if ro >= RO_MIN else 'yetersiz'}; en az 1,5 gerekir). ")
+        if ara:
+            m += f"Arada zayıf ara direnç var: {', '.join(_f(b['ana']) for b in ara[:2])}. "
+    if k:
+        m += (f"En fazla {_f(en_fazla)} TL'den girilirse oran 1,5 kalır; bu bir alım yeri değil, üst sınırdır. "
+              f"{_f(sermaye, 0)} TL sermaye ve %{risk_orani * 100:.0f} riskle {lot} lot (zarar kes çalışırsa kayıp {_f(r * lot, 0)} TL, "
+              f"masraf hariç). Günlük limit %{GUNLUK_LIMIT * 100:.0f}: hisse tabana ({_f(taban)}) boşlukla açılırsa kayıp {_f(taban_kayip, 0)} TL olabilir.")
+    out["metin"] = m.strip()
     return out
 
 
@@ -710,108 +930,93 @@ def derin(x):
 
 
 # ---------------------------------------------------------------- 4. karar
-PLAN_TESTI = {
-    "kirilim": "Bu kurulum yeni tanım, henüz ölçülmedi; benzer eski plan türü (kırılımda al) RAPOR_28'de GEÇMEDİ.",
-    "geri_cekilme": "Bu kurulum yeni tanım, henüz ölçülmedi; benzer eski plan türü (şu olursa al) RAPOR_28'de GEÇMEDİ.",
-    "geri_test": "Bu kurulum yeni tanım, henüz ölçülmedi; benzer eski yapı kuralı RAPOR_33'te karar verilemedi.",
-    "sikisma": "Bu kurulum yeni tanım, henüz ölçülmedi.",
-    "dususte_tepki": "Bu kurulum yeni tanım, henüz ölçülmedi.",
-    "basarisiz_kirilim": "Uyarı kuralı yeni tanım, henüz ölçülmedi.",
-    "yok": "Plan türü yok.",
+OLCULMEDI_KANIT, GECMEDI, GECTI = "ölçülmedi", "testi geçmedi", "testi geçti"
+KANIT = {       # (durum, açıklama). Yeşil renk yalnız GECTI ise kullanılır.
+    "geri_cekilme": (OLCULMEDI_KANIT, "Bu kural geçmiş veride henüz ölçülmedi; benzer eski kurallar (destekten ve geri çekilmede "
+                                      "alım) testi geçmedi (RAPOR_28, RAPOR_35). Gözlemdir, AL sinyali değildir."),
+    "kirilim": (OLCULMEDI_KANIT, "Bu kural geçmiş veride henüz ölçülmedi; benzer eski kural (kırılımda alım) testi geçmedi "
+                                 "(RAPOR_28). Gözlemdir, AL sinyali değildir."),
+    None: (OLCULMEDI_KANIT, "Bu kararın şartları geçmiş veride henüz ölçülmedi. Gözlemdir, AL/SAT sinyali değildir."),
 }
+SART_AD = ("Piyasa", "Hisse gücü", "Yapı", "Seviye", "Hacim / onay", "Kazanç / zarar")
 
 
-def karar(guc, pz, yapi, sv, ho, kr, rk, uy, onceki=None, atr=None):
-    """Hisse: GÜÇLÜ/ORTA/ZAYIF. Giriş: ŞARTLAR TAMAM / BEKLE / UZAK DUR. Yasaklar: piyasa kırmızı, ilk engele R/Ö < 1,5,
-    destek sınanmamış → ŞARTLAR TAMAM çıkamaz. BEKLE her zaman beklenen fiyatla yazılır."""
-    hisse = guc.get("etiket") if guc.get("puan") is not None else "ORTA"
-    hisse = "ORTA" if hisse == "VERİ YOK" else hisse
-    yg, yh = yapi["gunluk"], yapi["haftalik"]
-    nedenler, engeller = [], []
-    tur = kr["tur"]
-    destek = sv["destekler"][0] if sv["destekler"] else None
-    # yasaklar
-    if pz.get("isik") == "kirmizi":
-        engeller.append(("piyasa", "Piyasa ışığı KIRMIZI (BIST100 200 günlük ortalamanın altında)."))
-    if rk["ro"] is None or rk["ro"] < RO_MIN:
-        engeller.append(("ro", f"İlk güçlü engele R/Ö {_f(rk['ro'], 1)} (en az 1,5 gerekir)."))
-    if rk["ro_ilk_engel"] is not None and rk["ro_ilk_engel"] < RO_MIN and rk["atlanan"]:
-        engeller.append(("ro_ara", f"Araya giren dirence R/Ö {_f(rk['ro_ilk_engel'], 1)}: önce o direnç geçilmeli."))
-    sinanmis = tur in ("kirilim",) or (tur == "geri_test") or bool(destek and destek["sinandi"] and destek["rol"] == "destek")
-    if tur in ("kirilim", "geri_test"):
-        sinanmis = tur == "geri_test" and kr["onay"]
-        if tur == "kirilim":
-            engeller.append(("sinanmadi", "Kırılan seviye henüz geri test edilmedi (sınanmadı)."))
-    if tur == "yok":
-        engeller.append(("kurulum", "Tanımlı bir giriş kurulumu yok."))
-    elif not sinanmis and tur != "kirilim":
-        engeller.append(("sinanmadi", "Altındaki destek henüz sınanmadı."))
-    if ho["kovalama"]:
-        engeller.append(("kovalama", "Fiyat 20 günlük ortalamadan 2 ATR'den fazla uzak (kovalama)."))
-    if not kr["onay"] and tur != "yok":
-        engeller.append(("onay", f"{kr['ad'].capitalize()} için onay henüz yok."))
-    if rk["en_fazla"] is not None and rk["giris"] > rk["en_fazla"]:
-        engeller.append(("fiyat", f"Planlanan giriş {_f(rk['giris'])}; R/Ö 1,5 için en fazla {_f(rk['en_fazla'])} olmalı."))
-    uzak = (tur == "basarisiz_kirilim" or (yg["yon"] == "dusus" and yh["yon"] == "dusus")
-            or hisse == "ZAYIF" and pz.get("isik") == "kirmizi")
-    if uzak:
-        giris = "UZAK DUR"
-        if tur == "basarisiz_kirilim":
-            nedenler.append("Yukarı kırılım tutunamadı (başarısız kırılım).")
-        if yg["yon"] == "dusus" and yh["yon"] == "dusus":
-            nedenler.append("Günlük ve haftalık yapı düşüşte.")
-        if hisse == "ZAYIF" and pz.get("isik") == "kirmizi":
-            nedenler.append("Zayıf hisse ve kırmızı piyasa.")
-    elif not engeller and tur in ("geri_cekilme", "geri_test", "kirilim"):
-        giris = "ŞARTLAR TAMAM"
-        nedenler.append(f"{kr['ad'].capitalize()} onaylandı, R/Ö {_f(rk['ro'], 1)}, piyasa {pz.get('isik_ad')}.")
+def _sartlar(guc, pz, yapi, sv, ho, kr):
+    """Altı şart: [{ad, tamam, metin}]. ŞARTLAR TAMAM ancak altısı birden tamamsa çıkar."""
+    kp = sv["kapilar"]
+    g, k = kp["geri_cekilme"], kp["kirilim"]
+    kapi = kp["aktif"] or (g if g["dayanak"] else k if k["dayanak"] else None)
+    yg, yh = yapi["gunluk"]["yon"], yapi["haftalik"]["yon"]
+    isik = pz.get("isik")
+    s = [(isik in ("yesil", "sari"), {"yesil": "borsanın geneli güçlü", "sari": "borsanın geneli kararsız", "kirmizi":
+                                      "borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında)"}.get(isik, "endeks verisi yok"))]
+    et = guc.get("etiket")
+    s.append((et in ("GÜÇLÜ", "ORTA"), {"GÜÇLÜ": "hisse endekse göre güçlü", "ORTA": "hisse endekse göre orta güçte", "ZAYIF":
+                                       "hisse endekse göre zayıf"}.get(et, "hisse gücü için veri yok")))
+    if kr["tur"] == "basarisiz_kirilim":
+        s.append((False, "son yukarı kırılım tutunamadı"))
+    else:
+        ad = lambda z: YON_AD.get(z, "okunamadı")
+        s.append(("yukselis" in (yg, yh) and "dusus" not in (yg, yh), f"günlük yapı {ad(yg)}, haftalık yapı {ad(yh)}"))
+    if kapi is None:
+        s.append((False, "yakında dayanılacak güçlü bir seviye yok"))
+    elif ho["kovalama"]:
+        s.append((False, "fiyat son 20 günün ortalamasından çok uzaklaştı, kovalama riski var"))
+    else:
+        s.append((True, f"dayanak {_f(kapi['bolge']['ana'])}: {kapi['bolge']['neden']}"))
+    s.append((bool(kapi and kapi["onay"]), "bugün onay geldi" if kapi and kapi["onay"] else "onay henüz gelmedi"))
+    if kp["aktif"] is not None:
+        s.append((True, f"masraf sonrası kazanç/zarar oranı {_f(kp['aktif']['net_ro'], 1)} (en az 1,5)"))
+    else:
+        oran = next((z["net_ro"] for z in (g, k) if z["net_ro"] is not None), None)
+        s.append((False, "kazanç yeri dar" + (f": masraf sonrası oran {_f(oran, 1)}, en az 1,5 gerekir" if oran is not None else
+                                              " ya da hesaplanamıyor")))
+    return [{"ad": a, "tamam": bool(t), "metin": m} for a, (t, m) in zip(SART_AD, s)]
+
+
+def karar(guc, pz, yapi, sv, ho, kr, rk, uy, ip, veri=None):
+    """Hisse: GÜÇLÜ/ORTA/ZAYIF/VERİ YOK. Giriş: ŞARTLAR TAMAM / BEKLE / UZAK DUR / VERİ YETERSİZ. Altı şartın hepsi tamam
+    değilse ŞARTLAR TAMAM çıkamaz. Alım yeri yalnız kapılardan gelir; uygun kapı yoksa fiyat verilmez, 'yok' denir."""
+    hisse = guc.get("etiket") or "VERİ YOK"
+    isik = pz.get("isik")
+    yg, yh = yapi["gunluk"]["yon"], yapi["haftalik"]["yon"]
+    kp = sv["kapilar"]
+    s = _sartlar(guc, pz, yapi, sv, ho, kr)
+    eksik = [z for z in s if not z["tamam"]]
+    veri_neden = (veri or {}).get("neden") or (None if isik else "endeks (BIST100) verisi yok")
+    if veri_neden:
+        giris, nedenler = "VERİ YETERSİZ", [f"Karar üretilmedi: {veri_neden}."]
+    elif kr["tur"] == "basarisiz_kirilim" or (yg == "dusus" and yh == "dusus") or (hisse == "ZAYIF" and isik == "kirmizi"):
+        giris, nedenler = "UZAK DUR", []
+        if kr["tur"] == "basarisiz_kirilim":
+            nedenler.append("Fiyat bir direnci aştı ama tutunamayıp geri döndü.")
+        if yg == "dusus" and yh == "dusus":
+            nedenler.append("Hem günlük hem haftalık grafikte tepeler ve dipler alçalıyor.")
+        if hisse == "ZAYIF" and isik == "kirmizi":
+            nedenler.append("Hisse endeksten zayıf ve borsanın geneli de zayıf.")
+    elif not eksik:
+        giris, nedenler = "ŞARTLAR TAMAM", ["Altı şartın altısı da tamam."]
     else:
         giris = "BEKLE"
-        nedenler += [m for _, m in engeller] or ["Tanımlı kurulum yok."]
-    # histerezis (madde 7 [7]): karar sınırına çok yakın fiyatta dünkü karar korunur
-    if onceki and atr and onceki.get("giris") != giris and giris != "UZAK DUR" and onceki.get("giris") != "UZAK DUR":
-        sinirlar = [v for v in (rk.get("en_fazla"),) if v is not None]
-        if any(abs(rk["giris"] - s) <= HISTEREZIS_ATR * atr for s in sinirlar):
-            giris = onceki["giris"]
-            nedenler.append("Fiyat karar sınırına çok yakın: dünkü karar korundu.")
-    # beklenen fiyat
-    beklenen = None
+        nedenler = [z["metin"][0].upper() + z["metin"][1:] + "." for z in eksik]
+    bek = bek_m = None
     if giris == "BEKLE":
-        adaylar = []
-        kodlar = {k for k, _ in engeller}
-        if "fiyat" in kodlar or "ro" in kodlar:
-            if rk["en_fazla"] is not None:
-                adaylar.append((rk["en_fazla"], f"{_f(rk['en_fazla'])} ve altı (R/Ö 1,5 sağlanır)"))
-        if "sinanmadi" in kodlar or "onay" in kodlar or "kovalama" in kodlar:
-            if tur in ("kirilim", "geri_test") and kr["kirilim"]:
-                p = yuvarla(kr["kirilim"]["seviye"] + 0.25 * atr, True)
-                adaylar.append((p, f"{_f(p)} (kırılan seviyeye geri test)"))
-            elif destek is not None:
-                p = min(rk["giris"], rk["en_fazla"]) if rk["en_fazla"] is not None else rk["giris"]
-                adaylar.append((p, f"{_f(p)} (destek bölgesine dönüş ve üstünde kapanış)"))
-        if not adaylar and yg.get("tetik_yukari"):
-            p = yg["tetik_yukari"]
-            adaylar.append((p, f"{_f(p)} üstünde günlük kapanış (yapı kırılımı)"))
-        if not adaylar and destek is not None:
-            p = yuvarla(destek["ust"], True)
-            adaylar.append((p, f"{_f(p)} (destek)"))
-        if not adaylar:
-            p = rk["giris"]
-            adaylar.append((p, f"{_f(p)}"))
-        beklenen = min(adaylar, key=lambda z: z[0])
-    yanlis_yer = hisse == "GÜÇLÜ" and giris != "ŞARTLAR TAMAM"
-    # iptal: kısa vade günlük kapanış (zarar kes), uzun vade haftalık kapanış (haftalık yapıyı bozan fiyat)
-    iptal_kisa = rk["zarar_kes"]
-    iptal_uzun = yh.get("bozan_fiyat") if yh.get("bozan_yon") == "alti" else yh.get("tetik_asagi")
-    return {"hisse": hisse, "giris": giris, "yanlis_yer": yanlis_yer,
-            "etiket": "Güçlü hisse, yanlış yer" if yanlis_yer else None,
-            "nedenler": nedenler, "engeller": [m for _, m in engeller],
-            "beklenen_fiyat": beklenen[0] if beklenen else None, "beklenen_metin": beklenen[1] if beklenen else None,
-            "iptal_kisa": iptal_kisa, "iptal_kisa_metin": f"Kısa vade iptal: {_f(iptal_kisa)} altında günlük kapanış.",
-            "iptal_uzun": iptal_uzun,
-            "iptal_uzun_metin": (f"Uzun vade iptal: {_f(iptal_uzun)} altında haftalık kapanış." if iptal_uzun else
-                                 "Uzun vade iptal: haftalık grafikte altta teyitli dip yok."),
-            "plan_testi": PLAN_TESTI.get(tur, "henüz ölçülmedi")}
+        if kp["uygunlar"]:
+            bek = kp["uygunlar"][0]["giris"]
+            bek_m = " ya da ".join(z["kural"] for z in kp["uygunlar"])
+            if isik == "kirmizi":
+                bek_m += ". Borsanın geneli zayıfken bu yerler yalnız izlenir, alım yapılmaz"
+        else:
+            bek_m = kp["metin"]
+    yanlis_yer = hisse == "GÜÇLÜ" and giris in ("BEKLE", "UZAK DUR")
+    tur = kp["aktif"]["ad"] if kp["aktif"] else None
+    kd, ka = KANIT[tur]
+    return {"hisse": hisse, "giris": giris, "yanlis_yer": yanlis_yer, "etiket": "Güçlü hisse, yanlış yer" if yanlis_yer else None,
+            "nedenler": nedenler, "engeller": [z["metin"] for z in eksik], "sartlar": s, "sart_sayisi": 6 - len(eksik),
+            "beklenen_fiyat": bek, "beklenen_metin": bek_m, "iptal_kisa": ip["iptal_kisa"],
+            "iptal_kisa_metin": f"Kısa vade iptal: {_f(ip['iptal_kisa'])} altında günlük kapanış.",
+            "iptal_kisa_neden": ip.get("iptal_kisa_neden"), "iptal_uzun": ip["iptal_uzun"],
+            "iptal_uzun_metin": ip["iptal_uzun_metin"], "kanit": kd, "plan_testi": ka}
 
 
 # ---------------------------------------------------------------- Analiz nesnesi
@@ -834,29 +1039,34 @@ class Analiz:
     baglam: dict
     karar: dict
     derin: dict
+    veri: dict = field(default_factory=dict)
+    gun: dict = field(default_factory=dict)
     anlatim: list = field(default_factory=list)
     ozet: str = ""
     tavsiye_notu: str = TAVSIYE_DEGIL
 
     def kisa(self):
-        """Ekranlar arası karşılaştırma için sayılar (karne [2])."""
-        r, k = self.risk, self.karar
+        """Ekranlar arası karşılaştırma için sayılar (karne [5])."""
+        r, k, kp = self.risk, self.karar, self.seviyeler["kapilar"]
         return {"yon_g": self.yapi["gunluk"]["yon"], "yon_h": self.yapi["haftalik"]["yon"],
-                "destek": [round(b["ust"], 4) for b in self.seviyeler["destekler"]],
-                "direnc": [round(b["alt"], 4) for b in self.seviyeler["direncler"]],
+                "destek": [round(b["ana"], 4) for b in self.seviyeler["destekler"]],
+                "direnc": [round(b["ana"], 4) for b in self.seviyeler["direncler"]],
+                "kapilar": {ad: (kp[ad]["giris"], kp[ad]["zarar_kes"], kp[ad]["hedef"]) for ad in ("geri_cekilme", "kirilim")},
                 "zarar_kes": r["zarar_kes"], "hedef": r["hedef"], "ro": None if r["ro"] is None else round(r["ro"], 2),
                 "hisse": k["hisse"], "giris": k["giris"], "beklenen": k["beklenen_fiyat"],
                 "iptal_kisa": k["iptal_kisa"], "iptal_uzun": k["iptal_uzun"]}
 
 
 def analiz_et(sembol, d, endeks=None, evren=None, tarih=None, info=None, haber=None, etken=None,
-              sermaye=VARSAYILAN_SERMAYE, risk_orani=VARSAYILAN_RISK, onceki=None, benzer=True):
-    """Tek giriş noktası. d: günlük OHLCV (yalnız kapanmış günler). tarih verilirse o güne kadar kesilir (geçmiş analiz)."""
+              sermaye=VARSAYILAN_SERMAYE, risk_orani=VARSAYILAN_RISK, onceki=None, benzer=True, veri_notu=None):
+    """Tek giriş noktası. evren verilmezse önbellekten okunur; böylece her ekran aynı güç listesini kullanır. onceki: geriye
+    uyum için duruyor, karara girmez (dünkü karara bakan ekranla bakmayan ekran farklı karar verirdi). d: günlük OHLCV (yalnız kapanmış günler). tarih verilirse o güne kadar kesilir (geçmiş analiz)."""
     import anlatim_motoru as AM
     d = naif(d)
     x = kes(d, tarih)
     if x is None or len(x) < 120:
         return None
+    evren = _evren_varsayilan() if evren is None else evren
     t = x.index[-1]
     endeks = naif(endeks if endeks is not None else onbellek_yukle("XU100.IS"))
     bist = sembol.endswith(".IS")
@@ -867,31 +1077,30 @@ def analiz_et(sembol, d, endeks=None, evren=None, tarih=None, info=None, haber=N
     sk = sektor(sembol, x, endeks, evren, t)
     yp = {"gunluk": PY.vade_durumu(x, "gunluk"), "haftalik": PY.vade_durumu(x, "haftalik")}
     yp["grafik"] = PY.grafik_olaylari(x, 3)
-    bl = seviyeler(x, atr, bist)
-    sv = sec_seviyeler(bl, c, atr)
-    sv["hepsi"] = bl
     ho = hacim_oynaklik(x, atr)
+    ort = {g: float(x["Close"].iloc[-g:].mean()) for g in (50, 200) if len(x) >= g}
+    bl = seviyeler(x, atr, bist)
+    sv = sec_seviyeler(bl, c, atr, ort)
+    sv["hepsi"], sv["ortalama"] = bl, ort
+    sv["kapilar"] = kapilar(x, sv, atr, ho, bist)
     uy = uyarilar(x, yp["gunluk"], atr)
     kr = kurulum(x, yp["gunluk"], sv, ho, uy, atr)
-    rk = risk(x, kr, sv, yp["gunluk"], atr, bist, sermaye, risk_orani)
+    ip = iptaller(x, sv, yp["gunluk"], yp["haftalik"], atr, bist)
+    rk = risk(x, sv, ip, atr, bist, sermaye, risk_orani)
     bz = benzer_durumlar(sembol, x, endeks, evren, t) if benzer else {"sayi": 0, "yeterli": False,
                                                                           "metin": "Benzer durumlar hesaplanmadı."}
     bg = baglam(sembol, x, info, haber, etken)
-    kd = karar(gc, pz, yp, sv, ho, kr, rk, uy, onceki, atr)
+    vd = veri_durumu(x, endeks, tarih, veri_notu)
+    kd = karar(gc, pz, yp, sv, ho, kr, rk, uy, ip, vd)
+    gun = {"onceki": float(x["Close"].iloc[-2]), "degisim": c / float(x["Close"].iloc[-2]) - 1}
     a = Analiz(sembol=sembol, tarih=t, fiyat=c, atr=atr, piyasa=pz, guc=gc, sektor=sk, yapi=yp, seviyeler=sv, hacim=ho,
-               kurulum=kr, risk=rk, uyarilar=uy, benzer=bz, baglam=bg, karar=kd, derin=derin(x))
+               kurulum=kr, risk=rk, uyarilar=uy, benzer=bz, baglam=bg, karar=kd, derin=derin(x), veri=vd, gun=gun)
     a.anlatim = AM.anlatim(a)
     a.ozet = AM.tek_cumle(a)
     return a
 
 
 def gunluk_seri(sembol, d, endeks, evren, gunler, benzer=False):
-    """Geçmiş günler için ardışık analiz (önceki günün kararı histerezise girer). Karne ve canlı defter kullanır."""
-    out, onceki = [], None
-    for t in gunler:
-        a = analiz_et(sembol, d, endeks, evren, tarih=t, onceki=onceki, benzer=benzer)
-        if a is None:
-            continue
-        out.append(a)
-        onceki = a.karar
-    return out
+    """Geçmiş günler için ardışık analiz."""
+    out = [analiz_et(sembol, d, endeks, evren, tarih=t, benzer=benzer) for t in gunler]
+    return [a for a in out if a is not None]

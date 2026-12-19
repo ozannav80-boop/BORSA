@@ -1,140 +1,186 @@
-"""Analiz nesnesinden en çok 8 cümlelik sade anlatım (SARTNAME.md madde 5). Yalnız Analiz'i okur, hesap yapmaz.
+"""Analiz nesnesinden kısa, sade anlatım (SARTNAME.md madde 5, GOREV_10 madde 4). Yalnız Analiz'i okur, hesap yapmaz.
 
-Sıra: ne oldu, anlamı, hisse gücü, BOS/CHoCH, en önemli seviye ve nedeni, yukarı senaryo, aşağı senaryo, karşı argüman ve
-ne beklenir. Her cümlede bu hisseye özel bir sayı ya da olay vardır. Terimler ilk geçtiğinde parantez içinde açıklanır.
+En çok 8 cümle, en çok 110 kelime, cümlede en çok 2 sayı. Okuyan borsa bilmiyor: "şu fiyatın üstünde kapanırsa şuraya
+gidebilir" dili; terim kullanılmaz. Sıra: ne oldu, hissenin gücü, yukarı senaryo, aşağı senaryo, iptal, hisseye özel zayıf nokta,
+karar ve nedeni. Yukarı senaryo yön anlatır, alım yeri demek değildir; alım yeri yalnız kapılardan gelir.
 Yatırım tavsiyesi değildir.
 """
-import pandas as pd
+from analiz_motoru import _f, _t
 
-from analiz_motoru import KURULUM_AD, YON_AD, _f, _t, _y
+AY = ("ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık")
+AY_DE = ("ocakta", "şubatta", "martta", "nisanda", "mayısta", "haziranda", "temmuzda", "ağustosta", "eylülde", "ekimde",
+         "kasımda", "aralıkta")
+GUC_SOZ = {"rs1": "son bir aydaki", "rs3": "son üç aydaki", "rs6": "son altı aydaki", "rs12": "son bir yıldaki"}
 
 
 def _kod(a):
     return a.sembol.replace(".IS", "")
 
 
+def _yuzde(x):
+    return "%" + f"{abs(x) * 100:.2f}".replace(".", ",")
+
+
+def aylar(tarihler):
+    """[10.11, 04.12] → 'kasım ve aralıkta' (en çok son üç ay)."""
+    m = []
+    for t in tarihler:
+        if t.month not in m:
+            m.append(t.month)
+    m = m[-3:]
+    ad = [AY[i - 1] for i in m[:-1]] + [AY_DE[m[-1] - 1]]
+    return ad[0] if len(ad) == 1 else ", ".join(ad[:-1]) + " ve " + ad[-1]
+
+
+def kisa_alim(a):
+    """Alım yeri için tek kısa cümle (bütün ekranlarda aynı)."""
+    g, kp = a.karar["giris"], a.seviyeler["kapilar"]
+    if g == "UZAK DUR":
+        return "alım yeri aranmıyor"
+    if g == "VERİ YETERSİZ":
+        return "alım yeri hesaplanmadı"
+    if not kp["uygunlar"]:
+        return "şu an ne aşağıda ne yukarıda uygun alım yeri var"
+    p = []
+    for z in kp["uygunlar"]:
+        p.append(f"{_f(z['ust'])} fiyatına inip yeşil kapanış" if z["ad"] == "geri_cekilme" else f"{_f(z['bolge']['ust'])} üstünde hacimli kapanış")
+    return "alım için " + " ya da ".join(p) + " beklenir" if g == "BEKLE" else f"alım şartı bugün oluştu ({p[0]})"
+
+
 def tek_cumle(a):
     k = a.karar
     ek = f" ({k['etiket']})" if k.get("etiket") else ""
-    bek = f"; beklenen fiyat {k['beklenen_metin']}" if k["giris"] == "BEKLE" and k.get("beklenen_metin") else ""
-    return (f"{_kod(a)} {_f(a.fiyat)}: hisse {k['hisse']}, giriş {k['giris']}{ek}{bek}; "
-            f"kısa vade iptal {_f(k['iptal_kisa'])} altında günlük kapanış.")
+    return (f"{_kod(a)} {_f(a.fiyat)}: hisse {k['hisse']}, karar {k['giris']}{ek}; {kisa_alim(a)}; iptal {_f(k['iptal_kisa'])} altında "
+            "günlük kapanış.")
 
 
 def _ne_oldu(a):
-    x = a.hacim
-    g = a.guc.get("guncel", {}) or {}
-    rs1 = g.get("rs1")
-    yon = "endeksten iyi" if (rs1 or 0) > 0.02 else "endeksten kötü" if (rs1 or 0) < -0.02 else "endeksle aynı yönde"
-    yer = x.get("kapanis_yeri") or 0.5
-    gun = "günün tepesine yakın" if yer >= 0.66 else "günün dibine yakın" if yer <= 0.33 else "günün ortasında"
-    hac = ("yüksek hacimle" if (x["hacim_orani"] or 1) >= 1.3 else "zayıf hacimle" if (x["hacim_orani"] or 1) <= 0.7
-           else "olağan hacimle")
-    ort = "20 günlük ortalamanın üstünde" if a.fiyat > x["sma20"] else "20 günlük ortalamanın altında"
-    return (f"{_t(a.tarih)} kapanışında {_kod(a)} {_f(a.fiyat)} TL ile {gun} ve {hac} kapandı ({_f(x['hacim_orani'], 1)} kat); "
-            f"fiyat {ort}, bugüne kadarki son 1 ayda {yon} ({_y(rs1)}), günlük oynaklık (ATR: ortalama gün içi hareket) {_f(a.atr)} TL.")
-
-
-def _anlami(a):
-    yg, yh = a.yapi["gunluk"], a.yapi["haftalik"]
-    kr = a.kurulum
-    return (f"Günlük yapı {YON_AD.get(yg['yon'])}, haftalık yapı {YON_AD.get(yh['yon'])}; bugünkü durum "
-            f"\"{KURULUM_AD[kr['tur']]}\" sayılır ve piyasa ışığı {a.piyasa.get('isik_ad')} "
-            f"(BIST 50'de 200 günlük ortalama üstündeki hisse {_y(a.piyasa.get('genislik200'), 0, False)}).")
+    c, o, d = a.fiyat, a.gun["onceki"], a.gun["degisim"]
+    bas = (f"{_kod(a)} son işlem gününde " + ("yerinde saydı" if abs(d) < 0.0005 else f"{_yuzde(d)} {'yükseldi' if d > 0 else 'düştü'}"))
+    gecis = []
+    for b in a.seviyeler["hepsi"]:
+        if b["guclu"] and o <= b["ust"] < c:
+            gecis.append((0, abs(b["ana"] - c), f"{_f(b['ana'])} seviyesini aştı"))
+        elif b["guclu"] and o >= b["alt"] > c:
+            gecis.append((0, abs(b["ana"] - c), f"{_f(b['ana'])} seviyesinin altına indi"))
+    for gun, ad in ((50, "orta"), (200, "uzun")):
+        p = a.seviyeler["ortalama"].get(gun)
+        if p is None:
+            continue
+        if o <= p < c:
+            gecis.append((1, abs(p - c), f"{ad} vadeli ortalamasının ({_f(p)}) üstüne çıktı"))
+        elif o >= p > c:
+            gecis.append((1, abs(p - c), f"{ad} vadeli ortalamasının ({_f(p)}) altına indi"))
+    if gecis:
+        return f"{bas} ve {min(gecis)[2]}."
+    ic = a.seviyeler["icinde"]
+    if ic is not None and ic["guclu"]:
+        return f"{bas}; fiyat, daha önce {aylar(ic['tarihler'])} döndüğü {_f(ic['ana'])} seviyesinin tam üstünde bekliyor."
+    yer = a.hacim.get("kapanis_yeri") or 0.5
+    return f"{bas} ve günü {'en yüksek fiyatına yakın' if yer >= 0.66 else 'en düşük fiyatına yakın' if yer <= 0.33 else 'gün içi aralığının ortasında'} kapattı."
 
 
 def _guc(a):
-    from analiz_motoru import GUC_PARCA
-    g = a.guc
-    if g.get("puan") is None:
-        return "Hisse gücü hesaplanamadı (en az 1 yıllık veri gerekir)."
-    yz = {k: v for k, v in (g.get("yuzdelik") or {}).items() if v is not None}
-    en_iyi = max(yz, key=yz.get) if yz else None
-    en_kotu = min(yz, key=yz.get) if yz else None
-    p = g["parcalar"]
+    et, p = a.guc.get("etiket"), a.guc.get("parcalar") or {}
+    yz = {k: v for k, v in (a.guc.get("yuzdelik") or {}).items() if v is not None and k in GUC_SOZ}
+    pz = {"yesil": "borsanın geneli de güçlü", "sari": "borsanın geneli kararsız", "kirmizi": "borsanın geneli zayıf"}.get(
+        a.piyasa.get("isik"), "borsanın geneli için veri yok")
+    if et not in ("GÜÇLÜ", "ORTA", "ZAYIF") or not yz:
+        return f"Hissenin gücü ölçülemedi, veri yok; {pz}."
+    iyi, kotu = max(yz, key=yz.get), min(yz, key=yz.get)
+    ad = {"GÜÇLÜ": "Hisse endeksten güçlü", "ORTA": "Hisse endekse göre orta güçte", "ZAYIF": "Hisse endeksten zayıf"}[et]
+    neden = (f"en iyi yanı {GUC_SOZ[iyi]} getirisi" if et != "ZAYIF" else f"en zayıf yanı {GUC_SOZ[kotu]} getirisi")
     sk = a.sektor
-    skm = (f"{sk['ad']} sektörü 3 ayda XU100'e göre {_y(sk['3a']['sektor_xu100'])}" if sk.get("yeterli")
-           else f"{sk['ad']} sektöründe karşılaştırma için yeterli hisse yok")
-    return (f"Hisse gücü {g['puan']:.0f}/100 ({_t(g['liste_tarihi'])} ay sonu listesi: {g['adet']} hisse içinde "
-            f"{g['sira']}., {g['etiket']}); o tarihte en güçlü yanı "
-            f"{GUC_PARCA.get(en_iyi, '—')} ({_y(p.get(en_iyi), 1, en_iyi != 'konum52')}), en zayıf yanı "
-            f"{GUC_PARCA.get(en_kotu, '—')} ({_y(p.get(en_kotu), 1, en_kotu != 'konum52')}); {skm}.")
+    sm = ""
+    if sk.get("yeterli") and (sk.get("3a") or {}).get("sektor_xu100") is not None:
+        sm = f"{sk['ad']} sektörü {'önde' if sk['3a']['sektor_xu100'] > 0 else 'geride'}, "
+    ayni = (et == "ZAYIF") == (a.piyasa.get("isik") == "kirmizi")
+    return f"{ad}, {neden}; {sm}{pz if ayni else 'ama ' + pz}."
 
 
-def _bos(a):
-    son = a.yapi["gunluk"]["son_olay"]
-    if son is None:
-        return "Günlük grafikte henüz yapı kırılımı (BOS/CHoCH) olayı yok."
-    tur = {"BOS": "BOS (yapı yönünde kırılım: trend sürüyor)",
-           "CHoCH": "CHoCH (yapıya ters ilk kırılım: dönüşün ilk işareti)",
-           "KIRILIM": "kırılım (yön belirsizken seviye aşıldı)"}[son["tur"]]
-    gd = son.get("geri_dondu")
-    return (f"Son günlük olay {_t(son['tarih'])} tarihli {'yukarı' if son['yon'] > 0 else 'aşağı'} {tur}; "
-            f"{_f(son['seviye'])} seviyesi {'3 gün içinde geri alındı' if gd else 'korunuyor' if son['gecerli'] else 'artık geçerli değil'}.")
-
-
-def _seviye(a):
+def yukari(a):
+    """Yukarı senaryo: ilk güçlü direncin ÜST ucu aşılırsa sıradaki güçlü direnç. Alım yeri demek değildir."""
     sv = a.seviyeler
-    d = sv["destekler"][0] if sv["destekler"] else None
-    r = sv["ilk_guclu_direnc"] or (sv["direncler"][0] if sv["direncler"] else None)
-    adaylar = [b for b in (d, r) if b is not None]
-    if not adaylar:
-        return "Fiyatın %20 yakınında belirgin destek ya da direnç yok."
-    b = min(adaylar, key=lambda z: abs(z["orta"] - a.fiyat))
-    ne = "destek" if b is d else "direnç"
-    return (f"En önemli seviye {_f(b['alt'])}–{_f(b['ust'])} {ne} bölgesi ({b['rol']}): {b['neden']}.")
+    ust = [b for b in ([sv["icinde"]] if sv["icinde"] else []) + sv["tum_ust"] if b["guclu"]]
+    if not ust:
+        t = a.yapi["gunluk"].get("tetik_yukari")
+        return ((f"Yukarıda son bir yılda dönüş görülen güçlü bir direnç yok; {_f(t)} üstünde kapanırsa yükseliş sürebilir, hedef "
+                 "verilemiyor.") if t and t > a.fiyat else
+                "Yukarıda son bir yılda dönüş görülen güçlü bir direnç yok; yükseliş sürebilir ama hedef verilemiyor.")
+    ilk, sira = ust[0], (ust[1] if len(ust) > 1 else None)
+    nere = "içinde bulunduğu bandın üst ucu" if ilk is sv["icinde"] else f"{aylar(ilk['tarihler'])} döndüğü direnç"
+    if sira is None:
+        return f"{_f(ilk['ust'])} üstünde kapanırsa ({nere}) yükseliş güçlenir; daha yukarıda güçlü direnç yok, hedef verilemiyor."
+    dar = sira["alt"] - ilk["ust"] < a.atr
+    return (f"{_f(ilk['ust'])} üstünde kapanırsa ({nere}) {_f(sira['ana'])} seviyesine gidebilir"
+            + ("; iki direnç çok yakın, yer dar." if dar else "."))
 
 
-def _yukari(a):
-    r = a.risk
-    if r["hedef"] is None:
-        return (f"Yukarı senaryo: {_f(a.yapi['gunluk'].get('tetik_yukari'))} üstünde günlük kapanış {_kod(a)} için "
-                f"yolu açar; üstte %20 içinde güçlü direnç olmadığından hedef ve R/Ö tanımsız.")
-    e = r["ilk_guclu"]
-    yeter = "yeterli" if (r["ro"] or 0) >= 1.5 else "yetersiz"
-    if yeter == "yeterli" and a.karar["giris"] != "ŞARTLAR TAMAM":
-        yeter += f" ama karar {a.karar['giris']}: R/Ö tek başına yetmez"
-    return (f"Yukarı senaryo: {_f(r['giris'])} girişte ilk güçlü engel {_f(r['hedef'])} ({e['rol']}, "
-            f"{len(e['uyeler'])} dönüş noktası, en son {_t(e['son_tarih'])}); R/Ö (kazanç/zarar oranı) {_f(r['ro'], 1)} ile "
-            f"{yeter}" + (f", üstelik önce {_f(r['atlanan'][0]['alt'])} ara direnci geçilmeli" if r["atlanan"] else "") + ".")
+def asagi(a):
+    """Aşağı senaryo: en yakın güçlü destek ve neden önemli olduğu."""
+    sv = a.seviyeler
+    if sv["destekler"]:
+        b = sv["destekler"][0]
+        yeni = "" if b["rol"] == "destek" else " (yeni aşıldı, tutacağı henüz belli değil)"
+        return f"Düşerse ilk güçlü destek {_f(b['ana'])}{yeni}; fiyat oradan {aylar(b['tarihler'])} döndü."
+    if sv["uzak_destek"]:
+        return f"Yakında belirgin destek yok; ilk güçlü seviye %{_f((1 - sv['uzak_destek']['ana'] / a.fiyat) * 100, 0)} aşağıda, düşüş hızlı olabilir."
+    return "Yakında belirgin destek yok; düşüş başlarsa tutunacağı bir yer görünmüyor."
 
 
-def _asagi(a):
+def iptal(a):
+    return f"{_f(a.karar['iptal_kisa'])} altında kapanırsa kısa vadeli görünüm bozulur."
+
+
+def _zayif_nokta(a):
+    """Karşı argüman: bu hisseye özel zayıflık."""
+    u = {z["tur"]: z for z in a.uyarilar}
+    yz = {k: v for k, v in (a.guc.get("yuzdelik") or {}).items() if v is not None and k in GUC_SOZ}
+    h = a.hacim
+    if "basarisiz_yukari" in u:
+        return f"Zayıf nokta: {_f(u['basarisiz_yukari']['seviye'])} üstüne çıkış tutmadı, fiyat geri döndü."
+    if "asagi_geritest" in u:
+        return f"Zayıf nokta: fiyat, kısa süre önce altına düştüğü {_f(u['asagi_geritest']['seviye'])} seviyesine alttan dayandı."
+    if h["kovalama"]:
+        return "Zayıf nokta: fiyat kısa sürede çok yükseldi, buradan almak geç kalmak olabilir."
+    if a.gun["degisim"] > 0.01 and (h["hacim_orani"] or 1) < 1:
+        return f"Zayıf nokta: yükselişe katılım az, işlem hacmi olağanın {_f(h['hacim_orani'], 1)} katı."
+    if "obv_negatif" in u:
+        return "Zayıf nokta: fiyat yeni tepe yaptı ama hacim bunu desteklemedi."
+    if a.yapi["haftalik"]["yon"] == "dusus":
+        return "Zayıf nokta: haftalık grafikte tepeler ve dipler hâlâ alçalıyor."
+    if a.gun["degisim"] < -0.01 and (h["hacim_orani"] or 0) >= 1.3:
+        return f"Zayıf nokta: satış kalabalık, işlem hacmi olağanın {_f(h['hacim_orani'], 1)} katı."
+    if yz:
+        k = min(yz, key=yz.get)
+        v = (a.guc.get("parcalar") or {}).get(k)
+        if v is not None and v < 0:
+            return f"Zayıf nokta: {GUC_SOZ[k]} getirisi endeksin {_yuzde(v)} gerisinde."
+    sv = a.seviyeler
+    if sv["direncler"] and sv["direncler"][0]["alt"] - a.fiyat < a.atr:
+        return f"Zayıf nokta: ilk güçlü direnç yalnız {_yuzde(sv['direncler'][0]['alt'] / a.fiyat - 1)} yukarıda, yükselecek yer dar."
+    if sv["destekler"]:
+        return f"Zayıf nokta: ilk güçlü destek {_yuzde(1 - sv['destekler'][0]['ana'] / a.fiyat)} aşağıda, oraya kadar tutunacak yer az."
+    if yz:
+        return "Zayıf nokta: altında yakın bir destek yok, düşüş başlarsa sert olabilir."
+    return "Zayıf nokta: yeterli veri olmadığı için tablo eksik."
+
+
+def _karar(a):
     k = a.karar
-    sd = a.seviyeler["destekler"]
-    yh = a.yapi["haftalik"]
-    ip = k["iptal_kisa"]
-    ust = [b for b in sd if b["alt"] > ip]
-    alt = [b for b in sd if b["ust"] < ip]
-    once = (f"fiyat önce {_f(ust[0]['alt'])}–{_f(ust[0]['ust'])} {ust[0]['rol']} bölgesine iner; " if ust else "")
-    sonra = (f", o zaman sıradaki destek {_f(alt[0]['alt'])}–{_f(alt[0]['ust'])}" if alt else "")
-    uz = (f"haftalık {YON_AD.get(yh['yon'])} yapısında uzun vade {_f(k['iptal_uzun'])} altında haftalık kapanışla bozulur"
-          if k.get("iptal_uzun") else f"haftalık grafikte altta teyitli dip yok")
-    return f"Aşağı senaryo: {once}{_f(ip)} altında günlük kapanış kısa vadeli planı bozar{sonra}; {uz}."
+    if k["giris"] == "UZAK DUR":
+        return f"Karar UZAK DUR: {k['nedenler'][0][0].lower().replace('i̇', 'i')}{k['nedenler'][0][1:]}"
+    if k["giris"] == "VERİ YETERSİZ":
+        return k["nedenler"][0]
+    ek = "; borsa zayıfken alım yapılmaz, yalnız izlenir" if (a.seviyeler["kapilar"]["uygunlar"] and a.piyasa.get("isik") == "kirmizi") else ""
+    return f"Karar {k['giris']}: {kisa_alim(a)}{ek}."
 
 
-def _karsi(a):
-    k = a.karar
-    uy = a.uyarilar
-    if uy:
-        karsi = uy[0]["metin"].split(":")[0]
-        ek = f"Karşı argüman: {karsi.lower()}"
-    elif a.hacim["kovalama"]:
-        ek = f"Karşı argüman: fiyat 20 günlük ortalamanın {_f(a.hacim['sma20_uzaklik_atr'], 1)} ATR üstünde (kovalama)"
-    elif a.benzer.get("yeterli"):
-        ek = (f"Karşı argüman: benzer {a.benzer['sayi']} geçmiş durumda 20 günde XU100'e göre en kötü %10 "
-              f"{_y(a.benzer['kotu10_20'])}")
-    else:
-        ek = f"Karşı argüman: bu motorun eşikleri henüz ölçülmedi ve {k['plan_testi'].split(';')[0].lower()}"
-    if k["giris"] == "BEKLE":
-        ne = f"beklenen: {k['beklenen_metin']}"
-    elif k["giris"] == "ŞARTLAR TAMAM":
-        ne = f"beklenen: {_f(a.risk['en_fazla'])} üstüne çıkmadan giriş, {_f(k['iptal_kisa'])} iptal"
-    else:
-        ne = "beklenen: kurulum oluşana kadar uzak durmak"
-    return f"{ek}; {ne}."
+def parcalar(a):
+    """{ad: cümle}; ekran cümleleri yerlerine dağıtır, metin çıktıları (Telegram, PDF) sırayla yazar."""
+    return {"ne_oldu": _ne_oldu(a), "guc": _guc(a), "yukari": yukari(a), "asagi": asagi(a), "iptal": iptal(a),
+            "zayif": _zayif_nokta(a), "karar": _karar(a)}
 
 
 def anlatim(a):
-    cumleler = [_ne_oldu(a), _anlami(a), _guc(a), _bos(a), _seviye(a), _yukari(a), _asagi(a), _karsi(a)]
-    return [c for c in cumleler if c][:8]
+    return list(parcalar(a).values())

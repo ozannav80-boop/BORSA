@@ -75,3 +75,30 @@ Dal: `analiz-motoru-10` (main'den, 18.12.2026). Her madde: durum · kanıt · no
 - [2] ekranlar arası fark 0. [4] yanlış rol 0, tarihsiz seviye 0. [5] gizli güçlü direnç 0, hesap farkı 0. [6] yasak ŞARTLAR TAMAM 0, fiyatsız BEKLE 0.
 - [7] 0,1 ATR oynatmada karar değişen gün %0,71 (1550 günde 11). Gidip gelme: histerezisle %0,26 (20), histerezissiz %0,31 (24) -> histerezis düzeltmesi raporlandı.
 - Karar dağılımı: BEKLE 5989, UZAK DUR 1753, ŞARTLAR TAMAM 8.
+
+---
+
+# GOREV_10 turu (19.12.2026)
+
+GOREV_10.md geçerli, DUZELTME.md onun altında. Yama (`al_sinyali_ve_karne.patch`) 4 commit olarak uygulandı, dosyanın
+kendisi commit edilmedi.
+
+## Madde 2 ve 3: seviyeler ve alım yeri — kod TAMAM (kanıt: tests/test_seviye_kapi.py, 17 test; önce 17'si de kaldı)
+- Seviye = fiyatın gerçekten döndüğü yer (sonraki 5 günde ters yönde en az 1 ATR). Bölge en çok 0,6 ATR geniş; en çok 2 destek
+  ve 2 direnç; fiyattan en çok 3 ATR ya da %10 uzakta. Daha uzaktakiler yalnız "uzak seviyeler" satırında.
+- Alım yeri iki kapıdan çıkar: geri çekilme ve kırılım. İkisi de uygun değilse "yok" denir, nedeni yazılır, fiyat uydurulmaz.
+- Kazanç/zarar oranı artık masraf sonrası (her yönde binde 1,5 komisyon + 1 fiyat adımı).
+- Histerezis (dünkü karara bakma) kaldırıldı: dünkü kararı bilen ekranla bilmeyen ekran farklı karar verebiliyordu.
+- TUPRS kontrolü (18.12.2026, fiyat 347,50, ATR 12,52): direnç 358,00 ve 367,50; destek 324,50 ve 314,50; iki kapı da kapalı;
+  BEKLE. Beklenen değerlerle farkların hepsi 1 ATR'nin altında.
+
+### Değişen eski testler ve nedenleri
+- tests/test_tek_motor.py `test_karar_yasaklari`: "BEKLE'de her zaman fiyat var" yerine "uygun alım yeri varsa fiyat var, yoksa
+  ekranda, Telegram'da ve PDF'te açıkça 'yok' yazıyor" (GOREV_10 madde 3: fiyat uydurma yasağı).
+- tests/test_tek_motor.py `test_risk_elle_hesap`: oran masraf sonrası formülle elle hesaplanıyor; brüt oran ayrı alanda ve o da
+  denetleniyor; netin brütten küçük olması şart (daha sıkı).
+- olcum/karne_analiz.py: aynı iki değişiklik. Ayrıca grafikte bölgenin iki kenarı değil tek ana çizgisi aranıyor (DUZELTME C9);
+  uzaklık sınırını aşan ilk güçlü direnç "uzak seviyeler" satırında yazmıyorsa gizlenmiş sayılıyor; histerezissiz ikinci koşu
+  kaldırıldı (histerezis yok); ±0,1 ATR denemesi endeksi de aynı güne kesiyor (yoksa "veri bayat" kararı çıkıyordu). Yeni
+  sayaçlar: geniş seviye, uzak seviye, uzak alım, oranı düşük alım, üstte uzun iptal, çelişki kilidi.
+- SARTNAME.md: yalnız "BEKLE'de fiyat yoksa yok der" ve net R/Ö satırları.

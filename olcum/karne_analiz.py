@@ -46,15 +46,14 @@ def hisse_karnesi(args):
     d, e, ev = _EV[sembol], _E, _EV
     gunler = list(d.index[-gun:])
     s = {"analiz": 0, "fark2": 0, "rol_hata4": 0, "tarihsiz4": 0, "gizli5": 0, "hesap5": 0, "yasak6": 0,
-         "fiyatsiz6": 0, "oynat_gun": 0, "oynat_degisen": 0, "gidip_gelme": 0, "gidip_gelme_histsiz": 0,
+         "fiyatsiz6": 0, "yok_yazan": 0, "uzun_iptal_ustte": 0, "genis_seviye": 0, "uzak_seviye": 0, "uzak_alim": 0,
+         "zayif_ro_alim": 0, "kilit": 0, "oynat_gun": 0, "oynat_degisen": 0, "gidip_gelme": 0,
          "karar": {}, "ornek_hata": []}
-    onceki, gecmis, gecmis_h = None, [], []
-    onceki_h = None
+    gecmis = []
     for i, t in enumerate(gunler):
-        a = AM.analiz_et(sembol, d, e, ev, tarih=t, onceki=onceki, benzer=False)
+        a = AM.analiz_et(sembol, d, e, ev, tarih=t, benzer=False)
         if a is None:
             continue
-        ah = AM.analiz_et(sembol, d, e, ev, tarih=t, onceki=None, benzer=False) if onceki is not None else a
         s["analiz"] += 1
         k, r = a.karar, a.risk
         s["karar"][k["giris"]] = s["karar"].get(k["giris"], 0) + 1
@@ -63,10 +62,24 @@ def hisse_karnesi(args):
         cz, yo = AE.grafik_cizgileri(a)
         ok = all(AM._f(k["iptal_kisa"]) in m and k["giris"] in m and k["hisse"] in m for m in (tg, pdf, a.ozet))
         ok &= k["iptal_kisa_metin"] in ib["iptal"] and any(abs(p - k["iptal_kisa"]) < 1e-9 for p, _, _ in cz)
-        ok &= (r["hedef"] is None or any(abs(p - r["hedef"]) < 1e-9 for p, _, _ in cz))
-        ok &= all(any(abs(p - b["ust"]) < 1e-9 for p, _, _ in cz) for b in a.seviyeler["destekler"])
-        ok &= all(any(abs(p - b["alt"]) < 1e-9 for p, _, _ in cz) for b in a.seviyeler["direncler"])
-        ok &= yo == a.yapi["grafik"] and (r["hedef"] is None or AM._f(r["hedef"]) in pdf)
+        # GOREV_10 madde 2: her seviye tek çizgi (dönüşlerin medyanı); alım yeri varsa girişi grafikte, planı bütün metinlerde
+        ok &= all(any(abs(p - b["ana"]) < 1e-9 for p, _, _ in cz) for b in a.seviyeler["destekler"] + a.seviyeler["direncler"])
+        uygun = a.seviyeler["kapilar"]["uygunlar"]
+        if k["giris"] in ("BEKLE", "ŞARTLAR TAMAM"):
+            for z in uygun:
+                ok &= any(abs(p - z["giris"]) < 1e-9 for p, _, _ in cz)
+                ok &= all(AM._f(z[q]) in m for q in ("zarar_kes", "hedef") for m in (tg, pdf, AE.karar_karti_html(a)))
+        ok &= yo == a.yapi["grafik"] and (r["hedef"] is None or k["giris"] == "UZAK DUR" or AM._f(r["hedef"]) in pdf)
+        s["kilit"] += bool(AE.celiski(a))
+        # GOREV_10 karnesi 1, 3, 4, 6
+        sn = min(AM.UZAK_ATR * a.atr, AM.UZAK_ORAN * a.fiyat)
+        for b in a.seviyeler["destekler"] + a.seviyeler["direncler"]:
+            s["genis_seviye"] += b["ust"] - b["alt"] > AM.GENISLIK_MAX_ATR * a.atr + 1e-6
+            s["uzak_seviye"] += abs(b["ana"] - a.fiyat) > sn + 1e-6
+        for z in uygun:
+            s["uzak_alim"] += z["ad"] == "geri_cekilme" and a.fiyat - z["giris"] > AM.GERI_MAX_ATR * a.atr + 1e-6
+            s["zayif_ro_alim"] += z["net_ro"] < AM.RO_MIN
+        s["uzun_iptal_ustte"] += k["iptal_uzun"] is not None and k["iptal_uzun"] >= a.fiyat
         if not ok:
             s["fark2"] += 1
         # [4] rol ve tarih/neden
@@ -83,9 +96,16 @@ def hisse_karnesi(args):
         if r["hedef"] is not None:
             ara = [b for b in a.seviyeler["tum_ust"] if r["giris"] < b["alt"] < r["hedef"] - 1e-9 and b["guclu"]]
             gosterilen = {id(b) for b in a.seviyeler["direncler"]}
-            if ara or (a.seviyeler["ilk_guclu_direnc"] is not None and id(a.seviyeler["ilk_guclu_direnc"]) not in gosterilen):
+            # uzaklık sınırını (GOREV_10 karnesi 1) aşan ilk güçlü direnç merdivende değil, "uzak seviyeler" satırında durur:
+            # orada fiyatı yazmıyorsa gizlenmiş sayılır
+            ilk = a.seviyeler["ilk_guclu_direnc"]
+            notta = ilk is not None and abs(ilk["ana"] - a.fiyat) > sn and AM._f(ilk["ana"]) in " ".join(AE.seviye_notlari(a))
+            if ara or (ilk is not None and id(ilk) not in gosterilen and not notta):
                 s["gizli5"] += 1
-            ro_el = (r["hedef"] - r["giris"]) / (r["giris"] - r["zarar_kes"])
+                s["ornek_hata"].append(f"{sembol} {t:%Y-%m-%d} gizli direnç {ilk and ilk['ana']}")
+            al = (r["giris"] + fiyat_adimi(r["giris"], True)) * 1.0015      # masraf sonrası: binde 1,5 + 1 fiyat adımı
+            sat = lambda p: (p - fiyat_adimi(p, True)) * 0.9985
+            ro_el = (sat(r["hedef"]) - al) / (al - sat(r["zarar_kes"]))
             if abs(ro_el - r["ro"]) > 1e-9:
                 s["hesap5"] += 1
         lot_el = math.floor(r["sermaye"] * r["risk_orani"] / (r["giris"] - r["zarar_kes"]))
@@ -103,23 +123,23 @@ def hisse_karnesi(args):
                 s["yasak6"] += 1
                 s["ornek_hata"].append(f"{sembol} {t:%Y-%m-%d} yasak ŞARTLAR TAMAM")
         if k["giris"] == "BEKLE" and k.get("beklenen_fiyat") is None:
-            s["fiyatsiz6"] += 1
+            # GOREV_10 madde 3: uygun yer yoksa fiyat uydurulmaz; "yok" açıkça yazılmamışsa hatadır
+            if not uygun and AM.YOK_METNI in k["beklenen_metin"] and AM.YOK_METNI in tg:
+                s["yok_yazan"] += 1
+            else:
+                s["fiyatsiz6"] += 1
         # [7] ±0,1 ATR
         if i % adim_oynat == 0:
             s["oynat_gun"] += 1
             for kat in (+0.1, -0.1):
                 x = _oynat(d, t, kat)
-                b = AM.analiz_et(sembol, x, e, ev, onceki=onceki, benzer=False)
+                b = AM.analiz_et(sembol, x, e, ev, tarih=t, benzer=False)
                 if b is not None and b.karar["giris"] != k["giris"]:
                     s["oynat_degisen"] += 1
                     break
         gecmis.append(k["giris"])
-        gecmis_h.append(ah.karar["giris"])
         if len(gecmis) >= 3 and gecmis[-1] == gecmis[-3] != gecmis[-2]:
             s["gidip_gelme"] += 1
-        if len(gecmis_h) >= 3 and gecmis_h[-1] == gecmis_h[-3] != gecmis_h[-2]:
-            s["gidip_gelme_histsiz"] += 1
-        onceki = k
     return sembol, s
 
 
@@ -140,7 +160,6 @@ def main(gun=250, adim=5, isci=6):
     toplam["karar"] = karar
     toplam["oynat_oran"] = toplam["oynat_degisen"] / max(toplam["oynat_gun"], 1)
     toplam["gidip_gelme_oran"] = toplam["gidip_gelme"] / max(toplam["analiz"], 1)
-    toplam["gidip_gelme_histsiz_oran"] = toplam["gidip_gelme_histsiz"] / max(toplam["analiz"], 1)
     out = {"gun": gun, "oynatma_adim": adim, "evren": len(hisseler), "toplam": toplam,
            "ornek_hata": sum((s["ornek_hata"][:3] for s in hisseler.values()), [])[:20]}
     SONUC.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
