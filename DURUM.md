@@ -186,3 +186,27 @@ dibin altındaysa tek cümle ve PDF de uyarıyor; denenmemiş direnç merdivende
 nedeni; karttaki güç notunun ayı; direnç uzaklığının bandın başına göre olduğu. Yakalayan 9 test eklendi (önce kaldıkları görüldü).
 Kelime sınırı (110) artık güncel veriyle 50 hissede de test ediliyor. Değişen test: karar cümlesi testindeki "direncinden sonra yer dar"
 kalıbı "üst uç üstünde yer dar" oldu; neden: fiyat bandın içindeyken bant çizgisi "yukarıda" sayılıyordu (OYAKC). Test gevşetilmedi.
+
+## GOREV_10 KARNESİ, GEÇERLİ SONUÇ: 10/10 (19.12.2026, kod fcece5c; yukarıdaki ilk karnenin yerine geçer)
+| # | Madde | Puan | Kanıt |
+|---|---|---|---|
+| 1 | Dar ve yakın seviye | 1 | 31 hisse × 250 gün = 7750 analiz: geniş 0, uzak 0; 50 hissede de 0 |
+| 2 | Gerçek seviye | 1 | Tarihsiz seviye 0; 6 grafikte gözle yanlış çizgi 0 (bakış önceki turda; seviyeler o günden beri değişmedi); TUPRS 1 ATR (12,52) içinde |
+| 3 | Alım yeri | 1 | 1,5 ATR'den uzak 0, dayanaksız 0; uygun yer yoksa "yok" (4346 analiz) |
+| 4 | Risk | 1 | BIMAS, EREGL, AEFES, TUPRS elle hesap = motor; hesap farkı 0; net oranı 1,5 altı önerilen alım 0 |
+| 5 | Çelişki yok | 1 | Ekranlar arası karar/fiyat farkı 0 (7750 analiz ve 50 hisse), kilit 0 |
+| 6 | Yasaklar | 1 | Yasak ŞARTLAR TAMAM 0; fiyatın üstünde uzun iptal 0; önbelleksiz sitede sahte "100 GÜÇLÜ" yok |
+| 7 | Anlaşılırlık | 1 | 6. okuma: karar, neden, iptal 12/12 doğru, çelişki 0, sınırda 6 (aşağıda). Turlar: 54 → 4 → 1 → 0 → 0 → 0 |
+| 8 | Ekran | 1 | 375 px'te 6 ekranda taşma 0, hata 0; karar, alım yeri, zarar kes kaydırmadan görünüyor |
+| 9 | Dürüstlük | 1 | Her kararın altında kanıt satırı; eski/yeni ölçüm ilk karnenin altında, son kodla birebir aynı çıktı |
+| 10 | Sağlamlık | 1 | 751 test geçti, 14 atlandı (test PostgreSQL sunucusu yok), 0 kaldı; yedekle 56 dosya aynı, 1'ine yalnız satır eklenmiş |
+
+6. okumada "sınırda" denen, çelişki sayılmayan 6 yer açık bırakıldı:
+- BIMAS: 03.08'de iki seviyeden aynı gün dönüş. Veride doğru: en yüksek 390,14, en düşük 371,87.
+- KCHOL: 178,00 altında kapanış yok ama 09.03'te 172,90'dan dönüş var. Veride doğru: iniş yalnız gün içinde, kapanış 181,03.
+- KCHOL: GÜÇLÜ notu kasım sonuna ait, bugün endeksin biraz gerisinde. Kartta ayı yazıyor.
+- ASELS: giriş payı 0,25 TL; plan neredeyse uygulanamaz, yalnız koç bölümü söylüyor.
+- EREGL: alım yerine inilmesi günlük yapıyı da bozar; kart, tek cümle ve PDF uyarıyor.
+- SASA: "iki direnç çok yakın" birbirine yakın demek; "yakında direnç yok" ise fiyata yakın demek.
+
+Kalan sınır: 10/10 karnenin puanıdır, kazanç kanıtı değildir. Seviyelerden dönme %39,7, rastgele fiyattan %39,4; alım kapıları ölçülmedi.
