@@ -138,3 +138,11 @@ kendisi commit edilmedi.
   ucu olduğunu yazar (ASELS, EREGL); güç cümlesi "kasım sonu sıralamasında" diye tarihli (KCHOL). Her biri testle (önce kaldı, sonra geçti).
 - Zor yerlerden: kısaltmalar satırı, "ama" yalnız zıt iki şeyi bağlar, çok uzak yapı fiyatı notu, geri testin nedeni.
 - Okuyucunun "veriden bakılmalı" dediği üç yer doğru çıktı (BIMAS 03.08 geniş gün; KCHOL 12.01'den beri 178,00 altı kapanış yok).
+
+## GOREV_10 madde 7, okuyucu 3. tur (19.12.2026)
+- Yeni okuyucu: 12/12 doğru, çelişki 1 (54 → 4 → 1). Üç denemede de sıfır olmadığı için madde GEÇMEDİ; nedeni: BIMAS 15.12'de 388,75
+  direncinin üstünde kapanıp 16.12'de altına dönmüştü, motor "uyarı yok" diyordu. Motor yalnız son tepenin kırılmasına bakıyordu.
+- Düzeltme: güçlü seviyede tutunamama artık uyarı ve zayıf nokta olarak yazılıyor. Karar kuralı DEĞİŞMEDİ: bu geniş tanım ölçülmediği
+  için UZAK DUR üretmez, metin bunu açıkça söylüyor. İstenirse ayrı bir ölçümle (ön kayıtlı) denenebilir.
+- Aynı turda: iptal fiyatının yeri yazılıyor, "denenmemiş" seviyeye "destek" denmiyor, gün içi kapanış yeri tek eşikten.
+- Maddeye 4. okumayla geri dönülüyor.

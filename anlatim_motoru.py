@@ -91,7 +91,7 @@ def _guc(a):
     from analiz_motoru import ay_sonu_adi
     ad = (f"Hisse {ay_sonu_adi(a.guc.get('liste_tarihi'))} sıralamasında "
           + {"GÜÇLÜ": "endeksten güçlü", "ORTA": "endekse göre orta güçte", "ZAYIF": "endeksten zayıf"}[et])
-    neden = (f"en iyi derecesi {GUC_SOZ[iyi]} getiride" if et != "ZAYIF" else f"en kötü derecesi {GUC_SOZ[kotu]} getiride")
+    neden = (f"en iyi sırası {GUC_SOZ[iyi]} getiride" if et != "ZAYIF" else f"en kötü sırası {GUC_SOZ[kotu]} getiride")
     sk = a.sektor
     sm, geride = "", False
     if sk.get("yeterli") and (sk.get("3a") or {}).get("sektor_xu100") is not None:
@@ -189,6 +189,8 @@ def _zayif_nokta(a):
     h = a.hacim
     if "basarisiz_yukari" in u:
         return f"Zayıf nokta: {_f(u['basarisiz_yukari']['seviye'])} üstüne çıkış tutmadı, fiyat geri döndü."
+    if "seviye_tutunamadi" in u:
+        return f"Zayıf nokta: {_f(u['seviye_tutunamadi']['seviye'])} üstüne çıkış tutmadı, fiyat geri döndü."
     # Seviyenin altına bugün inildiyse bunu ilk cümle zaten söyler; aynı olay ikinci kez yazılmaz
     if "asagi_geritest" in u and f"{_f(u['asagi_geritest']['seviye'])} seviyesinin altına indi" not in _ne_oldu(a):
         return f"Zayıf nokta: fiyat, kısa süre önce altına düştüğü {_f(u['asagi_geritest']['seviye'])} seviyesine alttan dayandı."

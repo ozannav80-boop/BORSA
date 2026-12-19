@@ -67,6 +67,14 @@ def test_plan_seviyeleri_merdivende_ve_kullanilmaz_denmez(analizler):
                 assert AM._f(b["ana"]) in yer, (_ad(a), AM._f(b["ana"]))
 
 
+def test_denenmemis_seviyeye_destek_denmez(analizler):
+    """TUPRS: 324,50 'destek olarak henüz denenmedi' iken iptal satırı '324,50 desteğinin altı' diyordu."""
+    for a in analizler:
+        for b in a.seviyeler["hepsi"]:
+            if b["rol"] != "destek" and b["ust"] < a.fiyat:
+                assert f"{AM._f(b['ana'])} desteğinin" not in _koc(a) + " ".join(a.anlatim), (_ad(a), b["ana"])
+
+
 def test_uzak_dur_plan_seviyesi_yazmaz(analizler):
     """KCHOL: karar UZAK DUR iken 'giriş ile hedef arasında' notu çıkıyordu; plan yoksa giriş de yoktur."""
     for a in analizler:
@@ -211,3 +219,32 @@ def test_guc_cumlesi_tarihli(analizler):
         ay = AN.AY[a.guc["liste_tarihi"].month - 1]
         assert f"{ay} sonu" in " ".join(a.anlatim).lower(), _ad(a)
         assert f"{ay} sonu" in next(s["metin"] for s in a.karar["sartlar"] if s["ad"] == "Hisse gücü"), _ad(a)
+
+
+# ---- okuyucu 3. tur (19.12.2026, 1 çelişki)
+def test_guclu_seviyede_tutunamama_soylenir(analizler):
+    """BIMAS 16.12.2026: 388,75 direncini dün aşıp bugün altına dönmüştü ama 'uyarı yok' yazıyordu. Karar değişmez, olay yazılır."""
+    from olcum.evren import BIST
+    ev, e = AM.evren_yukle(canli=False), AM.onbellek_yukle("XU100.IS", canli=False)
+    ornek = [a for s in BIST for t in ("2026-10-16", "2026-11-13") if (a := AM.analiz_et(s, ev[s], e, ev, tarih=t, benzer=False))]
+    var = 0
+    for a in list(analizler) + ornek:
+        x = AM.kes(AM.naif(ev[a.sembol]), a.tarih)["Close"].to_numpy(float)
+        for b in a.seviyeler["hepsi"]:
+            if not b["guclu"] or b["alt"] <= x[-1]:
+                continue
+            if any(x[j - 1] <= b["ust"] < x[j] for j in range(len(x) - 4, len(x) - 1)):       # son 3 günde aşıldı, bugün altında
+                var += 1
+                tur = {u["tur"] for u in a.uyarilar}
+                assert tur & {"seviye_tutunamadi", "basarisiz_yukari"}, (_ad(a), b["ana"])
+                assert "Uyarı yok" not in _koc(a), _ad(a)
+    assert var, "örnek bulunamadı"
+
+
+def test_seviye_tutunamama_karari_degistirmez(analizler):
+    """Ölçülmemiş yeni bir UZAK DUR kuralı eklenmedi: yalnız bu uyarı varsa durumun adı 'başarısız kırılım' olmaz."""
+    for a in analizler:
+        tur = {u["tur"] for u in a.uyarilar}
+        if "seviye_tutunamadi" in tur and "basarisiz_yukari" not in tur:
+            assert a.kurulum["tur"] != "basarisiz_kirilim", _ad(a)
+            assert "kararı tek başına değiştirmez" in _koc(a), _ad(a)

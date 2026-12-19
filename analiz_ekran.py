@@ -66,7 +66,7 @@ def merdiven(a):
               for z in sv["kapilar"]["uygunlar"] if id(z["bolge"]) not in yazilan]
     if sv["icinde"]:
         b = sv["icinde"]
-        s.append((b["ana"], "Fiyatın içinde olduğu bant " + araligi(b), b["neden"] + "; ne destek ne direnç sayılır", "zayif"))
+        s.append((b["ana"], "Fiyatın içinde olduğu bant " + araligi(b), b["neden"] + "; fiyat içindeyken destek ya da direnç sayılmaz", "zayif"))
     for k, ad in (("zayif_direnc", "Zayıf ara direnç "), ("zayif_destek", "Zayıf ara destek ")):
         if sv[k]:
             s.append((sv[k]["ana"], ad + araligi(sv[k]), sv[k]["neden"], "zayif"))
@@ -198,14 +198,15 @@ def koc_bolumleri(a):
         seviye.append("Fiyatın yakınında güçlü destek yok")
     seviye.append("Her seviye, fiyatın gerçekten döndüğü yerdir (sonraki 5 günde en az bir günlük olağan hareket kadar ters yöne "
                   "gitti); dönüş günleri grafikte noktayla işaretli")
-    uy = " ".join(u["metin"] for u in a.uyarilar) or "Uyarı yok. Bakılanlar: başarısız kırılım, aşağı kırılım geri testi, hacim uyumsuzluğu."
+    uy = " ".join(u["metin"] for u in a.uyarilar) or "Uyarı yok. Bakılanlar: başarısız kırılım, güçlü seviyede tutunamama, aşağı kırılım geri testi, hacim uyumsuzluğu."
     risk_m = ("Karar UZAK DUR: alım planı yazılmaz; kazanç/zarar şartı tutsa bile tek başına alım nedeni değildir." if a.karar["giris"] == "UZAK DUR" else
               "Veri yetersiz: alım planı hesaplanmadı." if a.karar["giris"] == "VERİ YETERSİZ" else
               ("Yalnız izleme hesabı (borsa zayıfken alım yapılmaz). " if rk["onerilen"] and pz.get("isik") == "kirmizi" else "") + rk["metin"])
     o = kr["kirilim"]
-    durum = ("Bugün oluşmuş bir kurulum yok." if kr["tur"] == "yok" else f"Bugünkü durumun adı: {kr['ad']}"
+    durum = ("Bugün oluşmuş bir alım durumu yok." if kr["tur"] == "yok" else f"Bugünkü durumun adı: {kr['ad']}"
              + (f" ({_t(o['tarih'])} günü {_f(o['seviye'])} üstünde kapandı"
-                + ("; bugün gün içinde bu fiyata yaklaştı" if kr["tur"] == "geri_test" else "") + ")" if o else "") + ".")
+                + ("; arada altına indi, bugün yeniden üstünde" if o.get("arada_dondu") and o["gecerli"] else
+                   "; bugün gün içinde bu fiyata yaklaştı" if kr["tur"] == "geri_test" else "") + ")" if o else "") + ".")
     return [
         {"baslik": "1. Piyasa", "metin": f"{pz['trend_metin']} {gen}"},
         {"baslik": "2. Hisse gücü ve sektör", "metin": f"{g['metin']} {sk['metin']}"},
@@ -213,7 +214,7 @@ def koc_bolumleri(a):
         {"baslik": "4. Seviyeler", "metin": ". ".join(seviye) + "."},
         {"baslik": "5. Hacim, oynaklık ve uyarılar", "metin": f"{ho['metin']} {uy}"},
         {"baslik": "6. Kurulum, risk ve benzer durumlar",
-         "metin": f"{durum} {risk_m} {a.benzer['metin']} Bağlam: {a.baglam['metin']}"},
+         "metin": f"{durum} Kısa vade iptalinin ({_f(a.karar['iptal_kisa'])}) yeri: {a.karar['iptal_kisa_neden']}. {risk_m} {a.benzer['metin']} Bağlam: {a.baglam['metin']}"},
         {"baslik": "Kısaltmalar", "metin": SOZLUK},
     ]
 

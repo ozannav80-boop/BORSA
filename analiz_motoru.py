@@ -591,7 +591,7 @@ def _geri_kapisi(x, sv, atr, guclu_b, bist):
         return _kapi(ad, neden=f"{_f(ilk['ana'])} üstüne çıkıldı ama destek olarak henüz denenmedi")
     if h["net_ro"] < RO_MIN:
         return _kapi(ad, b, onay=onay, net_ro=h["net_ro"], brut_ro=h["brut_ro"],
-                     neden=(f"{_f(giris)} girişte kazanç yeri dar: hedef {_f(h['hedef'])}, zarar kes {_f(h['zarar_kes'])}; masraf sonrası kazanç/zarar oranı "
+                     neden=(f"{_f(giris)} girişte kazanç yeri dar: hedef {_f(h['hedef'])}, bu alım için zarar kes {_f(h['zarar_kes'])}; masraf sonrası kazanç/zarar oranı "
                             f"{_f(h['net_ro'], 1)} (en az 1,5 gerekir)"))
     return _kapi(ad, b, uygun=True, onay=onay, giris=giris, alt=alt, ust=ust, kural=kural, **h)
 
@@ -667,7 +667,7 @@ def hacim_oynaklik(x, atr):
            "sikisma": sik, "atr20_100": (a20 / a100) if a100 else None, "sma20": s20, "sma20_uzaklik_atr": uzak,
            "kovalama": bool(uzak is not None and uzak > KOVALAMA_ATR)}
     out["metin"] = (f"Hacim 20 günlük ortalamanın {_f(oran, 1)} katı; {cs}. Kapanış günün aralığının "
-                    f"{'üst' if (yer or 0) >= 0.66 else 'alt' if (yer or 0) <= 0.33 else 'orta'} kısmında "
+                    f"{'üst' if (yer or 0) >= 0.6 else 'alt' if (yer or 0) <= 0.4 else 'orta'} kısmında "
                     f"({_y(yer, 0, False)}). Günlük oynaklık (ATR) {_f(atr)} TL = {_y(out['atr_yuzde'], 1, False)}"
                     + ("; fiyat sıkışıyor (oynaklık 100 günlük ortalamanın %75'inin altında)" if sik else "")
                     + (f". KOVALAMA UYARISI: fiyat 20 günlük ortalamanın {_f(uzak, 1)} ATR üstünde." if out["kovalama"]
@@ -676,16 +676,38 @@ def hacim_oynaklik(x, atr):
 
 
 # ---------------------------------------------------------------- i. uyarılar
-def uyarilar(x, yapi_g, atr):
+def _seviye_tutunamadi(x, bolgeler):
+    """Son 3 günde güçlü bir seviyenin üstünde ilk kez kapanıp bugün bandın altına dönen hisse. Yalnız bilgidir, kararı değiştirmez:
+    kararın UZAK DUR şartı son teyitli tepenin kırılıp tutunamamasıdır (basarisiz_yukari); bu geniş tanım ölçülmedi."""
+    c = x["Close"].to_numpy(float)
+    en = None
+    for b in bolgeler:
+        if not b["guclu"] or b["alt"] <= c[-1]:
+            continue
+        j = next((j for j in range(len(c) - 2, max(len(c) - 5, 0), -1) if c[j - 1] <= b["ust"] < c[j]), None)
+        if j is not None and (en is None or b["ana"] < en[0]["ana"]):
+            en = (b, j)
+    if en is None:
+        return None
+    b, j = en
+    return {"tur": "seviye_tutunamadi", "seviye": b["ust"], "metin": f"{_f(b['ana'])} seviyesinde tutunamadı: {_t(x.index[j])} günü "
+            f"{_f(b['ust'])} üstünde kapandı, {_t(x.index[-1])} günü {_f(b['alt'])} altına döndü. Bu uyarı kararı tek başına değiştirmez "
+            "(UZAK DUR için son tepenin kırılıp tutunamaması gerekir)."}
+
+
+def uyarilar(x, yapi_g, atr, bolgeler=()):
     out = []
     ol, _, _ = PY.olaylar(x)
     n = len(x)
     for e in reversed(ol[-6:]):
         if e["yon"] > 0 and e["geri_dondu"] and n - 1 - e["i"] <= 10:
             out.append({"tur": "basarisiz_yukari", "metin": f"Başarısız yukarı kırılım: {_t(e['tarih'])} günü "
-                        f"{_f(e['seviye'])} üstünde kapandı, 3 gün içinde altına geri döndü (o gün alanlar zararda kalmış olabilir).",
+                        f"{_f(e['seviye'])} üstünde kapandı, {_t(next(x.index[j] for j in range(e['i'] + 1, n) if x['Close'].iloc[j] < e['seviye']))} günü altına "
+                        "geri döndü (o gün alanlar zararda kalmış olabilir).",
                         "seviye": e["seviye"]})
             break
+    if not out and (z := _seviye_tutunamadi(x, bolgeler)):
+        out.append(z)
     for e in reversed(ol[-6:]):
         if e["yon"] < 0 and n - 1 - e["i"] <= 20:
             c = float(x["Close"].iloc[-1])
@@ -706,7 +728,7 @@ def uyarilar(x, yapi_g, atr):
         son, onc = slice(-20, None), slice(-60, -20)
         if c.iloc[son].max() > c.iloc[onc].max() and obv.iloc[son].max() < obv.iloc[onc].max():
             out.append({"tur": "obv_negatif", "metin": "Negatif OBV uyumsuzluğu: son 20 günün en yüksek kapanışı önceki 40 günü aştı "
-                        f"({_f(float(c.iloc[son].max()))}) ama hacim dengesi (OBV) önceki tepesini geçemedi."})
+                        f"({_f(float(c.iloc[son].max()))}) ama hacim dengesi (OBV) önceki tepesini geçemedi; yükselişi hacim desteklemiyor olabilir."})
     return out
 
 
@@ -785,9 +807,9 @@ def iptaller(x, sv, yg, yh, atr, bist=True):
     if ak is not None and ak["onay"]:
         kisa, neden = ak["zarar_kes"], f"{_f(ak['bolge']['ana'])} seviyesinin altı"
     elif g["uygun"]:
-        kisa, neden = g["zarar_kes"], f"{_f(g['bolge']['ana'])} desteğinin altı"
+        kisa, neden = g["zarar_kes"], f"{_f(g['bolge']['ana'])} seviyesinin altı"
     elif destek is not None:
-        kisa, neden = _zarar_kes(destek["alt"], c, atr, bist), f"{_f(destek['ana'])} desteğinin altı"
+        kisa, neden = _zarar_kes(destek["alt"], c, atr, bist), f"{_f(destek['ana'])} seviyesinin altı"
     elif dip is not None and dip < c and c - dip <= sv["sinir"]:
         kisa, neden = _zarar_kes(dip, c, atr, bist), f"son dibin ({_f(dip)}) altı"
     else:
@@ -908,7 +930,7 @@ def benzer_durumlar(sembol, d, endeks, evren, tarih):
     out["metin"] = (f"Benzer durumlar ({out['sayi']} gün, {len(evren or {})} hisse, yapı {YON_AD.get(bugun['yon'])}, 200 gün ortalamasının "
                     f"{'üstü' if bugun['ust200'] else 'altı'}, 3 ay XU100'e göre {'güçlü' if bugun['rs_poz'] else 'zayıf'}): "
                     f"XU100'e göre 5 gün sonra ortanca getiri {_y(out['medyan5'])}, 20 gün sonra {_y(out['medyan20'])}; "
-                    f"kazanma oranı {_y(out['kazanma20'], 0, False)}; en kötü %10 {_y(out['kotu10_20'])}; rastgele güne "
+                    f"kazanma oranı {_y(out['kazanma20'], 0, False)}; en kötü onda birinde getiri {_y(out['kotu10_20'])} ya da altı; rastgele güne "
                     f"göre fark {_y(out['rastgele_fark20'])}. Geçmiş, geleceği garanti etmez.")
     return out
 
@@ -1168,7 +1190,7 @@ def analiz_et(sembol, d, endeks=None, evren=None, tarih=None, info=None, haber=N
     sv = sec_seviyeler(bl, c, atr, ort)
     sv["hepsi"], sv["ortalama"], sv["fiyat"], sv["kapanis"] = bl, ort, c, yuvarla(c, bist)
     sv["kapilar"] = kapilar(x, sv, atr, ho, bist)
-    uy = uyarilar(x, yp["gunluk"], atr)
+    uy = uyarilar(x, yp["gunluk"], atr, bl)
     kr = kurulum(x, yp["gunluk"], sv, ho, uy, atr)
     _tek_fiyat(yp, uy, kr, bl, bist)
     ip = iptaller(x, sv, yp["gunluk"], yp["haftalik"], atr, bist)
