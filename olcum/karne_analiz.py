@@ -117,9 +117,7 @@ def hisse_karnesi(args):
                 s["hesap5"] += 1
         # [6]
         if k["giris"] == "ŞARTLAR TAMAM":
-            sin = a.seviyeler["destekler"][0]["sinandi"] if a.seviyeler["destekler"] else False
-            if a.piyasa.get("isik") == "kirmizi" or r["ro"] is None or r["ro"] < AM.RO_MIN or \
-                    (a.kurulum["tur"] == "geri_cekilme" and not sin):
+            if yasak_mi(a):
                 s["yasak6"] += 1
                 s["ornek_hata"].append(f"{sembol} {t:%Y-%m-%d} yasak ŞARTLAR TAMAM")
         if k["giris"] == "BEKLE" and k.get("beklenen_fiyat") is None:
@@ -141,6 +139,20 @@ def hisse_karnesi(args):
         if len(gecmis) >= 3 and gecmis[-1] == gecmis[-3] != gecmis[-2]:
             s["gidip_gelme"] += 1
     return sembol, s
+
+
+def yasak_mi(a):
+    """ŞARTLAR TAMAM yasakları (SARTNAME 'Karar', GOREV_10 madde 3). Geri çekilme alımında dayanak burada yeniden bulunur: en yakın
+    güçlü ve sınanmış destek. Kapının kullandığı bölge o değilse, uzaksa ya da gün içinde değilmemişse yasaktır. (Eskiden fiyata en
+    yakın desteğe bakıyordu; araya bugün aşılmış, alımın dayanmadığı bir seviye girince yanlış alarm veriyordu: TUPRS 05.06.2026.)"""
+    import analiz_motoru as AM
+    r, kp = a.risk, a.seviyeler["kapilar"]["aktif"]
+    if a.piyasa.get("isik") == "kirmizi" or r["ro"] is None or r["ro"] < AM.RO_MIN or kp is None or not kp["onay"]:
+        return True
+    if kp["ad"] != "geri_cekilme":
+        return a.kurulum["tur"] == "geri_cekilme"
+    b = next((z for z in a.seviyeler["tum_alt"] if z["guclu"] and z["sinandi"] and z["rol"] == "destek"), None)
+    return b is None or abs(b["ana"] - kp["bolge"]["ana"]) > 1e-9 or a.fiyat - b["ana"] > AM.GERI_MAX_ATR * a.atr
 
 
 def main(gun=250, adim=5, isci=6):

@@ -38,12 +38,16 @@ def alim_satirlari(a):
         return [("Hesaplanmadı", "Veri eksik ya da eski.")]
     if not kp["uygunlar"]:
         bas = buyuk_bas
-        return [("Yok", YOK_METNI + "."), ("Aşağıda", bas(kp["geri_cekilme"]["neden"]) + "."),
-                ("Yukarıda", bas(kp["kirilim"]["neden"]) + ".")]
+        return [("Yok", YOK_METNI + "."), ("Geri çekilmede", bas(kp["geri_cekilme"]["neden"]) + "."),
+                ("Kırılımda", bas(kp["kirilim"]["neden"]) + ".")]
     out = []
     for z in kp["uygunlar"]:
         bas, m = z["kural"].split(": ", 1)
-        out.append((bas, f"{m}. Zarar kes {_f(z['zarar_kes'])}, hedef {_f(z['hedef'])}."))
+        out.append((bas, f"{m}. Bu alımın zarar kesi {_f(z['zarar_kes'])}, hedefi {_f(z['hedef'])}."))
+    g, t = kp["geri_cekilme"], a.yapi["gunluk"]["tetik_asagi"]
+    if g["uygun"] and not g["onay"] and t is not None and g["ust"] < t < a.fiyat:
+        out.append(("Not", f"Fiyat {_f(g['ust'])} fiyatına inerse son dip {_f(t)} altına da inmiş olur; o gün karar yeniden hesaplanır, "
+                           "UZAK DUR'a dönebilir."))
     if a.piyasa.get("isik") == "kirmizi":
         out.append(("Dikkat", "Borsanın geneli zayıf: bu yerler yalnız izlenir, alım yapılmaz."))
     return out
@@ -53,8 +57,13 @@ def merdiven(a):
     """Fiyat merdiveni (yukarıdan aşağı): [(fiyat, etiket, açıklama, tür)]. tür: direnc / destek / fiyat / zayif / hareketli."""
     sv = a.seviyeler
     s = [(b["ana"], "Direnç " + araligi(b), b["neden"], "direnc") for b in sv["direncler"]]
-    s += [(b["ana"], "Destek " + araligi(b), b["neden"] + ("" if b["rol"] == "destek" else "; yeni aşıldı, henüz sınanmadı"), "destek")
+    s += [(b["ana"], "Destek " + araligi(b), b["neden"] + ("" if b["rol"] == "destek" else "; üstüne son çıkıştan sonra henüz denenmedi"), "destek")
           for b in sv["destekler"]]
+    yazilan = {id(b) for b in sv["direncler"] + sv["destekler"] + [sv["icinde"]] if b}
+    if a.karar["giris"] in ("BEKLE", "ŞARTLAR TAMAM"):            # alım yerinin seviyesi üçüncü sırada kalsa da merdivende durur
+        s += [(z["bolge"]["ana"], ("Direnç " if z["bolge"]["alt"] > a.fiyat else "Destek ") + araligi(z["bolge"]),
+               z["bolge"]["neden"] + "; alım yeri bu seviyeye bağlı", "direnc" if z["bolge"]["alt"] > a.fiyat else "destek")
+              for z in sv["kapilar"]["uygunlar"] if id(z["bolge"]) not in yazilan]
     if sv["icinde"]:
         b = sv["icinde"]
         s.append((b["ana"], "Fiyatın içinde olduğu bant " + araligi(b), b["neden"] + "; ne destek ne direnç sayılır", "zayif"))
@@ -74,9 +83,14 @@ def seviye_notlari(a):
         n.append("Yakında belirgin direnç yok.")
     if not sv["destekler"]:
         n.append("Yakında belirgin destek yok.")
-    uz = [f"{_f(sv[k]['ana'])} ({_y(sv[k]['ana'] / a.fiyat - 1, 0)})" for k in ("uzak_direnc", "uzak_destek") if sv[k]]
+    # Metinde geçen her uzak seviye burada da durur: yukarı senaryonun ve alım yerinin hedefi dahil
+    gosterilen = {id(b) for b in sv["direncler"] + sv["destekler"] + [sv["icinde"]] + [z["bolge"] for z in sv["kapilar"]["uygunlar"]] if b}
+    aday = [sv["uzak_direnc"], sv["uzak_destek"]] + [b for b in sv["tum_ust"] if b["guclu"]][:2] + [
+        z["hedef_bolge"] for z in (sv["kapilar"]["geri_cekilme"], sv["kapilar"]["kirilim"])]
+    uz = {_f(b["ana"]): b["ana"] for b in aday if b and id(b) not in gosterilen}
     if uz:
-        n.append("Uzak seviyeler (bugünkü karar için kullanılmaz): " + ", ".join(uz) + ".")
+        n.append("Daha uzaktaki seviyeler (alım yeri olamaz, hedef ya da engel olabilir): "
+                 + ", ".join(f"{m} ({_y(p / a.fiyat - 1, 0)})" for m, p in sorted(uz.items(), key=lambda z: -z[1])) + ".")
     return n
 
 
@@ -122,7 +136,7 @@ def karar_karti_html(a):
             f"{rozet('GİRİŞ', k['giris'], giris_rengi(k))}</div>" + kanit
             + (f"<div style='font-size:.85rem;font-weight:600;color:#F59E0B'>{_e(k['etiket'])}</div>" if k.get("etiket") else "")
             + (f"<div style='font-size:.88rem;color:{YAZI}'>{_e(neden)}</div>" if neden else "")
-            + _baslik("ALIM YERİ") + alim + _baslik("İPTAL (ZARAR KES)")
+            + _baslik("ALIM YERİ") + alim + _baslik("İPTAL (ELİNDE VARSA ZARAR KES)")
             + f"<div style='font-size:.95rem;color:#F59E0B;font-weight:600'>{_e(k['iptal_kisa_metin'])}</div>"
             f"<div style='font-size:.75rem;color:{GRI};margin-top:6px'>{_e(('' if tamam else 'Kanıt: ' + k['kanit'] + '. ') + k['plan_testi'])} "
             f"{TAVSIYE_DEGIL}</div></div>")
@@ -154,8 +168,17 @@ def koc_bolumleri(a):
     gen = (f"BIST 50'de 50 günlük ortalama üstündeki hisse {_y(pz.get('genislik50'), 0, False)} (20 gün önce "
            f"{_y(pz.get('genislik50_20'), 0, False)}), 200 günlük üstündeki {_y(pz.get('genislik200'), 0, False)} (20 gün önce "
            f"{_y(pz.get('genislik200_20'), 0, False)}); endeks oynaklığı {pz.get('oynaklik_ad', 'veri yok')}.")
-    rol = lambda b: ("fiyat buraya dönüp tutundu, destek olarak çalıştı" if b["rol"] == "destek" else
-                     "fiyat buradan geri döndü, direnç olarak çalıştı" if b["rol"] == "direnç" else b["rol"])
+    def rol(b):
+        gun = _t(b["asildi_tarih"]) if b.get("asildi_tarih") is not None else None
+        if b["rol"] == "destek":
+            return (f"fiyat {gun} günü üstüne çıktı, " if gun else "fiyat ") + "geri geldiğinde altında kapanmadı: destek olarak çalışıyor"
+        if b["rol"] == "direnç":
+            return (f"fiyat {gun} günü altına indi, " if gun else "fiyat ") + "geri geldiğinde üstünde kapanmadı: direnç olarak çalışıyor"
+        if gun and b["ust"] < a.fiyat:
+            return f"fiyat {gun} günü üstüne çıktı, o günden beri geri gelmedi: destek olarak henüz denenmedi"
+        if gun:
+            return f"fiyat {gun} günü altına indi, o günden beri geri gelmedi: direnç olarak henüz denenmedi"
+        return "bugünkü yönden henüz denenmedi"
     seviye = [f"{_f(b['ana'])}: {rol(b)}" for b in sv["direncler"][::-1] + sv["destekler"]]
     if not sv["direncler"]:
         seviye.insert(0, "Fiyatın yakınında güçlü direnç yok")
@@ -163,9 +186,13 @@ def koc_bolumleri(a):
         seviye.append("Fiyatın yakınında güçlü destek yok")
     seviye.append("Her seviye, fiyatın gerçekten döndüğü yerdir (sonraki 5 günde en az bir günlük olağan hareket kadar ters yöne "
                   "gitti); dönüş günleri grafikte noktayla işaretli")
-    uy = " ".join(u["metin"] for u in a.uyarilar) or "Uyarı yok (başarısız kırılım, aşağı kırılım geri testi, hacim uyumsuzluğu)."
-    risk_m = ("Karar UZAK DUR: alım planı hesaplanmadı." if a.karar["giris"] == "UZAK DUR" else
-              "Veri yetersiz: alım planı hesaplanmadı." if a.karar["giris"] == "VERİ YETERSİZ" else rk["metin"])
+    uy = " ".join(u["metin"] for u in a.uyarilar) or "Uyarı yok. Bakılanlar: başarısız kırılım, aşağı kırılım geri testi, hacim uyumsuzluğu."
+    risk_m = ("Karar UZAK DUR: alım planı yazılmaz; kazanç/zarar şartı tutsa bile tek başına alım nedeni değildir." if a.karar["giris"] == "UZAK DUR" else
+              "Veri yetersiz: alım planı hesaplanmadı." if a.karar["giris"] == "VERİ YETERSİZ" else
+              ("Yalnız izleme hesabı (borsa zayıfken alım yapılmaz). " if rk["onerilen"] and pz.get("isik") == "kirmizi" else "") + rk["metin"])
+    o = kr["kirilim"]
+    durum = ("Bugün oluşmuş bir kurulum yok." if kr["tur"] == "yok" else f"Bugünkü durumun adı: {kr['ad']}"
+             + (f" ({_t(o['tarih'])} günü {_f(o['seviye'])} üstünde kapandı)" if o else "") + ".")
     return [
         {"baslik": "1. Piyasa", "metin": f"{pz['trend_metin']} {gen}"},
         {"baslik": "2. Hisse gücü ve sektör", "metin": f"{g['metin']} {sk['metin']}"},
@@ -173,7 +200,7 @@ def koc_bolumleri(a):
         {"baslik": "4. Seviyeler", "metin": ". ".join(seviye) + "."},
         {"baslik": "5. Hacim, oynaklık ve uyarılar", "metin": f"{ho['metin']} {uy}"},
         {"baslik": "6. Kurulum, risk ve benzer durumlar",
-         "metin": f"Bugünkü durumun adı: {kr['ad']}. {risk_m} {a.benzer['metin']} Bağlam: {a.baglam['metin']}"},
+         "metin": f"{durum} {risk_m} {a.benzer['metin']} Bağlam: {a.baglam['metin']}"},
     ]
 
 

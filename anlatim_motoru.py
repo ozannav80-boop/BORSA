@@ -75,7 +75,7 @@ def _ne_oldu(a):
         return f"{bas} ve {min(gecis)[2]}."
     ic = a.seviyeler["icinde"]
     if ic is not None and ic["guclu"]:
-        return f"{bas}; fiyat, daha önce {aylar(ic['tarihler'])} döndüğü {_f(ic['ana'])} seviyesinin tam üstünde bekliyor."
+        return f"{bas}; fiyat, daha önce {aylar(ic['tarihler'])} döndüğü {_f(ic['ana'])} seviyesinde duruyor."
     yer = a.hacim.get("kapanis_yeri") or 0.5
     return f"{bas} ve günü {'en yüksek fiyatına yakın' if yer >= 0.66 else 'en düşük fiyatına yakın' if yer <= 0.33 else 'gün içi aralığının ortasında'} kapattı."
 
@@ -89,11 +89,12 @@ def _guc(a):
         return f"Hissenin gücü ölçülemedi, veri yok; {pz}."
     iyi, kotu = max(yz, key=yz.get), min(yz, key=yz.get)
     ad = {"GÜÇLÜ": "Hisse endeksten güçlü", "ORTA": "Hisse endekse göre orta güçte", "ZAYIF": "Hisse endeksten zayıf"}[et]
-    neden = (f"en iyi yanı {GUC_SOZ[iyi]} getirisi" if et != "ZAYIF" else f"en zayıf yanı {GUC_SOZ[kotu]} getirisi")
+    neden = (f"öbür hisselere göre en iyi yanı {GUC_SOZ[iyi]} getirisi" if et != "ZAYIF" else
+             f"öbür hisselere göre en zayıf yanı {GUC_SOZ[kotu]} getirisi")
     sk = a.sektor
     sm = ""
     if sk.get("yeterli") and (sk.get("3a") or {}).get("sektor_xu100") is not None:
-        sm = f"{sk['ad']} sektörü {'önde' if sk['3a']['sektor_xu100'] > 0 else 'geride'}, "
+        sm = f"{sk['ad']} sektörü üç aydır {'önde' if sk['3a']['sektor_xu100'] > 0 else 'geride'}, "
     ayni = (et == "ZAYIF") == (a.piyasa.get("isik") == "kirmizi")
     return f"{ad}, {neden}; {sm}{pz if ayni else 'ama ' + pz}."
 
@@ -121,11 +122,14 @@ def asagi(a):
     sv = a.seviyeler
     if sv["destekler"]:
         b = sv["destekler"][0]
-        yeni = "" if b["rol"] == "destek" else " (yeni aşıldı, tutacağı henüz belli değil)"
-        return f"Düşerse ilk güçlü destek {_f(b['ana'])}{yeni}; fiyat oradan {aylar(b['tarihler'])} döndü."
+        ad = f"destek {_f(b['ana'])}" if b["rol"] == "destek" else f"seviye {_f(b['ana'])} (son çıkıştan sonra henüz denenmedi)"
+        return f"Düşerse ilk güçlü {ad}; fiyat oradan {aylar(b['tarihler'])} döndü."
     if sv["uzak_destek"]:
         return f"Yakında belirgin destek yok; ilk güçlü seviye %{_f((1 - sv['uzak_destek']['ana'] / a.fiyat) * 100, 0)} aşağıda, düşüş hızlı olabilir."
-    return "Yakında belirgin destek yok; düşüş başlarsa tutunacağı bir yer görünmüyor."
+    ne = "sürerse" if a.yapi["gunluk"]["yon"] == "dusus" else "başlarsa"
+    if sv["zayif_destek"]:
+        return f"Yakında güçlü destek yok, yalnız zayıf bir ara destek var ({_f(sv['zayif_destek']['ana'])}); düşüş {ne} hızlı olabilir."
+    return f"Yakında belirgin destek yok; düşüş {ne} tutunacağı bir yer görünmüyor."
 
 
 def _engel(a):
@@ -134,9 +138,9 @@ def _engel(a):
     n = kp["geri_cekilme"]["neden"]
     alt = next((b for b in a.seviyeler["tum_alt"] if b["guclu"]), None)
     if "sınanmadı" in n:
-        s = "aşağıdaki seviye henüz sınanmadı"
+        s = "aşağıdaki seviye henüz denenmedi"
     elif "çok uzak" in n and alt is not None:
-        s = f"aşağıdaki destek {_yuzde(1 - alt['ana'] / c)} uzakta"
+        s = f"aşağıdaki {'destek' if alt['rol'] == 'destek' else 'seviye'} {_yuzde(1 - alt['ana'] / c)} uzakta"
     elif "hedef hesaplanamıyor" in n:
         s = "destek var ama üstünde hedef olacak direnç yok"
     elif "dar" in n:
@@ -148,7 +152,7 @@ def _engel(a):
     if "hacim yetersiz" in n:
         y = "bugünkü aşma hacimsiz kaldı"
     elif "direnci var" in n and ust is not None:
-        y = f"yukarıda {_f(ust['ana'])} direncinin hemen ardında bir direnç daha var"
+        y = f"yukarıda {_f(ust['ana'])} direncinden sonra yer dar"
     elif "hedef hesaplanamıyor" in n:
         y = "yukarıda hedef olacak ikinci direnç yok"
     else:
@@ -161,9 +165,11 @@ def asagi_ve_iptal(a):
     sv, ip = a.seviyeler, f"{_f(a.karar['iptal_kisa'])} altında kapanırsa kısa vadeli görünüm bozulur"
     if sv["destekler"]:
         b = sv["destekler"][0]
-        yeni = "" if b["rol"] == "destek" else "yeni aşıldı, henüz sınanmadı; "
-        return f"Düşerse ilk güçlü destek {_f(b['ana'])} ({yeni}{aylar(b['tarihler'])} oradan döndü); {ip}."
+        ad, ek = ("destek", "") if b["rol"] == "destek" else ("seviye", ", son çıkıştan sonra henüz denenmedi")
+        return f"Düşerse ilk güçlü {ad} {_f(b['ana'])} ({aylar(b['tarihler'])} oradan döndü{ek}); {ip}."
     n = a.karar.get("iptal_kisa_neden") or ""
+    if sv["zayif_destek"]:
+        return f"Yakında güçlü destek yok, yalnız zayıf bir ara destek var; {ip}."
     if "son dibin" in n:
         return f"Yakında belirgin destek yok, tek dayanak son dip; {ip}."
     return f"{asagi(a)[:-1]}; {ip}."
@@ -192,10 +198,10 @@ def _zayif_nokta(a):
     if a.yapi["haftalik"]["yon"] == "dusus":
         return "Zayıf nokta: haftalık grafikte tepeler ve dipler hâlâ alçalıyor."
     if a.gun["degisim"] < -0.01 and (h["hacim_orani"] or 0) >= 1.3:
-        return f"Zayıf nokta: satış kalabalık, işlem hacmi olağanın {_f(h['hacim_orani'], 1)} katı."
+        return f"Zayıf nokta: düşüş yüksek hacimle geldi, işlem hacmi olağanın {_f(h['hacim_orani'], 1)} katı."
     if yz:
         k = min(yz, key=yz.get)
-        v = (a.guc.get("parcalar") or {}).get(k)
+        v = (a.guc.get("guncel") or {}).get(k)                       # ay sonu değil, bugünkü sayı
         if v is not None and v < 0:
             return f"Zayıf nokta: {GUC_SOZ[k]} getirisi endeksin {_yuzde(v)} gerisinde."
     sv = a.seviyeler

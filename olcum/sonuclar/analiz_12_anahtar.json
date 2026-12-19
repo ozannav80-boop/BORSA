@@ -7,8 +7,8 @@
   "neden": [
    "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
    "Günlük yapı düşüş, haftalık yapı yükseliş.",
-   "Onay henüz gelmedi.",
-   "Kazanç yeri dar: direnç aşılınca alınsa masraf sonrası oran 0,2, en az 1,5 gerekir."
+   "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir).",
+   "Kazanç yeri dar: 360,25 aşılınca alınsa masraf sonrası oran 0,2, en az 1,5 gerekir."
   ],
   "iptal_kisa": 321.25,
   "iptal_uzun": 313.25,
@@ -22,11 +22,11 @@
   "neden": [
    "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
    "Günlük yapı kararsız, haftalık yapı kararsız.",
-   "Onay henüz gelmedi.",
-   "Kazanç yeri dar: desteğe inince alınsa masraf sonrası oran 0,8, en az 1,5 gerekir."
+   "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir).",
+   "Kazanç yeri dar: 374,50 desteğine inince alınsa masraf sonrası oran 0,8, en az 1,5 gerekir."
   ],
   "iptal_kisa": 369.0,
-  "iptal_uzun": 355.9868850708008,
+  "iptal_uzun": 356.0,
   "beklenen": null
  },
  "03": {
@@ -36,11 +36,11 @@
   "giris": "BEKLE",
   "neden": [
    "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
-   "Onay henüz gelmedi.",
+   "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir).",
    "Uygun alım yeri olmadığı için hesaplanamadı."
   ],
   "iptal_kisa": 328.25,
-  "iptal_uzun": 242.1999969482422,
+  "iptal_uzun": 242.2,
   "beklenen": null
  },
  "04": {
@@ -51,10 +51,10 @@
   "neden": [
    "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
    "Günlük yapı düşüş, haftalık yapı yükseliş.",
-   "Onay henüz gelmedi."
+   "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir)."
   ],
   "iptal_kisa": 134.9,
-  "iptal_uzun": 120.80000305175781,
+  "iptal_uzun": 120.9,
   "beklenen": 147.7
  },
  "05": {
@@ -64,10 +64,10 @@
   "giris": "BEKLE",
   "neden": [
    "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
-   "Onay henüz gelmedi."
+   "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir)."
   ],
   "iptal_kisa": 335.0,
-  "iptal_uzun": 310.5914364769345,
+  "iptal_uzun": 310.5,
   "beklenen": 361.5
  },
  "06": {
@@ -78,7 +78,7 @@
   "neden": [
    "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
    "Günlük yapı kararsız, haftalık yapı düşüş.",
-   "Onay henüz gelmedi."
+   "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir)."
   ],
   "iptal_kisa": 28.02,
   "iptal_uzun": null,
@@ -128,8 +128,8 @@
   "neden": [
    "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
    "Günlük yapı kararsız, haftalık yapı düşüş.",
-   "Onay henüz gelmedi.",
-   "Kazanç yeri dar: direnç aşılınca alınsa masraf sonrası oran 0,8, en az 1,5 gerekir."
+   "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir).",
+   "Kazanç yeri dar: 68,75 aşılınca alınsa masraf sonrası oran 0,8, en az 1,5 gerekir."
   ],
   "iptal_kisa": 58.85,
   "iptal_uzun": null,
@@ -144,7 +144,7 @@
    "Fiyat bir direnci aştı ama tutunamayıp geri döndü."
   ],
   "iptal_kisa": 156.7,
-  "iptal_uzun": 114.5999984741211,
+  "iptal_uzun": 114.6,
   "beklenen": null
  },
  "12": {

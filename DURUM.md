@@ -120,3 +120,14 @@ kendisi commit edilmedi.
   oranı %23–36'dan %7–14'e indi (sınır %20; `python -m olcum.anlatim_tekrar`). Cümleler en çok 109 kelime.
 - 250 günlük karnenin yakaladığı iki motor hatası düzeltildi: (1) "geri test" artık kırılımdan SONRA alttan yaklaşma ister (30.09.2026'da
   seviyeyi o gün kıran hisselere de yazılıyordu); (2) alım bir kapıdan onaylanınca durumun adı o kapıdır (DOAS 05.08.2026).
+
+## GOREV_10 madde 7, okuyucu 1. tur (19.12.2026)
+- Kodu görmeyen ayrı okuyucu 12 analizi okudu: karar, neden, iptal fiyatı 12/12 doğru; ama 54 çelişki, 33 zor anlaşılan yer buldu. GEÇMEDİ.
+- Düzeltildi (karar kuralı ve eşik değişmedi; yalnız metin, iki hesap ve denetim): direnç "dayanak" diye yazılıyordu; ay sonu ile bugünün
+  getirileri tarihsiz yan yanaydı; aynı seviye iki sayıyla yazılıyordu (63,83 / 63,85); iki zarar kesin kime ait olduğu belli değildi;
+  alım yerinin seviyesi merdivende yoktu; günlük limit kaybı giriş yerine bugünkü fiyattan hesaplanıyordu; kazanç/zarar oranının hangi
+  fiyattan olduğu yanlış yazılıyordu (TCELL); "hacim uyumsuzluğu yok" ile "OBV uyumsuzluğu" yan yanaydı.
+- Hepsini yakalayan test: tests/test_okuyucu.py (31 hisse, 4 tarih). Önce kaldı, sonra geçti.
+- Değişen denetim: olcum/karne_analiz.py `yasak_mi`. Neden: 250 günlük karne TUPRS 05.06.2026'da 1 "yasak" saydı. Alım, sınanmış 229,00
+  desteğine dayanıyordu; denetim ise fiyata en yakın (o gün aşılmış, alımın dayanmadığı) 235,20 seviyesine bakıyordu. Kural GOREV_10
+  madde 3'teki gibi: en yakın güçlü VE sınanmış destek. Denetim bu desteği artık kendisi buluyor; uzaklık ve onay da denetleniyor.

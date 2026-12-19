@@ -1,0 +1,158 @@
+"""GOREV_10 karnesi 7: kodu görmeyen okuyucunun bulduğu çelişki türleri (19.12.2026, 12 analizde 54 bulgu) geri gelmesin.
+Metinlerin tamamı 31 hisse × 4 tarihte denetlenir; hisseye özel beklenti yoktur."""
+import re
+
+import pytest
+
+import analiz_ekran as AE
+import analiz_motoru as AM
+import anlatim_motoru as AN
+
+TARIHLER = ("2026-03-31", "2026-06-30", "2026-09-30", "2026-12-18")
+
+
+@pytest.fixture(scope="module")
+def analizler():
+    from olcum.evren import BIST
+    ev, e = AM.evren_yukle(canli=False), AM.onbellek_yukle("XU100.IS", canli=False)
+    if e is None or not ev:
+        pytest.skip("önbellek yok")
+    return [a for s in BIST for t in TARIHLER if (a := AM.analiz_et(s, ev[s], e, ev, tarih=t, benzer=False))]
+
+
+def _koc(a):
+    return " ".join(b["metin"] for b in AE.koc_bolumleri(a))
+
+
+def _ad(a):
+    return f"{a.sembol} {a.tarih:%Y-%m-%d}"
+
+
+def test_direnc_dayanak_diye_yazilmaz(analizler):
+    """'dayanak 358,00' denen yer fiyatın üstündeki dirençti."""
+    for a in analizler:
+        m = next(s["metin"] for s in a.karar["sartlar"] if s["ad"] == "Seviye")
+        assert "dayanak" not in m, _ad(a)
+        kp = a.seviyeler["kapilar"]
+        b = (kp["aktif"] or (kp["geri_cekilme"] if kp["geri_cekilme"]["dayanak"] else kp["kirilim"]))["bolge"]
+        if b is not None and b["alt"] > a.fiyat and "uzaklaştı" not in m:
+            assert "direnç" in m, (_ad(a), m)
+
+
+def test_getiri_sayilari_ayni_gune_ait(analizler):
+    """Hisse/sektör × sektör/endeks = hisse/endeks olmalı; ay sonu sayıları tarihsiz yazılmaz."""
+    for a in analizler:
+        if not a.sektor.get("yeterli") or not a.guc.get("puan"):
+            continue
+        for k, g in (("1a", "rs1"), ("3a", "rs3")):
+            z = a.sektor[k]
+            assert (1 + z["hisse_sektore"]) * (1 + z["sektor_xu100"]) - 1 == pytest.approx(a.guc["guncel"][g], abs=1e-6), _ad(a)
+        assert f"{AM._t(a.guc['liste_tarihi'])} itibarıyla" in a.guc["metin"] and "Bugün itibarıyla" in a.guc["metin"]
+        assert "bugün itibarıyla" in a.sektor["metin"]
+        zn = AN._zayif_nokta(a)
+        if "getirisi endeksin" in zn:
+            k = next(k for k, v in AN.GUC_SOZ.items() if v in zn)
+            assert AN._yuzde(a.guc["guncel"][k]) in zn and a.guc["guncel"][k] < 0, (_ad(a), zn)
+
+
+def test_plan_seviyeleri_merdivende_ve_kullanilmaz_denmez(analizler):
+    """GARAN: alım yeri 147,70 merdivende yoktu; 'karar için kullanılmaz' denen 157,80 hedefti."""
+    for a in analizler:
+        if a.karar["giris"] not in ("BEKLE", "ŞARTLAR TAMAM"):
+            continue
+        yer = " ".join(z[1] for z in AE.merdiven(a)) + " ".join(AE.seviye_notlari(a))
+        assert "kullanılmaz" not in yer
+        for z in a.seviyeler["kapilar"]["uygunlar"]:
+            for b in (z["bolge"], z["hedef_bolge"]):
+                assert AM._f(b["ana"]) in yer, (_ad(a), AM._f(b["ana"]))
+
+
+def test_zarar_kes_kime_ait_belli(analizler):
+    """Aynı kartta iki zarar kes: biri beklenen alımın, biri elinde olanın. Oran yazılan kapıda zarar kes de yazılır."""
+    for a in analizler:
+        h = AE.karar_karti_html(a)
+        assert "ELİNDE VARSA" in h
+        if a.seviyeler["kapilar"]["uygunlar"] and a.karar["giris"] in ("BEKLE", "ŞARTLAR TAMAM"):
+            assert "Bu alımın zarar kesi" in h, _ad(a)
+        n = a.seviyeler["kapilar"]["geri_cekilme"]["neden"]
+        assert "oranı" not in n or "zarar kes " in n, (_ad(a), n)
+
+
+def test_gunluk_limit_giris_fiyatindan(analizler):
+    """ASELS: giriş 361,50 iken taban bugünkü 346,50 fiyatından hesaplanmıştı."""
+    for a in analizler:
+        assert a.risk["taban"] == pytest.approx(AM.yuvarla(a.risk["giris"] * 0.9, True, 1)), _ad(a)
+
+
+def test_uzak_dur_alim_kurali_anlatmaz(analizler):
+    for a in analizler:
+        if a.karar["giris"] == "UZAK DUR":
+            assert "kırılımda alım" not in a.karar["plan_testi"] and "destekten" not in a.karar["plan_testi"], _ad(a)
+
+
+def test_ayni_seviye_zit_ya_da_iki_sayiyla_yazilmaz(analizler):
+    """KCHOL: 'tam üstünde' / 'alttan dayandı'; FROTO: 63,83 ve 63,85; 'tutunamadı' ile 'hâlâ kırılım tarafında'."""
+    for a in analizler:
+        m = " ".join(a.anlatim) + " " + _koc(a) + " ".join(AE.son_olay_metni(a))
+        assert "tam üstünde bekliyor" not in m, _ad(a)
+        assert not re.search(r"tutunamadı\); bugünkü kapanış hâlâ", m), _ad(a)
+        assert "yeni kırıldı, sınanmadı" not in m and "destek (yeni aşıldı" not in m, _ad(a)
+        ana = [b["ana"] for b in a.seviyeler["hepsi"]]
+        for p in [u["seviye"] for u in a.uyarilar if u.get("seviye")] + [
+                a.yapi[v]["son_olay"]["seviye"] for v in ("gunluk", "haftalik") if a.yapi[v]["son_olay"]]:
+            en = min(ana, key=lambda q: abs(q - p), default=None)
+            if en is not None and 1e-9 < abs(en - p) <= AM.fiyat_adimi(p) * 1.01:
+                raise AssertionError((_ad(a), p, en))
+
+
+def test_hacim_cumleleri_celismez(analizler):
+    """THYAO: 'uyumsuzluk yok' ile 'OBV uyumsuzluğu'; SASA: 'satış kalabalık' ile 'alıcı ve satıcı dengede' yan yanaydı."""
+    for a in analizler:
+        m = _koc(a) + " ".join(a.anlatim)
+        assert "uyumsuzluk yok" not in m and "dengelenmiş" not in m, _ad(a)
+        if a.karar["giris"] == "BEKLE" and a.karar["hisse"] != "VERİ YOK":
+            assert a.karar["etiket"], _ad(a)
+
+
+def test_dusen_hissede_dusus_baslarsa_denmez(analizler):
+    for a in analizler:
+        if a.yapi["gunluk"]["yon"] == "dusus":
+            assert "düşüş başlarsa" not in " ".join(a.anlatim), _ad(a)
+
+
+def test_alim_bolgesi_yapiyi_bozuyorsa_soylenir(analizler):
+    """EREGL: alım bölgesine inilince metnin kendi 'aşağı kırılım' fiyatı da geçilmiş oluyordu."""
+    var = 0
+    for a in analizler:
+        g, t = a.seviyeler["kapilar"]["geri_cekilme"], a.yapi["gunluk"]["tetik_asagi"]
+        if a.karar["giris"] == "BEKLE" and g["uygun"] and not g["onay"] and t is not None and g["ust"] < t < a.fiyat:
+            var += 1
+            assert f"{AM._f(t)} altına da inmiş olur" in AE.karar_karti_html(a), _ad(a)
+    assert var or len(analizler) < 50
+
+
+def test_oran_hangi_fiyattan_hesaplandi(analizler):
+    """TCELL: oran bugünkü kapanıştan hesaplanmış, yazıda destek fiyatı geçiyordu. Şart satırı ile kapı nedeni aynı fiyatı söyler."""
+    var = 0
+    for a in analizler:
+        m = next(s["metin"] for s in a.karar["sartlar"] if s["ad"] == "Kazanç / zarar")
+        g = a.seviyeler["kapilar"]["geri_cekilme"]
+        if "alınsa" in m and g["net_ro"] is not None and g["net_ro"] < AM.RO_MIN and not a.seviyeler["kapilar"]["aktif"]:
+            var += 1
+            p = AM._f(AM.yuvarla(a.fiyat, True) if g["onay"] else g["bolge"]["ust"])
+            assert p in m and p in g["neden"], (_ad(a), m, g["neden"])
+    assert var
+
+
+def test_yasak_denetimi_dayanagi_kendisi_bulur():
+    """Karne denetimi: sınanmamış desteğe, kırmızı piyasaya ya da düşük orana dayanan ŞARTLAR TAMAM yakalanır."""
+    from types import SimpleNamespace as N
+    from olcum.karne_analiz import yasak_mi
+    yeni = {"ana": 98.0, "guclu": True, "sinandi": False, "rol": "yeni aşıldı, sınanmadı"}
+    eski = {"ana": 95.0, "guclu": True, "sinandi": True, "rol": "destek"}
+
+    def a(bolge, isik="sari", ro=2.0, atr=5.0):
+        return N(risk={"ro": ro}, piyasa={"isik": isik}, fiyat=100.0, atr=atr, kurulum={"tur": "geri_cekilme"},
+                 seviyeler={"tum_alt": [yeni, eski], "kapilar": {"aktif": {"ad": "geri_cekilme", "onay": True, "bolge": bolge}}})
+    assert not yasak_mi(a(eski))
+    assert yasak_mi(a(yeni)) and yasak_mi(a(eski, isik="kirmizi")) and yasak_mi(a(eski, ro=1.4)) and yasak_mi(a(eski, atr=3.0))
