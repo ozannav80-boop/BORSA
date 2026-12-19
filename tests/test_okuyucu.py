@@ -497,3 +497,27 @@ def test_ayni_neden_ekranda_iki_kez_yazmaz(analizler):
         kart = (AE.karar_karti_html(a) + AE.ayrinti_karti_html(a)).lower()
         for m in ("yakında belirgin destek yok", "yakında belirgin direnç yok", "en az 1,5 gerekir"):
             assert kart.count(m) <= 1, (_ad(a), m)
+
+
+def test_kartta_yazan_neden_ayrintida_yinelenmez(analizler):
+    """7. okuma: TUPRS 'yer dar' üç kez, THYAO hacim iki kez, KCHOL aynı seviye iki kez, kararın nedeni şart listesinde yeniden."""
+    n = {"dar": 0, "hacimsiz": 0, "dayandi": 0, "neden": 0}
+    for a in analizler:
+        kart, ay, kz = AE.karar_karti_html(a), AE.ayrinti_karti_html(a).split("FİYAT MERDİVENİ")[0], a.seviyeler["kapilar"]["kirilim"]
+        assert "borsanın geneli" not in ay, _ad(a)                                  # ekranda yeri şart listesi (Piyasa)
+        if a.karar["giris"] == "BEKLE" and not a.seviyeler["kapilar"]["uygunlar"]:
+            n["dar"] += "yeri dar" in kart
+            assert not ("yeri dar" in kart and "yer dar" in ay) and (kart + ay).count("kazanç yeri dar") <= 2, (_ad(a), ay)
+            if kz["kod"] == "hacimsiz":
+                n["hacimsiz"] += 1
+                assert "işlem hacmi olağanın" not in AN._zayif_nokta(a), _ad(a)
+        z = AN._zayif_nokta(a)
+        if "seviyesine dayandı" in z:
+            n["dayandi"] += 1
+            assert re.search(r"([\d.,]+) seviyesine dayandı", z)[1] not in AN._ne_oldu(a), (_ad(a), z)
+        if a.karar["giris"] == "UZAK DUR":
+            n["neden"] += "nedeni kartta" in ay
+            assert "dusus" in (a.yapi["gunluk"]["yon"], a.yapi["haftalik"]["yon"]) or "günlük yapı düşüş" not in ay
+            if "alçalıyor" in kart:
+                assert "günlük yapı düşüş, haftalık yapı düşüş" not in ay, _ad(a)
+    assert n["dar"] and n["hacimsiz"] and n["neden"], n

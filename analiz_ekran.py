@@ -57,7 +57,7 @@ def alim_satirlari(a):
 def merdiven(a):
     """Fiyat merdiveni (yukarıdan aşağı): [(fiyat, etiket, açıklama, tür)]. tür: direnc / destek / fiyat / zayif / hareketli."""
     sv = a.seviyeler
-    s = [(b["ana"], "Direnç " + araligi(b), b["neden"] + ("" if b["rol"] == "direnç" else "; bugünkü yönden direnç olarak henüz denenmedi"), "direnc")
+    s = [(b["ana"], "Direnç " + araligi(b), b["neden"] + ("" if b["rol"] == "direnç" else "; altına son inişten sonra henüz denenmedi"), "direnc")
          for b in sv["direncler"]]
     s += [(b["ana"], "Destek " + araligi(b), b["neden"] + ("" if b["rol"] == "destek" else "; üstüne son çıkıştan sonra henüz denenmedi"), "destek")
           for b in sv["destekler"]]
@@ -139,8 +139,15 @@ def sart_metni(a, s, merd):
             return s["metin"].replace(", " + b["neden"], " (dönüş günleri fiyat merdiveninde)")
     if a.karar["giris"] == "UZAK DUR" and s["ad"] == "Kazanç / zarar" and s["tamam"]:
         return s["metin"] + "; yalnız hesap, alım nedeni değil"
-    if a.karar["giris"] == "BEKLE" and s["ad"] == "Kazanç / zarar" and not s["tamam"] and a.seviyeler["kapilar"]["geri_cekilme"]["kod"] == "dar":
-        return "kazanç yeri dar (hesabı yukarıda, alım yeri bölümünde)"
+    if a.karar["giris"] == "BEKLE" and s["ad"] == "Kazanç / zarar" and not s["tamam"]:
+        if a.seviyeler["kapilar"]["geri_cekilme"]["kod"] == "dar":
+            return "oran yetersiz (hesabı yukarıda, alım yeri bölümünde)"
+        return s["metin"].replace("kazanç yeri dar: ", "")
+    if a.karar["giris"] == "UZAK DUR" and not s["tamam"]:                 # kartta yazan neden burada yinelenmez
+        neden = " ".join(a.karar["nedenler"])
+        if (s["ad"] == "Yapı" and ("alçalıyor" in neden or "tutunamayıp" in neden)) or (
+                s["ad"] in ("Piyasa", "Hisse gücü") and "Hisse endeksten zayıf" in neden):
+            return "tutmuyor (nedeni kartta)"
     return s["metin"]
 
 
@@ -180,8 +187,11 @@ def ayrinti_karti_html(a):
                 f"<span style='font-size:.75rem;color:{GRI};text-align:right;overflow-wrap:anywhere'>{_e(ac)}</span></div>"
                 for _, et, ac, t in ib["merdiven"])
     cum = lambda x, renk=YAZI: f"<div style='font-size:.88rem;color:{renk};margin-top:2px'>{_e(x)}</div>"
-    return (f"<div style='max-width:100%;overflow-wrap:anywhere'>" + cum(p["ne_oldu"]) + cum(p["guc"]) + cum(p["zayif"])
-            + _baslik("İKİ SENARYO") + cum("▲ " + p["yukari"], "#34D399") + cum("▼ " + p["asagi"], "#F87171")
+    yukari = p["yukari"]
+    if a.karar["giris"] == "BEKLE" and any("yeri dar" in x for _, x in ib["alim"]):      # kart zaten "kazanç yeri dar" diyor
+        yukari = yukari.split("; ")[0].rstrip(".") + "." if "dar." in yukari else yukari
+    return (f"<div style='max-width:100%;overflow-wrap:anywhere'>" + cum(p["ne_oldu"]) + cum(_am._guc(a, borsa=False)) + cum(p["zayif"])
+            + _baslik("İKİ SENARYO") + cum("▲ " + yukari, "#34D399") + cum("▼ " + p["asagi"], "#F87171")
             + _baslik(f"6 ŞARTTAN {ib['sart_sayisi']} TANESİ TAMAM") + sart
             + _baslik("FİYAT MERDİVENİ") + m + "".join(cum(x, GRI) for x in ib["seviye_notu"])
             + _baslik("SON BOS / CHoCH (grafikte son yön kırılması)") + "".join(cum(x, "#D1D5DB") for x in ib["son_olay"])

@@ -95,18 +95,19 @@ def _ne_oldu(a):
         return f"{bas} ve {min(gecis)[2]}."
     ic = a.seviyeler["icinde"]
     if ic is not None and ic["guclu"]:
-        return f"{bas}; fiyat, {aylar(ic['tarihler'])} döndüğü {_f(ic['ana'])} seviyesinde duruyor."
+        return f"{bas}; fiyat {_f(ic['ana'])} seviyesinde duruyor ({aylar(ic['tarihler'])} döndü)."
     yer = a.hacim.get("kapanis_yeri") or 0.5
     return f"{bas} ve günü {'en yüksek fiyatına yakın' if yer >= 0.8 else 'en düşük fiyatına yakın' if yer <= 0.2 else 'gün aralığının üst yarısında' if yer >= 0.6 else 'gün aralığının alt yarısında' if yer <= 0.4 else 'gün aralığının ortasında'} kapattı."
 
 
-def _guc(a):
+def _guc(a, borsa=True):
+    """Hissenin ve sektörün gücü. borsa=False: ekranda borsanın durumu 6 şart listesinde yazdığı için burada yazılmaz."""
     et, p = a.guc.get("etiket"), a.guc.get("parcalar") or {}
     yz = {k: v for k, v in (a.guc.get("yuzdelik") or {}).items() if v is not None and k in GUC_SOZ}
     pz = {"yesil": "borsanın geneli de güçlü", "sari": "borsanın geneli kararsız", "kirmizi": "borsanın geneli zayıf"}.get(
         a.piyasa.get("isik"), "borsanın geneli için veri yok")
     if et not in ("GÜÇLÜ", "ORTA", "ZAYIF") or not yz:
-        return f"Hissenin gücü ölçülemedi, veri yok; {pz}."
+        return f"Hissenin gücü ölçülemedi, veri yok; {pz}." if borsa else "Hissenin gücü ölçülemedi, veri yok."
     iyi, kotu = max(yz, key=yz.get), min(yz, key=yz.get)
     from analiz_motoru import ay_sonu_adi
     ad = (f"Hisse {ay_sonu_adi(a.guc.get('liste_tarihi'))} sıralamasında "
@@ -124,6 +125,8 @@ def _guc(a):
         return f"Hissenin {ay_sonu_adi(a.guc.get('liste_tarihi'))} listesindeki {neden}" + (f"; {sm.rstrip(', ')}." if sm else ".")
     # "ama" yalnız zıt iki şeyi bağlar: hemen önceki söz (sektör, yoksa hisse) iyiyken borsa zayıf ya da tersi
     ayni = (geride if sm else et == "ZAYIF") == (a.piyasa.get("isik") == "kirmizi")
+    if not borsa:
+        return f"{ad}, {neden}" + (f"; {sm.rstrip(', ')}." if sm else ".")
     return f"{ad}, {neden}; {sm}{pz if ayni or esit else 'ama ' + pz}."
 
 
@@ -220,11 +223,12 @@ def _zayif_nokta(a):
     if "seviye_tutunamadi" in u:
         return f"Zayıf nokta: {_f(u['seviye_tutunamadi']['seviye'])} üstüne çıkış tutmadı, fiyat geri döndü."
     # Seviyenin altına bugün inildiyse bunu ilk cümle zaten söyler; aynı olay ikinci kez yazılmaz
-    if "asagi_geritest" in u and f"{_f(u['asagi_geritest']['seviye'])} seviyesinin altına indi" not in _ne_oldu(a):
+    if "asagi_geritest" in u and _f(u["asagi_geritest"]["seviye"]) not in _ne_oldu(a):
         return f"Zayıf nokta: fiyat, kısa süre önce altına düştüğü {_f(u['asagi_geritest']['seviye'])} seviyesine dayandı."
     if h["kovalama"]:
         return "Zayıf nokta: fiyat kısa sürede çok yükseldi, buradan almak geç kalmak olabilir."
-    if a.gun["degisim"] > 0.01 and (h["hacim_orani"] or 1) < 1:
+    hacim_yazildi = a.karar["giris"] == "BEKLE" and not a.seviyeler["kapilar"]["uygunlar"] and a.seviyeler["kapilar"]["kirilim"]["kod"] == "hacimsiz"
+    if a.gun["degisim"] > 0.01 and (h["hacim_orani"] or 1) < 1 and not hacim_yazildi:
         return f"Zayıf nokta: yükselişe katılım az, işlem hacmi olağanın {_f(h['hacim_orani'], 1)} katı."
     if "obv_negatif" in u:
         return "Zayıf nokta: fiyat yeni tepe yaptı ama hacim bunu desteklemedi."
@@ -236,7 +240,7 @@ def _zayif_nokta(a):
         k = min(yz, key=yz.get)
         v = (a.guc.get("guncel") or {}).get(k)                       # ay sonu değil, bugünkü sayı
         if v is not None and v < 0:
-            return f"Zayıf nokta: {GUC_SOZ[k]} getirisi endeksin {_yuzde(v)} gerisinde."
+            return f"Zayıf nokta: {GUC_SOZ[k]} getirisi bugün endeksin {_yuzde(v)} gerisinde."
     sv = a.seviyeler
     if sv["direncler"] and sv["direncler"][0]["alt"] - a.fiyat < a.atr:
         return f"Zayıf nokta: ilk güçlü direnç yalnız {_yuzde(sv['direncler'][0]['alt'] / a.fiyat - 1)} yukarıda başlıyor."

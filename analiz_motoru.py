@@ -1019,7 +1019,7 @@ def _sartlar(guc, pz, yapi, sv, ho, kr):
     s = [(isik in ("yesil", "sari"), {"yesil": "piyasa ışığı yeşil", "sari": "piyasa ışığı sarı", "kirmizi":
                                       "BIST100 uzun vadeli ortalamasının altında"}.get(isik, "endeks verisi yok"))]
     et = guc.get("etiket")
-    s.append((et in ("GÜÇLÜ", "ORTA"), f"{ay_sonu_adi(guc.get('liste_tarihi'))} güç puanı sınırın ({GUC_ZAYIF}) " + ("altında" if et == "ZAYIF" else "üstünde")
+    s.append((et in ("GÜÇLÜ", "ORTA"), f"{ay_sonu_adi(guc.get('liste_tarihi'))} güç puanı zayıf sayılma sınırının ({GUC_ZAYIF}) " + ("altında" if et == "ZAYIF" else "üstünde")
               if et in ("GÜÇLÜ", "ORTA", "ZAYIF") else "hisse gücü için veri yok"))
     if kr["tur"] == "basarisiz_kirilim":
         s.append((False, "son yukarı kırılım tutunamadı"))
