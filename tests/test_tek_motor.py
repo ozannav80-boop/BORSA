@@ -155,3 +155,38 @@ def test_tv_grafik_saat_dilimli_veri():
     cz, yo = AE.grafik_cizgileri(a)
     P.tv_grafik(g, {"atr": a.atr}, None, "TUPRS.IS", "TRY", sade=True, ek_cizgi=cz, yapi_olaylari=yo)
     P.tv_grafik(g, {"atr": a.atr}, None, "TUPRS.IS", "TRY", sade=True)
+
+
+def _kusurat_farki(semboller, gunler=(-1, -45)):
+    """Yahoo'nun indirişten indirişe küsurat farkı (ölçülen en büyük göreli fark 2,35e-7) kaç analizde neyi değiştiriyor?"""
+    import numpy as np
+    ev, e = AM.evren_yukle(canli=False), AM.onbellek_yukle("XU100.IS")
+    r, n = np.random.default_rng(7), {"deneme": 0, "karar": 0, "iptal": 0, "alim": 0, "seviye": 0}
+    for s in semboller:
+        for g in gunler:
+            t = ev[s].index[g]
+            x = ev[s].loc[:t].tail(900)
+            y = x.copy()
+            f = ["Open", "High", "Low", "Close"]
+            y[f] = y[f] * (1 + r.uniform(-2.35e-7, 2.35e-7, (len(y), 4)))
+            a, b = (AM.analiz_et(s, d, e, ev, tarih=t, benzer=False) for d in (x, y))
+            al = lambda z: [(k["giris"], k["zarar_kes"], k["hedef"]) for k in z.seviyeler["kapilar"]["uygunlar"]]
+            sv = lambda z: [b_["ana"] for b_ in z.seviyeler["destekler"] + z.seviyeler["direncler"]]
+            n["deneme"] += 1
+            n["karar"] += (a.karar["giris"], a.karar["hisse"]) != (b.karar["giris"], b.karar["hisse"])
+            n["iptal"] += a.karar["iptal_kisa"] != b.karar["iptal_kisa"]
+            n["alim"] += al(a) != al(b)
+            n["seviye"] += sv(a) != sv(b)
+    return n
+
+
+@pytest.mark.skipif(not (KOK / "olcum" / "onbellek").exists(), reason="önbellek yok")
+def test_kusurat_farki_sonucu_degistirmez(monkeypatch):
+    """20.12.2026: aynı günün aynı fiyatıyla site BIMAS iptalini 375,50, Bugün listesi 369,25 yazıyordu. Neden: düzeltilmiş fiyatın
+    0,0001 TL'lik indirme farkı. İkinci yarı, yuvarlama olmadan testin hatayı gerçekten yakaladığını gösterir."""
+    s = ["AEFES.IS", "AKBNK.IS", "BIMAS.IS", "DOAS.IS", "EREGL.IS", "FROTO.IS", "GARAN.IS", "KCHOL.IS", "TCELL.IS", "THYAO.IS", "TUPRS.IS"]
+    n = _kusurat_farki(s)
+    assert n["karar"] == n["iptal"] == n["alim"] == n["seviye"] == 0, n
+    monkeypatch.setattr(AM, "kurusla", lambda d: d)
+    eski = _kusurat_farki(s)
+    assert eski["iptal"] + eski["alim"] + eski["seviye"] >= 3, eski

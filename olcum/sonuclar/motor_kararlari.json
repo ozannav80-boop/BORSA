@@ -53,7 +53,7 @@
    "giris": "BEKLE",
    "sart": 3,
    "kanit": "ölçülmedi",
-   "iptal": 103.1,
+   "iptal": 103.2,
    "alim": []
   },
   {
@@ -71,7 +71,7 @@
      "kural": "Kırılım: 361,50 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
      "giris": 361.5,
      "zarar_kes": 350.0,
-     "hedef": 383.5
+     "hedef": 383.75
     }
    ]
   },
@@ -94,7 +94,7 @@
    "giris": "BEKLE",
    "sart": 3,
    "kanit": "ölçülmedi",
-   "iptal": 369.25,
+   "iptal": 375.5,
    "alim": [
     {
      "ad": "kirilim",
@@ -173,7 +173,7 @@
    "giris": "UZAK DUR",
    "sart": 2,
    "kanit": "ölçülmedi",
-   "iptal": 39.12,
+   "iptal": 39.14,
    "alim": []
   },
   {
@@ -250,7 +250,7 @@
    "giris": "UZAK DUR",
    "sart": 2,
    "kanit": "ölçülmedi",
-   "iptal": 73.95,
+   "iptal": 74.0,
    "alim": []
   },
   {
@@ -265,7 +265,7 @@
    "alim": [
     {
      "ad": "geri_cekilme",
-     "kural": "Geri çekilme: 29,14–29,48 arasına inip orada yeşil (açılışın üstünde) kapanış",
+     "kural": "Geri çekilme: 29,16–29,48 arasına inip orada yeşil (açılışın üstünde) kapanış",
      "giris": 29.48,
      "zarar_kes": 28.64,
      "hedef": 32.28
@@ -291,14 +291,14 @@
    "giris": "BEKLE",
    "sart": 3,
    "kanit": "ölçülmedi",
-   "iptal": 134.9,
+   "iptal": 135.0,
    "alim": [
     {
      "ad": "kirilim",
      "kural": "Kırılım: 147,70 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
      "giris": 147.7,
      "zarar_kes": 144.1,
-     "hedef": 157.1
+     "hedef": 157.2
     }
    ]
   },
@@ -339,7 +339,7 @@
      "kural": "Kırılım: 35,32 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
      "giris": 35.32,
      "zarar_kes": 34.2,
-     "hedef": 38.1
+     "hedef": 38.12
     }
    ]
   },
@@ -415,9 +415,9 @@
    "fiyat": 17.68,
    "hisse": "ORTA",
    "giris": "UZAK DUR",
-   "sart": 2,
+   "sart": 3,
    "kanit": "ölçülmedi",
-   "iptal": 16.94,
+   "iptal": 16.71,
    "alim": []
   },
   {
@@ -557,14 +557,14 @@
    "giris": "BEKLE",
    "sart": 3,
    "kanit": "ölçülmedi",
-   "iptal": 8.08,
+   "iptal": 8.09,
    "alim": [
     {
      "ad": "kirilim",
      "kural": "Kırılım: 8,98 üstünde günlük kapanış ve işlem hacmi 20 günlük ortalamanın en az 1,2 katı",
      "giris": 8.98,
      "zarar_kes": 8.73,
-     "hedef": 9.61
+     "hedef": 9.62
     }
    ]
   },

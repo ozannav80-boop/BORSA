@@ -181,6 +181,18 @@ def naif(d):
     return d[~d.index.duplicated(keep="last")]
 
 
+def kurusla(d):
+    """Fiyatlar kuruşa yuvarlanır (1 TL altında 4 hane). Yahoo temettüye göre düzeltilmiş fiyatı her indirişte 0,0001 TL'ye kadar
+    farklı verir; yuvarlanmazsa aynı gün iki ekranda farklı seviye ve iptal çıkıyordu (BIMAS 18.12.2026: 369,25 ve 375,50)."""
+    if d is None or not len(d):
+        return d
+    d = d.copy()
+    for k in ("Open", "High", "Low", "Close"):
+        v = d[k].to_numpy(float)
+        d[k] = np.where(np.abs(v) < 1, np.round(v, 4), np.round(v, 2))
+    return d
+
+
 def kes(d, tarih):
     return d if (d is None or tarih is None) else d[d.index <= pd.Timestamp(tarih)]
 
@@ -1181,7 +1193,7 @@ def analiz_et(sembol, d, endeks=None, evren=None, tarih=None, info=None, haber=N
     """Tek giriş noktası. evren verilmezse önbellekten okunur; böylece her ekran aynı güç listesini kullanır. onceki: geriye
     uyum için duruyor, karara girmez (dünkü karara bakan ekranla bakmayan ekran farklı karar verirdi). d: günlük OHLCV (yalnız kapanmış günler). tarih verilirse o güne kadar kesilir (geçmiş analiz)."""
     import anlatim_motoru as AM
-    d = naif(d)
+    d = kurusla(naif(d))
     x = kes(d, tarih)
     if x is None or len(x) < 120:
         return None
