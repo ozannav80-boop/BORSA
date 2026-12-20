@@ -210,7 +210,7 @@ def vade_durumu(d, vade="gunluk"):
     son_c = float(x["Close"].iloc[-1]) if len(x) else None
     uz = lambda p: " (bugünkü fiyattan çok uzak)" if son_c and abs(p / son_c - 1) > 0.25 else ""
     if bozan is not None:
-        metin = (f"{'Günlük' if vade == 'gunluk' else 'Haftalık'} yapı {ad}. Yapıyı bozacak fiyat {_f(bozan)}{uz(bozan)}: "
+        metin = (f"{'Günlük' if vade == 'gunluk' else 'Haftalık'} yapı {ad}. {'Yükseliş' if yon == 'yukselis' else 'Düşüş'} yapısını bozacak fiyat {_f(bozan)}{uz(bozan)}: "
                  f"{kapanis} kapanış bu fiyatın {'altında' if bozan_yon == 'alti' else 'üstünde'} olursa.")
     else:
         parca = []

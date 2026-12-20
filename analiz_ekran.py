@@ -123,7 +123,11 @@ def senaryolar(a):
 
 
 def kanit_satiri(a):
-    return f"Kanıt: {a.karar['kanit']}. {a.karar['plan_testi']}"
+    """Kanıt durumu ve açıklaması. Açıklama 'ölçülmedi' diyorsa durum sözü ayrıca yazılmaz (aynı bilgi yan yana iki kez)."""
+    k = a.karar
+    if k["kanit"] in k["plan_testi"]:
+        return f"Kanıt: {k['plan_testi'][:1].lower()}{k['plan_testi'][1:]}"
+    return f"Kanıt: {k['kanit']}. {k['plan_testi']}"
 
 
 def ilk_bakis(a):
@@ -146,7 +150,10 @@ def sart_metni(a, s, merd):
         return s["metin"] + "; yalnız hesap, alım nedeni değil"
     if a.karar["giris"] == "BEKLE" and s["ad"] == "Kazanç / zarar" and not s["tamam"]:
         if a.seviyeler["kapilar"]["geri_cekilme"]["kod"] == "dar":
-            return "oran yetersiz (hesabı yukarıda, alım yeri bölümünde)"
+            kp = a.seviyeler["kapilar"]                          # desteğin oranı kartta: burada öbür yönün ya da masrafsız hesabın oranı
+            if kp["kirilim"]["net_ro"] is not None and kp["kirilim"]["bolge"]:
+                return f"{_f(kp['kirilim']['bolge']['ust'])} aşılınca alınsa da masraf sonrası oran {_f(kp['kirilim']['net_ro'], 1)}, yetmiyor"
+            return f"destekten alımda masraf hiç sayılmasa oran {_f(kp['geri_cekilme']['brut_ro'], 1)} olurdu"
         return s["metin"].replace("kazanç yeri dar: ", "")
     if s["ad"] == "Kazanç / zarar":                              # "yer dar" sözü yukarı senaryoda yazar
         return s["metin"].replace("kazanç yeri dar: ", "")
@@ -170,6 +177,9 @@ def karar_karti_html(a):
     tamam = k["giris"] == "ŞARTLAR TAMAM"
     rozet = lambda ad, deg, renk: (f"<div style='flex:1;min-width:120px'><div style='font-size:.72rem;color:{GRI}'>{ad}</div>"
                                    f"<div style='font-size:1.25rem;font-weight:700;line-height:1.2;color:{renk}'>{_e(deg)}</div></div>")
+    aciklama = k["plan_testi"]                                    # büyük yazı "ölçülmedi" diyorsa açıklama onu yinelemez
+    if k["kanit"] in aciklama:
+        aciklama = buyuk_bas(re.sub(r"^Bu [^;.]*ölçülmedi[;.] ", "", aciklama))
     kanit = (f"<div style='font-size:1.25rem;font-weight:700;color:{giris_rengi(k)}'>Kanıt: {_e(k['kanit'])}</div>" if tamam else "")
     alim = "".join(f"<div style='font-size:.88rem;color:{YAZI};line-height:1.35'><b>{_e(b)}:</b> {_e(m)}</div>" for b, m in alim_satirlari(a))
     neden = " ".join(k["nedenler"]) if k["giris"] in ("UZAK DUR", "VERİ YETERSİZ") else ""
@@ -180,7 +190,7 @@ def karar_karti_html(a):
             + (f"<div style='font-size:.88rem;color:{YAZI}'>{_e(neden)}</div>" if neden else "")
             + _baslik("ALIM YERİ") + alim + _baslik("İPTAL (ELİNDE VARSA ZARAR KES)")
             + f"<div style='font-size:.95rem;color:#F59E0B;font-weight:600'>{_e(k['iptal_kisa_metin'])}</div>"
-            f"<div style='font-size:.75rem;color:{GRI};margin-top:6px'>{_e(('' if tamam else 'Kanıt: ' + k['kanit'] + '. ') + k['plan_testi'])} "
+            f"<div style='font-size:.75rem;color:{GRI};margin-top:6px'>{_e(aciklama if tamam else kanit_satiri(a))} "
             f"{TAVSIYE_DEGIL}</div></div>")
 
 
@@ -229,9 +239,9 @@ def koc_bolumleri(a):
         return "bugünkü yönden denenmesi bekleniyor"
     seviye = [f"{_f(b['ana'])}: {rol(b)}" for b in sv["direncler"][::-1] + sv["destekler"]]
     if not sv["direncler"]:
-        seviye.insert(0, "Fiyatın yakınında güçlü direnç yok")
+        seviye.insert(0, f"Yukarıda {_f(a.fiyat + sv['sinir'])} fiyatına kadar bakıldı, güçlü direnç yok")
     if not sv["destekler"]:
-        seviye.append("Fiyatın yakınında güçlü destek yok")
+        seviye.append(f"Aşağıda {_f(a.fiyat - sv['sinir'])} fiyatına kadar bakıldı, güçlü destek yok")
     seviye.append("Her seviye, fiyatın gerçekten döndüğü yerdir (sonraki 5 günde en az bir günlük olağan hareket kadar ters yöne "
                   "gitti); dönüş günleri grafikte noktayla işaretli")
     uy = " ".join(u["metin"] for u in a.uyarilar) or "Uyarı yok. Bakılanlar: başarısız kırılım, güçlü seviyede tutunamama, aşağı kırılım geri testi, hacim uyumsuzluğu."
@@ -241,7 +251,8 @@ def koc_bolumleri(a):
               + (re.sub(r"Arada zayıf ara direnç var: .*?\. ", "", rk["metin"])           # merdiven notunda yazıyor
                  if any("Giriş ile hedef arasında" in x for x in seviye_notlari(a)) else rk["metin"]))
     iki_zk = ("Yeni alımın zarar kesi bundan farklı olabilir: iptal, elindeki hissede görünümün bozulduğu yerdir; yeni alımınki, "
-              "alınacağı fiyata göre ayrıca hesaplanır. " if any("zarar kes" in m for _, m in alim_satirlari(a)) else "")
+              "alınacağı fiyata göre ayrıca hesaplanır. " if any("zarar kes" in m for _, m in alim_satirlari(a))
+              and {z["zarar_kes"] for z in sv["kapilar"]["uygunlar"]} != {a.karar["iptal_kisa"]} else "")
     o = kr["kirilim"]
     durum = ("Bugün oluşmuş bir alım durumu yok." if kr["tur"] == "yok" else f"Bugünkü durumun adı: {kr['ad']}"
              + (f" ({_t(o['tarih'])} günü {_f(o['seviye'])} üstünde kapandı"

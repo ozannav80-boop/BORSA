@@ -371,7 +371,8 @@ def test_iki_zarar_kesin_nedeni_ve_guc_tarihi_yazar(analizler):
     """BIMAS: 369,00 ile 363,75'in neden farklı olduğu yazmıyordu. KCHOL: karttaki GÜÇLÜ'nün tarihi yoktu."""
     for a in analizler:
         if a.karar["giris"] in ("BEKLE", "ŞARTLAR TAMAM") and any("zarar kes" in m for _, m in AE.alim_satirlari(a)):
-            assert "Yeni alımın zarar kesi" in _koc(a), _ad(a)
+            farkli = {z["zarar_kes"] for z in a.seviyeler["kapilar"]["uygunlar"]} != {a.karar["iptal_kisa"]}
+            assert ("Yeni alımın zarar kesi" in _koc(a)) == farkli, _ad(a)             # EREGL: ikisi aynıyken fark aratıyordu
         if a.guc.get("liste_tarihi") is not None:
             assert f"HİSSE ({AM.ay_sonu_adi(a.guc['liste_tarihi'])})" in AE.karar_karti_html(a), _ad(a)
 
@@ -601,3 +602,31 @@ def test_uc_acik_tekrar_kalmaz(analizler):
             n["sirada"] += 1
             assert "kartta yazan sıradaki dirence gidebilir" in ay, _ad(a)
     assert n["denenmedi"] and n["dar"] and n["ara"] and n["sirada"], n
+
+
+def test_yeni_bilgi_eklemeyen_satir_kalmaz(analizler):
+    """11. okuma: 'destek yok' merdivende ve koçta, 'ölçülmedi' yan yana iki kez, oran şartı yalnız yukarıyı gösteriyordu;
+    düşüş yapısını 'bozacak' fiyat kötü haber sanılıyordu."""
+    n = {"koc_yok": 0, "dar": 0, "dusus": 0, "ayni_zk": 0}
+    for a in analizler:
+        kart, ay, koc = AE.karar_karti_html(a), AE.ayrinti_karti_html(a), _koc(a)
+        assert kart.lower().count("ölçülmedi") == 1, (_ad(a), kart)
+        assert "ölçülmedi" in AE.kanit_satiri(a)
+        for yok in ("güçlü destek yok", "güçlü direnç yok"):
+            if f"Fiyatın yakınında ({yok})" in koc or f"yakınında {yok}" in koc:
+                raise AssertionError((_ad(a), yok))
+        if not a.seviyeler["destekler"]:
+            n["koc_yok"] += 1
+            assert re.search(r"aşağıda [\d.,]+ fiyatına kadar bakıldı, güçlü destek yok", koc, re.I), _ad(a)
+        if a.karar["giris"] == "BEKLE" and a.seviyeler["kapilar"]["geri_cekilme"]["kod"] == "dar":
+            n["dar"] += 1
+            assert "hesabı yukarıda" not in ay and re.search(r"Kazanç / zarar</b>: .*oran", ay), _ad(a)
+        for v in ("gunluk", "haftalik"):
+            if a.yapi[v]["yon"] == "dusus" and a.yapi[v]["bozan_fiyat"] is not None:
+                n["dusus"] += 1
+                assert "Düşüş yapısını bozacak fiyat" in a.yapi[v]["metin"], _ad(a)
+        zk = {z["zarar_kes"] for z in a.seviyeler["kapilar"]["uygunlar"]}
+        if zk == {a.karar["iptal_kisa"]}:
+            n["ayni_zk"] += 1
+            assert "Yeni alımın zarar kesi bundan farklı" not in koc, _ad(a)
+    assert n["koc_yok"] and n["dar"] and n["dusus"], n
