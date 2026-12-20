@@ -581,7 +581,7 @@ def _geri_kapisi(x, sv, atr, guclu_b, bist):
         if uzak(ilk):
             b = ilk
         elif b is None or uzak(b):
-            return _kapi(ad, kod="denenmedi", neden=f"{_f(ilk['ana'])} üstüne çıkıldı ama destek olarak henüz denenmedi")
+            return _kapi(ad, kod="denenmedi", kod_bolge=ilk, neden=f"{_f(ilk['ana'])} üstüne çıkıldı ama destek olarak henüz denenmedi")
     if uzak(b):
         return _kapi(ad, kod="uzak", kod_bolge=b, neden=f"ilk güçlü {'destek' if b['rol'] == 'destek' else 'seviye'} {_f(b['ana'])} fiyattan %{_f((c - b['ana']) / c * 100, 1)} aşağıda, alım için çok uzak")
     ust = b["ust"]
@@ -594,7 +594,7 @@ def _geri_kapisi(x, sv, atr, guclu_b, bist):
     if h["hedef"] is None:
         return _kapi(ad, b, onay=onay, kod="hedefsiz", neden=f"{_f(b['ana'])} desteğinin üstünde güçlü direnç yok: hedef hesaplanamıyor")
     if h["net_ro"] < RO_MIN and b is not ilk:
-        return _kapi(ad, kod="denenmedi", neden=f"{_f(ilk['ana'])} üstüne çıkıldı ama destek olarak henüz denenmedi")
+        return _kapi(ad, kod="denenmedi", kod_bolge=ilk, neden=f"{_f(ilk['ana'])} üstüne çıkıldı ama destek olarak henüz denenmedi")
     if h["net_ro"] < RO_MIN:
         return _kapi(ad, b, onay=onay, net_ro=h["net_ro"], brut_ro=h["brut_ro"],
                      kod="dar", neden=(f"{_f(giris)} girişte kazanç yeri dar: hedef {_f(h['hedef'])}, bu alım için zarar kes {_f(h['zarar_kes'])}; masraf sonrası kazanç/zarar oranı "

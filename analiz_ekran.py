@@ -7,6 +7,7 @@ lot formülü, fiyat adımı) değerlendirilir. Streamlit'siz. Yatırım tavsiye
 import html
 import json
 import math
+import re
 from pathlib import Path
 
 import anlatim_motoru as _am
@@ -57,9 +58,11 @@ def alim_satirlari(a):
 def merdiven(a):
     """Fiyat merdiveni (yukarıdan aşağı): [(fiyat, etiket, açıklama, tür)]. tür: direnc / destek / fiyat / zayif / hareketli."""
     sv = a.seviyeler
+    gc = sv["kapilar"]["geri_cekilme"]                           # kart "henüz denenmedi" diyorsa aynı satırda yinelenmez
+    kartta = gc["kod_bolge"] if a.karar["giris"] == "BEKLE" and gc["kod"] == "denenmedi" and not sv["kapilar"]["uygunlar"] else None
     s = [(b["ana"], "Direnç " + araligi(b), b["neden"] + ("" if b["rol"] == "direnç" else "; altına son inişten sonra henüz denenmedi"), "direnc")
          for b in sv["direncler"]]
-    s += [(b["ana"], "Destek " + araligi(b), b["neden"] + ("" if b["rol"] == "destek" else "; üstüne son çıkıştan sonra henüz denenmedi"), "destek")
+    s += [(b["ana"], "Destek " + araligi(b), b["neden"] + ("" if b["rol"] == "destek" or b is kartta else "; üstüne son çıkıştan sonra henüz denenmedi"), "destek")
           for b in sv["destekler"]]
     yazilan = {id(b) for b in sv["direncler"] + sv["destekler"] + [sv["icinde"]] if b}
     if a.karar["giris"] in ("BEKLE", "ŞARTLAR TAMAM"):            # alım yerinin seviyesi üçüncü sırada kalsa da merdivende durur
@@ -145,9 +148,13 @@ def sart_metni(a, s, merd):
         if a.seviyeler["kapilar"]["geri_cekilme"]["kod"] == "dar":
             return "oran yetersiz (hesabı yukarıda, alım yeri bölümünde)"
         return s["metin"].replace("kazanç yeri dar: ", "")
+    if s["ad"] == "Kazanç / zarar":                              # "yer dar" sözü yukarı senaryoda yazar
+        return s["metin"].replace("kazanç yeri dar: ", "")
     if a.karar["giris"] == "UZAK DUR" and not s["tamam"]:                 # kartta yazan neden burada yinelenmez
         neden = " ".join(a.karar["nedenler"])
-        if (s["ad"] == "Yapı" and ("alçalıyor" in neden or "tutunamayıp" in neden)) or (
+        if s["ad"] == "Yapı" and "tutunamayıp" in neden and "alçalıyor" not in neden:
+            return "kartta yazan çıkış tutunamadığı için tutmuyor"
+        if (s["ad"] == "Yapı" and "alçalıyor" in neden) or (
                 s["ad"] in ("Piyasa", "Hisse gücü") and "Hisse endeksten zayıf" in neden):
             return "tutmuyor (nedeni kartta)"
     return s["metin"]
@@ -192,6 +199,8 @@ def ayrinti_karti_html(a):
     yukari = p["yukari"]
     if a.karar["giris"] == "BEKLE" and any("yeri dar" in x for _, x in ib["alim"]):      # kart zaten "kazanç yeri dar" diyor
         yukari = yukari.split("; ")[0].rstrip(".") + "." if "dar." in yukari else yukari
+        if any("sıradaki direnç" in x for _, x in ib["alim"]):                           # o direncin fiyatı da kartta
+            yukari = re.sub(r"\) [\d.,]+ seviyesine gidebilir", ") kartta yazan sıradaki dirence gidebilir", yukari)
     return (f"<div style='max-width:100%;overflow-wrap:anywhere'>" + cum(p["ne_oldu"]) + cum(_am._guc(a, borsa=False)) + cum(p["zayif"])
             + _baslik("İKİ SENARYO") + cum("▲ " + yukari, "#34D399") + cum("▼ " + p["asagi"], "#F87171")
             + _baslik(f"6 ŞARTTAN {ib['sart_sayisi']} TANESİ TAMAM") + sart
@@ -228,7 +237,9 @@ def koc_bolumleri(a):
     uy = " ".join(u["metin"] for u in a.uyarilar) or "Uyarı yok. Bakılanlar: başarısız kırılım, güçlü seviyede tutunamama, aşağı kırılım geri testi, hacim uyumsuzluğu."
     risk_m = ("Bu kararla alım planı yazılmaz." if a.karar["giris"] == "UZAK DUR" else
               "Veri yetersiz: alım planı hesaplanmadı." if a.karar["giris"] == "VERİ YETERSİZ" else
-              ("Yalnız izleme hesabı. " if rk["onerilen"] and pz.get("isik") == "kirmizi" else "") + rk["metin"])
+              ("Yalnız izleme hesabı. " if rk["onerilen"] and pz.get("isik") == "kirmizi" else "")
+              + (re.sub(r"Arada zayıf ara direnç var: .*?\. ", "", rk["metin"])           # merdiven notunda yazıyor
+                 if any("Giriş ile hedef arasında" in x for x in seviye_notlari(a)) else rk["metin"]))
     iki_zk = ("Yeni alımın zarar kesi bundan farklı olabilir: iptal, elindeki hissede görünümün bozulduğu yerdir; yeni alımınki, "
               "alınacağı fiyata göre ayrıca hesaplanır. " if any("zarar kes" in m for _, m in alim_satirlari(a)) else "")
     o = kr["kirilim"]

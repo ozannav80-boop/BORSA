@@ -416,11 +416,13 @@ def test_ayni_donus_gunleri_ekranda_iki_kez_yazmaz(analizler):
 
 
 def test_denenmedi_notu_kocta_ve_senaryoda_tekrarlanmaz(analizler):
-    """TUPRS: 324,50 için 'henüz denenmedi' aşağı senaryoda, merdivende ve koçta, üç kez yazıyordu. Yeri merdiven."""
+    """TUPRS: 324,50 için 'henüz denenmedi' aşağı senaryoda, merdivende ve koçta, üç kez yazıyordu. Yeri merdiven; kart zaten söylüyorsa kart."""
     for a in analizler:
         assert "henüz denenmedi" not in _koc(a) and "henüz denenmedi" not in AN.asagi(a), _ad(a)
         for b in a.seviyeler["destekler"]:
-            assert any(z[0] == b["ana"] and ("henüz denenmedi" in z[2]) == (b["rol"] != "destek") for z in AE.merdiven(a)), _ad(a)
+            merdivende = sum(z[0] == b["ana"] and "henüz denenmedi" in z[2] for z in AE.merdiven(a))
+            kartta = AE.karar_karti_html(a).count(f"{AM._f(b['ana'])} üstüne çıkıldı ama destek olarak henüz denenmedi")
+            assert merdivende + kartta == (b["rol"] != "destek"), (_ad(a), b["ana"], merdivende, kartta)     # tam bir yerde yazar
 
 
 def test_dar_giris_payi_kartta_yazar(analizler):
@@ -577,3 +579,25 @@ def test_iptal_yeri_ve_kirilmis_destek_acik_yazar(analizler):
             assert ("altında da kapandı" in AN.asagi(a)) == altinda, (_ad(a), AN.asagi(a))
         assert "fiyat yeni tepe yaptı" not in AN._zayif_nokta(a)
     assert n["uzak_iptal"] and n["kirilmis"], n
+
+
+def test_uc_acik_tekrar_kalmaz(analizler):
+    """10. okuma: THYAO 'denenmedi' kartta ve merdivende, AKBNK 'dar' senaryoda ve şartta, ASELS ara direnç merdivende ve koçta;
+    TUPRS/BIMAS/FROTO kartta yazan sıradaki direnç senaryoda yeniden."""
+    n = {"denenmedi": 0, "dar": 0, "ara": 0, "sirada": 0}
+    for a in analizler:
+        kart, ay, koc = AE.karar_karti_html(a), AE.ayrinti_karti_html(a), _koc(a)
+        g, k = a.seviyeler["kapilar"]["geri_cekilme"], a.seviyeler["kapilar"]["kirilim"]
+        if a.karar["giris"] == "BEKLE" and g["kod"] == "denenmedi" and "henüz denenmedi" in kart:
+            n["denenmedi"] += 1
+            satir = next((z for z in AE.merdiven(a) if z[0] == g["kod_bolge"]["ana"] and z[3] == "destek"), None)
+            assert satir is None or "denenmedi" not in satir[2], _ad(a)
+        n["dar"] += "yer dar" in ay
+        assert not ("yer dar" in ay and "kazanç yeri dar" in ay), _ad(a)
+        if "Giriş ile hedef arasında zayıf ara direnç" in ay:
+            n["ara"] += 1
+            assert "Arada zayıf ara direnç" not in koc, _ad(a)
+        if "sıradaki direnç" in kart and k["kod"] == "dar":
+            n["sirada"] += 1
+            assert "kartta yazan sıradaki dirence gidebilir" in ay, _ad(a)
+    assert n["denenmedi"] and n["dar"] and n["ara"] and n["sirada"], n

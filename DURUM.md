@@ -210,3 +210,11 @@ kalıbı "üst uç üstünde yer dar" oldu; neden: fiyat bandın içindeyken ban
 - SASA: "iki direnç çok yakın" birbirine yakın demek; "yakında direnç yok" ise fiyata yakın demek.
 
 Kalan sınır: 10/10 karnenin puanıdır, kazanç kanıtı değildir. Seviyelerden dönme %39,7, rastgele fiyattan %39,4; alım kapıları ölçülmedi.
+
+## Karne 8 yeniden açıldı (19–20.12.2026): puan GERİ ÇEKİLDİ
+Önceki "10/10" yanlıştı. Aynı dönüş günleri, 300 analizin 232'sinde hem şart listesinde hem fiyat merdiveninde yazıyordu; eski karne
+yalnız kelime sayısına ve taşmaya bakıyordu. Düzeltmeden sonra okuyucu yeni tekrarlar buldu (güç/piyasa cümlesi, dar yer, hacim, "destek
+yok", UZAK DUR uyarısı, ara direnç). Madde üç denemede geçmedi, GOREV'in söylediği gibi dönülüp sürdürüldü.
+
+Ölçüt, son okumadan ÖNCE yazıldı: madde 8'in "aynı bilgi iki kez yazmaz" şartı, kör okuyucunun "yeni bilgi EKLEMEDEN yineliyor" dediği
+bulgu 0 ise tutmuş sayılır. Bir fiyatın adını yeniden anıp yeni bilgi eklemek (oran, tarih, dönüş nedeni) tekrar sayılmaz.
