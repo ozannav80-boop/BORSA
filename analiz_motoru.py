@@ -822,6 +822,8 @@ def iptaller(x, sv, yg, yh, atr, bist=True):
         kisa, neden = _zarar_kes(dip, c, atr, bist), f"son dibin ({_f(dip)}) altı"
     else:
         kisa, neden = yuvarla(c - 1.5 * atr, bist, -1), "yakında dip ya da destek yok; hissenin 1,5 günlük olağan hareketi kadar altı"
+    if "seviyesinin altı" in neden and destek is not None and kisa < yuvarla(destek["alt"] - ZK_PAY_ATR * atr, bist, -1):
+        neden += "; fiyata çok yakın olmasın diye en az bir günlük olağan hareket kadar aşağıda"
     tetik = yh.get("tetik_asagi") if yh.get("yon") != "dusus" else None
     dipler = [p for _, p in reversed(yh.get("dipler") or [])]
     uzun = next((p for p in ([tetik] if tetik is not None else []) + dipler if p <= kisa), None)

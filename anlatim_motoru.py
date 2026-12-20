@@ -156,13 +156,15 @@ def asagi(a):
     if sv["destekler"]:
         b = sv["destekler"][0]
         ad = f"destek {_f(b['ana'])}" if b["rol"] == "destek" else f"seviye {_f(b['ana'])}"      # denenmediği merdivende yazar
-        return f"Düşerse ilk güçlü {ad}; fiyat {donus_alttan(b)}."
+        e = a.yapi["gunluk"]["son_olay"]                                  # seviye yakında aşağı kırıldıysa saklanmaz
+        kirik = e and e["yon"] < 0 and b["alt"] <= e["seviye"] <= b["ust"] and e["kapanis"] < b["alt"]
+        return f"Düşerse ilk güçlü {ad}; fiyat {donus_alttan(b)}" + (f", {e['tarih']:%d.%m.%Y} günü altında da kapandı." if kirik else ".")
     if sv["uzak_destek"]:
         return f"Düşerse ilk güçlü seviye %{_f((1 - sv['uzak_destek']['ana'] / a.fiyat) * 100, 0)} aşağıda, düşüş hızlı olabilir."
     ne = "sürerse" if a.yapi["gunluk"]["yon"] == "dusus" else "başlarsa"
     if sv["zayif_destek"]:
-        return f"Yakında güçlü destek yok, yalnız zayıf bir ara destek var ({_f(sv['zayif_destek']['ana'])}); düşüş {ne} hızlı olabilir."
-    return f"Düşüş {ne} tutunacağı bir yer görünmüyor."
+        return f"Düşerse önünde yalnız zayıf bir ara destek var ({_f(sv['zayif_destek']['ana'])}); düşüş hızlı olabilir."
+    return f"Düşüş {ne} hızlı olabilir."                                  # destek olmadığı ekranda merdivende yazar
 
 
 def _engel(a):
@@ -203,7 +205,9 @@ def asagi_ve_iptal(a):
         return f"Yakında güçlü destek yok, yalnız zayıf bir ara destek var; {ip}."
     if "son dibin" in n:
         return f"Yakında belirgin destek yok, tek dayanak son dip; {ip}."
-    return f"{asagi(a)[:-1]}; {ip}."
+    if not sv["uzak_destek"]:
+        return f"Yakında belirgin destek yok; {ip}."
+    return f"Yakında belirgin destek yok; {asagi(a)[:-1].replace('Düşerse', 'düşerse')}; {ip}."
 
 
 def iptal(a):
@@ -231,7 +235,7 @@ def _zayif_nokta(a):
     if a.gun["degisim"] > 0.01 and (h["hacim_orani"] or 1) < 1 and not hacim_yazildi:
         return f"Zayıf nokta: yükselişe katılım az, işlem hacmi olağanın {_f(h['hacim_orani'], 1)} katı."
     if "obv_negatif" in u:
-        return "Zayıf nokta: fiyat yeni tepe yaptı ama hacim bunu desteklemedi."
+        return "Zayıf nokta: kapanışlar yeni tepe yaptı ama hacim bunu desteklemedi."
     if a.yapi["haftalik"]["yon"] == "dusus" and "alçalıyor" not in yazilan:
         return "Zayıf nokta: haftalık grafikte tepeler ve dipler hâlâ alçalıyor."
     if a.gun["degisim"] < -0.01 and (h["hacim_orani"] or 0) >= 1.3:

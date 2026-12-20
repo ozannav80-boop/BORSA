@@ -137,6 +137,8 @@ def sart_metni(a, s, merd):
     for b in a.seviyeler["hepsi"]:
         if ", " + b["neden"] in s["metin"] and any(z[0] == b["ana"] and z[2].startswith(b["neden"]) for z in merd):
             return s["metin"].replace(", " + b["neden"], " (dönüş günleri fiyat merdiveninde)")
+    if s["ad"] == "Seviye" and not s["tamam"] and "yakında dayanılacak" in s["metin"]:
+        return "tutmuyor (nedeni fiyat merdiveninde)"
     if a.karar["giris"] == "UZAK DUR" and s["ad"] == "Kazanç / zarar" and s["tamam"]:
         return s["metin"] + "; yalnız hesap, alım nedeni değil"
     if a.karar["giris"] == "BEKLE" and s["ad"] == "Kazanç / zarar" and not s["tamam"]:
@@ -224,16 +226,17 @@ def koc_bolumleri(a):
     seviye.append("Her seviye, fiyatın gerçekten döndüğü yerdir (sonraki 5 günde en az bir günlük olağan hareket kadar ters yöne "
                   "gitti); dönüş günleri grafikte noktayla işaretli")
     uy = " ".join(u["metin"] for u in a.uyarilar) or "Uyarı yok. Bakılanlar: başarısız kırılım, güçlü seviyede tutunamama, aşağı kırılım geri testi, hacim uyumsuzluğu."
-    risk_m = ("Karar UZAK DUR: alım planı yazılmaz; kazanç/zarar şartı tutsa bile tek başına alım nedeni değildir." if a.karar["giris"] == "UZAK DUR" else
+    risk_m = ("Bu kararla alım planı yazılmaz." if a.karar["giris"] == "UZAK DUR" else
               "Veri yetersiz: alım planı hesaplanmadı." if a.karar["giris"] == "VERİ YETERSİZ" else
-              ("Yalnız izleme hesabı (borsa zayıfken alım yapılmaz). " if rk["onerilen"] and pz.get("isik") == "kirmizi" else "") + rk["metin"])
+              ("Yalnız izleme hesabı. " if rk["onerilen"] and pz.get("isik") == "kirmizi" else "") + rk["metin"])
     iki_zk = ("Yeni alımın zarar kesi bundan farklı olabilir: iptal, elindeki hissede görünümün bozulduğu yerdir; yeni alımınki, "
               "alınacağı fiyata göre ayrıca hesaplanır. " if any("zarar kes" in m for _, m in alim_satirlari(a)) else "")
     o = kr["kirilim"]
     durum = ("Bugün oluşmuş bir alım durumu yok." if kr["tur"] == "yok" else f"Bugünkü durumun adı: {kr['ad']}"
              + (f" ({_t(o['tarih'])} günü {_f(o['seviye'])} üstünde kapandı"
                 + ("; arada altına indi, bugün yeniden üstünde" if o.get("arada_dondu") and o["gecerli"] else
-                   "; bugün gün içinde bu fiyata yaklaştı" if kr["tur"] == "geri_test" else "") + ")" if o else "") + ".")
+                   "; bugün gün içinde bu fiyata yaklaştı" if kr["tur"] == "geri_test" else "") + ")"
+                if o and not (kr["tur"] == "basarisiz_kirilim" and "Başarısız yukarı kırılım" in uy) else "") + ".")     # günü 5. bölümde
     return [
         {"baslik": "1. Piyasa", "metin": f"{pz['trend_metin']} {gen}"},
         {"baslik": "2. Hisse gücü ve sektör", "metin": f"{g['metin']} {sk['metin']}"},

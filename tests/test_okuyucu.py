@@ -521,3 +521,59 @@ def test_kartta_yazan_neden_ayrintida_yinelenmez(analizler):
             if "alçalıyor" in kart:
                 assert "günlük yapı düşüş, haftalık yapı düşüş" not in ay, _ad(a)
     assert n["dar"] and n["hacimsiz"] and n["neden"], n
+
+
+def test_donus_tekrari_sayaci_eski_hatayi_yakalar(analizler, monkeypatch):
+    """Karnenin sayacı: iki ayrı seviyenin aynı günü tekrar sayılmaz, şart satırının merdiveni yinelemesi sayılır."""
+    from olcum.karne_analiz import donus_tekrari
+
+    def say():
+        n = 0
+        for a in analizler:
+            ay = AE.ayrinti_karti_html(a)
+            ekran = AE.karar_karti_html(a) + ay + " ".join(b["metin"] for b in AE.koc_bolumleri(a))
+            n += donus_tekrari([x.strip() for x in re.findall(r"\d+ kez döndü: [^<;(]+", ekran)], ay)
+        return n
+    assert say() == 0
+    monkeypatch.setattr(AE, "sart_metni", lambda a, s, merd: s["metin"])       # düzeltmeden önceki hâl
+    assert say() > len(analizler) / 2
+
+
+def test_yakinda_destek_yok_bilgisi_bir_kez_yazar(analizler):
+    """9. okuma: SASA 'destek yok' üç kez; UZAK DUR ve borsa uyarısı, başarısız kırılımın günü koçta yineleniyordu."""
+    n = {"yok": 0, "uzak": 0, "izle": 0, "basarisiz": 0}
+    for a in analizler:
+        kart, ay, koc = AE.karar_karti_html(a), AE.ayrinti_karti_html(a), _koc(a)
+        if not a.seviyeler["destekler"]:
+            n["yok"] += 1
+            assert ay.count("Yakında belirgin destek yok") == 1, _ad(a)
+            for m in ("Yakında güçlü destek yok", "tutunacağı bir yer görünmüyor", "yakında dayanılacak güçlü bir seviye yok"):
+                assert m not in ay, (_ad(a), m)
+            assert "destek yok" in " ".join(a.anlatim), _ad(a)                       # PDF'te merdiven yok: orada yazmalı
+        if a.karar["giris"] == "UZAK DUR":
+            n["uzak"] += 1
+            assert "alım nedeni değildir" not in koc and "Karar UZAK DUR" not in koc, _ad(a)
+        if "alım yapılmaz" in kart:
+            n["izle"] += 1
+            assert "alım yapılmaz" not in koc, _ad(a)
+        if a.kurulum["tur"] == "basarisiz_kirilim" and "Başarısız yukarı kırılım" in koc:
+            n["basarisiz"] += 1
+            assert "başarısız kırılım (" not in koc, _ad(a)
+    assert n["yok"] and n["uzak"] and n["izle"], n
+
+
+def test_iptal_yeri_ve_kirilmis_destek_acik_yazar(analizler):
+    """9. okuma: THYAO iptali 335'in 'altı' deniyordu ama bir günlük hareket uzaktaydı; TCELL desteğinin yeni kırıldığı yazmıyordu."""
+    n = {"uzak_iptal": 0, "kirilmis": 0}
+    for a in analizler:
+        ds, neden = a.seviyeler["destekler"], a.karar["iptal_kisa_neden"]
+        if ds and "seviyesinin altı" in neden and ds[0]["alt"] - a.karar["iptal_kisa"] > 0.5 * a.atr:
+            n["uzak_iptal"] += 1
+            assert "olağan hareket" in neden, (_ad(a), neden)
+        e = a.yapi["gunluk"]["son_olay"]
+        if ds and e and e["yon"] < 0 and ds[0]["alt"] <= e["seviye"] <= ds[0]["ust"]:
+            altinda = e["kapanis"] < ds[0]["alt"]                  # bandın içinde kapanış (EREGL 25.11) 'altında' sayılmaz
+            n["kirilmis"] += altinda
+            assert ("altında da kapandı" in AN.asagi(a)) == altinda, (_ad(a), AN.asagi(a))
+        assert "fiyat yeni tepe yaptı" not in AN._zayif_nokta(a)
+    assert n["uzak_iptal"] and n["kirilmis"], n

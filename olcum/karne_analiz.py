@@ -38,6 +38,13 @@ def _oynat(d, t, kat):
     return x
 
 
+def donus_tekrari(yazilan, ayrinti):
+    """Dönüş günleri, fiyat merdiveninde o günleri taşıyan satır sayısından çok yazıyorsa tekrardır.
+    (Geniş bir gün iki ayrı seviyenin dönüşü olabilir: merdivende iki satır, tekrar değil.)"""
+    satir = [x.strip() for x in re.findall(r"\d+ kez döndü: [^<;(]+", ayrinti.split("FİYAT MERDİVENİ")[-1])]
+    return any(yazilan.count(x) > max(1, satir.count(x)) for x in set(yazilan))
+
+
 def hisse_karnesi(args):
     sembol, gun, adim_oynat = args
     _hazirla()
@@ -77,7 +84,7 @@ def hisse_karnesi(args):
         s["cok_sayili_cumle"] += any(len(re.findall(r"\d+(?:[.,]\d+)*", c)) > 2 for c in a.anlatim)
         ekran = AE.karar_karti_html(a) + AE.ayrinti_karti_html(a) + " ".join(b["metin"] for b in AE.koc_bolumleri(a))
         dg = [x.strip() for x in re.findall(r"\d+ kez döndü: [^<;(]+", ekran)]
-        s["tekrar_donus"] += len(dg) != len(set(dg))
+        s["tekrar_donus"] += donus_tekrari(dg, AE.ayrinti_karti_html(a))
         # GOREV_10 karnesi 1, 3, 4, 6
         sn = min(AM.UZAK_ATR * a.atr, AM.UZAK_ORAN * a.fiyat)
         for b in a.seviyeler["destekler"] + a.seviyeler["direncler"]:
