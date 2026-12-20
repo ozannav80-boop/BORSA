@@ -5673,8 +5673,9 @@ def olay_etiketi(sira, yer, yerler, en=14, cevir=True):
 
 
 def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik=470, ta=None, sade=False, ek_cizgi=None,
-              yapi_olaylari=None, donusler=None, donus_yazisi=None):
-    """donusler: analiz_ekran.donus_noktalari → ana seviyelerin gerçek dönüş günleri, mumun üstünde/altında küçük nokta.
+              yapi_olaylari=None, donusler=None, donus_yazisi=None, bollinger=False):
+    """bollinger=True: sade görünümde de Bollinger bantları çizilir.
+    donusler: analiz_ekran.donus_noktalari → ana seviyelerin gerçek dönüş günleri, mumun üstünde/altında küçük nokta.
     sade=True: yalnızca SMA20/50/200 ve plan çizgileri (Bollinger, SMA100, trend çizgisi, izler, pivot gizli).
     TradingView Lightweight Charts: mumlar, hacim, Bollinger, 20/50/100/200 günlük ortalamalar, trend çizgileri,
     işlem planı çizgileri, büyük oyuncu izleri; altta MACD ve RSI. Ortalamaların güncel değeri sağ eksende yazar.
@@ -5694,7 +5695,7 @@ def tv_grafik(d, plan=None, olaylar=None, sembol="", para="", gun=500, yukseklik
     for kol, renk, kal, ad in (("BBu", "#3B82F6", 1, "Bollinger bantları"), ("BBl", "#3B82F6", 1, ""),
                                ("SMA20", "#E5E7EB", 1, "20g ort."), ("SMA50", "#FACC15", 2, "50g ort."),
                                ("SMA100", "#22C55E", 1.5, "100g ort."), ("SMA200", "#EF4444", 2, "200g ort.")):
-        if kol in x and not (sade and kol in ("BBu", "BBl", "SMA100")):
+        if kol in x and not (sade and kol in (("SMA100",) if bollinger else ("BBu", "BBl", "SMA100"))):
             seri = [{"time": t[i], "value": r_(v)} for i, v in enumerate(x[kol]) if pd.notna(v)]
             if seri:
                 ort.append({"d": seri, "c": renk, "w": kal, "ad": ad, "son": True})
@@ -6324,6 +6325,9 @@ def analiz_karti(a, sembol, dtum):
         return False
     with st.container(border=True):
         st.markdown(_ae.karar_karti_html(a), unsafe_allow_html=True)
+        kn = ha.guvenli(lambda: __import__("vade_ekran").kart_notu(a))   # kart ile kısa vade sekmesi aynı sayfada çelişmesin
+        if kn:
+            st.caption("⚡ " + kn)
         al = ha.guvenli(lambda: _ae.al_listesi_satiri(sembol, _als.oku()))
         if al:
             st.caption(al)
@@ -6336,23 +6340,48 @@ def analiz_ilk_bakis(a, dtum, sembol, para):
     (anlatım, iki senaryo, 6 şart, merdiven, son BOS/CHoCH), 6 bölümlü Trader koçu ve Kendi planını değerlendir.
     Yalnız Analiz nesnesini okur (analiz_ekran). Ekrana basmadan önce çelişki kilidi çalışır."""
     import analiz_ekran as _ae
+    import vade_ekran as _ve
+    if not ha.guvenli(lambda: _ae.celiski(a)):           # en üstte analist özeti: kısa vade al/sat, destek/direnç (tutarlı tek kaynak)
+        with st.container(border=True):
+            st.markdown(_ve.analist_html(a), unsafe_allow_html=True)
     sol, sag = st.columns([2, 3], gap="medium")
     with sol:
         if not analiz_karti(a, sembol, dtum):
             return
     with sag:
         cz, yo = _ae.grafik_cizgileri(a)
-        tv_grafik(dtum, {"atr": a.atr}, None, sembol, para, yukseklik=400, sade=True, ek_cizgi=cz, yapi_olaylari=yo,
-                  donusler=_ae.donus_noktalari(a), donus_yazisi=_ae.donus_yazisi(a))
+        cz = cz + (ha.guvenli(lambda: _ae.tepki_cizgileri(a)) or [])
+        tum = st.toggle("Grafikte tüm çizgiler (stop, iptal, eski seviyeler, son 3 yapı kırılımı, dönüş günleri)", False,
+                        key=f"tv_tum_{sembol}")
+        sade_cz = ha.guvenli(lambda: _ve.grafik_sade(a))
+        if tum or not sade_cz:                            # eski görünüm aynen (silinmedi)
+            tv_grafik(dtum, {"atr": a.atr}, None, sembol, para, yukseklik=400, sade=True, ek_cizgi=cz, yapi_olaylari=yo,
+                      donusler=_ae.donus_noktalari(a), donus_yazisi=_ae.donus_yazisi(a))
+        else:                                             # analist gibi sade: 4 etiket + ortalamalar + Bollinger + son yapı kırılımı
+            tv_grafik(dtum, {"atr": a.atr}, None, sembol, para, yukseklik=400, sade=True, ek_cizgi=sade_cz, yapi_olaylari=sorted(yo or [], key=lambda e: e["tarih"])[-1:],
+                      donusler=[], donus_yazisi=[], bollinger=True)
+            st.caption("Stop, hedef ve iptal yorumda (üstteki özet). Hepsini grafikte görmek için anahtarı aç.")
+    t_kisa, t_uzun = st.tabs(["⚡ Kısa vade (1-10 gün): senaryolar", "📅 Uzun vade (haftalar-aylar)"])
+    with t_kisa:                                          # özet sayfanın en üstünde; burada ayrıntı (silinmedi)
+        with st.expander("Ayrıntı: puan dökümü, senaryo ağacı, koç, tepki yerleri", expanded=False):
+            st.markdown(_ve.puan_html(a), unsafe_allow_html=True)
+            st.markdown(_ve.kisa_html(a, endeks=ha.guvenli(lambda: __import__("analiz_motoru").naif(benchmark_yukle("XU100.IS")))),
+                        unsafe_allow_html=True)
+    with t_uzun:
+        with st.container(border=True):
+            st.markdown(_ve.uzun_analist_html(a, dtum), unsafe_allow_html=True)
+        with st.expander("Ayrıntı: evre, trend şablonu, haftalık seviyeler", expanded=False):
+            st.markdown(_ve.uzun_html(a, dtum), unsafe_allow_html=True)
     st.markdown("#### Anlatım")
     with st.container(border=True):
         st.markdown(_ae.ayrinti_karti_html(a), unsafe_allow_html=True)
-    st.markdown("#### Trader koçu")
-    for b in _ae.koc_bolumleri(a):
-        with st.container(border=True):
-            st.markdown(f"**{b['baslik']}**")
-            st.markdown(f"<div style='overflow-wrap:anywhere;color:#D1D5DB;font-size:.9rem'>{_e(b['metin'])}</div>",
-                        unsafe_allow_html=True)
+    st.markdown("#### Trader koçu")                      # 5 satırlık özet Kısa vade sekmesinde; 6 bölüm burada, silinmedi
+    with st.expander("Trader koçu: 6 bölüm (piyasa, güç, yapı, seviyeler, hacim, kurulum)", expanded=True):
+        for b in _ae.koc_bolumleri(a):
+            with st.container(border=True):
+                st.markdown(f"**{b['baslik']}**")
+                st.markdown(f"<div style='overflow-wrap:anywhere;color:#D1D5DB;font-size:.9rem'>{_e(b['metin'])}</div>",
+                            unsafe_allow_html=True)
     st.markdown("#### Kendi planını değerlendir")
     with st.form("kendi_plan_formu", border=True):
         c1, c2, c3 = st.columns(3)

@@ -5,7 +5,7 @@
   "hisse": "GÜÇLÜ",
   "giris": "BEKLE",
   "neden": [
-   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "BIST100 uzun vadeli ortalamasının altında.",
    "Günlük yapı düşüş, haftalık yapı yükseliş.",
    "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir).",
    "Kazanç yeri dar: 360,25 aşılınca alınsa masraf sonrası oran 0,2, en az 1,5 gerekir."
@@ -20,7 +20,7 @@
   "hisse": "GÜÇLÜ",
   "giris": "BEKLE",
   "neden": [
-   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "BIST100 uzun vadeli ortalamasının altında.",
    "Günlük yapı kararsız, haftalık yapı kararsız.",
    "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir).",
    "Kazanç yeri dar: 374,50 desteğine inince alınsa masraf sonrası oran 0,8, en az 1,5 gerekir."
@@ -35,7 +35,7 @@
   "hisse": "GÜÇLÜ",
   "giris": "BEKLE",
   "neden": [
-   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "BIST100 uzun vadeli ortalamasının altında.",
    "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir).",
    "Uygun alım yeri yok, bu yüzden alım planının oranı da yok."
   ],
@@ -49,7 +49,7 @@
   "hisse": "GÜÇLÜ",
   "giris": "BEKLE",
   "neden": [
-   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "BIST100 uzun vadeli ortalamasının altında.",
    "Günlük yapı düşüş, haftalık yapı yükseliş.",
    "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir)."
   ],
@@ -63,7 +63,7 @@
   "hisse": "GÜÇLÜ",
   "giris": "BEKLE",
   "neden": [
-   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "BIST100 uzun vadeli ortalamasının altında.",
    "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir)."
   ],
   "iptal_kisa": 335.0,
@@ -76,7 +76,7 @@
   "hisse": "GÜÇLÜ",
   "giris": "BEKLE",
   "neden": [
-   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "BIST100 uzun vadeli ortalamasının altında.",
    "Günlük yapı kararsız, haftalık yapı düşüş.",
    "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir)."
   ],
@@ -126,7 +126,7 @@
   "hisse": "ORTA",
   "giris": "BEKLE",
   "neden": [
-   "Borsanın geneli zayıf (BIST100 uzun vadeli ortalamasının altında).",
+   "BIST100 uzun vadeli ortalamasının altında.",
    "Günlük yapı kararsız, haftalık yapı düşüş.",
    "Bugün alım onayı yok (desteğe değip yeşil kapanış ya da direncin üstünde en az 1,2 kat hacimle kapanış gerekir).",
    "Kazanç yeri dar: 68,75 aşılınca alınsa masraf sonrası oran 0,8, en az 1,5 gerekir."
@@ -141,7 +141,7 @@
   "hisse": "ORTA",
   "giris": "UZAK DUR",
   "neden": [
-   "Fiyat bir direnci aştı ama tutunamayıp geri döndü."
+   "Fiyat 165,20 direncini aştı ama tutunamayıp geri döndü."
   ],
   "iptal_kisa": 156.7,
   "iptal_uzun": 114.6,

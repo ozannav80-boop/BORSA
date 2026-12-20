@@ -1125,6 +1125,7 @@ class Analiz:
     anlatim: list = field(default_factory=list)
     ozet: str = ""
     tavsiye_notu: str = TAVSIYE_DEGIL
+    kisa_vade: dict = field(default_factory=dict)   # tepki_motoru: tepki bölgeleri + tetik (karar kuralına girmez)
 
     def kisa(self):
         """Ekranlar arası karşılaştırma için sayılar (karne [5])."""
@@ -1216,6 +1217,11 @@ def analiz_et(sembol, d, endeks=None, evren=None, tarih=None, info=None, haber=N
                kurulum=kr, risk=rk, uyarilar=uy, benzer=bz, baglam=bg, karar=kd, derin=derin(x), veri=vd, gun=gun)
     a.anlatim = AM.anlatim(a)
     a.ozet = AM.tek_cumle(a)
+    try:                                                 # ek katman: hata verirse eski analiz aynen kalır
+        import tepki_motoru as TM
+        a.kisa_vade = TM.kisa_vade(x, atr, bl, ho.get("hacim_orani"), bist)
+    except Exception as e:                               # pragma: no cover
+        a.kisa_vade = {"hata": f"{type(e).__name__}: {e}"}
     return a
 
 

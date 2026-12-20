@@ -15,3 +15,11 @@ Her oturumda SARTNAME.md ve DURUM.md'yi oku, kaldığın yerden devam et.
 - Yalnızca istenen adımı yap, sonra dur ve onay bekle.
 - Kullanıcı adıyla onaylamadan hiçbir özellik silinemez, gizlenemez.
 - Veri dosyalarına (defterler, portföy, kayıtlar) yalnızca satır eklenir, satır silinmez.
+
+# Korunan modüller (20.12.2026, kullanıcı isteği: hiçbir fonksiyon silinmez)
+- `tepki_motoru.py`, `vade_ekran.py`, `uzun_vade.py`, `olcum/kisa_vade_defteri.py`, `olcum/tepki_testi.py` ve hisse sayfasındaki
+  analist özeti, Kısa/Uzun vade sekmeleri, sade grafik ile "Grafikte tüm çizgiler" anahtarı silinmez, gizlenmez.
+- Her değişiklikten sonra `python -m pytest -q tests/test_tepki_motoru.py` çalıştır; `test_ozellikler_ekranda_duruyor` kalırsa ekrandan
+  bir özellik düşmüştür, geri ekle.
+- Aynı klasörde birden çok yapay zekâ (Claude, ChatGPT/Codex) çalışabilir: dosyayı düzenlemeden hemen önce yeniden oku, başkasının yaptığı
+  değişikliği silme, yaptığını DURUM.md'ye yaz.

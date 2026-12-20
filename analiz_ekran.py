@@ -412,3 +412,111 @@ def kendi_plani(a, giris, zarar_kes, hedef, sermaye=None, risk_orani=None, bist=
     m.append((True, f"{_f(sermaye, 0)} TL ve %{risk_orani * 100:.1f} riskle {lot} lot; taban ({_f(taban)}) riski "
                     f"{_f((giris - taban) * lot, 0)} TL."))
     return {"uygun": all(ok for ok, _ in m), "maddeler": m, "ro": ro, "lot": lot}
+
+
+
+# ---------------------------------------------------------------- kısa vade (tepki_motoru) ve 10 üzerinden teknik puan
+def teknik_puan(a):
+    """10 üzerinden teknik görünüm puanı ve 5 alt puan. Formül açık; ölçülmüş bir kazanma olasılığı DEĞİLDİR."""
+    kv = a.kisa_vade or {}
+    yon = {"yukselis": 1.0, "yatay": 0.5, "dusus": 0.0}
+    yg, yh = (yon.get(a.yapi[v]["yon"], 0.5) for v in ("gunluk", "haftalik"))
+    ort = a.seviyeler.get("ortalama", {})
+    ustte200 = ort.get(200) is not None and a.fiyat > ort[200]
+    trend = round(yg + yh + (1.0 if ustte200 else 0.0), 1)                                   # 0-3
+    guc = round(2 * float(a.guc.get("puan") or 0) / 100, 1)                                 # 0-2
+    alt = [b for b in (kv.get("bolgeler") or {}).get("alt", []) if b["uzaklik_atr"] <= 2]
+    arac = max((b["arac_sayisi"] for b in alt), default=0)
+    zemin = 2.0 if arac >= 4 else 1.0 if arac >= 3 else 0.0                                 # 0-2
+    ho = a.hacim.get("hacim_orani") or 0
+    hacim = 1.0 if (ho >= 1.2 and a.gun["degisim"] >= 0) else 0.5 if ho >= 0.8 else 0.0    # 0-1
+    ro = max(((p.get("net_ro2") or p.get("net_ro") or 0) for p in kv.get("planlar", [])), default=0)
+    getiri = 2.0 if ro >= 2 else 1.0 if ro >= 1.5 else 0.0                                  # 0-2
+    piyasa_eksi = 1.0 if a.piyasa.get("isik") == "kirmizi" else 0.0
+    toplam = max(0.0, min(10.0, trend + guc + zemin + hacim + getiri - piyasa_eksi))
+    return {"toplam": round(toplam, 1), "parcalar": [
+        ("Trend", trend, 3, f"günlük {a.yapi['gunluk']['yon_ad']}, haftalık {a.yapi['haftalik']['yon_ad']}, "
+                            f"fiyat 200 günlük ortalamanın {'üstünde' if ustte200 else 'altında'}"),
+        ("Hisse gücü", guc, 2, f"endekse göre güç {int(a.guc.get('puan') or 0)}/100"),
+        ("Altındaki zemin", zemin, 2, f"en yakın tepki yerinde {arac} araç çakışıyor" if arac else "yakında güçlü tepki yeri yok"),
+        ("Hacim", hacim, 1, f"bugün hacim ortalamanın {_f(ho, 1)} katı"),
+        ("Kazanç/zarar", getiri, 2, f"en iyi kısa vade planında oran {_f(ro, 1)}" if ro else "uygun plan yok")],
+        "ceza": ("Borsa zayıf (BIST100 200 günlük ortalamanın altında): -1" if piyasa_eksi else ""),
+        "not": "Teknik görünüm puanıdır; geçmişte ölçülmüş kazanma olasılığı değildir."}
+
+
+def koc_kisa(a):
+    """Trader koçu, 5 satır: ne oluyor, nereden tepki gelir, nerede alınır, nerede çıkılır, şimdi ne yapılır."""
+    kv, k = a.kisa_vade or {}, a.karar
+    bz = kv.get("bolgeler") or {}
+    alt = next((b for b in bz.get("alt", []) if b["guclu"]), None)
+    pl = {p["kod"]: p for p in kv.get("planlar", [])}
+    sk = kv.get("sikisma")
+    ne = (sk["metin"] if sk else _am.tek_cumle(a)) if hasattr(_am, "tek_cumle") else a.ozet
+    tepki = (f"{_f(alt['alt'])}–{_f(alt['ust'])} (fiyattan %{_f(alt['uzaklik_yuzde'], 1)} aşağıda). Burada {alt['arac_sayisi']} ayrı "
+             f"araç üst üste geliyor: {alt['neden']}." if alt else "Fiyatın yakınında güçlü bir tepki yeri yok.")
+    al = []
+    if "tetik" in pl:
+        p = pl["tetik"]
+        al.append(f"Yukarıda: günlük kapanış {_f(p['giris'])} üstünde ve hacim yüksekse")
+    if "tepki" in pl:
+        p = pl["tepki"]
+        al.append(f"Aşağıda: {_f(p['bolge']['alt'])}–{_f(p['bolge']['ust'])} arasına inip {_f(p['giris'])} üstünde yeşil kapanırsa")
+    cik = [f"{'Kırılım' if c == 'tetik' else 'Tepki'} alımında zarar kes {_f(p['zarar_kes'])}, hedef {_f(p['hedef1'])} sonra {_f(p['hedef2'])}"
+           for c, p in pl.items()]
+    simdi = ("Borsa zayıf: seviyeleri izle, alım yapma ya da yarım lotla gir." if a.piyasa.get("isik") == "kirmizi" else
+             "Şart oluşmadan alma; şart oluşursa ertesi gün açılışta gir, zarar kesi hemen koy.")
+    if k["giris"] == "UZAK DUR":
+        simdi = "Uzak dur: yapı bozuk, bu hissede şu an alım aranmaz."
+    return [("Ne oluyor", ne), ("Nereden tepki gelir", tepki),
+            ("Nerede alınır", "; ".join(al) + "." if al else "Şu an yakında alım yeri yok."),
+            ("Nerede çıkılır", "; ".join(cik) + f". Elindeysen: {k['iptal_kisa_metin']}" if cik else k["iptal_kisa_metin"]),
+            ("Şimdi ne yapılır", simdi)]
+
+
+def kisa_vade_html(a):
+    """Kısa vade (1-10 gün) ve uzun vade kutuları + 10 üzerinden puan. Karar kartından ayrı (kartın sayıları değişmez)."""
+    kv = a.kisa_vade or {}
+    if not kv or kv.get("hata"):
+        return f"<div style='color:{GRI};font-size:.8rem'>Kısa vade hesaplanamadı{(': ' + _e(kv['hata'])) if kv.get('hata') else ''}.</div>"
+    tp = teknik_puan(a)
+    renk = "#10B981" if tp["toplam"] >= 7 else "#F59E0B" if tp["toplam"] >= 4 else "#EF4444"
+    puan = (f"<div style='display:flex;align-items:baseline;gap:8px'><div style='font-size:1.6rem;font-weight:800;color:{renk}'>"
+            f"{_f(tp['toplam'], 1)}/10</div><div style='font-size:.78rem;color:{GRI}'>teknik görünüm puanı</div></div>"
+            + "".join(f"<div style='font-size:.8rem;color:{YAZI}'>{_e(ad)}: <b>{_f(p, 1)}/{m}</b> <span style='color:{GRI}'>· {_e(n)}</span></div>"
+                      for ad, p, m, n in tp["parcalar"])
+            + (f"<div style='font-size:.8rem;color:#F87171'>{_e(tp['ceza'])}</div>" if tp["ceza"] else "")
+            + f"<div style='font-size:.72rem;color:{GRI}'>{_e(tp['not'])}</div>")
+    pl = ""
+    for p in kv.get("planlar", []):
+        uy = "#10B981" if p["uygun"] else GRI
+        pl += (f"<div style='border-left:3px solid {uy};padding-left:8px;margin-top:6px'>"
+               f"<div style='font-weight:700;color:{YAZI};font-size:.9rem'>{_e(p['ad'])}</div>"
+               f"<div style='font-size:.85rem;color:{YAZI}'>{_e(p['sart'])}.</div>"
+               f"<div style='font-size:.85rem;color:{YAZI}'>Giriş <b>{_f(p['giris'])}</b> · zarar kes <b style='color:#F87171'>{_f(p['zarar_kes'])}</b>"
+               f" · hedef <b style='color:#34D399'>{_f(p['hedef1'])}</b> sonra <b style='color:#34D399'>{_f(p['hedef2'])}</b></div>"
+               f"<div style='font-size:.78rem;color:{GRI}'>{_e(p['uzaklik'])} {_e(p['neden'])}"
+               + ("" if p["uygun"] else " Kazanç yeri dar: almaya değmez.") + f" Durum: {_e(p['etiket'])}.</div></div>")
+    if not pl:
+        pl = f"<div style='font-size:.85rem;color:{YAZI}'>Fiyatın yakınında kısa vade için güçlü tepki yeri ya da tetik yok: beklemek en iyisi.</div>"
+    bz = kv["bolgeler"]
+    tep = "".join(f"<div style='font-size:.82rem;color:#34D399'>{_f(b['alt'])}–{_f(b['ust'])} "
+                  f"<span style='color:{GRI}'>(%{_f(b['uzaklik_yuzde'], 1)} aşağıda · {b['arac_sayisi']} araç: {_e(b['neden'])})</span></div>"
+                  for b in bz["alt"][:3])
+    yh = a.yapi["haftalik"]
+    uzun = (f"<div style='font-size:.85rem;color:{YAZI}'>{_e(yh['metin'])}</div>"
+            f"<div style='font-size:.85rem;color:#F59E0B'>{_e(a.karar['iptal_uzun_metin'])}</div>")
+    koc = "".join(f"<div style='font-size:.85rem;color:{YAZI};margin-top:2px'><b>{_e(b)}:</b> {_e(m)}</div>" for b, m in koc_kisa(a))
+    return (f"<div style='max-width:100%;overflow-wrap:anywhere'>" + puan
+            + _baslik("KISA VADE (1-10 GÜN)") + pl + _baslik("TEPKİ YERLERİ (ALICININ ÇIKABİLECEĞİ YERLER)") + tep
+            + _baslik("UZUN VADE (HAFTALAR-AYLAR)") + uzun + _baslik("KOÇ (5 SATIR)") + koc
+            + f"<div style='font-size:.72rem;color:{GRI};margin-top:6px'>Kısa vade kurulumları geçmiş veride ölçüldü; avantaj kanıtlanamadığı "
+              f"sürece 'gözlem' yazar, AL sinyali değildir. {TAVSIYE_DEGIL}</div></div>")
+
+
+def tepki_cizgileri(a):
+    """Grafik için tepki bantlarının üst kenarı ve tetik: [(fiyat, etiket, renk)]. grafik_cizgileri'nden ayrı tutulur."""
+    kv = a.kisa_vade or {}
+    out = [(b["ust"], f"TEPKİ ({b['arac_sayisi']})", "poz") for b in (kv.get("bolgeler") or {}).get("alt", []) if b["guclu"]][:2]
+    out += [(p["giris"], "TETİK", "ai") for p in kv.get("planlar", []) if p["kod"] == "tetik"]
+    return out

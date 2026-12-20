@@ -218,3 +218,105 @@ yok", UZAK DUR uyarısı, ara direnç). Madde üç denemede geçmedi, GOREV'in s
 
 Ölçüt, son okumadan ÖNCE yazıldı: madde 8'in "aynı bilgi iki kez yazmaz" şartı, kör okuyucunun "yeni bilgi EKLEMEDEN yineliyor" dediği
 bulgu 0 ise tutmuş sayılır. Bir fiyatın adını yeniden anıp yeni bilgi eklemek (oran, tarih, dönüş nedeni) tekrar sayılmaz.
+
+---
+
+# TEPKİ MOTORU turu (20.12.2026, Claude sohbetinden)
+
+Kullanıcı isteği: teknik analiz zayıf; kısa vadeli alım sinyalleri ve tepki noktaları, iyi belirlenmiş alım yerleri; trader koçunun
+gereksiz anlatımı sadeleşsin, fonksiyon silinmesin. Kullanıcı bu sadeleştirmeyi adıyla istedi (CLAUDE.md "gizleme" kuralı için onay).
+
+## Teşhis (BIMAS 18.12.2026, fiyat 390,50, ATR 10,6)
+- Kırılım kapısı en yakın direnci (393-395, 4 gün üst üste denendi) atlayıp %7 yukarıdaki 417,75'i alım yeri gösteriyordu: kapı,
+  hedefi hemen üstteki 402'ye koyunca oran 1,5'in altında kalıyor, bir sonraki dirence geçiyordu.
+- Geri çekilme kapısı yalnız dönüş seviyelerine bakıyordu. 376-381'de EMA20, SMA50, SMA200, 07.12 dibinden AVWAP, kırılan 378 tepesi ve
+  hacim profilinin en yoğun bölgesi üst üste geliyor; motor bunları ayrı ayrı "zayıf/hareketli" yazıyor, alım yeri saymıyordu.
+- Son 3 gün tepeler 393-395'te, dipler yükseliyor (379,50 -> 383,75 -> 389,50): tavana yapışma. Motor "onay yok" diyordu.
+
+## Yapılan (karar kuralı DEĞİŞMEDİ; mevcut kart, kapılar, eşikler aynı)
+- Yeni `tepki_motoru.py`: tepki bölgeleri (8 araç çakışması, 0,5 ATR), sıkışma/tavana yapışma, kısa vade iki plan (tepki alımı,
+  tetik alımı); her birinde giriş, zarar kes (en az 1 ATR; tetikte en çok 1,5 ATR), iki hedef, net oran, ölçüm etiketi.
+- `analiz_motoru.Analiz.kisa_vade` alanı (analiz_et sonunda; hata verirse boş kalır, eski analiz etkilenmez).
+- `analiz_ekran` (dosya sonuna): `teknik_puan` (10 üzerinden, 5 alt puan, açık formül, "kazanma olasılığı değildir"), `koc_kisa`
+  (5 satır), `kisa_vade_html` (puan + KISA VADE + TEPKİ YERLERİ + UZUN VADE + koç), `tepki_cizgileri` (grafik). Eskiler aynen duruyor.
+- `yatirim_paneli.analiz_ilk_bakis`: kartın altına yeni kutu; grafiğe TEPKİ ve TETİK çizgileri; 6 bölümlü koç açılır bölmeye alındı
+  (silinmedi). Silinen fonksiyon: 0 (ast karşılaştırması, 3 dosya).
+- Ölçüm `olcum/tepki_testi.py` (ön kayıtlı, 31 hisse, 2018-2023 geliştirme / 2024-2025.12.10 doğrulama, son sınava bakılmadı,
+  maliyet dahil, her olaya 10 rastgele günlük kontrol). Sonuç `olcum/sonuclar/tepki_testi.json` + `.csv`.
+- Test: `tests/test_tepki_motoru.py` (7 test).
+
+## Ölçüm sonucu: İKİ KURULUM DA GEÇMEDİ -> ekranda "gözlem", AL demiyor
+| kurulum_süzgeç | gel. n | gel. ort R | gel. kontrol | doğ. n | doğ. ort R | doğ. kontrol | sonuç |
+|---|---|---|---|---|---|---|---|
+| tepki_hepsi | 1081 | -0.203 | -0.129 | 327 | -0.067 | -0.094 | geçmedi |
+| tepki_uygun | 169 | -0.152 | -0.0 | 39 | 0.054 | -0.102 | geçmedi |
+| tepki_trend | 151 | -0.156 | 0.01 | 29 | 0.143 | -0.121 | geçmedi |
+| tepki_trend_piyasa | 137 | -0.188 | 0.024 | 19 | 0.065 | -0.115 | geçmedi |
+| tetik_hepsi | 2493 | 0.056 | -0.017 | 843 | -0.02 | -0.012 | geçmedi |
+| tetik_uygun | 1712 | 0.129 | 0.011 | 578 | -0.034 | 0.005 | geçmedi |
+| tetik_trend | 1245 | 0.111 | 0.017 | 327 | -0.054 | 0.021 | geçmedi |
+| tetik_trend_piyasa | 1133 | 0.11 | 0.02 | 278 | -0.057 | 0.025 | geçmedi |
+
+Tetik (kırılım) geliştirmede kontrolden iyi (+0,12 R), doğrulamada kayboluyor. Tepki alımı geliştirmede kontrolden kötü.
+RAPOR_28'deki "kırılımda alım geçmedi" bulgusuyla uyumlu. Seviyeler harita olarak (nerede izlenir, zarar kes nerede) kullanılabilir.
+
+## Not (eş zamanlı çalışma)
+Bu tur, Claude Code aynı anda DURUM/analiz_ekran/analiz_motoru üzerinde çalışırken yapıldı; değişiklikler en son sürümlerin ÜSTÜNE
+eklendi (analiz_motoru: 1 alan + 5 satır; analiz_ekran: dosya sonuna 4 yeni fonksiyon; yatirim_paneli: analiz_ilk_bakis içinde 3 yer).
+
+## Kalan / denetlenmedi
+- Önbellek (olcum/onbellek) bulut ortamında yoktu: test_okuyucu, test_ekranlar_ayni ve önbellekli testler ATLANDI. Bilgisayarda
+  `python -m pytest -q` çalıştırılmalı.
+- Streamlit ekranı canlı açılıp bakılmadı (yalnız py_compile ve HTML metni). Telefon (375 px) görünümü bakılmadı.
+
+## TEPKİ MOTORU 2. tur (20.12.2026): kısa/uzun vade ayrı sekme, senaryo ağacı
+- Yeni `vade_ekran.py` (sunum) ve `uzun_vade.py` (Weinstein evresi, 7 maddelik Minervini trend şablonu, 52 haftalık konum, göreli güç,
+  haftalık seviyeler, haftalık kapanışa göre 3 senaryo; uzak iptalde 30 haftalık ortalama pratik çıkış). Kaynak: ARASTIRMA_USTALAR.md.
+- `tepki_motoru.senaryo_agaci`: YUKARI (tetik kırılırsa) / AŞAĞI (tepki yerine inerse) / ARADA (bekle) dalları; her dalda kapanış koşulu,
+  eylem, giriş, zarar kes, iki hedef, oran, adet (%1 risk; borsa kırmızıyken yarım), alt dallar (hacimsiz kırılım, sahte kırılım,
+  kovalama, bölgede kırmızı kapanış, bölge kırılırsa sıradaki yer) ve işlem yönetimi (1R'de zarar kesi girişe çek, hedef1'de yarısını sat,
+  kalanı 2 günlük dibin altında iz süren zarar kes, 10 günde çık). Turtle/Minervini çıkış mantığı; kurallar yine "gözlem" (ölçüm geçmedi).
+- `yatirim_paneli.analiz_ilk_bakis`: grafiğin altında iki sekme: "Kısa vade (1-10 gün): senaryolar" (puan + senaryo ağacı) ve
+  "Uzun vade (haftalar-aylar)". 1. turda kartın altına konan kutu kaldırıldı (fonksiyonu `analiz_ekran.kisa_vade_html` duruyor).
+- Kanıt: tests/test_tepki_motoru.py 12 test geçti; Streamlit AppTest ile BIMAS sayfası hatasız açıldı, iki sekme ve içerik görüldü.
+  Silinen fonksiyon 0. Telefon görünümü bakılmadı.
+
+- 3. tur (20.12.2026, 12:20): Kullanıcı "fonksiyon silme" diye uyardı. Neden: 2. turda 6 bölümlü koç kapalı açılır bölmeye alınmıştı ve
+  1. turda kartın altına konan kutu (5 satırlık koç dahil) kaldırılmıştı; fonksiyon silinmemişti ama ekranda görünmüyordu. Düzeltme:
+  "Trader koçu" başlığı ve 6 bölüm yeniden açık; 5 satırlık koç Kısa vade sekmesinde. Yeni test `test_ozellikler_ekranda_duruyor`:
+  hisse sayfası analiz_karti, grafik, tepki çizgileri, ayrıntı kartı, 6 bölümlü koç, kendi planı, puan, kısa ve uzun vade çağrılarını
+  içermezse KALIR. Ayrıca: kartın altına kart ile kısa vade seviyelerinin farkını söyleyen not; fiyatlar fiyat adımına yuvarlı (399,98 → 400,00;
+  testli); evre kuralı düzeltildi (yatay ortalamada nereden geldiğine bakar; BIMAS 3. evre + "trend şablonu güçlü ama ortalama yataylaştı" notu);
+  Kısa vade sekmesine BIST100 satırı.
+
+- 4. tur (20.12.2026, 12:35) kendi kendini sınama: 52 hissenin hepsinde kısa/uzun vade hatasız üretildi; zarar kes < 1 ATR 0, fiyat adımı
+  dışı fiyat 0, hedef ≤ giriş 0, tepki fiyatın üstünde / tetik altında 0, %8'den uzak alım 0, "hesaplanamadı" 0, evre-şablon çelişkisi 0.
+  43/52 hissede en az bir kısa vade planı, 29'unda oranı yeterli plan; 9'unda plan yok (yakında güçlü seviye yok). Ekran metni ortalama
+  568 kelime (en çok 791): sıfır bilgili okur için UZUN.
+  3. ön kayıtlı süzgeç "guclu_hisse" (RS63 ilk %30) ölçüldü: GEÇMEDİ. Tepki alımı güçlü hissede doğrulamada +0,19 R (trendle +0,32 R, n=23)
+  ama geliştirmede eksi; tetik güçlü hissede geliştirmede +0,13 R, doğrulamada −0,11 R. Kurallar "gözlem" kalıyor.
+
+- 5. tur (20.12.2026, 12:45): Kullanıcı: "kelimeleri sil, net söyle, YouTube analisti gibi". Kısa vade sekmesinin üstünde artık 6-8 satırlık
+  analist özeti (`vade_ekran.analist_html`): fiyat + puan + görünüm, 🟢 destek, 🔴 direnç, ✅ AL şartı (hedef, stop), ❌ bozulma, ⏸ arada bekle,
+  🛑 elindeyse çık. Uzun vade sekmesinde 5 satırlık özet (`uzun_analist_html`). Eski ayrıntı (puan dökümü, senaryo ağacı, 5 satırlık koç,
+  tepki yerleri, evre, trend şablonu) SİLİNMEDİ: her sekmede "Ayrıntı" açılır bölmesinde. Grafik ve 6 bölümlü koç aynen açık.
+  Kartın altındaki not tek satıra indi.
+- Canlı defter: `olcum/kisa_vade_defteri.py` (append-only `kisa_vade_defteri.csv`, karne `olcum/sonuclar/kisa_vade_karnesi.json`);
+  akşam görevine (`olcum/gunluk_defter.main` sonunda, try içinde) bağlandı. İlk kayıt: 18.12.2026, 59 plan. En az 30 sonuç olmadan karar yok.
+- 6. tur (20.12.2026, 12:50): TRADER > Analist karnesi'ne "Uygulama o gün" sütunu ve "Analist ve uygulama karşılaştırması" tablosu
+  (`tepki_motoru.analist_karsilastir`: analistin giriş fiyatı, o güne kadarki veriyle uygulamanın tepki/tetik/destek/direnç seviyesiyle
+  aynı yerde mi). Analistin kazandığı ama uygulamada seviye olmayan çağrılar, uygulamanın kaçırdığı seviye türünü gösterecek. Eski tablo ve
+  kanal karnesi aynen duruyor. AppTest örnek çağrılarla hatasız.
+- 7. tur (20.12.2026, 13:00) tutarlılık: sohbetteki analist yorumu ile uygulama aynı kuralla konuşsun diye: (1) geniş tepki kümesinde
+  en çok aracın sığdığı 0,5 ATR'lik pencere bölge olur (BIMAS 371–378,75 → 375–378,75); (2) tepki alımı en kalabalık güçlü bölgeden;
+  (3) hedef yalnız gerçek seviye (dönüş/eski tepe/≥2 araç; yalnız Fibonacci hedef olmaz); (4) kısmi çıkış oranı (yarısı hedef1, yarısı
+  hedef2): ≥1,5 uygun ✅, 1,0–1,5 zayıf ⚠️ (yarım lot), <1,0 değmez ⛔; (5) analist özeti sayfanın en üstünde (çelişki kilidi yoksa).
+  Ölçüm yeniden koşuldu (kural değişti, yeniden ölçüm veri madenciliği riskini artırır, not edildi): hâlâ GEÇMEDİ. tetik_uygun
+  geliştirme +0,19 R (kontrol +0,04), doğrulama +0,08 R (kontrol +0,07): doğrulamada fark yok.
+- 8. tur (20.12.2026, 13:10) grafik sadeliği (kullanıcı isteği, YouTube analisti grafiğiyle karşılaştırma sonrası): hisse sayfası grafiği
+  varsayılan olarak SADE: en çok 4 etiket (ALIM BÖLGESİ bandı, TETİK, 2 DİRENÇ; 0,35 ATR'den yakın çizgiler tek etikette birleşir),
+  ortalamalar + Bollinger (`tv_grafik(bollinger=True)`, varsayılan False: başka ekran değişmedi), yalnız en son BOS/CHoCH. Stop, hedef, iptal
+  yorumda (analist özeti). "Grafikte tüm çizgiler" anahtarı eski görünümü AYNEN gösterir (son 3 BOS/CHoCH, dönüş günleri, iptal; silinmedi).
+  Not: SARTNAME 2'deki "son 3 BOS/CHoCH varsayılan görünümde" şartı kullanıcı isteğiyle sade görünümde 1'e indi; tam görünüm anahtarda.
+  Analist özetine 📈 momentum satırı (RSI, MACD histogramı ve yönü, Bollinger; yalnız yorum, karara girmez).
+  Test: `test_sade_grafik_en_cok_4_etiket_ve_cakismaz`. AppTest iki görünümde hatasız. Grafiğin kendisi (JS) bulutta çizilemedi, gözle bakılmadı.

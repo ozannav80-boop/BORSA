@@ -455,6 +455,11 @@ def main():
         ozet["tarayici"] = True
     except Exception as ex:
         print("BIST 50 tarayıcı defteri yazılamadı:", ex)
+    try:   # kısa vade planlarının canlı defteri ve karnesi (tepki_motoru; olcum/kisa_vade_defteri.py)
+        from olcum import kisa_vade_defteri as KVD
+        KVD.main([])
+    except Exception as ex:
+        print("Kısa vade defteri yazılamadı:", ex)
     print("Yatırım tavsiyesi değildir.")
     return ozet
 

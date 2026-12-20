@@ -1,0 +1,23 @@
+{
+ "kayit": 59,
+ "ilk_gun": "2026-12-18",
+ "son_gun": "2026-12-18",
+ "sonuclandi": 0,
+ "acik": 0,
+ "bekliyor": 59,
+ "tetiklenmedi": 0,
+ "ort_R": null,
+ "isabet": null,
+ "kodlar": {
+  "tepki": {
+   "n": 0,
+   "ort_R": null
+  },
+  "tetik": {
+   "n": 0,
+   "ort_R": null
+  }
+ },
+ "metin": "Canlı defter (2026-12-18'den beri): 59 plan; 0 sonuçlandı; 0 açık, 59 şart bekliyor, 0 tetiklenmedi. En az 30 sonuç olmadan karar verilmez.",
+ "guncelleme": "2026-12-20 12:42"
+}

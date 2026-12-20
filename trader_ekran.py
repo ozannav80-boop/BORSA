@@ -426,7 +426,13 @@ def analist_bolumu(veriler):
             x = _tek_fiyat(s, gun)
         z = T.cagri_takip({"tarih": r["tarih"], "giris": r["giris"], "stop": r["zarar_kes"], "hedef1": r["hedef1"]},
                           x, xu) if x is not None and len(x) else {"durum": "fiyat yok"}
+        try:                                                  # uygulama o gün aynı yeri gösteriyor muydu (tepki_motoru)
+            import tepki_motoru as _tm
+            uk = _tm.analist_karsilastir(x, r["tarih"], r["giris"], s.endswith(".IS")) if x is not None and len(x) else {"eslesme": "veri yok", "metin": ""}
+        except Exception:
+            uk = {"eslesme": "veri yok", "metin": ""}
         sat.append({"Kanal": r["kanal"], "Hisse": _kod(s), "Tarih": f"{pd.Timestamp(r['tarih']):%d.%m.%Y}",
+                    "Uygulama o gün": uk["metin"], "_es": uk["eslesme"],
                     "Durum": z.get("sonuc") or z["durum"], "Gün": z.get("gun"), "Sonuç": _yz(z.get("getiri")),
                     "XU100'e göre": _yz(z.get("xu_fark")), "_g": z.get("getiri"), "_r": z.get("R"), "_x": z.get("xu_fark"),
                     "_h": z.get("sonuc") == "hedef", "_k": z["durum"] == "kapandı", "_gun": z.get("gun")})
@@ -442,6 +448,17 @@ def analist_bolumu(veriler):
                            "Not": kn["n"].map(lambda n: "henüz karar için az" if n < 30 else "")})
         st.markdown("**Kanal karnesi**")
         st.dataframe(kn, hide_index=True, width="stretch")
+        es = k.assign(ayni=k["_es"].isin(["tepki", "tetik", "destek", "direnc"]))        # analist ile uygulama aynı yerdeyken mi kazanıyor
+        sat_es = []
+        for ad, g in (("Uygulamanın seviyesiyle aynı yer", es[es["ayni"]]), ("Uygulamada seviye yoktu", es[~es["ayni"]])):
+            if len(g):
+                sat_es.append({"Çağrı": ad, "Kapanan": len(g), "Önce hedef": _yz(g["_h"].mean(), 0, False),
+                               "Ortalama R": f"{g['_r'].mean():.2f}".replace(".", ",")})
+        if sat_es:
+            st.markdown("**Analist ve uygulama karşılaştırması**")
+            st.dataframe(pd.DataFrame(sat_es), hide_index=True, width="stretch")
+            st.caption("Analist, uygulamanın seviyesi olmayan yerlerde daha çok kazanıyorsa uygulama o tür seviyeleri kaçırıyor demektir; "
+                       "30 çağrı dolmadan karar verilmez.")
     st.caption("Kural: video tarihinden sonraki 10 iş gününde fiyat girişe gelirse girilmiş sayılır; sonra önce hedef 1 mi "
                "zarar kes mi (aynı gün olursa zarar kes), en fazla 60 iş günü. Maliyet tek yön %0,15.")
 
