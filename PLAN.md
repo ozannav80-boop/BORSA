@@ -1547,6 +1547,32 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       aynı günlerde XU100'e göre ortalama fark > 0. Tutmazsa "avantaj yok" yazılır. Kural değişirse sürüm değişir, eski kayıt kalır.
     - Karar kuralı ve AL/SAT değişmez.
 
+47. **KURUM motoru: sıfırdan, tek karar** (ön kayıt 21.12.2026 gece, ölçümden önce; kod `kurum/teknik.py`, `kurum/karar.py`; betik
+    `olcum/kurum_testi.py` → `RAPOR_39_KURUM.md`). Kullanıcı isteği: tek motor, 30 saniyelik senaryolu yorum. Dört ayrı soru ölçülür.
+    - **Yeni bilgi:** Yahoo'nun bilanço takvimi (gerçek açıklanma zamanı, beklenen ve gerçekleşen hisse başı kâr). "Geçmiş bilanço yok"
+      kabulü bunun için geçerli değil; bu veriyle hiçbir şey ölçülmedi. Kapsam sınırlı: yalnız analist takip eden hisseler.
+      Beklentinin açıklamadan önceki değer olduğu Yahoo'nun beyanıdır, doğrulanamaz.
+    - **Ortak:** `veri_duzelt` ile düzeltilmiş fiyat, giriş t+1 açılış, `olcum/maliyet`, şüpheli pencere atılır, XU100'e göre fark. Dönemler:
+      geliştirme 2018–2023, doğrulama 2024 – 10.12.2025, son 12 ay. Aralık: %90, haftaya (portföyde aya) göre kümelenmiş.
+    - **T1 bilanço sürprizi (olay):** açıklamadan sonra kapanan ilk gün t. İyi: sürpriz > 0 VE o gün XU100'e göre getiri > 0. Kötü: ikisi de < 0.
+      Vade 60 işlem günü (literatürdeki süre), 20 gün bilgi. Kontrol: bütün açıklamalar. **Geçer ancak** iyi olay üç dönemin üçünde de
+      (n ≥ 30) XU100'e göre > 0 ve kontrolden yüksekse; kötü olay üçünde de < 0 ve kontrolden düşükse. Ayrı ayrı karar verilir.
+    - **T2 üç sütunlu puan (aylık portföy):** Güç = `siralama.py` beş işaret (değişmedi). Kazanç = son 100 günde açıklanan sürpriz % (±100'e
+      kırpılır) ile hisse başı kârın bir yıl öncesine göre değişiminin, (yeni−eski)/(|yeni|+|eski|), yüzdelik ortalaması. Değer = son dört
+      çeyrek kâr / fiyat. Evren: o ayın likit-100'ünden kazanç verisi olanlar. Eşit ağırlık; en iyi beşte bir, aylık. Kontrol: yalnız Güç.
+      **Geçer ancak** maliyet sonrası aylık fark üç dönemde de hem XU100'e hem evren ortalamasına karşı > 0 ise ve bütün süre
+      ortalaması yalnız Güç'ten yüksekse. Geçmezse kararda yalnız Güç kullanılır, kazanç ve değer yorumda bilgi olur.
+    - **T3 kararın kendisi (günlük):** likit-50 (o ayın), `karar.karar`. AL: t+1 açılış, yarısı hedef 1, yarısı hedef 2, ortak stop, en çok 20 gün;
+      aynı gün ikisi de değerse stop. Kontrol: aynı hisse ve dönemden 10 rastgele gün, aynı ATR uzaklıkları. **Geçer ancak** üç dönemde de
+      n ≥ 30, ortalama R > 0 ve kontrolden ≥ 0,10 R iyi ise. UZAK DUR: haftada bir gün, 20 gün sonraki getiri üç dönemde de
+      XU100'ün ve evren ortalamasının altındaysa geçer.
+    - **T4 senaryo olasılığı:** haftada bir gün; 20 gün içinde önce üst seviyeye mi alt seviyeye mi değer, yoksa ikisi de değmez mi. Tahmin
+      yalnız uzaklıklardan (ATR) kurulan tablo, yalnız geliştirmede öğrenilir. **Geçer ancak** doğrulama ve son 12 ayda Brier puanı sabit
+      orandan iyi ve tahmin ile gerçekleşen arasındaki ortalama sapma ≤ 5 puan ise. Bu yön üstünlüğü değil, doğru yazılmış ihtimal demektir.
+    - **Geçerse / geçmezse:** T3 geçmezse AL "kural sınavı geçmedi" notuyla ve gözlem olarak yazılır. T4 geçmezse yorumda yüzde yazılmaz.
+      Eşikler sonuçtan sonra değiştirilmez. Eski `motor.karar()` ve `analiz_motoru.karar` değişmez; uygulamaya eklemek kullanıcı onayı ister.
+    - Son 12 ay ve doğrulama önceki ölçümlerde defalarca kullanıldı: geçen sonuç bile ancak canlı defterle doğrulanmış sayılır.
+
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,

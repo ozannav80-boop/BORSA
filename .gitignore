@@ -13,6 +13,7 @@ motor_defteri.csv
 
 # Ölçüm verisi önbelleği (yeniden indirilebilir)
 olcum/onbellek/
+olcum/onbellek_temel/
 # siralama_defteri.csv artık depoda: yalnızca piyasa verisi (veri_gunu, sira, sembol, puan, fiyat, kayit);
 # site ay sonu listesini bundan "kesin" gösterir.
 olcum/gunluk_defter.log
