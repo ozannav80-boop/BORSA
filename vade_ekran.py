@@ -166,7 +166,8 @@ def grafik_sade(a):
         out += [(b["ust"], "ALIM BÖLGESİ", "poz"), (b["alt"], "", "poz")]
     if "tetik" in pl:
         out.append((pl["tetik"]["giris"], "TETİK", "ai"))
-    for b in [z for z in (kv.get("bolgeler") or {}).get("ust", []) if "donus" in z["turler"] or z["arac_sayisi"] >= 2][:2]:
+    ust = (kv.get("bolgeler") or {}).get("ust", [])       # en yakın direnç zayıf da olsa atlanmaz
+    for b in ust[:1] + [z for z in ust[1:] if "donus" in z["turler"] or z["arac_sayisi"] >= 2][:1]:
         out.append((b["alt"] if b["ust"] - b["alt"] <= 0.3 * a.atr else b["ust"], "DİRENÇ", "neg"))
     birlesik = []
     for p, et, rk in out:

@@ -173,7 +173,9 @@ def _bolge(k, c, atr, bist):
         m = (alt + ust) / 2
         alt, ust = m - 0.1 * atr, m + 0.1 * atr
     puan = len(turler) + min(donus, 4) * 0.5
-    return {"alt": _yuvarla(alt, bist, -1), "ust": _yuvarla(ust, bist, 1), "orta": _yuvarla((alt + ust) / 2, bist),
+    orta = _yuvarla((alt + ust) / 2, bist)
+    alt, ust = _yuvarla(alt, bist, -1), _yuvarla(ust, bist, 1)   # yön, ekranda görünen sınıra göre: kenardaki fiyat bölgenin içindedir
+    return {"alt": alt, "ust": ust, "orta": orta,
             "turler": turler, "arac_sayisi": len(turler), "donus": donus, "puan": round(puan, 1),
             "guclu": len(turler) >= GUCLU_PUAN or (len(turler) >= 2 and donus >= 2),
             "yon": "alt" if ust < c else ("ust" if alt > c else "icinde"),
@@ -181,6 +183,27 @@ def _bolge(k, c, atr, bist):
             "uzaklik_yuzde": round(((c - ust) / c if ust < c else (alt - c) / c if alt > c else 0.0) * 100, 1),
             "neden": ", ".join(AD[t] for t in turler[:4]) + (f" ve {len(turler) - 4} araç daha" if len(turler) > 4 else ""),
             "araclar": [AD[t] for t in turler]}
+
+
+def _ayrik(bs, c, atr, bist):
+    """Fiyat adımına yuvarlanınca üst üste binen bantları tek bölge yapar: aynı yer iki ayrı destek/direnç görünmesin."""
+    out = []
+    for b in sorted(bs, key=lambda z: z["alt"]):
+        if not out or out[-1]["ust"] < b["alt"]:
+            out.append(b)
+            continue
+        e = out.pop()
+        alt, ust, donus = e["alt"], max(e["ust"], b["ust"]), e["donus"] + b["donus"]
+        t = [k for k in AD if k in e["turler"] or k in b["turler"]]
+        uzak = max(0.0, c - ust, alt - c)
+        out.append({"alt": alt, "ust": ust, "orta": _yuvarla((alt + ust) / 2, bist), "turler": t, "arac_sayisi": len(t),
+                    "donus": donus, "puan": round(len(t) + min(donus, 4) * 0.5, 1),
+                    "guclu": len(t) >= GUCLU_PUAN or (len(t) >= 2 and donus >= 2),
+                    "yon": "alt" if ust < c else ("ust" if alt > c else "icinde"),
+                    "uzaklik_atr": round(uzak / atr, 2), "uzaklik_yuzde": round(uzak / c * 100, 1),
+                    "neden": ", ".join(AD[k] for k in t[:4]) + (f" ve {len(t) - 4} araç daha" if len(t) > 4 else ""),
+                    "araclar": [AD[k] for k in t]})
+    return out
 
 
 def bolgeler(x, atr=None, seviye_bolgeleri=None, bist=True):
@@ -196,6 +219,7 @@ def bolgeler(x, atr=None, seviye_bolgeleri=None, bist=True):
     araclar = (_ortalamalar(x) + _avwap(x) + _hacim_profili(x, atr) + _fib(x) + _donusler(seviye_bolgeleri, c))
     araclar = [a for a in araclar if abs(a[0] - c) <= BAKIS_ATR * atr]
     bs = [_bolge(k2, c, atr, bist) for k in _kumele(araclar, atr) for k2 in _sikilastir(k, atr)]
+    bs = _ayrik(bs, c, atr, bist)
     alt = sorted((b for b in bs if b["yon"] == "alt"), key=lambda b: -b["ust"])
     ust = sorted((b for b in bs if b["yon"] == "ust"), key=lambda b: b["alt"])
     icinde = next((b for b in bs if b["yon"] == "icinde"), None)
@@ -270,11 +294,12 @@ def momentum(x):
     rsi = float(100 - 100 / (1 + up.iloc[-1] / dn.iloc[-1])) if dn.iloc[-1] > 0 else 100.0
     m = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean()
     hist = m - m.ewm(span=9, adjust=False).mean()
-    s20, sd = c.rolling(20).mean(), c.rolling(20).std()
-    gen = (4 * sd / s20)
+    from gostergeler import bollinger
+    s20, ust, alt = bollinger(c)
+    gen = (ust - alt) / s20
     yer = float((gen.iloc[-120:] <= gen.iloc[-1]).mean())
     return {"rsi": rsi, "macd": float(m.iloc[-1]), "hist": float(hist.iloc[-1]), "hist_artiyor": bool(hist.iloc[-1] > hist.iloc[-2]),
-            "bb_ust": float(s20.iloc[-1] + 2 * sd.iloc[-1]), "bb_alt": float(s20.iloc[-1] - 2 * sd.iloc[-1]), "bb_genislik_yeri": yer}
+            "bb_ust": float(ust.iloc[-1]), "bb_alt": float(alt.iloc[-1]), "bb_genislik_yeri": yer}
 
 
 def kisa_vade(x, atr=None, seviye_bolgeleri=None, hacim_orani=None, bist=True, olcum=None):
@@ -300,6 +325,7 @@ def kisa_vade(x, atr=None, seviye_bolgeleri=None, hacim_orani=None, bist=True, o
         hs = hedefler(giris)
         h1 = hs[0]["alt"] if hs else _yuvarla(giris + 2 * (giris - zk), bist)
         h2 = hs[1]["alt"] if len(hs) > 1 else _yuvarla(giris + 3 * (giris - zk), bist)
+        h1, h2 = sorted((h1, h2))                          # tek direnç varken hesaplanan hedef daha yakın çıkabilir
         ro = _ro(giris, zk, h1, bist)
         ro2 = _ro(giris, zk, h2, bist)
         rok = _kar(ro, ro2)
@@ -332,6 +358,7 @@ def kisa_vade(x, atr=None, seviye_bolgeleri=None, hacim_orani=None, bist=True, o
         taban_boyu = giris - float(x["Low"].iloc[-20:].min())
         h1 = hs[0]["alt"] if hs else _yuvarla(giris + 2 * (giris - zk), bist)
         h2 = hs[1]["alt"] if len(hs) > 1 else _yuvarla(giris + min(max(taban_boyu, 2 * (giris - zk)), 3 * (giris - zk)), bist)
+        h1, h2 = sorted((h1, h2))                          # tek direnç varken hesaplanan hedef daha yakın çıkabilir
         ro = _ro(giris, zk, h1, bist)
         ro2 = _ro(giris, zk, h2, bist)
         rok = _kar(ro, ro2)

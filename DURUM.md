@@ -320,3 +320,16 @@ eklendi (analiz_motoru: 1 alan + 5 satır; analiz_ekran: dosya sonuna 4 yeni fon
   Not: SARTNAME 2'deki "son 3 BOS/CHoCH varsayılan görünümde" şartı kullanıcı isteğiyle sade görünümde 1'e indi; tam görünüm anahtarda.
   Analist özetine 📈 momentum satırı (RSI, MACD histogramı ve yönü, Bollinger; yalnız yorum, karara girmez).
   Test: `test_sade_grafik_en_cok_4_etiket_ve_cakismaz`. AppTest iki görünümde hatasız. Grafiğin kendisi (JS) bulutta çizilemedi, gözle bakılmadı.
+
+## 21.12.2026 — TradingView formülleri ve Codex-1 grafiği (Claude, kullanıcı isteği)
+- Gösterge denetimi (50 hisse, Pine tanımlarıyla): SMA 20/50/200, RSI 14, MACD zaten aynıydı. Bollinger yanlıştı (OYAKC 18,45
+  yerine 33,40); `gostergeler.bollinger` artık tek kaynak: her pencere ayrı, bölen 20. ATR bilerek değişmedi (20/14 günlük basit
+  ortalama; ölçülmüş stop kuralları buna bağlı, TradingView'in RMA'sından en çok fiyatın %1,1'i kadar farklı).
+- `tepki_motoru`: üst üste binen bantlar birleşir (`_ayrik`), yön yuvarlanmış sınıra göre, hedef1 ≤ hedef2. Defter etiketi v2.
+  Ana karar kuralı (`analiz_motoru.karar`) DEĞİŞMEDİ; tepki/tetik hâlâ yalnız gözlem.
+- `vade_ekran.grafik_sade`: en yakın direnç zayıf da olsa çizilir.
+- Codex-1'den alınanlar: trader_grafik(.html), grafik_analizi, kisa_vade_grafik, trader_ozet/teknik/teyit, klasik_okuma,
+  islem_kalitesi, analist, acilis_riski, tv_* (Lightweight Charts, lisansıyla). Hisse sayfasının en üstünde, güncel veriyle.
+  Eski grafik, analist özeti ve diğer bütün bölümler altında duruyor. Codex klasörleri değiştirilmedi.
+- Uyarı: seviye keşif sınamasında (45 hisse, ~2 yıl) destek/direnç rastgele seviyeden iyi çıkmadı (%46,6'ya karşı %51,9).
+- Testler: tests/test_trader_grafik.py (yeni); test_eskiyle_ayni.py'de yalnız Bollinger karşılaştırması TradingView tanımına çevrildi.

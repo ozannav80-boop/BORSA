@@ -26,7 +26,7 @@ DEFTER = KOK / "kisa_vade_defteri.csv"
 KARNE = KOK / "olcum" / "sonuclar" / "kisa_vade_karnesi.json"
 ALAN = ["kayit", "veri_gunu", "sembol", "fiyat", "kod", "giris", "zarar_kes", "hedef1", "hedef2", "uygun", "etiket",
         "bolge_alt", "bolge_ust", "piyasa", "guc", "motor"]
-MOTOR = "tepki_motoru v1 (20.12.2026)"
+MOTOR = "tepki_motoru v2 (21.12.2026)"           # v2: üst üste binen bantlar birleşik, hedefler sıralı
 GECERLI, SURE = 10, 10
 
 

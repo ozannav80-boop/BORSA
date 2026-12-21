@@ -6335,6 +6335,15 @@ def analiz_karti(a, sembol, dtum):
     return True
 
 
+def trader_grafigi(a, dtum):
+    """Codex-1'den alınan grafik (TradingView Lightweight Charts). Fiyat buranın güncel verisi, karar a.karar; yeni karar üretmez."""
+    if not a.sembol.endswith(".IS") or not a.veri.get("yeterli"):
+        return None
+    import grafik_analizi
+    import trader_grafik
+    return trader_grafik.html(grafik_analizi.hazirla(a, dtum, benchmark_yukle("XU100.IS"), 42))
+
+
 def analiz_ilk_bakis(a, dtum, sembol, para):
     """Önce karar kartı (iki karar, kanıt, alım yeri, iptal; telefonda kaydırmadan görünür), yanında grafik; altında ayrıntı
     (anlatım, iki senaryo, 6 şart, merdiven, son BOS/CHoCH), 6 bölümlü Trader koçu ve Kendi planını değerlendir.
@@ -6342,6 +6351,9 @@ def analiz_ilk_bakis(a, dtum, sembol, para):
     import analiz_ekran as _ae
     import vade_ekran as _ve
     if not ha.guvenli(lambda: _ae.celiski(a)):           # en üstte analist özeti: kısa vade al/sat, destek/direnç (tutarlı tek kaynak)
+        yeni = ha.guvenli(lambda: trader_grafigi(a, dtum))
+        if yeni:                                         # tek cümle karar, seviyeler ve TradingView kütüphaneli grafik
+            st.iframe(yeni, height="content", alt="Etkileşimli günlük hisse grafiği")
         with st.container(border=True):
             st.markdown(_ve.analist_html(a), unsafe_allow_html=True)
     sol, sag = st.columns([2, 3], gap="medium")

@@ -25,7 +25,11 @@ def test_panel_gostergeleri(eski_panel, d):
     for a, b in zip(yp.adx(d), eski_panel.adx(d)):
         pd.testing.assert_series_equal(a, b)
     pd.testing.assert_series_equal(yp.obv(d), eski_panel.obv(d))
-    pd.testing.assert_frame_equal(yp.gostergeler(d), eski_panel.gostergeler(d))
+    yeni, eski, bb = yp.gostergeler(d), eski_panel.gostergeler(d), ["BBu", "BBl"]
+    pd.testing.assert_frame_equal(yeni.drop(columns=bb), eski.drop(columns=bb))
+    std = c.rolling(20).std(ddof=0)                        # 21.12.2026: Bollinger bilerek TradingView tanımına geçti (bölen 20)
+    pd.testing.assert_series_equal(yeni["BBu"], eski["SMA20"] + 2 * std, check_names=False)
+    pd.testing.assert_series_equal(yeni["BBl"], eski["SMA20"] - 2 * std, check_names=False)
 
 
 @pytest.mark.parametrize("d", VERILER)

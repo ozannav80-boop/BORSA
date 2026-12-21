@@ -54,6 +54,21 @@ def macd(c, hizli=12, yavas=26, sinyal=9):
     return line, sig, line - sig
 
 
+def bollinger(c, n=20, k=2):
+    """(orta, üst, alt). TradingView (ta.bb) tanımı: basit ortalama ± k × standart sapma (bölen n).
+
+    Her pencere ayrı hesaplanır: pandas'ın kayan sapması, çok eski düzeltilmiş dev fiyatlardan kalan yuvarlama hatasını
+    bugüne taşıyordu (OYAKC 21.12.2026 üst bant 18,45 yerine 33,40 çıkıyordu).
+    """
+    v = c.to_numpy(dtype=float)
+    orta, sapma = np.full(len(v), np.nan), np.full(len(v), np.nan)
+    if len(v) >= n:
+        p = np.lib.stride_tricks.sliding_window_view(v, n)
+        orta[n - 1:], sapma[n - 1:] = p.mean(axis=1), p.std(axis=1)
+    orta, sapma = pd.Series(orta, index=c.index), pd.Series(sapma, index=c.index)
+    return orta, orta + k * sapma, orta - k * sapma
+
+
 def gercek_aralik(d):
     """Gerçek aralık (True Range)."""
     c = d["Close"]
@@ -99,8 +114,7 @@ def gostergeler(df):
     c = d["Close"]
     for n in (20, 50, 100, 200):
         d[f"SMA{n}"] = sma(c, n)
-    std = c.rolling(20).std()
-    d["BBu"], d["BBl"] = d["SMA20"] + 2 * std, d["SMA20"] - 2 * std
+    _, d["BBu"], d["BBl"] = bollinger(c)
     d["RSI"] = rsi(c)
     d["MACD"], d["MACDs"], d["MACDh"] = macd(c)
     d["ATR"] = atr(d)
