@@ -1,0 +1,100 @@
+"""Veri motoru: fiyat tablosunu denetler, açık mumu ayırır, güvenilir olup olmadığını söyler.
+
+Kaynak yfinance günlük verisidir: 15 dakika kadar gecikmelidir, emir defteri ve gerçek işlem akışı İÇERMEZ.
+Fiyat adımı tablosu olcum/maliyet.py'dedir. Bilinmeyen borsa kuralı burada uydurulmaz.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from typing import TypedDict
+
+import numpy as np
+import pandas as pd
+
+from olcum.maliyet import fiyat_adimi
+
+KOLON = ["Open", "High", "Low", "Close", "Volume"]
+EN_AZ_GUN = 260            # 200 günlük ortalama ve eğimi için
+KAPANIS = (18, 10)         # BIST kapanış seansı sonu
+
+
+class VeriRaporu(TypedDict):
+    yeterli: bool
+    kalite: str            # iyi / orta / zayıf
+    notlar: list[str]
+    acik_mum: dict | None
+    son_gun: pd.Timestamp | None
+    gun: int
+    hacim_var: bool
+
+
+def simdi_tr() -> datetime:
+    return (datetime.now(timezone.utc) + timedelta(hours=3)).replace(tzinfo=None)
+
+
+def adima_yuvarla(fiyat: float, yon: int = 0) -> float:
+    """Fiyatı BIST fiyat adımına oturtur. yon: +1 yukarı, -1 aşağı, 0 en yakın."""
+    a = fiyat_adimi(fiyat)
+    k = fiyat / a
+    n = np.ceil(k - 1e-6) if yon > 0 else np.floor(k + 1e-6) if yon < 0 else np.round(k)
+    return round(float(n * a), 2)
+
+
+def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = True) -> tuple[pd.DataFrame, VeriRaporu]:
+    """Dönüş: (yalnız kapanmış ve geçerli mumlar, rapor). Hatalı satır düzeltilmez, atılır ve yazılır."""
+    simdi = simdi or simdi_tr()
+    bos: VeriRaporu = dict(yeterli=False, kalite="zayıf", notlar=["Fiyat verisi yok."], acik_mum=None, son_gun=None, gun=0, hacim_var=False)
+    if d is None or not len(d) or not set(KOLON) <= set(d.columns):
+        return pd.DataFrame(columns=KOLON, dtype=float), bos
+    x = d[KOLON].astype(float).copy()
+    idx = pd.DatetimeIndex(x.index)
+    x.index = (idx.tz_localize(None) if idx.tz is not None else idx).normalize()
+    notlar, ceza = [], 0
+    if x.index.duplicated().any():
+        notlar.append("Aynı gün iki kez vardı; son kayıt kullanıldı.")
+        ceza += 1
+    x = x[~x.index.duplicated(keep="last")].sort_index()
+    dolu = x["Close"].notna()
+    if dolu.any() and not dolu.iloc[-1]:                                        # kaynak son günü boş veriyor (gece bakımı ya da işlem yok)
+        eksik = x.index[-1]
+        x = x.loc[:dolu[dolu].index[-1]]
+        if eksik.date() < simdi.date() or (simdi.hour, simdi.minute) >= KAPANIS:
+            notlar.append(f"{eksik:%d.%m.%Y} kapanışı kaynakta henüz yok; analiz {x.index[-1]:%d.%m.%Y} kapanışına göre.")
+    f = x[["Open", "High", "Low", "Close"]]
+    kotu = ~np.isfinite(f).all(axis=1) | (f <= 0).any(axis=1) | (x["High"] < f[["Open", "Close", "Low"]].max(axis=1) * 0.999) | \
+        (x["Low"] > f[["Open", "Close", "High"]].min(axis=1) * 1.001)
+    if kotu.tail(EN_AZ_GUN).any():
+        notlar.append(f"Son bir yılda {int(kotu.tail(EN_AZ_GUN).sum())} hatalı mum atıldı.")
+        ceza += 1
+    x = x[~kotu]
+    x["High"], x["Low"] = x[["Open", "High", "Low", "Close"]].max(axis=1), x[["Open", "High", "Low", "Close"]].min(axis=1)
+    x["Volume"] = x["Volume"].fillna(0).clip(lower=0)
+    if not len(x):
+        return x, bos
+    acik = None
+    if x.index[-1].date() == simdi.date() and (simdi.hour, simdi.minute) < KAPANIS and simdi.weekday() < 5:
+        acik = {k: float(v) for k, v in x.iloc[-1].items()}
+        x = x.iloc[:-1]
+        notlar.append("Bugünkü mum henüz kapanmadı; karar dünkü kapanışa göredir.")
+    if not len(x):
+        return x, {**bos, "acik_mum": acik}
+    sic = x["Close"].pct_change().tail(EN_AZ_GUN)
+    sic = sic[sic.abs() > (0.105 if bist else 0.35)]
+    if len(sic):
+        notlar.append("Olağan dışı fiyat sıçraması: " + ", ".join(f"{t:%d.%m.%Y} (%{v * 100:+.0f})" for t, v in sic.tail(3).items())
+                      + ". Bölünme ya da veri hatası olabilir; eski seviyelere temkinli bak.")
+        ceza += 2
+    hv = x["Volume"].tail(60)
+    hacim_var = bool((hv > 0).mean() >= 0.8)
+    if not hacim_var:
+        notlar.append("Hacim verisi eksik; hacme dayalı okuma yapılmadı.")
+        ceza += 1
+    gecen = (simdi.date() - x.index[-1].date()).days
+    if gecen > 5:
+        notlar.append(f"Son veri {x.index[-1]:%d.%m.%Y} tarihli: güncel değil.")
+        ceza += 2
+    if len(x) < EN_AZ_GUN:
+        notlar.append(f"Yalnız {len(x)} günlük geçmiş var; en az {EN_AZ_GUN} gün gerekir.")
+        ceza += 2
+    return x, dict(yeterli=len(x) >= EN_AZ_GUN and gecen <= 10, kalite="iyi" if ceza == 0 else "orta" if ceza <= 2 else "zayıf", notlar=notlar,
+                   acik_mum=acik, son_gun=x.index[-1], gun=len(x), hacim_var=hacim_var)

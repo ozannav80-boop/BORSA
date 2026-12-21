@@ -18,6 +18,15 @@ def puan(guc=None, kazanc=None, deger=None):
     return float(np.mean([50 if z is None or not np.isfinite(z) else z for z in v]))
 
 
+def motor_puani(p: dict):
+    """Kararda kullanılan puan. PLAN 47 T2: üç sütunlu puan sınavı geçtiyse o, geçmediyse yalnız göreli güç."""
+    from kurum.olasilik import sonuc
+    if sonuc().get("t2", {}).get("gecti"):
+        return puan(p.get("guc"), p.get("kazanc"), p.get("deger"))
+    g = p.get("guc")
+    return None if g is None or not np.isfinite(g) else float(g)
+
+
 def tetik(o, once):
     """Bugün bir alım yeri çalıştı mı? once: DÜNKÜ okuma (seviyeler dünden sabittir; bugünün mumu kendi seviyesini oluşturamaz).
     Dönüş: ('yukari' | 'cekilme' | None, plan)."""

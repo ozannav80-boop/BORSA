@@ -1,0 +1,9040 @@
+{
+"tarih": "2026-12-21",
+"kaynak": "Yahoo Finance",
+"hisseler": {
+"AEFES.IS": {
+"sembol": "AEFES.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 15384189000.0,
+"brut": 53555625000.0,
+"gelir": 155060052000.0,
+"faaliyet": 35284624000.0,
+"faiz": 5462601000.0,
+"aktif": 268244570000.0,
+"uzun_borc": 41313826000.0,
+"donen": 85826237000.0,
+"kisa_borc": 69258939000.0,
+"pay": 5921052630.0,
+"ozkaynak": 64532601000.0,
+"isletme_nakit": 14550131000.0,
+"serbest": 5442902000.0
+},
+"2023-12-31": {
+"kar": 31949541000.0,
+"brut": 85183863000.0,
+"gelir": 230829114000.0,
+"faaliyet": 69557462000.0,
+"faiz": 9708354000.0,
+"aktif": 382930193000.0,
+"uzun_borc": 50963732000.0,
+"donen": 130126100000.0,
+"kisa_borc": 113333758000.0,
+"pay": 5921052630.0,
+"ozkaynak": 93207794000.0,
+"isletme_nakit": 34409262000.0,
+"serbest": 19103436000.0
+},
+"2024-12-31": {
+"kar": 17169224000.0,
+"brut": 119122059000.0,
+"gelir": 302824515000.0,
+"faaliyet": 59430974000.0,
+"faiz": 18859279000.0,
+"aktif": 461029120000.0,
+"uzun_borc": 58968787000.0,
+"donen": 158767687000.0,
+"kisa_borc": 140482014000.0,
+"pay": 5921052630.0,
+"ozkaynak": 110003109000.0,
+"isletme_nakit": 42426457000.0,
+"serbest": 17595497000.0
+},
+"2025-12-31": {
+"kar": 8956856000.0,
+"brut": 91925944000.0,
+"gelir": 243847131000.0,
+"faaliyet": 44817864000.0,
+"faiz": 19215019000.0,
+"aktif": 413578419000.0,
+"uzun_borc": 54517646000.0,
+"donen": 109123335000.0,
+"kisa_borc": 105736063000.0,
+"pay": 5921052630.0,
+"ozkaynak": 108611239000.0,
+"isletme_nakit": 34153496000.0,
+"serbest": 15042422000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2018-11-06 22:00",
+"beklenen": 0.02,
+"gerceklesen": -0.01,
+"surpriz": -127.5
+},
+{
+"tarih": "2019-02-28 22:00",
+"beklenen": 0.04,
+"gerceklesen": 0.02,
+"surpriz": -32.49
+},
+{
+"tarih": "2019-05-09 00:00",
+"beklenen": -0.02,
+"gerceklesen": -0.03,
+"surpriz": -86.56
+},
+{
+"tarih": "2021-02-25 23:00",
+"beklenen": 0.02,
+"gerceklesen": 0.01,
+"surpriz": -14.24
+},
+{
+"tarih": "2021-05-05 22:00",
+"beklenen": 0.02,
+"gerceklesen": 0.05,
+"surpriz": 126.59
+},
+{
+"tarih": "2021-08-12 21:00",
+"beklenen": 0.07,
+"gerceklesen": 0.07,
+"surpriz": -2.62
+},
+{
+"tarih": "2021-11-04 18:00",
+"beklenen": 0.09,
+"gerceklesen": 0.09,
+"surpriz": 6.8
+},
+{
+"tarih": "2022-02-23 21:00",
+"beklenen": null,
+"gerceklesen": -0.03,
+"surpriz": -1774.62
+},
+{
+"tarih": "2022-05-09 19:00",
+"beklenen": -0.01,
+"gerceklesen": -0.02,
+"surpriz": -178.62
+},
+{
+"tarih": "2022-08-10 20:00",
+"beklenen": 0.16,
+"gerceklesen": 0.24,
+"surpriz": 55.37
+},
+{
+"tarih": "2022-11-02 19:00",
+"beklenen": 0.21,
+"gerceklesen": 0.35,
+"surpriz": 63.65
+},
+{
+"tarih": "2023-02-28 19:00",
+"beklenen": 0.04,
+"gerceklesen": 0.01,
+"surpriz": -74.9
+},
+{
+"tarih": "2023-05-03 20:00",
+"beklenen": 0.1,
+"gerceklesen": 0.07,
+"surpriz": -33.25
+},
+{
+"tarih": "2023-08-08 18:00",
+"beklenen": 0.32,
+"gerceklesen": 0.49,
+"surpriz": 53.13
+},
+{
+"tarih": "2023-11-01 19:00",
+"beklenen": 0.49,
+"gerceklesen": 0.8,
+"surpriz": 64.57
+},
+{
+"tarih": "2024-03-21 23:00",
+"beklenen": 0.18,
+"gerceklesen": 2.38,
+"surpriz": 1199.33
+},
+{
+"tarih": "2024-05-23 18:00",
+"beklenen": 0.24,
+"gerceklesen": 0.53,
+"surpriz": 119.98
+},
+{
+"tarih": "2024-08-20 20:00",
+"beklenen": 0.77,
+"gerceklesen": 0.67,
+"surpriz": -13.03
+},
+{
+"tarih": "2024-11-05 20:00",
+"beklenen": 1.03,
+"gerceklesen": 1.01,
+"surpriz": -1.97
+},
+{
+"tarih": "2025-03-05 20:00",
+"beklenen": 0.34,
+"gerceklesen": -0.08,
+"surpriz": -124.6
+},
+{
+"tarih": "2025-08-12 23:00",
+"beklenen": 0.69,
+"gerceklesen": 0.69,
+"surpriz": -0.96
+},
+{
+"tarih": "2025-11-05 19:00",
+"beklenen": 0.88,
+"gerceklesen": 0.89,
+"surpriz": 1.05
+},
+{
+"tarih": "2026-03-05 23:00",
+"beklenen": null,
+"gerceklesen": -0.44,
+"surpriz": -33321.05
+}
+],
+"sonraki": "2027-03-04",
+"ad": "Anadolu Efes Biracilik ve Malt Sanayii Anonim Sirketi",
+"sektor_y": "Consumer Defensive",
+"endustri": "Beverages - Non-Alcoholic",
+"fiyat": 14.95,
+"piyasa_degeri": 88519737344.0,
+"fk": 9.402515,
+"ileri_fk": 0.48952192,
+"pddd": 0.6143415,
+"fd_favok": 6.906,
+"fd": 273991876608.0,
+"roe": 0.058730002,
+"roa": 0.03642,
+"net_marj": 0.023829998,
+"favok_marj": 0.15819,
+"brut_marj": 0.37857,
+"borc_oz": 36.43,
+"cari": 1.082,
+"nakit": 51651428352.0,
+"borc": 101602418688.0,
+"favok": 39671742464.0,
+"gelir": 250791772160.0,
+"gelir_buyume": -0.006,
+"kar_buyume": -0.358,
+"nakit_akisi": 16612487168.0,
+"eps": 1.59,
+"ileri_eps": 30.54,
+"defter": 24.335,
+"adet": 5921052630.0,
+"temettu": 2.25,
+"hedef": 26.41625,
+"hedef_alt": 20.1,
+"hedef_ust": 33.0,
+"hedef_medyan": 27.0,
+"analist": 8.0,
+"tavsiye": 1.77778,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"AKBNK.IS": {
+"sembol": "AKBNK.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 60025707000.0,
+"gelir": 111772356000.0,
+"faiz": 52685992000.0,
+"aktif": 1147294180000.0,
+"pay": 5200000000.0,
+"ozkaynak": 153605870000.0,
+"isletme_nakit": 30857462000.0,
+"serbest": 26677194000.0
+},
+"2023-12-31": {
+"kar": 66496235000.0,
+"gelir": 150431745000.0,
+"faiz": 162542255000.0,
+"aktif": 1904769488000.0,
+"pay": 5200000000.0,
+"ozkaynak": 211218707000.0,
+"isletme_nakit": 147879698000.0,
+"serbest": 140530645000.0
+},
+"2024-12-31": {
+"kar": 42366116000.0,
+"gelir": 160261678000.0,
+"faiz": 428754559000.0,
+"aktif": 2653105361000.0,
+"pay": 5200000000.0,
+"ozkaynak": 240371214000.0,
+"isletme_nakit": 35667187000.0,
+"serbest": 25628858000.0
+},
+"2025-12-31": {
+"kar": 57254821000.0,
+"gelir": 230092544000.0,
+"faiz": 545715623000.0,
+"aktif": 3558949685000.0,
+"pay": 5200000000.0,
+"ozkaynak": 310187272000.0,
+"isletme_nakit": -17579446000.0,
+"serbest": -31268098000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2021-02-02 17:00",
+"beklenen": 0.23,
+"gerceklesen": 0.36,
+"surpriz": 54.78
+},
+{
+"tarih": "2021-04-28 18:00",
+"beklenen": 0.25,
+"gerceklesen": 0.39,
+"surpriz": 56.0
+},
+{
+"tarih": "2021-07-28 18:00",
+"beklenen": 0.38,
+"gerceklesen": 0.41,
+"surpriz": 6.58
+},
+{
+"tarih": "2021-10-26 18:00",
+"beklenen": 0.48,
+"gerceklesen": 0.62,
+"surpriz": 29.89
+},
+{
+"tarih": "2022-02-01 18:00",
+"beklenen": 0.67,
+"gerceklesen": 0.92,
+"surpriz": 38.26
+},
+{
+"tarih": "2022-04-27 17:00",
+"beklenen": 1.13,
+"gerceklesen": 1.55,
+"surpriz": 36.99
+},
+{
+"tarih": "2022-07-27 17:00",
+"beklenen": 1.55,
+"gerceklesen": 2.52,
+"surpriz": 62.45
+},
+{
+"tarih": "2022-10-26 18:00",
+"beklenen": 2.19,
+"gerceklesen": 3.28,
+"surpriz": 50.01
+},
+{
+"tarih": "2023-01-31 16:00",
+"beklenen": 2.01,
+"gerceklesen": 4.19,
+"surpriz": 108.42
+},
+{
+"tarih": "2023-04-26 17:00",
+"beklenen": 1.65,
+"gerceklesen": 2.06,
+"surpriz": 24.48
+},
+{
+"tarih": "2023-07-26 22:00",
+"beklenen": 1.98,
+"gerceklesen": 3.91,
+"surpriz": 97.64
+},
+{
+"tarih": "2023-10-26 15:00",
+"beklenen": 2.01,
+"gerceklesen": 3.93,
+"surpriz": 95.96
+},
+{
+"tarih": "2024-02-01 16:00",
+"beklenen": 3.12,
+"gerceklesen": 2.89,
+"surpriz": -7.28
+},
+{
+"tarih": "2024-04-30 17:00",
+"beklenen": 2.55,
+"gerceklesen": 2.54,
+"surpriz": -0.54
+},
+{
+"tarih": "2024-07-29 17:00",
+"beklenen": 2.47,
+"gerceklesen": 2.1,
+"surpriz": -15.14
+},
+{
+"tarih": "2024-10-24 17:00",
+"beklenen": 2.66,
+"gerceklesen": 1.74,
+"surpriz": -34.62
+},
+{
+"tarih": "2025-01-30 18:00",
+"beklenen": 1.85,
+"gerceklesen": 1.78,
+"surpriz": -3.89
+},
+{
+"tarih": "2025-04-25 22:00",
+"beklenen": 1.73,
+"gerceklesen": 2.64,
+"surpriz": 52.66
+},
+{
+"tarih": "2025-07-30 01:00",
+"beklenen": 3.1,
+"gerceklesen": 2.14,
+"surpriz": -31.0
+},
+{
+"tarih": "2025-10-23 18:00",
+"beklenen": 2.32,
+"gerceklesen": 2.71,
+"surpriz": 16.59
+},
+{
+"tarih": "2026-02-02 17:00",
+"beklenen": 3.59,
+"gerceklesen": 3.51,
+"surpriz": -2.2
+},
+{
+"tarih": "2026-04-28 18:00",
+"beklenen": 3.56,
+"gerceklesen": 3.68,
+"surpriz": 3.41
+},
+{
+"tarih": "2026-07-28 03:00",
+"beklenen": 2.99,
+"gerceklesen": 2.92,
+"surpriz": -2.32
+},
+{
+"tarih": "2026-10-27 17:00",
+"beklenen": 2.98,
+"gerceklesen": 2.23,
+"surpriz": -25.14
+}
+],
+"sonraki": "2027-02-02",
+"ad": "Akbank T.A.S.",
+"sektor_y": "Financial Services",
+"endustri": "Banks - Regional",
+"fiyat": 58.85,
+"piyasa_degeri": 306019991552.0,
+"fk": 4.761327,
+"ileri_fk": 3.3667047,
+"pddd": 0.92980266,
+"fd_favok": null,
+"fd": 970056400896.0,
+"roe": 0.21147,
+"roa": 0.0173,
+"net_marj": 0.27286,
+"favok_marj": 0.0,
+"brut_marj": 0.0,
+"borc_oz": null,
+"cari": null,
+"nakit": 307489996800.0,
+"borc": 979863011328.0,
+"favok": null,
+"gelir": 235581554688.0,
+"gelir_buyume": 0.195,
+"kar_buyume": -0.178,
+"nakit_akisi": null,
+"eps": 12.36,
+"ileri_eps": 17.48,
+"defter": 63.293,
+"adet": 5200000000.0,
+"temettu": 3.86,
+"hedef": 87.53929,
+"hedef_alt": 71.5,
+"hedef_ust": 103.6,
+"hedef_medyan": 87.9,
+"analist": 14.0,
+"tavsiye": 1.8,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"AKSEN.IS": {
+"sembol": "AKSEN.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 5581565888.0,
+"brut": 10591006620.0,
+"gelir": 87101671476.0,
+"faaliyet": 9894733836.0,
+"faiz": 1737880617.0,
+"aktif": 55203703045.0,
+"uzun_borc": 6237181973.0,
+"donen": 18806748271.0,
+"kisa_borc": 13155653440.0,
+"pay": 1226338236.0,
+"ozkaynak": 29529938061.0,
+"isletme_nakit": 1148686300.0,
+"serbest": -2206884553.0
+},
+"2023-12-31": {
+"kar": 7935940468.0,
+"brut": 10417597562.0,
+"gelir": 50781705280.0,
+"faaliyet": 12480166458.0,
+"faiz": 2169261757.0,
+"aktif": 80573109117.0,
+"uzun_borc": 7331120938.0,
+"donen": 24675465416.0,
+"kisa_borc": 19875543884.0,
+"pay": 1226338236.0,
+"ozkaynak": 45810491186.0,
+"isletme_nakit": 7602549874.0,
+"serbest": 4862093970.0
+},
+"2024-12-31": {
+"kar": 2627313791.0,
+"brut": 8754153044.0,
+"gelir": 41412051265.0,
+"faaliyet": 9934177042.0,
+"faiz": 3784210043.0,
+"aktif": 108342312386.0,
+"uzun_borc": 19182193304.0,
+"donen": 19390517893.0,
+"kisa_borc": 28422249759.0,
+"pay": 1226338236.0,
+"ozkaynak": 53201282506.0,
+"isletme_nakit": 16497236800.0,
+"serbest": -7771702286.0
+},
+"2025-12-31": {
+"kar": 3652368390.0,
+"brut": 10544729999.0,
+"gelir": 42385314361.0,
+"faaliyet": 9282853611.0,
+"faiz": 1766581142.0,
+"aktif": 129590455824.0,
+"uzun_borc": 34450834157.0,
+"donen": 19990857936.0,
+"kisa_borc": 26237982428.0,
+"pay": 1226338236.0,
+"ozkaynak": 59559759570.0,
+"isletme_nakit": 11802365249.0,
+"serbest": -6515672808.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "Aksa Enerji Üretim A.S.",
+"sektor_y": "Utilities",
+"endustri": "Utilities - Independent Power Producers",
+"fiyat": 63.25,
+"piyasa_degeri": 77565886464.0,
+"fk": 19.166666,
+"ileri_fk": 11.416967,
+"pddd": 1.055081,
+"fd_favok": 12.63,
+"fd": 157464494080.0,
+"roe": 0.06163,
+"roa": 0.0364,
+"net_marj": 0.08923,
+"favok_marj": 0.33311,
+"brut_marj": 0.30953,
+"borc_oz": 96.145,
+"cari": 0.598,
+"nakit": 3770305280.0,
+"borc": 76965928960.0,
+"favok": 12467561472.0,
+"gelir": 37427392512.0,
+"gelir_buyume": 0.156,
+"kar_buyume": 0.277,
+"nakit_akisi": -12852336640.0,
+"eps": 3.3,
+"ileri_eps": 5.54,
+"defter": 59.948,
+"adet": 1226338236.0,
+"temettu": 0.0,
+"hedef": 117.73756,
+"hedef_alt": 109.0,
+"hedef_ust": 136.60538,
+"hedef_medyan": 115.26,
+"analist": 6.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"ALARK.IS": {
+"sembol": "ALARK.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 16706224701.0,
+"brut": 1659947579.0,
+"gelir": 12271876777.0,
+"faaliyet": 16563650493.0,
+"faiz": 129950817.0,
+"aktif": 51831923975.0,
+"uzun_borc": 186928083.0,
+"donen": 14786673218.0,
+"kisa_borc": 12322880517.0,
+"pay": 434526825.0,
+"ozkaynak": 35004659540.0,
+"isletme_nakit": 1693665302.0,
+"serbest": 1343556013.0
+},
+"2023-12-31": {
+"kar": 9565558000.0,
+"brut": 993533000.0,
+"gelir": 11977992000.0,
+"faaliyet": 11074634000.0,
+"faiz": 1229309000.0,
+"aktif": 112176883000.0,
+"uzun_borc": 745021000.0,
+"donen": 29679656000.0,
+"kisa_borc": 24880134000.0,
+"pay": 434526825.0,
+"ozkaynak": 77480219000.0,
+"isletme_nakit": 3975876000.0,
+"serbest": -657119000.0
+},
+"2024-12-31": {
+"kar": 2794450000.0,
+"brut": 424554000.0,
+"gelir": 9945559000.0,
+"faaliyet": 8735436000.0,
+"faiz": 4679821000.0,
+"aktif": 122956401000.0,
+"uzun_borc": 9992466000.0,
+"donen": 25445225000.0,
+"kisa_borc": 24913215000.0,
+"pay": 434526825.0,
+"ozkaynak": 78619876000.0,
+"isletme_nakit": 1654057000.0,
+"serbest": -6604099000.0
+},
+"2025-12-31": {
+"kar": -1223149000.0,
+"brut": 174929000.0,
+"gelir": 8669090000.0,
+"faaliyet": 6933636000.0,
+"faiz": 7964341000.0,
+"aktif": 125613521000.0,
+"uzun_borc": 12728067000.0,
+"donen": 21834225000.0,
+"kisa_borc": 26537228000.0,
+"pay": 434526825.0,
+"ozkaynak": 74362584000.0,
+"isletme_nakit": -1159807000.0,
+"serbest": -14995536000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2013-08-26 22:00",
+"beklenen": 0.09,
+"gerceklesen": 0.12,
+"surpriz": 33.51
+},
+{
+"tarih": "2013-11-11 19:00",
+"beklenen": 0.07,
+"gerceklesen": 0.2,
+"surpriz": 175.71
+},
+{
+"tarih": "2014-03-11 00:00",
+"beklenen": 0.05,
+"gerceklesen": 0.07,
+"surpriz": 41.02
+},
+{
+"tarih": "2014-05-12 20:00",
+"beklenen": 0.05,
+"gerceklesen": 0.05,
+"surpriz": 15.6
+},
+{
+"tarih": "2014-08-18 21:00",
+"beklenen": 0.1,
+"gerceklesen": -0.01,
+"surpriz": -109.48
+},
+{
+"tarih": "2015-08-18 21:00",
+"beklenen": 0.08,
+"gerceklesen": -0.02,
+"surpriz": -125.99
+}
+],
+"sonraki": null,
+"ad": "Alarko Holding A.S.",
+"sektor_y": "Industrials",
+"endustri": "Conglomerates",
+"fiyat": 107.3,
+"piyasa_degeri": 44693327872.0,
+"fk": 6.92705,
+"ileri_fk": 4.196324,
+"pddd": 0.44438556,
+"fd_favok": 19.097,
+"fd": 65943240704.0,
+"roe": 0.06192,
+"roa": 0.00796,
+"net_marj": 0.15729,
+"favok_marj": 0.08923,
+"brut_marj": 0.19071,
+"borc_oz": 39.411,
+"cari": 1.123,
+"nakit": 26916853760.0,
+"borc": 41920950272.0,
+"favok": 3453020928.0,
+"gelir": 38695956480.0,
+"gelir_buyume": 7.327,
+"kar_buyume": -0.382,
+"nakit_akisi": -28335532032.0,
+"eps": 15.49,
+"ileri_eps": 25.57,
+"defter": 241.457,
+"adet": 416526825.0,
+"temettu": 2.97,
+"hedef": 181.665,
+"hedef_alt": 170.0,
+"hedef_ust": 192.97,
+"hedef_medyan": 181.845,
+"analist": 4.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"ASELS.IS": {
+"sembol": "ASELS.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 1281963000.0,
+"brut": 17833262000.0,
+"gelir": 66860171000.0,
+"faaliyet": 1123760000.0,
+"faiz": 2035985000.0,
+"aktif": 144802627000.0,
+"uzun_borc": 1762548000.0,
+"donen": 72918181000.0,
+"kisa_borc": 51665811000.0,
+"pay": 4560000000.0,
+"ozkaynak": 79850889000.0,
+"isletme_nakit": 12044475000.0,
+"serbest": -124135000.0
+},
+"2023-12-31": {
+"kar": 10525898000.0,
+"brut": 29027612000.0,
+"gelir": 106252343000.0,
+"faaliyet": 14880877000.0,
+"faiz": 4471698000.0,
+"aktif": 217402501000.0,
+"uzun_borc": 1630905000.0,
+"donen": 105228911000.0,
+"kisa_borc": 72447236000.0,
+"pay": 4560000000.0,
+"ozkaynak": 126058597000.0,
+"isletme_nakit": 12091527000.0,
+"serbest": -5880117000.0
+},
+"2024-12-31": {
+"kar": 20024831000.0,
+"brut": 49946020000.0,
+"gelir": 157339507000.0,
+"faaliyet": 16596134000.0,
+"faiz": 5776794000.0,
+"aktif": 317802518000.0,
+"uzun_borc": 12731534000.0,
+"donen": 138901174000.0,
+"kisa_borc": 91312082000.0,
+"pay": 4560000000.0,
+"ozkaynak": 183640090000.0,
+"isletme_nakit": 28033716000.0,
+"serbest": 155098000.0
+},
+"2025-12-31": {
+"kar": 29949517000.0,
+"brut": 57427030000.0,
+"gelir": 180444938000.0,
+"faaliyet": 32641828000.0,
+"faiz": 6251216000.0,
+"aktif": 431587329000.0,
+"uzun_borc": 5028364000.0,
+"donen": 174984061000.0,
+"kisa_borc": 126229330000.0,
+"pay": 4560000000.0,
+"ozkaynak": 250430356000.0,
+"isletme_nakit": 48901969000.0,
+"serbest": 10733502000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2026-10-27 18:00",
+"beklenen": 2.04,
+"gerceklesen": 2.46,
+"surpriz": 20.66
+}
+],
+"sonraki": "2027-02-23",
+"ad": "ASELSAN Elektronik Sanayi ve Ticaret Anonim Sirketi",
+"sektor_y": "Industrials",
+"endustri": "Aerospace & Defense",
+"fiyat": 358.5,
+"piyasa_degeri": 1634759999488.0,
+"fk": 36.50713,
+"ileri_fk": 17.180452,
+"pddd": 4.8802733,
+"fd_favok": 29.445,
+"fd": 1675636375552.0,
+"roe": 0.15628,
+"roa": 0.0647,
+"net_marj": 0.19298,
+"favok_marj": 0.26587,
+"brut_marj": 0.31996,
+"borc_oz": 25.585,
+"cari": 1.45,
+"nakit": 31845163008.0,
+"borc": 87008083968.0,
+"favok": 56907354112.0,
+"gelir": 214040756224.0,
+"gelir_buyume": 0.351,
+"kar_buyume": 0.816,
+"nakit_akisi": -95344918528.0,
+"eps": 9.82,
+"ileri_eps": null,
+"defter": 73.459,
+"adet": 4560000000.0,
+"temettu": 0.12,
+"hedef": 468.6182,
+"hedef_alt": 341.0,
+"hedef_ust": 625.0,
+"hedef_medyan": 455.6,
+"analist": 11.0,
+"tavsiye": 1.72727,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"ASTOR.IS": {
+"sembol": "ASTOR.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 2040490155.0,
+"brut": 4185251821.0,
+"gelir": 13783507804.0,
+"faaliyet": 3148162647.0,
+"faiz": 865112878.0,
+"aktif": 11810564733.0,
+"uzun_borc": 252848601.0,
+"donen": 8528322665.0,
+"kisa_borc": 4829626863.0,
+"pay": 998000000.0,
+"ozkaynak": 6685027406.0,
+"isletme_nakit": 613050514.0,
+"serbest": 208295504.0
+},
+"2023-12-31": {
+"kar": 6639007854.0,
+"brut": 9351924232.0,
+"gelir": 24420785951.0,
+"faaliyet": 8293183199.0,
+"faiz": 736094697.0,
+"aktif": 27076576340.0,
+"uzun_borc": 121199157.0,
+"donen": 18818855765.0,
+"kisa_borc": 9242020130.0,
+"pay": 998000000.0,
+"ozkaynak": 17670249461.0,
+"isletme_nakit": 5799052647.0,
+"serbest": 3142309706.0
+},
+"2024-12-31": {
+"kar": 6577182537.0,
+"brut": 12051941418.0,
+"gelir": 34848864657.0,
+"faaliyet": 7616537800.0,
+"faiz": 880576636.0,
+"aktif": 39990126958.0,
+"uzun_borc": 49907711.0,
+"donen": 27639968288.0,
+"kisa_borc": 12618263210.0,
+"pay": 998000000.0,
+"ozkaynak": 27257461985.0,
+"isletme_nakit": 10219484340.0,
+"serbest": 5372323306.0
+},
+"2025-12-31": {
+"kar": 7668909328.0,
+"brut": 13039821956.0,
+"gelir": 35290767390.0,
+"faaliyet": 9054049114.0,
+"faiz": 1261597205.0,
+"aktif": 50684431646.0,
+"uzun_borc": 0.0,
+"donen": 35814744751.0,
+"kisa_borc": 17317024155.0,
+"pay": 998000000.0,
+"ozkaynak": 33280133403.0,
+"isletme_nakit": 2756906505.0,
+"serbest": -1800099562.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "Astor Enerji A.S.",
+"sektor_y": "Industrials",
+"endustri": "Electrical Equipment & Parts",
+"fiyat": 145.9,
+"piyasa_degeri": 145608196096.0,
+"fk": 31.78649,
+"ileri_fk": 8.47921,
+"pddd": 3.5622723,
+"fd_favok": 11.893,
+"fd": 161871773696.0,
+"roe": 0.09039,
+"roa": 0.13028,
+"net_marj": 0.07922,
+"favok_marj": 0.33995998,
+"brut_marj": 0.39431,
+"borc_oz": 19.524,
+"cari": 1.515,
+"nakit": 7884535296.0,
+"borc": 7980508160.0,
+"favok": 13611072512.0,
+"gelir": 40037191680.0,
+"gelir_buyume": 0.333,
+"kar_buyume": null,
+"nakit_akisi": -4537677824.0,
+"eps": 4.59,
+"ileri_eps": null,
+"defter": 40.957,
+"adet": 998000000.0,
+"temettu": 1.35,
+"hedef": 371.836,
+"hedef_alt": 272.0,
+"hedef_ust": 431.0,
+"hedef_medyan": 367.28,
+"analist": 5.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"BIMAS.IS": {
+"sembol": "BIMAS.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 16596239000.0,
+"brut": 42070565000.0,
+"gelir": 279252910000.0,
+"faaliyet": 21528739000.0,
+"faiz": 2235707000.0,
+"aktif": 126100954000.0,
+"donen": 46717906000.0,
+"kisa_borc": 47471057000.0,
+"pay": 1195684016.0,
+"ozkaynak": 57748457000.0,
+"isletme_nakit": 16722063000.0,
+"serbest": 8379756000.0
+},
+"2023-12-31": {
+"kar": 22293141000.0,
+"brut": 74618783000.0,
+"gelir": 474200415000.0,
+"faaliyet": 35505804000.0,
+"faiz": 3678063000.0,
+"aktif": 213872217000.0,
+"donen": 78627174000.0,
+"kisa_borc": 78071363000.0,
+"pay": 1194000000.0,
+"ozkaynak": 99783031000.0,
+"isletme_nakit": 30234533000.0,
+"serbest": 15053514000.0
+},
+"2024-12-31": {
+"kar": 24328622000.0,
+"brut": 118872662000.0,
+"gelir": 680072863000.0,
+"faaliyet": 40221749000.0,
+"faiz": 6276706000.0,
+"aktif": 308708004000.0,
+"donen": 96914519000.0,
+"kisa_borc": 97741409000.0,
+"pay": 1190000000.0,
+"ozkaynak": 153981881000.0,
+"isletme_nakit": 40843784000.0,
+"serbest": 16691407000.0
+},
+"2025-12-31": {
+"kar": 18632108000.0,
+"brut": 139446710000.0,
+"gelir": 721062506000.0,
+"faaliyet": 39363309000.0,
+"faiz": 7770577000.0,
+"aktif": 338093384000.0,
+"donen": 111487229000.0,
+"kisa_borc": 108356980000.0,
+"pay": 1185780000.0,
+"ozkaynak": 165584579000.0,
+"isletme_nakit": 40903032000.0,
+"serbest": 19620346000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2020-08-18 21:00",
+"beklenen": 0.35,
+"gerceklesen": 0.57,
+"surpriz": 64.58
+},
+{
+"tarih": "2020-11-09 15:00",
+"beklenen": 0.61,
+"gerceklesen": 0.54,
+"surpriz": -11.73
+},
+{
+"tarih": "2021-03-08 18:00",
+"beklenen": 0.32,
+"gerceklesen": 0.69,
+"surpriz": 116.21
+},
+{
+"tarih": "2021-05-06 18:00",
+"beklenen": 0.55,
+"gerceklesen": 0.57,
+"surpriz": 3.64
+},
+{
+"tarih": "2021-08-12 21:00",
+"beklenen": 0.59,
+"gerceklesen": 0.61,
+"surpriz": 2.54
+},
+{
+"tarih": "2021-11-08 19:00",
+"beklenen": 0.62,
+"gerceklesen": 0.74,
+"surpriz": 17.97
+},
+{
+"tarih": "2022-03-02 22:00",
+"beklenen": 0.64,
+"gerceklesen": 0.54,
+"surpriz": -15.9
+},
+{
+"tarih": "2022-05-09 18:00",
+"beklenen": 0.78,
+"gerceklesen": 1.12,
+"surpriz": 43.87
+},
+{
+"tarih": "2022-08-17 20:00",
+"beklenen": 1.31,
+"gerceklesen": 1.4,
+"surpriz": 7.28
+},
+{
+"tarih": "2022-11-08 18:00",
+"beklenen": 1.56,
+"gerceklesen": 1.49,
+"surpriz": -4.78
+},
+{
+"tarih": "2023-03-13 21:00",
+"beklenen": 2.23,
+"gerceklesen": 2.81,
+"surpriz": 25.85
+},
+{
+"tarih": "2023-05-08 18:00",
+"beklenen": 2.13,
+"gerceklesen": 1.14,
+"surpriz": -46.71
+},
+{
+"tarih": "2023-08-17 23:00",
+"beklenen": 2.29,
+"gerceklesen": 2.38,
+"surpriz": 4.12
+},
+{
+"tarih": "2023-11-07 18:00",
+"beklenen": 2.78,
+"gerceklesen": 3.23,
+"surpriz": 16.18
+},
+{
+"tarih": "2024-05-13 22:00",
+"beklenen": 3.38,
+"gerceklesen": 6.19,
+"surpriz": 82.95
+},
+{
+"tarih": "2024-06-12 20:00",
+"beklenen": 3.49,
+"gerceklesen": 3.25,
+"surpriz": -7.01
+},
+{
+"tarih": "2024-09-26 20:00",
+"beklenen": 4.84,
+"gerceklesen": 3.79,
+"surpriz": -21.73
+},
+{
+"tarih": "2024-11-11 22:00",
+"beklenen": 7.01,
+"gerceklesen": 3.65,
+"surpriz": -47.97
+},
+{
+"tarih": "2025-03-12 00:00",
+"beklenen": 7.03,
+"gerceklesen": 3.97,
+"surpriz": -43.5
+},
+{
+"tarih": "2025-05-08 19:00",
+"beklenen": 5.06,
+"gerceklesen": 2.28,
+"surpriz": -55.06
+},
+{
+"tarih": "2025-08-14 03:00",
+"beklenen": 6.47,
+"gerceklesen": 2.26,
+"surpriz": -65.06
+},
+{
+"tarih": "2025-11-10 03:00",
+"beklenen": 7.65,
+"gerceklesen": 4.41,
+"surpriz": -42.33
+},
+{
+"tarih": "2026-03-11 14:00",
+"beklenen": 4.49,
+"gerceklesen": 6.15,
+"surpriz": 37.07
+}
+],
+"sonraki": "2027-03-12",
+"ad": "BIM Birlesik Magazalar A.S.",
+"sektor_y": "Consumer Defensive",
+"endustri": "Grocery Stores",
+"fiyat": 397.75,
+"piyasa_degeri": 470649634816.0,
+"fk": 14.235863,
+"ileri_fk": 7.4793153,
+"pddd": 2.123043,
+"fd_favok": 13.775,
+"fd": 490180837376.0,
+"roe": 0.16114001,
+"roa": 0.038399998,
+"net_marj": 0.03888,
+"favok_marj": 0.045840003,
+"brut_marj": 0.18936001,
+"borc_oz": 30.841,
+"cari": 1.078,
+"nakit": 42731876352.0,
+"borc": 68952702976.0,
+"favok": 35583840256.0,
+"gelir": 776319729664.0,
+"gelir_buyume": 0.054,
+"kar_buyume": 0.531,
+"nakit_akisi": 21581473792.0,
+"eps": 27.94,
+"ileri_eps": 53.18,
+"defter": 187.349,
+"adet": 1183280000.0,
+"temettu": 2.43,
+"hedef": 561.3607,
+"hedef_alt": 463.0,
+"hedef_ust": 694.0,
+"hedef_medyan": 538.0,
+"analist": 14.0,
+"tavsiye": 1.2,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"BRSAN.IS": {
+"sembol": "BRSAN.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 1349732000.0,
+"brut": 3127747000.0,
+"gelir": 22204754000.0,
+"faaliyet": 2753506000.0,
+"faiz": 994950000.0,
+"aktif": 27597988000.0,
+"uzun_borc": 1429220000.0,
+"donen": 13737466000.0,
+"kisa_borc": 12732552000.0,
+"pay": 141750000.0,
+"ozkaynak": 11856838000.0,
+"isletme_nakit": -1564730000.0,
+"serbest": -2292166000.0
+},
+"2023-12-31": {
+"kar": 4102619000.0,
+"brut": 7087885000.0,
+"gelir": 42175476000.0,
+"faaliyet": 6450261000.0,
+"faiz": 1486410000.0,
+"aktif": 55917026000.0,
+"uzun_borc": 2204004000.0,
+"donen": 31900641000.0,
+"kisa_borc": 25725288000.0,
+"pay": 141750000.0,
+"ozkaynak": 24948662000.0,
+"isletme_nakit": 8813557000.0,
+"serbest": 6925888000.0
+},
+"2024-12-31": {
+"kar": -226612000.0,
+"brut": 3606985000.0,
+"gelir": 55065658000.0,
+"faaliyet": 1919769000.0,
+"faiz": 1983186000.0,
+"aktif": 55439055000.0,
+"uzun_borc": 2549373000.0,
+"donen": 24612142000.0,
+"kisa_borc": 19012272000.0,
+"pay": 141750000.0,
+"ozkaynak": 30098413000.0,
+"isletme_nakit": 1259395000.0,
+"serbest": -1163433000.0
+},
+"2025-12-31": {
+"kar": 1271661000.0,
+"brut": 6011082000.0,
+"gelir": 71453576000.0,
+"faaliyet": 3317455000.0,
+"faiz": 1303370000.0,
+"aktif": 76186969000.0,
+"uzun_borc": 2368293000.0,
+"donen": 37468163000.0,
+"kisa_borc": 31758219000.0,
+"pay": 141771582.0,
+"ozkaynak": 37734876000.0,
+"isletme_nakit": 9448192000.0,
+"serbest": 6755772000.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "Borusan Birlesik Boru Fabrikalari Sanayi ve Ticaret A.S.",
+"sektor_y": "Basic Materials",
+"endustri": "Steel",
+"fiyat": 695.5,
+"piyasa_degeri": 98602139648.0,
+"fk": 26.988747,
+"ileri_fk": 547.6378,
+"pddd": 2.0661342,
+"fd_favok": 12.502,
+"fd": 104647753728.0,
+"roe": 0.08627,
+"roa": 0.04265,
+"net_marj": 0.03876,
+"favok_marj": 0.0888,
+"brut_marj": 0.10465,
+"borc_oz": 34.695,
+"cari": 1.131,
+"nakit": 10370236416.0,
+"borc": 16557626368.0,
+"favok": 8370370048.0,
+"gelir": 94256431104.0,
+"gelir_buyume": 0.38,
+"kar_buyume": 1.263,
+"nakit_akisi": 3935419392.0,
+"eps": 25.77,
+"ileri_eps": null,
+"defter": 336.619,
+"adet": 141771582.0,
+"temettu": 0.0,
+"hedef": 952.0,
+"hedef_alt": 952.0,
+"hedef_ust": 952.0,
+"hedef_medyan": 952.0,
+"analist": 1.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"BTCIM.IS": {
+"sembol": "BTCIM.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 631552000.0,
+"brut": 965548000.0,
+"gelir": 11341723000.0,
+"faaliyet": 1764513000.0,
+"faiz": 906700000.0,
+"aktif": 17715085000.0,
+"uzun_borc": 3834913000.0,
+"donen": 3291731000.0,
+"kisa_borc": 3873389000.0,
+"pay": 5580000000.0,
+"ozkaynak": 7470997000.0,
+"isletme_nakit": 831849000.0,
+"serbest": 569624000.0
+},
+"2023-12-31": {
+"kar": 2647760000.0,
+"brut": 2369812000.0,
+"gelir": 16599968000.0,
+"faaliyet": 2570840000.0,
+"faiz": 1481213000.0,
+"aktif": 28939956000.0,
+"uzun_borc": 4778672000.0,
+"donen": 6229866000.0,
+"kisa_borc": 5231494000.0,
+"pay": 5580000000.0,
+"ozkaynak": 15960764000.0,
+"isletme_nakit": 1657315000.0,
+"serbest": 1006478000.0
+},
+"2024-12-31": {
+"kar": 28817000.0,
+"brut": 2087369000.0,
+"gelir": 17592197000.0,
+"faaliyet": 1513486000.0,
+"faiz": 1061207000.0,
+"aktif": 36413135000.0,
+"uzun_borc": 3817433000.0,
+"donen": 5987966000.0,
+"kisa_borc": 5376075000.0,
+"pay": 5580000000.0,
+"ozkaynak": 22123838000.0,
+"isletme_nakit": 199278000.0,
+"serbest": -279479000.0
+},
+"2025-12-31": {
+"kar": -228757000.0,
+"brut": 1439486000.0,
+"gelir": 14289483000.0,
+"faaliyet": 431625000.0,
+"faiz": 828678000.0,
+"aktif": 35573935000.0,
+"uzun_borc": 3661239000.0,
+"donen": 5185641000.0,
+"kisa_borc": 5075112000.0,
+"pay": 5580000000.0,
+"ozkaynak": 21862295000.0,
+"isletme_nakit": 1988994000.0,
+"serbest": 917506000.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "Batiçim Bati Anadolu Çimento Sanayii Anonim Sirketi",
+"sektor_y": "Basic Materials",
+"endustri": "Building Materials",
+"fiyat": 1.62,
+"piyasa_degeri": 9039600640.0,
+"fk": null,
+"ileri_fk": null,
+"pddd": 0.38388628,
+"fd_favok": 19.195,
+"fd": 17231554560.0,
+"roe": -0.05034,
+"roa": -0.0049,
+"net_marj": -0.08718,
+"favok_marj": 0.06748,
+"brut_marj": 0.108710006,
+"borc_oz": 16.546,
+"cari": 0.65,
+"nakit": 770549312.0,
+"borc": 4472803840.0,
+"favok": 897711808.0,
+"gelir": 13302505472.0,
+"gelir_buyume": -0.045,
+"kar_buyume": null,
+"nakit_akisi": 4215511808.0,
+"eps": -0.05,
+"ileri_eps": null,
+"defter": 4.22,
+"adet": 5580000000.0,
+"temettu": 0.0,
+"hedef": null,
+"hedef_alt": null,
+"hedef_ust": null,
+"hedef_medyan": null,
+"analist": null,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"CANTE.IS": {
+"sembol": "CANTE.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 2607990010.0,
+"brut": 3906960316.0,
+"gelir": 11399575659.0,
+"faaliyet": 2498582606.0,
+"faiz": 781254374.0,
+"aktif": 17089295521.0,
+"uzun_borc": 3182174740.0,
+"donen": 3567240185.0,
+"kisa_borc": 2044598811.0,
+"pay": 7099292648.0,
+"ozkaynak": 11823040640.0,
+"isletme_nakit": 4771652791.0,
+"serbest": 3342492494.0
+},
+"2023-12-31": {
+"kar": 645027971.0,
+"brut": 1401083461.0,
+"gelir": 8418613193.0,
+"faaliyet": 625393018.0,
+"faiz": 776353434.0,
+"aktif": 25646417264.0,
+"uzun_borc": 0.0,
+"donen": 6123904865.0,
+"kisa_borc": 1179323550.0,
+"pay": 8324958032.0,
+"ozkaynak": 24296259548.0,
+"isletme_nakit": 6573509148.0,
+"serbest": -809947453.0
+},
+"2024-12-31": {
+"kar": -1613939840.0,
+"brut": 1320023576.0,
+"gelir": 7989409873.0,
+"faaliyet": -912293768.0,
+"faiz": 730461454.0,
+"aktif": 33810574423.0,
+"uzun_borc": 15182246.0,
+"donen": 6991364688.0,
+"kisa_borc": 4181599888.0,
+"pay": 8324958050.0,
+"ozkaynak": 29417300128.0,
+"isletme_nakit": 3393245286.0,
+"serbest": 767390957.0
+},
+"2025-12-31": {
+"kar": -1708553002.0,
+"brut": 386320551.0,
+"gelir": 6160091890.0,
+"faaliyet": -557455439.0,
+"faiz": 491973104.0,
+"aktif": 30928456652.0,
+"uzun_borc": 12281701.0,
+"donen": 4631084706.0,
+"kisa_borc": 2084481187.0,
+"pay": 8324958050.0,
+"ozkaynak": 27934207290.0,
+"isletme_nakit": -1738166101.0,
+"serbest": -1837311414.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "Çan2 Termik A.S.",
+"sektor_y": "Utilities",
+"endustri": "Utilities - Independent Power Producers",
+"fiyat": 0.77,
+"piyasa_degeri": 7685881856.0,
+"fk": null,
+"ileri_fk": null,
+"pddd": 0.23482768,
+"fd_favok": -12.99,
+"fd": 6135217664.0,
+"roe": -0.050430004,
+"roa": -0.027449999,
+"net_marj": -0.25333,
+"favok_marj": -0.07406,
+"brut_marj": -0.03311,
+"borc_oz": 1.846,
+"cari": 2.784,
+"nakit": 2505440768.0,
+"borc": 608583808.0,
+"favok": -472297312.0,
+"gelir": 6376966656.0,
+"gelir_buyume": -0.093,
+"kar_buyume": null,
+"nakit_akisi": -411825984.0,
+"eps": -0.31,
+"ileri_eps": null,
+"defter": 3.279,
+"adet": 9981664999.0,
+"temettu": 0.0,
+"hedef": null,
+"hedef_alt": null,
+"hedef_ust": null,
+"hedef_medyan": null,
+"analist": null,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"CCOLA.IS": {
+"sembol": "CCOLA.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 13876736000.0,
+"brut": 28478565000.0,
+"gelir": 93189575000.0,
+"faaliyet": 22157538000.0,
+"faiz": 3154533000.0,
+"aktif": 107259230000.0,
+"uzun_borc": 24198299000.0,
+"donen": 46524391000.0,
+"kisa_borc": 28384514000.0,
+"pay": 2798078602.0,
+"ozkaynak": 40796872000.0,
+"isletme_nakit": 6952126000.0,
+"serbest": 1216584000.0
+},
+"2023-12-31": {
+"kar": 29712936000.0,
+"brut": 47702436000.0,
+"gelir": 145883975000.0,
+"faaliyet": 43867534000.0,
+"faiz": 6392185000.0,
+"aktif": 159044967000.0,
+"uzun_borc": 26727264000.0,
+"donen": 69669265000.0,
+"kisa_borc": 59928704000.0,
+"pay": 2798078602.0,
+"ozkaynak": 56721559000.0,
+"isletme_nakit": 18109131000.0,
+"serbest": 9259740000.0
+},
+"2024-12-31": {
+"kar": 19389525000.0,
+"brut": 63600127000.0,
+"gelir": 180216217000.0,
+"faaliyet": 38659056000.0,
+"faiz": 12556418000.0,
+"aktif": 194148143000.0,
+"uzun_borc": 35490202000.0,
+"donen": 79526353000.0,
+"kisa_borc": 69356839000.0,
+"pay": 2798078602.0,
+"ozkaynak": 70294336000.0,
+"isletme_nakit": 21919912000.0,
+"serbest": 5586379000.0
+},
+"2025-12-31": {
+"kar": 14072351000.0,
+"brut": 66568033000.0,
+"gelir": 187184514000.0,
+"faaliyet": 33782157000.0,
+"faiz": 12447872000.0,
+"aktif": 190775353000.0,
+"uzun_borc": 31562691000.0,
+"donen": 73616867000.0,
+"kisa_borc": 63836513000.0,
+"pay": 2798078602.0,
+"ozkaynak": 75839768000.0,
+"isletme_nakit": 27374133000.0,
+"serbest": 13505187000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2018-05-02 18:00",
+"beklenen": 0.01,
+"gerceklesen": -0.02,
+"surpriz": -212.44
+},
+{
+"tarih": "2018-08-08 18:00",
+"beklenen": 0.02,
+"gerceklesen": 0.07,
+"surpriz": 289.52
+},
+{
+"tarih": "2018-11-05 17:00",
+"beklenen": 0.02,
+"gerceklesen": 0.01,
+"surpriz": -42.3
+},
+{
+"tarih": "2019-02-28 00:00",
+"beklenen": 0.01,
+"gerceklesen": 0.05,
+"surpriz": 279.91
+},
+{
+"tarih": "2021-05-04 18:00",
+"beklenen": 0.09,
+"gerceklesen": 0.14,
+"surpriz": 63.4
+},
+{
+"tarih": "2021-08-11 19:00",
+"beklenen": 0.19,
+"gerceklesen": 0.26,
+"surpriz": 34.36
+},
+{
+"tarih": "2021-11-03 19:00",
+"beklenen": 0.28,
+"gerceklesen": 0.33,
+"surpriz": 16.88
+},
+{
+"tarih": "2022-02-21 22:00",
+"beklenen": 0.04,
+"gerceklesen": 0.08,
+"surpriz": 123.94
+},
+{
+"tarih": "2022-05-06 18:00",
+"beklenen": 0.17,
+"gerceklesen": 0.23,
+"surpriz": 28.98
+},
+{
+"tarih": "2022-08-09 19:00",
+"beklenen": 0.43,
+"gerceklesen": 0.44,
+"surpriz": 1.85
+},
+{
+"tarih": "2022-10-31 18:00",
+"beklenen": 0.54,
+"gerceklesen": 0.65,
+"surpriz": 21.11
+},
+{
+"tarih": "2023-02-27 18:00",
+"beklenen": 0.08,
+"gerceklesen": 0.23,
+"surpriz": 191.18
+},
+{
+"tarih": "2023-05-02 18:00",
+"beklenen": 0.51,
+"gerceklesen": 0.37,
+"surpriz": -28.12
+},
+{
+"tarih": "2023-08-07 18:00",
+"beklenen": 0.64,
+"gerceklesen": 0.85,
+"surpriz": 34.17
+},
+{
+"tarih": "2023-10-31 18:00",
+"beklenen": 1.25,
+"gerceklesen": 1.55,
+"surpriz": 23.6
+},
+{
+"tarih": "2024-03-13 20:00",
+"beklenen": 0.35,
+"gerceklesen": 4.59,
+"surpriz": 1222.21
+},
+{
+"tarih": "2024-05-22 18:00",
+"beklenen": 0.75,
+"gerceklesen": 0.97,
+"surpriz": 28.75
+},
+{
+"tarih": "2024-08-19 18:00",
+"beklenen": 1.84,
+"gerceklesen": 2.13,
+"surpriz": 15.49
+},
+{
+"tarih": "2024-11-04 18:00",
+"beklenen": 2.39,
+"gerceklesen": 1.85,
+"surpriz": -22.56
+},
+{
+"tarih": "2025-03-04 20:00",
+"beklenen": 0.69,
+"gerceklesen": 0.19,
+"surpriz": -71.64
+},
+{
+"tarih": "2025-05-06 03:00",
+"beklenen": 1.2,
+"gerceklesen": 0.46,
+"surpriz": -61.86
+},
+{
+"tarih": "2025-08-11 03:00",
+"beklenen": 2.27,
+"gerceklesen": 2.29,
+"surpriz": 0.67
+},
+{
+"tarih": "2025-11-04 03:00",
+"beklenen": 2.95,
+"gerceklesen": 2.57,
+"surpriz": -12.96
+}
+],
+"sonraki": null,
+"ad": "Coca-Cola Içecek Anonim Sirketi",
+"sektor_y": "Consumer Defensive",
+"endustri": "Beverages - Non-Alcoholic",
+"fiyat": 77.5,
+"piyasa_degeri": 216851103744.0,
+"fk": 9.651308,
+"ileri_fk": 8.28877,
+"pddd": 2.0443695,
+"fd_favok": 6.8,
+"fd": 252129722368.0,
+"roe": 0.18346001,
+"roa": 0.08185001,
+"net_marj": 0.09262,
+"favok_marj": 0.18785,
+"brut_marj": 0.37111,
+"borc_oz": 45.096,
+"cari": 1.215,
+"nakit": 40574640128.0,
+"borc": 54107635712.0,
+"favok": 37078855680.0,
+"gelir": 197386076160.0,
+"gelir_buyume": 0.01,
+"kar_buyume": -0.164,
+"nakit_akisi": 15137415168.0,
+"eps": 8.03,
+"ileri_eps": 9.35,
+"defter": 37.909,
+"adet": 2798078602.0,
+"temettu": 1.78,
+"hedef": 116.52308,
+"hedef_alt": 93.0,
+"hedef_ust": 137.0,
+"hedef_medyan": 120.0,
+"analist": 13.0,
+"tavsiye": 1.28571,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"CIMSA.IS": {
+"sembol": "CIMSA.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 4077465000.0,
+"brut": 2380649000.0,
+"gelir": 20820386000.0,
+"faaliyet": 4091028000.0,
+"faiz": 595566000.0,
+"aktif": 37820217000.0,
+"uzun_borc": 4231864000.0,
+"donen": 14945477000.0,
+"kisa_borc": 10636585000.0,
+"pay": 945591094.0,
+"ozkaynak": 15852395000.0,
+"isletme_nakit": 3947734000.0,
+"serbest": 2195321000.0
+},
+"2023-12-31": {
+"kar": 3596322000.0,
+"brut": 5817516000.0,
+"gelir": 29604214000.0,
+"faaliyet": 5905608000.0,
+"faiz": 1664624000.0,
+"aktif": 55421496000.0,
+"uzun_borc": 6766695000.0,
+"donen": 17449762000.0,
+"kisa_borc": 12816266000.0,
+"pay": 945591094.0,
+"ozkaynak": 26803448000.0,
+"isletme_nakit": 4090657000.0,
+"serbest": -1492420000.0
+},
+"2024-12-31": {
+"kar": 3518172000.0,
+"brut": 7911301000.0,
+"gelir": 36846776000.0,
+"faaliyet": 7801525000.0,
+"faiz": 2690835000.0,
+"aktif": 88488394000.0,
+"uzun_borc": 9340811000.0,
+"donen": 25238684000.0,
+"kisa_borc": 32378702000.0,
+"pay": 945591094.0,
+"ozkaynak": 32389621000.0,
+"isletme_nakit": 8341462000.0,
+"serbest": 3336702000.0
+},
+"2025-12-31": {
+"kar": 3102162000.0,
+"brut": 8991354000.0,
+"gelir": 45906819000.0,
+"faaliyet": 6608363000.0,
+"faiz": 2055964000.0,
+"aktif": 92600868000.0,
+"uzun_borc": 20706402000.0,
+"donen": 24996196000.0,
+"kisa_borc": 22653322000.0,
+"pay": 945591094.0,
+"ozkaynak": 33223030000.0,
+"isletme_nakit": 8404187000.0,
+"serbest": 82164000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2012-08-23 20:00",
+"beklenen": 0.04,
+"gerceklesen": 0.04,
+"surpriz": 14.83
+},
+{
+"tarih": "2012-11-14 19:00",
+"beklenen": 0.05,
+"gerceklesen": 0.04,
+"surpriz": -28.94
+},
+{
+"tarih": "2013-03-01 21:00",
+"beklenen": 0.01,
+"gerceklesen": 0.03,
+"surpriz": 114.5
+},
+{
+"tarih": "2013-05-15 21:00",
+"beklenen": 0.02,
+"gerceklesen": 0.03,
+"surpriz": 50.0
+},
+{
+"tarih": "2013-08-21 21:00",
+"beklenen": 0.05,
+"gerceklesen": 0.2,
+"surpriz": 308.58
+},
+{
+"tarih": "2013-11-22 07:00",
+"beklenen": 0.05,
+"gerceklesen": 0.05,
+"surpriz": 8.34
+},
+{
+"tarih": "2014-03-04 22:00",
+"beklenen": 0.05,
+"gerceklesen": 0.04,
+"surpriz": -24.25
+},
+{
+"tarih": "2014-05-01 02:00",
+"beklenen": 0.03,
+"gerceklesen": 0.04,
+"surpriz": 18.17
+},
+{
+"tarih": "2014-08-27 19:00",
+"beklenen": 0.07,
+"gerceklesen": 0.07,
+"surpriz": null
+},
+{
+"tarih": "2014-11-06 20:00",
+"beklenen": 0.06,
+"gerceklesen": 0.06,
+"surpriz": 7.26
+},
+{
+"tarih": "2015-02-25 01:00",
+"beklenen": 0.04,
+"gerceklesen": 0.04,
+"surpriz": -7.42
+},
+{
+"tarih": "2015-05-08 22:00",
+"beklenen": 0.04,
+"gerceklesen": 0.05,
+"surpriz": 23.07
+},
+{
+"tarih": "2015-08-10 21:00",
+"beklenen": 0.06,
+"gerceklesen": 0.09,
+"surpriz": 42.24
+},
+{
+"tarih": "2015-11-04 20:00",
+"beklenen": 0.03,
+"gerceklesen": 0.07,
+"surpriz": 133.95
+}
+],
+"sonraki": null,
+"ad": "Çimsa Çimento Sanayi ve Ticaret A.S.",
+"sektor_y": "Basic Materials",
+"endustri": "Building Materials",
+"fiyat": 40.66,
+"piyasa_degeri": 38447734784.0,
+"fk": 8.331967,
+"ileri_fk": 6.7766666,
+"pddd": 0.94321233,
+"fd_favok": 8.457,
+"fd": 75302649856.0,
+"roe": 0.10467,
+"roa": 0.02925,
+"net_marj": 0.08838,
+"favok_marj": 0.19899,
+"brut_marj": 0.18843001,
+"borc_oz": 64.605,
+"cari": 0.894,
+"nakit": 7734755840.0,
+"borc": 33410662400.0,
+"favok": 8904117248.0,
+"gelir": 44745560064.0,
+"gelir_buyume": 0.023,
+"kar_buyume": 0.077,
+"nakit_akisi": 2247984640.0,
+"eps": 4.88,
+"ileri_eps": 6.0,
+"defter": 43.108,
+"adet": 945591094.0,
+"temettu": 1.81,
+"hedef": 70.338,
+"hedef_alt": 66.2,
+"hedef_ust": 80.28,
+"hedef_medyan": 67.66,
+"analist": 5.0,
+"tavsiye": 1.33333,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"CVKMD.IS": {
+"sembol": "CVKMD.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 630862546.0,
+"brut": 1034661809.0,
+"gelir": 1896442763.0,
+"faaliyet": 869982328.0,
+"faiz": 18650103.0,
+"aktif": 2624562949.0,
+"uzun_borc": 21679077.0,
+"donen": 552963591.0,
+"kisa_borc": 348970467.0,
+"pay": 3620145633.0,
+"ozkaynak": 1837997074.0,
+"isletme_nakit": 304865635.0,
+"serbest": 71298185.0
+},
+"2023-12-31": {
+"kar": 435794647.0,
+"brut": 1148022109.0,
+"gelir": 2568160227.0,
+"faaliyet": 609415956.0,
+"faiz": 29204368.0,
+"aktif": 6895698781.0,
+"uzun_borc": 6270259.0,
+"donen": 2150001919.0,
+"kisa_borc": 1025879589.0,
+"pay": 3620145633.0,
+"ozkaynak": 5100053520.0,
+"isletme_nakit": 360973758.0,
+"serbest": -383884908.0
+},
+"2024-12-31": {
+"kar": 1248530054.0,
+"brut": 1481765843.0,
+"gelir": 4103788854.0,
+"faaliyet": 1514224779.0,
+"faiz": 266424123.0,
+"aktif": 19639898830.0,
+"uzun_borc": 1324732918.0,
+"donen": 1662070670.0,
+"kisa_borc": 4682507362.0,
+"pay": 3620145633.0,
+"ozkaynak": 8524489900.0,
+"isletme_nakit": 9180775078.0,
+"serbest": 6706099745.0
+},
+"2025-12-31": {
+"kar": 141411396.0,
+"brut": 913613903.0,
+"gelir": 3277373640.0,
+"faaliyet": 851081697.0,
+"faiz": 385893488.0,
+"aktif": 22044038288.0,
+"uzun_borc": 549608896.0,
+"donen": 2673565340.0,
+"kisa_borc": 7421374807.0,
+"pay": 3620149253.0,
+"ozkaynak": 8893812798.0,
+"isletme_nakit": 3390471712.0,
+"serbest": 1224372707.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "CVK Maden Isletmeleri Sanayi ve Ticaret Anonim Sirketi",
+"sektor_y": "Basic Materials",
+"endustri": "Other Industrial Metals & Mining",
+"fiyat": 9.89,
+"piyasa_degeri": 37384200192.0,
+"fk": 23.0,
+"ileri_fk": null,
+"pddd": 2.4886765,
+"fd_favok": 16.436,
+"fd": 39225520128.0,
+"roe": 0.10962,
+"roa": 0.041479997,
+"net_marj": 0.2598,
+"favok_marj": 0.41576,
+"brut_marj": 0.40739,
+"borc_oz": 30.321,
+"cari": 0.67,
+"nakit": 3215877120.0,
+"borc": 4680508928.0,
+"favok": 2386546944.0,
+"gelir": 5740194816.0,
+"gelir_buyume": 1.878,
+"kar_buyume": null,
+"nakit_akisi": -2145462400.0,
+"eps": 0.43,
+"ileri_eps": null,
+"defter": 3.974,
+"adet": 3780000000.0,
+"temettu": 0.0,
+"hedef": null,
+"hedef_alt": null,
+"hedef_ust": null,
+"hedef_medyan": null,
+"analist": null,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"CWENE.IS": {
+"sembol": "CWENE.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2023-12-31": {
+"kar": 546782913.0,
+"brut": 3879460190.0,
+"gelir": 16608331172.0,
+"faaliyet": 878944606.0,
+"faiz": 256676121.0,
+"aktif": 14874509786.0,
+"uzun_borc": 433548574.0,
+"donen": 7766221673.0,
+"kisa_borc": 4621587387.0,
+"pay": 999999990.0,
+"ozkaynak": 8538603407.0,
+"isletme_nakit": -2059108445.0,
+"serbest": -6893316660.0
+},
+"2024-12-31": {
+"kar": 478063048.0,
+"brut": 3361056468.0,
+"gelir": 13771102616.0,
+"faaliyet": 1506117226.0,
+"faiz": 759124574.0,
+"aktif": 20358426885.0,
+"uzun_borc": 779361239.0,
+"donen": 10413677972.0,
+"kisa_borc": 6974659521.0,
+"pay": 1000000000.0,
+"ozkaynak": 11541972020.0,
+"isletme_nakit": -1680246621.0,
+"serbest": -3509071731.0
+},
+"2025-12-31": {
+"kar": 2215087500.0,
+"brut": 4052097211.0,
+"gelir": 16355768622.0,
+"faaliyet": 2913492344.0,
+"faiz": 1764480130.0,
+"aktif": 28630280824.0,
+"uzun_borc": 1653645644.0,
+"donen": 13025303250.0,
+"kisa_borc": 11291057749.0,
+"pay": 1078290009.0,
+"ozkaynak": 13949752508.0,
+"isletme_nakit": -20916707.0,
+"serbest": -5660844489.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "CW Enerji Mühendislik Ticaret ve Sanayi Anonim Sirketi",
+"sektor_y": "Technology",
+"endustri": "Solar",
+"fiyat": 14.63,
+"piyasa_degeri": 15775383552.0,
+"fk": 7.740741,
+"ileri_fk": null,
+"pddd": 0.67060876,
+"fd_favok": 8.157,
+"fd": 23968561152.0,
+"roe": 0.08644,
+"roa": 0.04404,
+"net_marj": 0.091630004,
+"favok_marj": 0.17127001,
+"brut_marj": 0.25452,
+"borc_oz": 41.031,
+"cari": 1.358,
+"nakit": 1178618368.0,
+"borc": 9652152320.0,
+"favok": 2938354944.0,
+"gelir": 17155947520.0,
+"gelir_buyume": -0.132,
+"kar_buyume": -0.987,
+"nakit_akisi": -1813386880.0,
+"eps": 1.89,
+"ileri_eps": null,
+"defter": 21.816,
+"adet": 1078290009.0,
+"temettu": 0.0,
+"hedef": 60.0,
+"hedef_alt": 60.0,
+"hedef_ust": 60.0,
+"hedef_medyan": 60.0,
+"analist": 1.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"DOAS.IS": {
+"sembol": "DOAS.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 15612776000.0,
+"brut": 18472450000.0,
+"gelir": 88487132000.0,
+"faaliyet": 19102686000.0,
+"faiz": 1408099000.0,
+"aktif": 49591167000.0,
+"uzun_borc": 1996647000.0,
+"donen": 22102597000.0,
+"kisa_borc": 14362957000.0,
+"pay": 198514993.0,
+"ozkaynak": 31254523000.0,
+"isletme_nakit": 1995524000.0,
+"serbest": -426819000.0
+},
+"2023-12-31": {
+"kar": 28330123000.0,
+"brut": 46388825000.0,
+"gelir": 215477926000.0,
+"faaliyet": 39836339000.0,
+"faiz": 2470773000.0,
+"aktif": 97985350000.0,
+"uzun_borc": 7804604000.0,
+"donen": 47954628000.0,
+"kisa_borc": 26635338000.0,
+"pay": 213914993.0,
+"ozkaynak": 59684769000.0,
+"isletme_nakit": 14445986000.0,
+"serbest": 11719136000.0
+},
+"2024-12-31": {
+"kar": 9937692000.0,
+"brut": 39572017000.0,
+"gelir": 246567798000.0,
+"faaliyet": 20171917000.0,
+"faiz": 3550692000.0,
+"aktif": 120694891000.0,
+"uzun_borc": 6575059000.0,
+"donen": 55764048000.0,
+"kisa_borc": 35308650000.0,
+"pay": 220000000.0,
+"ozkaynak": 71933720000.0,
+"isletme_nakit": 17861933000.0,
+"serbest": 12038034000.0
+},
+"2025-12-31": {
+"kar": 3141080000.0,
+"brut": 31924555000.0,
+"gelir": 255780842000.0,
+"faaliyet": 13232480000.0,
+"faiz": 6741887000.0,
+"aktif": 130369139000.0,
+"uzun_borc": 9846745000.0,
+"donen": 66090470000.0,
+"kisa_borc": 46109273000.0,
+"pay": 220000000.0,
+"ozkaynak": 67148466000.0,
+"isletme_nakit": -12805473000.0,
+"serbest": -17456987000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2011-11-10 20:00",
+"beklenen": 0.13,
+"gerceklesen": 0.15,
+"surpriz": 15.92
+},
+{
+"tarih": "2013-08-21 17:00",
+"beklenen": 0.35,
+"gerceklesen": 0.71,
+"surpriz": 102.86
+},
+{
+"tarih": "2013-11-12 19:00",
+"beklenen": 0.24,
+"gerceklesen": 0.21,
+"surpriz": -13.71
+},
+{
+"tarih": "2014-03-03 20:00",
+"beklenen": 0.3,
+"gerceklesen": 0.22,
+"surpriz": -26.4
+},
+{
+"tarih": "2014-05-15 12:00",
+"beklenen": 0.16,
+"gerceklesen": 0.12,
+"surpriz": -24.75
+},
+{
+"tarih": "2014-08-19 21:00",
+"beklenen": 0.17,
+"gerceklesen": 0.39,
+"surpriz": 126.59
+},
+{
+"tarih": "2014-11-11 11:00",
+"beklenen": 0.25,
+"gerceklesen": 0.3,
+"surpriz": 19.9
+},
+{
+"tarih": "2015-02-27 19:00",
+"beklenen": 0.22,
+"gerceklesen": 0.33,
+"surpriz": 51.82
+},
+{
+"tarih": "2015-05-11 21:00",
+"beklenen": 0.29,
+"gerceklesen": 0.6,
+"surpriz": 107.24
+},
+{
+"tarih": "2015-08-20 13:00",
+"beklenen": 0.36,
+"gerceklesen": 0.38,
+"surpriz": 4.17
+},
+{
+"tarih": "2015-11-10 11:00",
+"beklenen": 0.35,
+"gerceklesen": 0.37,
+"surpriz": 6.49
+},
+{
+"tarih": "2016-02-29 23:00",
+"beklenen": 0.29,
+"gerceklesen": 0.03,
+"surpriz": -90.28
+},
+{
+"tarih": "2016-05-06 21:00",
+"beklenen": 0.3,
+"gerceklesen": 0.21,
+"surpriz": -28.6
+},
+{
+"tarih": "2016-08-19 02:00",
+"beklenen": 0.28,
+"gerceklesen": 0.3,
+"surpriz": 6.89
+},
+{
+"tarih": "2016-11-09 21:00",
+"beklenen": 0.16,
+"gerceklesen": 0.14,
+"surpriz": -14.5
+},
+{
+"tarih": "2017-03-01 01:00",
+"beklenen": 0.23,
+"gerceklesen": 0.46,
+"surpriz": 99.78
+},
+{
+"tarih": "2017-05-10 03:00",
+"beklenen": 0.17,
+"gerceklesen": 0.13,
+"surpriz": -22.29
+},
+{
+"tarih": "2017-08-17 21:00",
+"beklenen": 0.23,
+"gerceklesen": 0.19,
+"surpriz": -15.87
+},
+{
+"tarih": "2017-11-09 22:00",
+"beklenen": 0.2,
+"gerceklesen": 0.34,
+"surpriz": 69.25
+},
+{
+"tarih": "2018-02-28 22:00",
+"beklenen": 0.31,
+"gerceklesen": 0.26,
+"surpriz": -15.71
+},
+{
+"tarih": "2018-05-09 18:00",
+"beklenen": 0.07,
+"gerceklesen": 0.41,
+"surpriz": 486.43
+},
+{
+"tarih": "2018-08-16 21:00",
+"beklenen": 0.37,
+"gerceklesen": 0.28,
+"surpriz": -24.24
+},
+{
+"tarih": "2018-11-08 22:00",
+"beklenen": 0.1,
+"gerceklesen": -0.05,
+"surpriz": -147.41
+},
+{
+"tarih": "2019-02-15 02:00",
+"beklenen": 0.28,
+"gerceklesen": 0.02,
+"surpriz": -92.43
+},
+{
+"tarih": "2019-05-09 18:00",
+"beklenen": -0.06,
+"gerceklesen": -0.35,
+"surpriz": -484.83
+}
+],
+"sonraki": null,
+"ad": "Dogus Otomotiv Servis ve Ticaret A.S.",
+"sektor_y": "Consumer Cyclical",
+"endustri": "Auto & Truck Dealerships",
+"fiyat": 103.0,
+"piyasa_degeri": 22659999744.0,
+"fk": 158.46155,
+"ileri_fk": 0.948522,
+"pddd": 0.2904878,
+"fd_favok": 10.114,
+"fd": 54897582080.0,
+"roe": -0.01982,
+"roa": 0.00981,
+"net_marj": -0.0067000003,
+"favok_marj": 0.02676,
+"brut_marj": 0.10512,
+"borc_oz": 42.746,
+"cari": 1.184,
+"nakit": 2952736000.0,
+"borc": 33838153728.0,
+"favok": 5428012032.0,
+"gelir": 202830364672.0,
+"gelir_buyume": -0.349,
+"kar_buyume": null,
+"nakit_akisi": -8051090432.0,
+"eps": 0.65,
+"ileri_eps": 108.59,
+"defter": 354.576,
+"adet": 220000000.0,
+"temettu": 28.87,
+"hedef": 221.14285,
+"hedef_alt": 152.0,
+"hedef_ust": 257.9,
+"hedef_medyan": 223.0,
+"analist": 7.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"ECILC.IS": {
+"sembol": "ECILC.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 2983175000.0,
+"brut": 1077264000.0,
+"gelir": 3466080000.0,
+"faaliyet": 3613527000.0,
+"faiz": 150073000.0,
+"aktif": 38633548000.0,
+"uzun_borc": 2416928000.0,
+"donen": 4347824000.0,
+"kisa_borc": 2162271000.0,
+"pay": 685260000.0,
+"ozkaynak": 31238922000.0,
+"isletme_nakit": -1012080000.0,
+"serbest": -1239977000.0
+},
+"2023-12-31": {
+"kar": 3955745000.0,
+"brut": 3158705000.0,
+"gelir": 9355032000.0,
+"faaliyet": 5684597000.0,
+"faiz": 1205785000.0,
+"aktif": 62800679000.0,
+"uzun_borc": 2580469000.0,
+"donen": 7915064000.0,
+"kisa_borc": 4930133000.0,
+"pay": 685260000.0,
+"ozkaynak": 50307880000.0,
+"isletme_nakit": 3192573000.0,
+"serbest": 2209618000.0
+},
+"2024-12-31": {
+"kar": 1339835000.0,
+"brut": 3897591000.0,
+"gelir": 11475841000.0,
+"faaliyet": 3143008000.0,
+"faiz": 1188360000.0,
+"aktif": 73563710000.0,
+"uzun_borc": 2166562000.0,
+"donen": 9932932000.0,
+"kisa_borc": 4919498000.0,
+"pay": 685260100.0,
+"ozkaynak": 58750127000.0,
+"isletme_nakit": 2729798000.0,
+"serbest": 2113975000.0
+},
+"2025-12-31": {
+"kar": 2088766000.0,
+"brut": 3292592000.0,
+"gelir": 9871046000.0,
+"faaliyet": 3862669000.0,
+"faiz": 880612000.0,
+"aktif": 75001701000.0,
+"uzun_borc": 904236000.0,
+"donen": 9673795000.0,
+"kisa_borc": 4816000000.0,
+"pay": 685260100.0,
+"ozkaynak": 61040361000.0,
+"isletme_nakit": 1442981000.0,
+"serbest": 1112454000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2014-11-10 19:00",
+"beklenen": null,
+"gerceklesen": -0.02,
+"surpriz": null
+}
+],
+"sonraki": null,
+"ad": "EIS Eczacibasi Ilaç, Sinai ve Finansal Yatirimlar Sanayi ve Ticaret A.S.",
+"sektor_y": "Healthcare",
+"endustri": "Drug Manufacturers - Specialty & Generic",
+"fiyat": 42.56,
+"piyasa_degeri": 29164670976.0,
+"fk": null,
+"ileri_fk": null,
+"pddd": 0.40453967,
+"fd_favok": 112.639,
+"fd": 31533031424.0,
+"roe": -0.05787,
+"roa": -0.00262,
+"net_marj": -0.42716,
+"favok_marj": 0.03192,
+"brut_marj": 0.41502997,
+"borc_oz": 6.586,
+"cari": 1.33,
+"nakit": 2863282944.0,
+"borc": 4747988992.0,
+"favok": 279948000.0,
+"gelir": 8769801216.0,
+"gelir_buyume": -0.18,
+"kar_buyume": null,
+"nakit_akisi": -515731616.0,
+"eps": -4.35,
+"ileri_eps": null,
+"defter": 105.206,
+"adet": 685260100.0,
+"temettu": 4.05,
+"hedef": null,
+"hedef_alt": null,
+"hedef_ust": null,
+"hedef_medyan": null,
+"analist": null,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"EKGYO.IS": {
+"sembol": "EKGYO.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 905060000.0,
+"brut": 5098391000.0,
+"gelir": 21220172000.0,
+"faaliyet": 2635810000.0,
+"faiz": 1742757000.0,
+"aktif": 120939658000.0,
+"uzun_borc": 5068450000.0,
+"donen": 110688971000.0,
+"kisa_borc": 53866415000.0,
+"pay": 3661120138.0,
+"ozkaynak": 61544059000.0,
+"isletme_nakit": -3512654000.0,
+"serbest": -3512654000.0
+},
+"2023-12-31": {
+"kar": -5882442000.0,
+"brut": 12262863000.0,
+"gelir": 41141913000.0,
+"faaliyet": -4065379000.0,
+"faiz": 2030936000.0,
+"aktif": 175395726000.0,
+"uzun_borc": 1823979000.0,
+"donen": 164388932000.0,
+"kisa_borc": 89842559000.0,
+"pay": 3661120138.0,
+"ozkaynak": 82628540000.0,
+"isletme_nakit": 14768658000.0,
+"serbest": 14768658000.0
+},
+"2024-12-31": {
+"kar": 17274359000.0,
+"brut": 11264862000.0,
+"gelir": 41753570000.0,
+"faaliyet": 11142831000.0,
+"faiz": 2598266000.0,
+"aktif": 268202250000.0,
+"uzun_borc": 0.0,
+"donen": 247041997000.0,
+"kisa_borc": 141434957000.0,
+"pay": 3661120138.0,
+"ozkaynak": 125398937000.0,
+"isletme_nakit": -29471776000.0,
+"serbest": -29471776000.0
+},
+"2025-12-31": {
+"kar": 6002283000.0,
+"brut": 27822734000.0,
+"gelir": 99829173000.0,
+"faaliyet": 31031738000.0,
+"faiz": 12546744000.0,
+"aktif": 335189944000.0,
+"uzun_borc": 26287500000.0,
+"donen": 302689071000.0,
+"kisa_borc": 155801289000.0,
+"pay": 3661120138.0,
+"ozkaynak": 129708658000.0,
+"isletme_nakit": -35522234000.0,
+"serbest": -35522234000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2014-08-07 21:00",
+"beklenen": 0.06,
+"gerceklesen": 0.05,
+"surpriz": -22.36
+},
+{
+"tarih": "2014-10-27 20:00",
+"beklenen": 0.07,
+"gerceklesen": 0.05,
+"surpriz": -24.4
+},
+{
+"tarih": "2015-02-27 21:00",
+"beklenen": 0.07,
+"gerceklesen": 0.06,
+"surpriz": -17.71
+},
+{
+"tarih": "2015-04-30 20:00",
+"beklenen": 0.04,
+"gerceklesen": 0.04,
+"surpriz": null
+},
+{
+"tarih": "2015-08-07 20:00",
+"beklenen": 0.06,
+"gerceklesen": 0.04,
+"surpriz": -36.95
+},
+{
+"tarih": "2015-10-30 20:00",
+"beklenen": 0.15,
+"gerceklesen": 0.04,
+"surpriz": -73.33
+},
+{
+"tarih": "2016-02-29 23:00",
+"beklenen": 0.2,
+"gerceklesen": 0.13,
+"surpriz": -35.32
+},
+{
+"tarih": "2016-05-02 23:00",
+"beklenen": 0.05,
+"gerceklesen": 0.05,
+"surpriz": null
+},
+{
+"tarih": "2016-08-10 02:00",
+"beklenen": 0.09,
+"gerceklesen": 0.13,
+"surpriz": 42.23
+},
+{
+"tarih": "2016-10-31 20:00",
+"beklenen": 0.17,
+"gerceklesen": 0.15,
+"surpriz": -11.76
+},
+{
+"tarih": "2017-02-27 22:00",
+"beklenen": 0.09,
+"gerceklesen": 0.07,
+"surpriz": -22.22
+},
+{
+"tarih": "2017-04-28 22:00",
+"beklenen": 0.02,
+"gerceklesen": 0.09,
+"surpriz": 350.0
+},
+{
+"tarih": "2017-08-10 01:00",
+"beklenen": 0.11,
+"gerceklesen": 0.08,
+"surpriz": -27.27
+},
+{
+"tarih": "2017-10-30 21:00",
+"beklenen": 0.19,
+"gerceklesen": 0.12,
+"surpriz": -36.84
+},
+{
+"tarih": "2018-02-27 02:00",
+"beklenen": 0.16,
+"gerceklesen": 0.19,
+"surpriz": 18.75
+},
+{
+"tarih": "2018-04-30 19:00",
+"beklenen": 0.04,
+"gerceklesen": 0.24,
+"surpriz": 500.0
+},
+{
+"tarih": "2018-08-10 02:00",
+"beklenen": 0.06,
+"gerceklesen": 0.07,
+"surpriz": 16.67
+},
+{
+"tarih": "2018-10-27 00:00",
+"beklenen": 0.06,
+"gerceklesen": -0.01,
+"surpriz": -116.67
+},
+{
+"tarih": "2019-03-12 00:00",
+"beklenen": 0.14,
+"gerceklesen": 0.05,
+"surpriz": -64.29
+},
+{
+"tarih": "2019-05-10 22:00",
+"beklenen": 0.05,
+"gerceklesen": 0.01,
+"surpriz": -80.0
+},
+{
+"tarih": "2021-03-06 11:00",
+"beklenen": 0.1,
+"gerceklesen": 0.07,
+"surpriz": -31.48
+},
+{
+"tarih": "2021-08-19 13:00",
+"beklenen": 0.11,
+"gerceklesen": 0.13,
+"surpriz": 18.18
+}
+],
+"sonraki": "2027-03-04",
+"ad": "Emlak Konut Gayrimenkul Yatirim Ortakligi A.S.",
+"sektor_y": "Real Estate",
+"endustri": "REIT - Residential",
+"fiyat": 15.24,
+"piyasa_degeri": 55795470336.0,
+"fk": null,
+"ileri_fk": 762.0,
+"pddd": 0.3577129,
+"fd_favok": 4.682,
+"fd": 119081304064.0,
+"roe": -0.031240001,
+"roa": 0.03959,
+"net_marj": -0.05145,
+"favok_marj": 0.28833,
+"brut_marj": 0.27317,
+"borc_oz": 71.091,
+"cari": 1.943,
+"nakit": 53406539776.0,
+"borc": 114925674496.0,
+"favok": 25431910400.0,
+"gelir": 88204787712.0,
+"gelir_buyume": -0.06,
+"kar_buyume": 0.508,
+"nakit_akisi": -81930846208.0,
+"eps": -1.8,
+"ileri_eps": 0.02,
+"defter": 42.604,
+"adet": 3661120138.0,
+"temettu": 3.96,
+"hedef": 32.93,
+"hedef_alt": 32.8,
+"hedef_ust": 33.15,
+"hedef_medyan": 32.84,
+"analist": 3.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"ENERY.IS": {
+"sembol": "ENERY.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2023-12-31": {
+"kar": 3196735517.0,
+"brut": 2086209007.0,
+"gelir": 28902244013.0,
+"faaliyet": 5428330422.0,
+"faiz": 140437942.0,
+"aktif": 54526183670.0,
+"uzun_borc": 42984216.0,
+"donen": 10456789077.0,
+"kisa_borc": 12607279623.0,
+"pay": 8999999997.0,
+"ozkaynak": 22341283420.0,
+"isletme_nakit": 3547239296.0,
+"serbest": 610849110.0
+},
+"2024-12-31": {
+"kar": 3698445597.0,
+"brut": 2732456729.0,
+"gelir": 30759943749.0,
+"faaliyet": 4939809518.0,
+"faiz": 242962878.0,
+"aktif": 79397074997.0,
+"uzun_borc": 9322745.0,
+"donen": 12642274060.0,
+"kisa_borc": 19666582842.0,
+"pay": 8999999997.0,
+"ozkaynak": 34614148982.0,
+"isletme_nakit": 7798952314.0,
+"serbest": 3898338350.0
+},
+"2025-12-31": {
+"kar": 4695334853.0,
+"brut": 4310350371.0,
+"gelir": 32787579912.0,
+"faaliyet": 4609141939.0,
+"faiz": 286318941.0,
+"aktif": 105940157306.0,
+"uzun_borc": 0.0,
+"donen": 13252462144.0,
+"kisa_borc": 21009692372.0,
+"pay": 9000000000.0,
+"ozkaynak": 52136773914.0,
+"isletme_nakit": 7076832635.0,
+"serbest": 2381780831.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "Enerya Enerji Anonim Sirketi",
+"sektor_y": "Utilities",
+"endustri": "Utilities - Regulated Gas",
+"fiyat": 15.81,
+"piyasa_degeri": 142289993728.0,
+"fk": 24.323078,
+"ileri_fk": null,
+"pddd": 2.041317,
+"fd_favok": 19.847,
+"fd": 148754972672.0,
+"roe": 0.08328,
+"roa": 0.025559999,
+"net_marj": 0.13088,
+"favok_marj": 0.19233,
+"brut_marj": 0.14375,
+"borc_oz": 3.394,
+"cari": 0.413,
+"nakit": 5735567872.0,
+"borc": 2927940352.0,
+"favok": 7495049216.0,
+"gelir": 38970679296.0,
+"gelir_buyume": 0.297,
+"kar_buyume": 0.256,
+"nakit_akisi": 6069861376.0,
+"eps": 0.65,
+"ileri_eps": null,
+"defter": 7.745,
+"adet": 9000000000.0,
+"temettu": 0.11,
+"hedef": null,
+"hedef_alt": null,
+"hedef_ust": null,
+"hedef_medyan": null,
+"analist": null,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"ENKAI.IS": {
+"sembol": "ENKAI.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 104934352.729685,
+"brut": 764935101.761294,
+"gelir": 3306653861.792968,
+"faaliyet": 208553031.437927,
+"faiz": 6343120.679693,
+"aktif": 8583978748.903204,
+"donen": 3537575063.667687,
+"kisa_borc": 1482446872.258009,
+"pay": 5721565200.0,
+"ozkaynak": 6474238876.880604,
+"isletme_nakit": 159261989.855972,
+"serbest": 82711975.945385
+},
+"2023-12-31": {
+"kar": 574646052.462258,
+"brut": 537645158.450108,
+"gelir": 2597541771.363165,
+"faaliyet": 724187837.371062,
+"faiz": 2922877.906386,
+"aktif": 9378344960.006502,
+"donen": 4035085202.067064,
+"kisa_borc": 1415653712.520911,
+"pay": 5725487164.0,
+"ozkaynak": 7303106556.766385,
+"isletme_nakit": 381271021.137969,
+"serbest": 266657004.111101
+},
+"2024-12-31": {
+"kar": 698394428.202262,
+"brut": 715404556.686474,
+"gelir": 2843867384.968388,
+"faaliyet": 989834546.594195,
+"faiz": 2172074.483732,
+"aktif": 10282099527.744715,
+"donen": 4517836546.947199,
+"kisa_borc": 1555102257.86451,
+"pay": 5862743582.0,
+"ozkaynak": 7903485598.137228,
+"isletme_nakit": 441647677.644471,
+"serbest": 193677815.315825
+},
+"2025-12-31": {
+"kar": 841985358.982766,
+"brut": 862625870.327006,
+"gelir": 3641920016.828862,
+"faaliyet": 1169775530.619943,
+"faiz": 2959408.513887,
+"aktif": 11473497799.472654,
+"donen": 6405587987.468641,
+"kisa_borc": 1690817007.296773,
+"pay": 5862743582.0,
+"ozkaynak": 8684757592.942118,
+"isletme_nakit": 618920044.05476,
+"serbest": 411278688.707698
+}
+},
+"bilanco": [
+{
+"tarih": "2013-05-14 19:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": -11.19
+},
+{
+"tarih": "2013-08-21 21:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": 7.6
+},
+{
+"tarih": "2013-11-07 19:00",
+"beklenen": 0.02,
+"gerceklesen": 0.03,
+"surpriz": 7.63
+},
+{
+"tarih": "2014-03-03 22:00",
+"beklenen": 0.03,
+"gerceklesen": 0.02,
+"surpriz": -27.44
+},
+{
+"tarih": "2014-05-10 01:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": null
+},
+{
+"tarih": "2014-08-21 11:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": -0.96
+},
+{
+"tarih": "2014-11-07 23:00",
+"beklenen": 0.03,
+"gerceklesen": 0.02,
+"surpriz": -18.69
+},
+{
+"tarih": "2015-03-11 10:00",
+"beklenen": 0.03,
+"gerceklesen": 0.02,
+"surpriz": -20.0
+},
+{
+"tarih": "2015-05-07 21:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": 11.7
+},
+{
+"tarih": "2015-08-13 14:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": null
+},
+{
+"tarih": "2015-11-05 21:00",
+"beklenen": 0.02,
+"gerceklesen": 0.02,
+"surpriz": -18.55
+},
+{
+"tarih": "2016-03-03 20:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": 11.47
+},
+{
+"tarih": "2016-05-09 21:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": 5.94
+},
+{
+"tarih": "2016-08-16 02:00",
+"beklenen": 0.02,
+"gerceklesen": 0.03,
+"surpriz": 44.66
+},
+{
+"tarih": "2016-11-10 18:00",
+"beklenen": 0.02,
+"gerceklesen": 0.01,
+"surpriz": -33.33
+},
+{
+"tarih": "2017-03-01 23:00",
+"beklenen": 0.01,
+"gerceklesen": 0.02,
+"surpriz": 22.86
+},
+{
+"tarih": "2017-05-09 21:00",
+"beklenen": 0.02,
+"gerceklesen": 0.03,
+"surpriz": 39.48
+},
+{
+"tarih": "2017-08-15 21:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": 29.21
+},
+{
+"tarih": "2017-11-08 21:00",
+"beklenen": 0.02,
+"gerceklesen": 0.03,
+"surpriz": 20.91
+},
+{
+"tarih": "2018-03-02 16:00",
+"beklenen": 0.02,
+"gerceklesen": 0.03,
+"surpriz": 70.38
+},
+{
+"tarih": "2018-05-09 22:00",
+"beklenen": 0.02,
+"gerceklesen": 0.02,
+"surpriz": -14.35
+},
+{
+"tarih": "2018-11-08 21:00",
+"beklenen": 0.01,
+"gerceklesen": 0.01,
+"surpriz": -8.27
+}
+],
+"sonraki": "2027-03-03",
+"ad": "Enka Insaat ve Sanayi A.S.",
+"sektor_y": "Industrials",
+"endustri": "Engineering & Construction",
+"fiyat": 80.2,
+"piyasa_degeri": 470192029696.0,
+"fk": 15.423077,
+"ileri_fk": 21.61725,
+"pddd": 53.289036,
+"fd_favok": 789.256,
+"fd": 455331414016.0,
+"roe": 0.06909,
+"roa": 0.02447,
+"net_marj": 0.16638,
+"favok_marj": 0.17907,
+"brut_marj": 0.20652,
+"borc_oz": 1.801,
+"cari": 3.09,
+"nakit": 4027508992.0,
+"borc": 161538000.0,
+"favok": 576911872.0,
+"gelir": 3221749504.0,
+"gelir_buyume": -0.141,
+"kar_buyume": -0.755,
+"nakit_akisi": 288805152.0,
+"eps": 5.2,
+"ileri_eps": 3.71,
+"defter": 1.505,
+"adet": 5862743582.0,
+"temettu": 3.75,
+"hedef": 118.61188,
+"hedef_alt": 99.3233,
+"hedef_ust": 145.10152,
+"hedef_medyan": 115.19137,
+"analist": 6.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "USD",
+"son_ceyrek": 1790726400.0
+},
+"EREGL.IS": {
+"sembol": "EREGL.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 18005034000.0,
+"brut": 25538796000.0,
+"gelir": 127782881000.0,
+"faaliyet": 24120571000.0,
+"faiz": 2008117000.0,
+"aktif": 174893623000.0,
+"uzun_borc": 8261399000.0,
+"donen": 80656225000.0,
+"kisa_borc": 35908584000.0,
+"pay": 6784326000.0,
+"ozkaynak": 115645231000.0,
+"isletme_nakit": 8940221000.0,
+"serbest": -2447801000.0
+},
+"2023-12-31": {
+"kar": 4033089000.0,
+"brut": 15656858000.0,
+"gelir": 147899792000.0,
+"faaliyet": 14416335000.0,
+"faiz": 5579206000.0,
+"aktif": 310033249000.0,
+"uzun_borc": 10747946000.0,
+"donen": 134518116000.0,
+"kisa_borc": 89291663000.0,
+"pay": 6751516000.0,
+"ozkaynak": 186191490000.0,
+"isletme_nakit": 13068139000.0,
+"serbest": -10097502000.0
+},
+"2024-12-31": {
+"kar": 13481348000.0,
+"brut": 20004604000.0,
+"gelir": 204059940000.0,
+"faaliyet": 24905742000.0,
+"faiz": 11383421000.0,
+"aktif": 425158974000.0,
+"uzun_borc": 83994426000.0,
+"donen": 182856284000.0,
+"kisa_borc": 76288847000.0,
+"pay": 6721876000.0,
+"ozkaynak": 236947401000.0,
+"isletme_nakit": 31257701000.0,
+"serbest": -3854820000.0
+},
+"2025-12-31": {
+"kar": 511801000.0,
+"brut": 18564675000.0,
+"gelir": 208909904000.0,
+"faaliyet": 14826890000.0,
+"faiz": 11146435000.0,
+"aktif": 558531195000.0,
+"uzun_borc": 117458247000.0,
+"donen": 250627343000.0,
+"kisa_borc": 116913185000.0,
+"pay": 6721876000.0,
+"ozkaynak": 287771905000.0,
+"isletme_nakit": 65055563000.0,
+"serbest": 49708932000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2021-02-11 19:00",
+"beklenen": 0.22,
+"gerceklesen": 0.27,
+"surpriz": 20.02
+},
+{
+"tarih": "2021-04-29 18:00",
+"beklenen": 0.35,
+"gerceklesen": 0.37,
+"surpriz": 5.94
+},
+{
+"tarih": "2021-08-09 18:00",
+"beklenen": 0.61,
+"gerceklesen": 0.45,
+"surpriz": -24.98
+},
+{
+"tarih": "2021-10-26 18:00",
+"beklenen": 0.77,
+"gerceklesen": 0.71,
+"surpriz": -6.75
+},
+{
+"tarih": "2022-02-10 18:00",
+"beklenen": 0.78,
+"gerceklesen": 0.67,
+"surpriz": -13.12
+},
+{
+"tarih": "2022-04-27 18:00",
+"beklenen": 1.05,
+"gerceklesen": 0.8,
+"surpriz": -23.56
+},
+{
+"tarih": "2022-08-09 18:00",
+"beklenen": 1.13,
+"gerceklesen": 0.95,
+"surpriz": -16.1
+},
+{
+"tarih": "2022-10-26 18:00",
+"beklenen": 0.63,
+"gerceklesen": 0.37,
+"surpriz": -41.91
+},
+{
+"tarih": "2023-03-03 18:00",
+"beklenen": 0.32,
+"gerceklesen": 0.45,
+"surpriz": 42.4
+},
+{
+"tarih": "2023-05-02 18:00",
+"beklenen": 0.5,
+"gerceklesen": 0.01,
+"surpriz": -97.43
+},
+{
+"tarih": "2023-08-09 15:00",
+"beklenen": -0.73,
+"gerceklesen": -0.57,
+"surpriz": 21.69
+},
+{
+"tarih": "2023-10-26 16:00",
+"beklenen": 0.6,
+"gerceklesen": 0.01,
+"surpriz": -99.02
+},
+{
+"tarih": "2024-02-22 18:00",
+"beklenen": 0.13,
+"gerceklesen": 1.15,
+"surpriz": 754.09
+},
+{
+"tarih": "2024-05-09 18:00",
+"beklenen": 0.08,
+"gerceklesen": 0.83,
+"surpriz": 891.95
+},
+{
+"tarih": "2024-08-15 21:00",
+"beklenen": 0.28,
+"gerceklesen": 0.63,
+"surpriz": 124.57
+},
+{
+"tarih": "2024-10-22 18:00",
+"beklenen": 0.33,
+"gerceklesen": 0.11,
+"surpriz": -65.45
+},
+{
+"tarih": "2025-02-12 18:00",
+"beklenen": 0.13,
+"gerceklesen": 0.43,
+"surpriz": 225.91
+},
+{
+"tarih": "2025-04-29 20:00",
+"beklenen": 0.07,
+"gerceklesen": 0.06,
+"surpriz": -15.42
+},
+{
+"tarih": "2025-08-09 16:00",
+"beklenen": -0.09,
+"gerceklesen": 0.19,
+"surpriz": 296.53
+},
+{
+"tarih": "2025-10-20 03:00",
+"beklenen": 0.1,
+"gerceklesen": 0.09,
+"surpriz": -10.56
+},
+{
+"tarih": "2026-02-18 12:00",
+"beklenen": 0.29,
+"gerceklesen": -0.26,
+"surpriz": -190.58
+},
+{
+"tarih": "2026-04-29 13:00",
+"beklenen": 0.12,
+"gerceklesen": 0.06,
+"surpriz": -52.02
+},
+{
+"tarih": "2026-08-03 03:00",
+"beklenen": 0.18,
+"gerceklesen": 1.27,
+"surpriz": 594.97
+},
+{
+"tarih": "2026-10-22 17:00",
+"beklenen": 0.33,
+"gerceklesen": 0.33,
+"surpriz": -0.66
+}
+],
+"sonraki": "2027-02-16",
+"ad": "Eregli Demir ve Çelik Fabrikalari T.A.S.",
+"sektor_y": "Basic Materials",
+"endustri": "Steel",
+"fiyat": 30.44,
+"piyasa_degeri": 204613910528.0,
+"fk": 21.89928,
+"ileri_fk": 4.941559,
+"pddd": 0.63233554,
+"fd_favok": 10.256,
+"fd": 272554016768.0,
+"roe": 0.030439999,
+"roa": 0.01303,
+"net_marj": 0.0361,
+"favok_marj": 0.10347,
+"brut_marj": 0.09518,
+"borc_oz": 46.86,
+"cari": 1.629,
+"nakit": 112407715840.0,
+"borc": 162944860160.0,
+"favok": 26576128000.0,
+"gelir": 256853491712.0,
+"gelir_buyume": 0.346,
+"kar_buyume": 2.393,
+"nakit_akisi": 844833600.0,
+"eps": 1.39,
+"ileri_eps": 6.16,
+"defter": 48.139,
+"adet": 6721875999.0,
+"temettu": 1.82,
+"hedef": 42.75545,
+"hedef_alt": 24.0,
+"hedef_ust": 59.2,
+"hedef_medyan": 42.24,
+"analist": 11.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"FROTO.IS": {
+"sembol": "FROTO.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 27729927000.0,
+"brut": 36598909000.0,
+"gelir": 322556451000.0,
+"faaliyet": 27407022000.0,
+"faiz": 1959951000.0,
+"aktif": 174307138000.0,
+"uzun_borc": 40504759000.0,
+"donen": 91321074000.0,
+"kisa_borc": 76202568000.0,
+"pay": 3509100000.0,
+"ozkaynak": 51141641000.0,
+"isletme_nakit": 34249071000.0,
+"serbest": 21078010000.0
+},
+"2023-12-31": {
+"kar": 70826085000.0,
+"brut": 79766380000.0,
+"gelir": 594705176000.0,
+"faaliyet": 76622260000.0,
+"faiz": 8145707000.0,
+"aktif": 313312578000.0,
+"uzun_borc": 59341272000.0,
+"donen": 148595390000.0,
+"kisa_borc": 135909592000.0,
+"pay": 3509100000.0,
+"ozkaynak": 105407564000.0,
+"isletme_nakit": 72268433000.0,
+"serbest": 25979780000.0
+},
+"2024-12-31": {
+"kar": 50869299000.0,
+"brut": 71472828000.0,
+"gelir": 778801036000.0,
+"faaliyet": 78313158000.0,
+"faiz": 29873648000.0,
+"aktif": 427716001000.0,
+"uzun_borc": 101518700000.0,
+"donen": 201532210000.0,
+"kisa_borc": 161522222000.0,
+"pay": 3509100000.0,
+"ozkaynak": 150818326000.0,
+"isletme_nakit": 43990396000.0,
+"serbest": -9520808000.0
+},
+"2025-12-31": {
+"kar": 33986135000.0,
+"brut": 69383718000.0,
+"gelir": 830827933000.0,
+"faaliyet": 63771964000.0,
+"faiz": 24305175000.0,
+"aktif": 450780450000.0,
+"uzun_borc": 98378960000.0,
+"donen": 223456658000.0,
+"kisa_borc": 180623530000.0,
+"pay": 3509100000.0,
+"ozkaynak": 156020689000.0,
+"isletme_nakit": 105099896000.0,
+"serbest": 73972026000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2016-02-12 20:00",
+"beklenen": 0.06,
+"gerceklesen": 0.08,
+"surpriz": 32.79
+},
+{
+"tarih": "2016-04-28 19:00",
+"beklenen": 0.06,
+"gerceklesen": 0.06,
+"surpriz": -6.45
+},
+{
+"tarih": "2016-08-03 19:00",
+"beklenen": 0.06,
+"gerceklesen": 0.07,
+"surpriz": 21.31
+},
+{
+"tarih": "2016-10-28 02:00",
+"beklenen": 0.05,
+"gerceklesen": 0.05,
+"surpriz": 1.01
+},
+{
+"tarih": "2017-02-15 02:00",
+"beklenen": 0.07,
+"gerceklesen": 0.09,
+"surpriz": 23.62
+},
+{
+"tarih": "2017-04-26 21:00",
+"beklenen": 0.07,
+"gerceklesen": 0.08,
+"surpriz": 15.56
+},
+{
+"tarih": "2017-08-03 21:00",
+"beklenen": 0.1,
+"gerceklesen": 0.1,
+"surpriz": 4.57
+},
+{
+"tarih": "2017-10-27 21:00",
+"beklenen": 0.07,
+"gerceklesen": 0.1,
+"surpriz": 37.5
+},
+{
+"tarih": "2018-02-12 22:00",
+"beklenen": 0.1,
+"gerceklesen": 0.15,
+"surpriz": 47.47
+},
+{
+"tarih": "2018-04-26 21:00",
+"beklenen": 0.1,
+"gerceklesen": 0.12,
+"surpriz": 18.84
+},
+{
+"tarih": "2018-08-01 21:00",
+"beklenen": 0.12,
+"gerceklesen": 0.14,
+"surpriz": 13.47
+},
+{
+"tarih": "2018-10-25 21:00",
+"beklenen": 0.14,
+"gerceklesen": 0.1,
+"surpriz": -27.6
+},
+{
+"tarih": "2019-02-12 21:00",
+"beklenen": 0.14,
+"gerceklesen": 0.12,
+"surpriz": -15.22
+},
+{
+"tarih": "2019-04-30 13:00",
+"beklenen": 0.14,
+"gerceklesen": 0.14,
+"surpriz": null
+},
+{
+"tarih": "2021-02-10 18:00",
+"beklenen": 0.37,
+"gerceklesen": 0.55,
+"surpriz": 49.18
+},
+{
+"tarih": "2021-04-30 18:00",
+"beklenen": 0.38,
+"gerceklesen": 0.52,
+"surpriz": 37.04
+},
+{
+"tarih": "2021-08-06 18:00",
+"beklenen": 0.27,
+"gerceklesen": 0.28,
+"surpriz": 5.56
+},
+{
+"tarih": "2021-10-27 19:00",
+"beklenen": 0.39,
+"gerceklesen": 0.54,
+"surpriz": 38.63
+},
+{
+"tarih": "2022-02-15 23:00",
+"beklenen": 0.68,
+"gerceklesen": 1.17,
+"surpriz": 71.72
+},
+{
+"tarih": "2022-04-27 18:00",
+"beklenen": 0.72,
+"gerceklesen": 0.8,
+"surpriz": 11.61
+},
+{
+"tarih": "2022-07-28 21:00",
+"beklenen": 0.69,
+"gerceklesen": 1.06,
+"surpriz": 52.82
+},
+{
+"tarih": "2022-11-02 20:00",
+"beklenen": 1.16,
+"gerceklesen": 1.34,
+"surpriz": 15.99
+},
+{
+"tarih": "2023-04-27 18:00",
+"beklenen": 1.77,
+"gerceklesen": 1.53,
+"surpriz": -13.84
+},
+{
+"tarih": "2023-07-27 20:00",
+"beklenen": 1.62,
+"gerceklesen": 1.92,
+"surpriz": 18.6
+}
+],
+"sonraki": "2027-02-08",
+"ad": "Ford Otomotiv Sanayi A.S.",
+"sektor_y": "Consumer Cyclical",
+"endustri": "Auto Manufacturers",
+"fiyat": 63.2,
+"piyasa_degeri": 221775118336.0,
+"fk": 7.181818,
+"ileri_fk": 0.34417033,
+"pddd": 1.1315823,
+"fd_favok": 9.274,
+"fd": 381900390400.0,
+"roe": 0.13664,
+"roa": 0.03435,
+"net_marj": 0.031889997,
+"favok_marj": 0.054180004,
+"brut_marj": 0.06961,
+"borc_oz": 109.362,
+"cari": 1.221,
+"nakit": 54034223104.0,
+"borc": 214334947328.0,
+"favok": 41177477120.0,
+"gelir": 759943528448.0,
+"gelir_buyume": -0.05,
+"kar_buyume": -0.234,
+"nakit_akisi": -36356354048.0,
+"eps": 8.8,
+"ileri_eps": 183.63,
+"defter": 55.851,
+"adet": 3509100000.0,
+"temettu": 10.63,
+"hedef": 121.96303,
+"hedef_alt": 83.61944,
+"hedef_ust": 166.4,
+"hedef_medyan": 120.0,
+"analist": 13.0,
+"tavsiye": 1.92308,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"GARAN.IS": {
+"sembol": "GARAN.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 58285378000.0,
+"gelir": 133006818000.0,
+"faiz": 44708341000.0,
+"aktif": 1303578483000.0,
+"pay": 4200000000.0,
+"ozkaynak": 152639385000.0,
+"isletme_nakit": 45764484000.0,
+"serbest": 43634577000.0
+},
+"2023-12-31": {
+"kar": 86374997000.0,
+"gelir": 199324012000.0,
+"faiz": 147200186000.0,
+"aktif": 2201713095000.0,
+"pay": 4200000000.0,
+"ozkaynak": 244701191000.0,
+"isletme_nakit": 191281025000.0,
+"serbest": 186166046000.0
+},
+"2024-12-31": {
+"kar": 91243136000.0,
+"gelir": 287168372000.0,
+"faiz": 414500152000.0,
+"aktif": 3002579379000.0,
+"pay": 4200000000.0,
+"ozkaynak": 329788449000.0,
+"isletme_nakit": -145823078000.0,
+"serbest": -155253406000.0
+},
+"2025-12-31": {
+"kar": 109816312000.0,
+"gelir": 410337394000.0,
+"faiz": 578056758000.0,
+"aktif": 4547773680000.0,
+"pay": 4200000000.0,
+"ozkaynak": 444072860000.0,
+"isletme_nakit": 4982714000.0,
+"serbest": -5404714000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2020-10-27 18:00",
+"beklenen": 0.39,
+"gerceklesen": 0.45,
+"surpriz": 15.64
+},
+{
+"tarih": "2021-01-28 18:00",
+"beklenen": 0.39,
+"gerceklesen": 0.07,
+"surpriz": -82.05
+},
+{
+"tarih": "2021-04-29 18:00",
+"beklenen": 0.39,
+"gerceklesen": 0.6,
+"surpriz": 54.36
+},
+{
+"tarih": "2021-07-29 18:00",
+"beklenen": 0.6,
+"gerceklesen": 0.68,
+"surpriz": 13.67
+},
+{
+"tarih": "2021-10-27 18:00",
+"beklenen": 0.76,
+"gerceklesen": 0.86,
+"surpriz": 13.03
+},
+{
+"tarih": "2022-02-02 18:00",
+"beklenen": 0.88,
+"gerceklesen": 0.94,
+"surpriz": 7.05
+},
+{
+"tarih": "2022-04-25 07:00",
+"beklenen": 1.39,
+"gerceklesen": 1.96,
+"surpriz": 40.65
+},
+{
+"tarih": "2022-07-28 18:00",
+"beklenen": 1.66,
+"gerceklesen": 3.06,
+"surpriz": 84.47
+},
+{
+"tarih": "2022-10-27 18:00",
+"beklenen": 1.82,
+"gerceklesen": 4.16,
+"surpriz": 128.66
+},
+{
+"tarih": "2023-02-01 08:00",
+"beklenen": 1.5,
+"gerceklesen": 0.05,
+"surpriz": -96.88
+},
+{
+"tarih": "2023-04-27 08:00",
+"beklenen": 2.57,
+"gerceklesen": 3.7,
+"surpriz": 44.08
+},
+{
+"tarih": "2023-07-28 09:00",
+"beklenen": 2.72,
+"gerceklesen": 4.39,
+"surpriz": 61.37
+},
+{
+"tarih": "2023-10-30 18:00",
+"beklenen": 2.26,
+"gerceklesen": 5.6,
+"surpriz": 147.58
+},
+{
+"tarih": "2024-01-29 18:00",
+"beklenen": 6.12,
+"gerceklesen": 6.88,
+"surpriz": 12.46
+},
+{
+"tarih": "2024-04-29 09:00",
+"beklenen": 4.14,
+"gerceklesen": 5.31,
+"surpriz": 28.32
+},
+{
+"tarih": "2024-10-30 18:00",
+"beklenen": 5.74,
+"gerceklesen": 5.26,
+"surpriz": -8.34
+},
+{
+"tarih": "2025-01-29 17:00",
+"beklenen": 6.05,
+"gerceklesen": 5.93,
+"surpriz": -2.06
+},
+{
+"tarih": "2025-04-28 18:00",
+"beklenen": 5.9,
+"gerceklesen": 5.98,
+"surpriz": 1.27
+},
+{
+"tarih": "2025-07-30 09:00",
+"beklenen": 6.04,
+"gerceklesen": 6.74,
+"surpriz": 11.66
+},
+{
+"tarih": "2025-10-27 03:00",
+"beklenen": 6.43,
+"gerceklesen": 7.26,
+"surpriz": 12.86
+},
+{
+"tarih": "2026-02-03 03:00",
+"beklenen": 8.28,
+"gerceklesen": 6.29,
+"surpriz": -24.08
+},
+{
+"tarih": "2026-04-29 18:00",
+"beklenen": 8.97,
+"gerceklesen": 7.89,
+"surpriz": -12.0
+},
+{
+"tarih": "2026-07-30 05:00",
+"beklenen": 6.9,
+"gerceklesen": 7.21,
+"surpriz": 4.49
+},
+{
+"tarih": "2026-10-28 17:00",
+"beklenen": 7.67,
+"gerceklesen": 7.9,
+"surpriz": 3.0
+}
+],
+"sonraki": "2027-02-04",
+"ad": "Turkiye Garanti Bankasi A.S.",
+"sektor_y": "Financial Services",
+"endustri": "Banks - Regional",
+"fiyat": 140.8,
+"piyasa_degeri": 591360032768.0,
+"fk": 4.863558,
+"ileri_fk": 4.1607566,
+"pddd": 1.138744,
+"fd_favok": null,
+"fd": 406808002560.0,
+"roe": 0.26698,
+"roa": 0.0255,
+"net_marj": 0.30782,
+"favok_marj": 0.0,
+"brut_marj": 0.0,
+"borc_oz": null,
+"cari": null,
+"nakit": 926754013184.0,
+"borc": 743050969088.0,
+"favok": null,
+"gelir": 399653306368.0,
+"gelir_buyume": 0.217,
+"kar_buyume": 0.089,
+"nakit_akisi": null,
+"eps": 28.95,
+"ileri_eps": 33.84,
+"defter": 123.645,
+"adet": 4200000000.0,
+"temettu": 3.77,
+"hedef": 183.53667,
+"hedef_alt": 155.0,
+"hedef_ust": 211.3,
+"hedef_medyan": 184.5,
+"analist": 15.0,
+"tavsiye": 1.5625,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"GLRMK.IS": {
+"sembol": "GLRMK.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 174962786.0,
+"brut": 425065631.0,
+"gelir": 21022803182.0,
+"faaliyet": -285281620.0,
+"faiz": 329148924.0,
+"aktif": 19074133469.0,
+"uzun_borc": 133885799.0,
+"donen": 15089037449.0,
+"kisa_borc": 11057412687.0,
+"pay": 322600000.0,
+"ozkaynak": 4597407956.0,
+"isletme_nakit": 2287757601.0,
+"serbest": 2287757601.0
+},
+"2023-12-31": {
+"kar": 1543346250.0,
+"brut": 2613928141.0,
+"gelir": 24900529383.0,
+"faaliyet": 1982319860.0,
+"faiz": 757077414.0,
+"aktif": 28409025531.0,
+"uzun_borc": 1976842921.0,
+"donen": 24150972223.0,
+"kisa_borc": 15759147751.0,
+"pay": 322600000.0,
+"ozkaynak": 5063265167.0,
+"isletme_nakit": 4593329624.0,
+"serbest": 4593329624.0
+},
+"2024-12-31": {
+"kar": 4671921106.0,
+"brut": 5219561829.0,
+"gelir": 45179167887.0,
+"faaliyet": 6052236666.0,
+"faiz": 382425787.0,
+"aktif": 54604285172.0,
+"uzun_borc": 3550819923.0,
+"donen": 48356067768.0,
+"kisa_borc": 27497145614.0,
+"pay": 322600000.0,
+"ozkaynak": 10778118528.0,
+"isletme_nakit": 4205819792.0,
+"serbest": 2121809477.0
+},
+"2025-12-31": {
+"kar": 4279432663.0,
+"brut": 5747073272.0,
+"gelir": 45532849493.0,
+"faaliyet": 7185932154.0,
+"faiz": 1053957748.0,
+"aktif": 65057313077.0,
+"uzun_borc": 8105368493.0,
+"donen": 57211225296.0,
+"kisa_borc": 26119142683.0,
+"pay": 322600000.0,
+"ozkaynak": 17746392856.0,
+"isletme_nakit": 3161807360.0,
+"serbest": 1626424656.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "Gulermak Aglr Sanayi Insaat ve Taahhut A.S.",
+"sektor_y": "Industrials",
+"endustri": "Engineering & Construction",
+"fiyat": 115.7,
+"piyasa_degeri": 37324820480.0,
+"fk": 12.334754,
+"ileri_fk": null,
+"pddd": 1.2541597,
+"fd_favok": 8.927,
+"fd": 39984525312.0,
+"roe": 0.083459996,
+"roa": 0.03271,
+"net_marj": 0.038510002,
+"favok_marj": 0.09111,
+"brut_marj": 0.10423,
+"borc_oz": 69.028,
+"cari": 2.631,
+"nakit": 17966333952.0,
+"borc": 20550615040.0,
+"favok": 4479236608.0,
+"gelir": 49161777152.0,
+"gelir_buyume": 0.233,
+"kar_buyume": -0.679,
+"nakit_akisi": -11225467904.0,
+"eps": 9.38,
+"ileri_eps": null,
+"defter": 92.253,
+"adet": 322600000.0,
+"temettu": 0.0,
+"hedef": null,
+"hedef_alt": null,
+"hedef_ust": null,
+"hedef_medyan": null,
+"analist": null,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": null,
+"son_ceyrek": 1790726400.0
+},
+"GUBRF.IS": {
+"sembol": "GUBRF.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 228143439.0,
+"brut": 7172117224.0,
+"gelir": 48304277005.0,
+"faaliyet": 1145746347.0,
+"faiz": 936392494.0,
+"aktif": 35297981528.0,
+"donen": 20193710259.0,
+"kisa_borc": 20149474075.0,
+"pay": 334000000.0,
+"ozkaynak": 10855333512.0,
+"isletme_nakit": -746235198.0,
+"serbest": -3747271239.0
+},
+"2023-12-31": {
+"kar": -1668488544.0,
+"brut": 5354355143.0,
+"gelir": 50841814148.0,
+"faaliyet": 164504295.0,
+"faiz": 1394206363.0,
+"aktif": 44582895198.0,
+"donen": 21029038733.0,
+"kisa_borc": 19082259034.0,
+"pay": 334000000.0,
+"ozkaynak": 17305856716.0,
+"isletme_nakit": 1845179199.0,
+"serbest": -807440282.0
+},
+"2024-12-31": {
+"kar": -390454751.0,
+"brut": 7349738154.0,
+"gelir": 40027108934.0,
+"faaliyet": 1574893902.0,
+"faiz": 1743654051.0,
+"aktif": 53178095725.0,
+"donen": 25052366526.0,
+"kisa_borc": 22962316730.0,
+"pay": 334000000.0,
+"ozkaynak": 21817773518.0,
+"isletme_nakit": 9301434292.0,
+"serbest": 6920171712.0
+},
+"2025-12-31": {
+"kar": 5275520771.0,
+"brut": 13016859536.0,
+"gelir": 52496159197.0,
+"faaliyet": 9479869796.0,
+"faiz": 1471421029.0,
+"aktif": 64461257675.0,
+"donen": 39694704626.0,
+"kisa_borc": 26906654918.0,
+"pay": 334000000.0,
+"ozkaynak": 29796931094.0,
+"isletme_nakit": 8374965936.0,
+"serbest": 6602518382.0
+}
+},
+"bilanco": [
+{
+"tarih": "2012-08-28 23:00",
+"beklenen": 1.15,
+"gerceklesen": 0.01,
+"surpriz": -99.02
+},
+{
+"tarih": "2012-11-16 18:00",
+"beklenen": 0.3,
+"gerceklesen": 0.21,
+"surpriz": -29.05
+},
+{
+"tarih": "2013-04-12 18:00",
+"beklenen": 0.21,
+"gerceklesen": 0.17,
+"surpriz": -18.12
+},
+{
+"tarih": "2013-05-17 23:00",
+"beklenen": 0.11,
+"gerceklesen": 0.1,
+"surpriz": -9.09
+},
+{
+"tarih": "2013-08-27 00:00",
+"beklenen": 0.06,
+"gerceklesen": 0.04,
+"surpriz": -34.56
+},
+{
+"tarih": "2013-11-12 00:00",
+"beklenen": 0.25,
+"gerceklesen": -0.02,
+"surpriz": -108.36
+},
+{
+"tarih": "2014-03-12 00:00",
+"beklenen": 0.02,
+"gerceklesen": 0.16,
+"surpriz": 710.5
+},
+{
+"tarih": "2014-05-13 00:00",
+"beklenen": 0.06,
+"gerceklesen": 0.06,
+"surpriz": null
+},
+{
+"tarih": "2014-08-19 23:00",
+"beklenen": 0.01,
+"gerceklesen": 0.13,
+"surpriz": 1200.0
+}
+],
+"sonraki": null,
+"ad": "Gübre Fabrikalari Türk Anonim Sirketi",
+"sektor_y": "Basic Materials",
+"endustri": "Agricultural Inputs",
+"fiyat": 271.0,
+"piyasa_degeri": 90513997824.0,
+"fk": 9.915843,
+"ileri_fk": 774.2857,
+"pddd": 2.135237,
+"fd_favok": 7.635,
+"fd": 90480959488.0,
+"roe": 0.19132,
+"roa": 0.09167,
+"net_marj": 0.11967,
+"favok_marj": 0.18875,
+"brut_marj": 0.23344,
+"borc_oz": 28.791,
+"cari": 1.516,
+"nakit": 19440838656.0,
+"borc": 13965003776.0,
+"favok": 11851048960.0,
+"gelir": 62786342912.0,
+"gelir_buyume": 0.177,
+"kar_buyume": 0.01,
+"nakit_akisi": -13836461056.0,
+"eps": 27.33,
+"ileri_eps": 0.35,
+"defter": 126.918,
+"adet": 334000000.0,
+"temettu": 1.67,
+"hedef": null,
+"hedef_alt": null,
+"hedef_ust": null,
+"hedef_medyan": null,
+"analist": null,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"HALKB.IS": {
+"sembol": "HALKB.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 18356304000.0,
+"gelir": 79282794000.0,
+"faiz": 86456900000.0,
+"aktif": 1438351487000.0,
+"pay": 4969120730.0,
+"ozkaynak": 90700850000.0,
+"isletme_nakit": 49091080000.0,
+"serbest": 49091080000.0
+},
+"2023-12-31": {
+"kar": 16830755000.0,
+"gelir": 61810665000.0,
+"faiz": 265792024000.0,
+"aktif": 2297010551000.0,
+"pay": 7184778000.0,
+"ozkaynak": 140843994000.0,
+"isletme_nakit": 106212226000.0,
+"serbest": 106212226000.0
+},
+"2024-12-31": {
+"kar": 22037821000.0,
+"gelir": 77493303000.0,
+"faiz": 634949484000.0,
+"aktif": 3143858750000.0,
+"pay": 7184778000.0,
+"ozkaynak": 166558967000.0,
+"isletme_nakit": 300575138000.0,
+"serbest": 300575138000.0
+},
+"2025-12-31": {
+"kar": 27130696000.0,
+"gelir": 172310414000.0,
+"faiz": 821739361000.0,
+"aktif": 4497070228000.0,
+"pay": 7184778041.0,
+"ozkaynak": 218365901000.0,
+"isletme_nakit": 220630074000.0,
+"serbest": 220630074000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2019-11-14 18:00",
+"beklenen": 0.25,
+"gerceklesen": 0.25,
+"surpriz": -1.34
+},
+{
+"tarih": "2020-05-14 18:00",
+"beklenen": 0.68,
+"gerceklesen": 0.66,
+"surpriz": -2.93
+},
+{
+"tarih": "2020-06-11 12:00",
+"beklenen": 0.63,
+"gerceklesen": 0.64,
+"surpriz": 1.14
+},
+{
+"tarih": "2020-08-15 21:00",
+"beklenen": 0.72,
+"gerceklesen": 0.53,
+"surpriz": -26.2
+},
+{
+"tarih": "2020-11-12 20:00",
+"beklenen": 0.19,
+"gerceklesen": 0.13,
+"surpriz": -32.98
+},
+{
+"tarih": "2021-02-15 18:00",
+"beklenen": 0.19,
+"gerceklesen": 0.16,
+"surpriz": -13.45
+},
+{
+"tarih": "2021-05-07 18:00",
+"beklenen": 0.05,
+"gerceklesen": 0.02,
+"surpriz": -52.28
+},
+{
+"tarih": "2021-08-12 18:00",
+"beklenen": 0.02,
+"gerceklesen": 0.05,
+"surpriz": 173.75
+},
+{
+"tarih": "2021-11-11 18:00",
+"beklenen": 0.03,
+"gerceklesen": 0.09,
+"surpriz": 199.47
+},
+{
+"tarih": "2022-02-15 13:00",
+"beklenen": 0.46,
+"gerceklesen": 0.57,
+"surpriz": 23.98
+},
+{
+"tarih": "2022-05-12 18:00",
+"beklenen": 0.45,
+"gerceklesen": 0.68,
+"surpriz": 51.39
+},
+{
+"tarih": "2022-08-19 07:00",
+"beklenen": 0.6,
+"gerceklesen": 0.45,
+"surpriz": -24.81
+},
+{
+"tarih": "2022-11-11 18:00",
+"beklenen": 0.68,
+"gerceklesen": 0.94,
+"surpriz": 37.6
+},
+{
+"tarih": "2023-02-17 18:00",
+"beklenen": 0.86,
+"gerceklesen": 1.23,
+"surpriz": 43.84
+},
+{
+"tarih": "2023-05-10 03:00",
+"beklenen": 0.42,
+"gerceklesen": 0.94,
+"surpriz": 124.17
+},
+{
+"tarih": "2023-08-10 18:00",
+"beklenen": 0.63,
+"gerceklesen": 0.22,
+"surpriz": -64.63
+},
+{
+"tarih": "2023-11-09 18:00",
+"beklenen": 0.49,
+"gerceklesen": 0.43,
+"surpriz": -12.07
+},
+{
+"tarih": "2024-02-19 06:00",
+"beklenen": 0.58,
+"gerceklesen": 0.28,
+"surpriz": -52.38
+},
+{
+"tarih": "2024-05-10 18:00",
+"beklenen": 0.23,
+"gerceklesen": 0.67,
+"surpriz": 191.53
+},
+{
+"tarih": "2024-08-12 18:00",
+"beklenen": 0.45,
+"gerceklesen": 0.48,
+"surpriz": 6.4
+},
+{
+"tarih": "2024-11-13 18:00",
+"beklenen": 0.88,
+"gerceklesen": 0.41,
+"surpriz": -53.19
+},
+{
+"tarih": "2025-02-27 04:00",
+"beklenen": 0.49,
+"gerceklesen": 0.54,
+"surpriz": 10.43
+},
+{
+"tarih": "2025-08-09 03:00",
+"beklenen": 0.42,
+"gerceklesen": 0.69,
+"surpriz": 65.07
+},
+{
+"tarih": "2025-11-07 03:00",
+"beklenen": 1.17,
+"gerceklesen": 1.05,
+"surpriz": -10.23
+}
+],
+"sonraki": "2027-02-19",
+"ad": "Türkiye Halk Bankasi A.S.",
+"sektor_y": "Financial Services",
+"endustri": "Banks - Regional",
+"fiyat": 36.24,
+"piyasa_degeri": 260376379392.0,
+"fk": 7.9299784,
+"ileri_fk": 8.125561,
+"pddd": 1.0634428,
+"fd_favok": null,
+"fd": -256762462208.0,
+"roe": 0.15291001,
+"roa": 0.0073400005,
+"net_marj": 0.15807,
+"favok_marj": 0.0,
+"brut_marj": 0.0,
+"borc_oz": null,
+"cari": null,
+"nakit": 1259119050752.0,
+"borc": 736584007680.0,
+"favok": null,
+"gelir": 207936372736.0,
+"gelir_buyume": 0.681,
+"kar_buyume": 0.088,
+"nakit_akisi": null,
+"eps": 4.57,
+"ileri_eps": 4.46,
+"defter": 34.078,
+"adet": 7184778042.0,
+"temettu": 0.0,
+"hedef": 43.20263,
+"hedef_alt": 22.7,
+"hedef_ust": 54.3184,
+"hedef_medyan": 45.7,
+"analist": 7.0,
+"tavsiye": 3.125,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"HEKTS.IS": {
+"sembol": "HEKTS.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 1166523784.0,
+"brut": 3027380639.0,
+"gelir": 10001274789.0,
+"faaliyet": 3285562689.0,
+"faiz": 2106507621.0,
+"aktif": 23213481243.0,
+"uzun_borc": 227386628.0,
+"donen": 15444424164.0,
+"kisa_borc": 13781668875.0,
+"pay": 7037925824.0,
+"ozkaynak": 8318521003.0,
+"isletme_nakit": -2094130897.0,
+"serbest": -4345893647.0
+},
+"2023-12-31": {
+"kar": -1267990744.0,
+"brut": 1177542924.0,
+"gelir": 8719027378.0,
+"faaliyet": 2437643369.0,
+"faiz": 4624770768.0,
+"aktif": 36752102121.0,
+"uzun_borc": 1318451839.0,
+"donen": 21844083146.0,
+"kisa_borc": 22809342097.0,
+"pay": 7037925824.0,
+"ozkaynak": 10898916641.0,
+"isletme_nakit": 3822017989.0,
+"serbest": -120168452.0
+},
+"2024-12-31": {
+"kar": -3569074537.0,
+"brut": -1322239366.0,
+"gelir": 6370645052.0,
+"faaliyet": 2586031590.0,
+"faiz": 7225998967.0,
+"aktif": 31515418489.0,
+"uzun_borc": 2885397183.0,
+"donen": 11581896318.0,
+"kisa_borc": 9592579026.0,
+"pay": 8430000000.0,
+"ozkaynak": 18026704403.0,
+"isletme_nakit": 5510896746.0,
+"serbest": 4636066125.0
+},
+"2025-12-31": {
+"kar": -4046103535.0,
+"brut": -593257525.0,
+"gelir": 6127914357.0,
+"faaliyet": -1965656386.0,
+"faiz": 2240675511.0,
+"aktif": 27729906985.0,
+"uzun_borc": 1026754070.0,
+"donen": 6182316144.0,
+"kisa_borc": 11685546011.0,
+"pay": 8430000000.0,
+"ozkaynak": 13955964667.0,
+"isletme_nakit": 1932502053.0,
+"serbest": 852182808.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "Hektas Ticaret T.A.S.",
+"sektor_y": "Basic Materials",
+"endustri": "Agricultural Inputs",
+"fiyat": 1.46,
+"piyasa_degeri": 13332814848.0,
+"fk": null,
+"ileri_fk": null,
+"pddd": 0.75025696,
+"fd_favok": -22.151,
+"fd": 24430704640.0,
+"roe": -0.25369,
+"roa": -0.040570002,
+"net_marj": -0.75268,
+"favok_marj": -0.20446,
+"brut_marj": 0.114700004,
+"borc_oz": 78.587,
+"cari": 0.574,
+"nakit": 2941834496.0,
+"borc": 13812865024.0,
+"favok": -1102939904.0,
+"gelir": 5394289664.0,
+"gelir_buyume": -0.252,
+"kar_buyume": null,
+"nakit_akisi": -1303227520.0,
+"eps": -0.57,
+"ileri_eps": null,
+"defter": 1.946,
+"adet": 9132064897.0,
+"temettu": 0.0,
+"hedef": 4.3,
+"hedef_alt": 4.3,
+"hedef_ust": 4.3,
+"hedef_medyan": 4.3,
+"analist": 1.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"ISCTR.IS": {
+"sembol": "ISCTR.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 61598670000.0,
+"gelir": 153322158000.0,
+"faiz": 54160597000.0,
+"aktif": 1715431569000.0,
+"pay": 24999706000.0,
+"ozkaynak": 191250928000.0,
+"isletme_nakit": 88433300000.0,
+"serbest": 88433300000.0
+},
+"2023-12-31": {
+"kar": 72253773000.0,
+"gelir": 234448608000.0,
+"faiz": 168229605000.0,
+"aktif": 2954742571000.0,
+"pay": 24999706000.0,
+"ozkaynak": 268197169000.0,
+"isletme_nakit": 441713423000.0,
+"serbest": 441713423000.0
+},
+"2024-12-31": {
+"kar": 45536879000.0,
+"gelir": 280669049000.0,
+"faiz": 519552264000.0,
+"aktif": 3860698321000.0,
+"pay": 25000000000.0,
+"ozkaynak": 318168886000.0,
+"isletme_nakit": 184561470000.0,
+"serbest": 184561470000.0
+},
+"2025-12-31": {
+"kar": 67873334000.0,
+"gelir": 423906581000.0,
+"faiz": 686630515000.0,
+"aktif": 5389338141000.0,
+"pay": 25000000000.0,
+"ozkaynak": 428061025000.0,
+"isletme_nakit": 181095694000.0,
+"serbest": 181095694000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2020-08-07 18:00",
+"beklenen": 0.06,
+"gerceklesen": 0.06,
+"surpriz": 3.2
+},
+{
+"tarih": "2020-11-06 18:00",
+"beklenen": 0.05,
+"gerceklesen": 0.09,
+"surpriz": 59.19
+},
+{
+"tarih": "2021-02-08 18:00",
+"beklenen": 0.07,
+"gerceklesen": 0.07,
+"surpriz": -2.3
+},
+{
+"tarih": "2021-08-10 18:00",
+"beklenen": 0.06,
+"gerceklesen": 0.09,
+"surpriz": 54.89
+},
+{
+"tarih": "2021-11-05 18:00",
+"beklenen": 0.09,
+"gerceklesen": 0.12,
+"surpriz": 28.18
+},
+{
+"tarih": "2022-02-08 19:00",
+"beklenen": 0.16,
+"gerceklesen": 0.26,
+"surpriz": 56.17
+},
+{
+"tarih": "2022-05-09 18:00",
+"beklenen": 0.23,
+"gerceklesen": 0.15,
+"surpriz": -34.12
+},
+{
+"tarih": "2022-08-08 18:00",
+"beklenen": 0.32,
+"gerceklesen": 0.58,
+"surpriz": 79.12
+},
+{
+"tarih": "2022-11-07 18:00",
+"beklenen": 0.43,
+"gerceklesen": 0.24,
+"surpriz": -43.4
+},
+{
+"tarih": "2023-02-06 20:00",
+"beklenen": 0.46,
+"gerceklesen": 0.94,
+"surpriz": 105.64
+},
+{
+"tarih": "2023-08-07 18:00",
+"beklenen": 0.5,
+"gerceklesen": 0.74,
+"surpriz": 49.48
+},
+{
+"tarih": "2024-02-13 18:00",
+"beklenen": 0.66,
+"gerceklesen": 0.81,
+"surpriz": 22.25
+},
+{
+"tarih": "2024-05-10 18:00",
+"beklenen": 0.69,
+"gerceklesen": 0.56,
+"surpriz": -18.43
+},
+{
+"tarih": "2024-08-07 18:00",
+"beklenen": 0.76,
+"gerceklesen": 0.6,
+"surpriz": -20.8
+},
+{
+"tarih": "2024-11-04 18:00",
+"beklenen": 0.51,
+"gerceklesen": 0.22,
+"surpriz": -56.44
+},
+{
+"tarih": "2025-02-12 18:00",
+"beklenen": 0.44,
+"gerceklesen": 0.43,
+"surpriz": -2.39
+},
+{
+"tarih": "2025-05-07 03:00",
+"beklenen": 0.4,
+"gerceklesen": 0.49,
+"surpriz": 21.7
+},
+{
+"tarih": "2025-08-05 03:00",
+"beklenen": 0.8,
+"gerceklesen": 0.7,
+"surpriz": -11.9
+},
+{
+"tarih": "2025-10-31 03:00",
+"beklenen": 0.55,
+"gerceklesen": 0.57,
+"surpriz": 3.36
+},
+{
+"tarih": "2026-03-09 22:00",
+"beklenen": 1.5,
+"gerceklesen": 0.94,
+"surpriz": -37.5
+},
+{
+"tarih": "2026-05-20 03:00",
+"beklenen": 1.06,
+"gerceklesen": 0.81,
+"surpriz": -22.91
+},
+{
+"tarih": "2026-08-04 03:00",
+"beklenen": 0.57,
+"gerceklesen": 0.39,
+"surpriz": -32.11
+},
+{
+"tarih": "2026-11-05 22:00",
+"beklenen": 0.68,
+"gerceklesen": 0.42,
+"surpriz": -39.01
+}
+],
+"sonraki": "2027-02-04",
+"ad": "Türkiye Is Bankasi A.S.",
+"sektor_y": "Financial Services",
+"endustri": "Banks - Regional",
+"fiyat": 11.42,
+"piyasa_degeri": 285499981824.0,
+"fk": 4.4435797,
+"ileri_fk": 2.256917,
+"pddd": 0.62305635,
+"fd_favok": null,
+"fd": 1352444936192.0,
+"roe": 0.17778,
+"roa": 0.01585,
+"net_marj": 0.14471,
+"favok_marj": 0.0,
+"brut_marj": 0.0,
+"borc_oz": null,
+"cari": null,
+"nakit": 867652009984.0,
+"borc": 1433557008384.0,
+"favok": null,
+"gelir": 443521695744.0,
+"gelir_buyume": 0.258,
+"kar_buyume": -0.265,
+"nakit_akisi": null,
+"eps": 2.57,
+"ileri_eps": 5.06,
+"defter": 18.329,
+"adet": 24999970000.0,
+"temettu": 4.86,
+"hedef": 17.49466,
+"hedef_alt": 13.7,
+"hedef_ust": 22.89059,
+"hedef_medyan": 16.5,
+"analist": 13.0,
+"tavsiye": 1.69231,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"KCHOL.IS": {
+"sembol": "KCHOL.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 72662000000.0,
+"brut": 404943000000.0,
+"gelir": 1715942000000.0,
+"faaliyet": 213411000000.0,
+"faiz": 29845000000.0,
+"aktif": 2817316000000.0,
+"uzun_borc": 245172000000.0,
+"donen": 1634866000000.0,
+"kisa_borc": 1888144000000.0,
+"pay": 2535109525.0,
+"ozkaynak": 365745000000.0,
+"isletme_nakit": 153543000000.0,
+"serbest": 103267000000.0
+},
+"2023-12-31": {
+"kar": 108176000000.0,
+"brut": 543799000000.0,
+"gelir": 2316773000000.0,
+"faaliyet": 278406000000.0,
+"faiz": 49513000000.0,
+"aktif": 4127744000000.0,
+"uzun_borc": 347846000000.0,
+"donen": 2472313000000.0,
+"kisa_borc": 2693843000000.0,
+"pay": 2535007575.0,
+"ozkaynak": 586403000000.0,
+"isletme_nakit": 489465000000.0,
+"serbest": 390890000000.0
+},
+"2024-12-31": {
+"kar": 1709000000.0,
+"brut": 429110000000.0,
+"gelir": 3033955000000.0,
+"faaliyet": 111920000000.0,
+"faiz": 76956000000.0,
+"aktif": 5115459000000.0,
+"uzun_borc": 446574000000.0,
+"donen": 2967964000000.0,
+"kisa_borc": 3409284000000.0,
+"pay": 2535007575.0,
+"ozkaynak": 691939000000.0,
+"isletme_nakit": 152242000000.0,
+"serbest": 24066000000.0
+},
+"2025-12-31": {
+"kar": 22001000000.0,
+"brut": 469354000000.0,
+"gelir": 2757295000000.0,
+"faaliyet": 160643000000.0,
+"faiz": 72929000000.0,
+"aktif": 5317600000000.0,
+"uzun_borc": 586223000000.0,
+"donen": 3016408000000.0,
+"kisa_borc": 3459611000000.0,
+"pay": 2535007575.0,
+"ozkaynak": 677349000000.0,
+"isletme_nakit": -101956000000.0,
+"serbest": -204862000000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2017-05-10 10:00",
+"beklenen": 0.47,
+"gerceklesen": 0.44,
+"surpriz": -5.74
+},
+{
+"tarih": "2017-08-18 10:00",
+"beklenen": 0.84,
+"gerceklesen": 0.56,
+"surpriz": -33.45
+},
+{
+"tarih": "2017-11-09 10:00",
+"beklenen": 0.52,
+"gerceklesen": 0.51,
+"surpriz": -2.12
+},
+{
+"tarih": "2018-02-17 04:00",
+"beklenen": 0.36,
+"gerceklesen": 0.43,
+"surpriz": 18.06
+},
+{
+"tarih": "2018-05-10 10:00",
+"beklenen": 0.5,
+"gerceklesen": 0.45,
+"surpriz": -10.0
+},
+{
+"tarih": "2018-08-14 18:00",
+"beklenen": 0.44,
+"gerceklesen": 0.56,
+"surpriz": 27.05
+},
+{
+"tarih": "2018-11-08 10:00",
+"beklenen": 0.88,
+"gerceklesen": 0.5,
+"surpriz": -43.18
+},
+{
+"tarih": "2019-02-15 20:00",
+"beklenen": 0.5,
+"gerceklesen": 0.67,
+"surpriz": 34.8
+},
+{
+"tarih": "2019-05-09 21:00",
+"beklenen": 0.4,
+"gerceklesen": 0.31,
+"surpriz": -23.25
+},
+{
+"tarih": "2019-08-09 00:00",
+"beklenen": 0.49,
+"gerceklesen": 0.56,
+"surpriz": 14.69
+},
+{
+"tarih": "2019-11-08 18:00",
+"beklenen": 0.32,
+"gerceklesen": 0.42,
+"surpriz": 32.5
+},
+{
+"tarih": "2020-02-13 18:00",
+"beklenen": 1.0,
+"gerceklesen": 0.44,
+"surpriz": -56.2
+},
+{
+"tarih": "2020-05-22 18:00",
+"beklenen": -0.02,
+"gerceklesen": 1.37,
+"surpriz": 6940.0
+},
+{
+"tarih": "2020-08-14 00:00",
+"beklenen": 0.43,
+"gerceklesen": 0.38,
+"surpriz": -11.86
+},
+{
+"tarih": "2020-11-05 23:00",
+"beklenen": 0.55,
+"gerceklesen": 0.91,
+"surpriz": 65.27
+},
+{
+"tarih": "2021-02-15 18:00",
+"beklenen": 0.8,
+"gerceklesen": 1.0,
+"surpriz": 25.13
+},
+{
+"tarih": "2021-05-06 18:00",
+"beklenen": 0.62,
+"gerceklesen": 0.83,
+"surpriz": 34.35
+},
+{
+"tarih": "2021-08-12 18:00",
+"beklenen": 0.96,
+"gerceklesen": 1.26,
+"surpriz": 31.35
+},
+{
+"tarih": "2021-11-05 18:00",
+"beklenen": 1.15,
+"gerceklesen": 1.62,
+"surpriz": 40.54
+},
+{
+"tarih": "2022-02-17 18:00",
+"beklenen": 1.92,
+"gerceklesen": 2.28,
+"surpriz": 18.65
+},
+{
+"tarih": "2022-05-09 18:00",
+"beklenen": 2.07,
+"gerceklesen": 2.65,
+"surpriz": 27.92
+},
+{
+"tarih": "2022-08-16 18:00",
+"beklenen": 2.42,
+"gerceklesen": 6.09,
+"surpriz": 151.82
+},
+{
+"tarih": "2022-11-04 18:00",
+"beklenen": 4.61,
+"gerceklesen": 7.83,
+"surpriz": 69.93
+},
+{
+"tarih": "2023-08-01 18:00",
+"beklenen": 5.64,
+"gerceklesen": 8.13,
+"surpriz": 43.98
+}
+],
+"sonraki": "2027-02-11",
+"ad": "Koç Holding A.S.",
+"sektor_y": "Industrials",
+"endustri": "Conglomerates",
+"fiyat": 181.3,
+"piyasa_degeri": 459596857344.0,
+"fk": 7.177356,
+"ileri_fk": 6.065574,
+"pddd": 0.5395657,
+"fd_favok": 7.836,
+"fd": 2039714807808.0,
+"roe": 0.102460004,
+"roa": 0.021289999,
+"net_marj": 0.019650001,
+"favok_marj": 0.08561,
+"brut_marj": 0.1884,
+"borc_oz": 120.02,
+"cari": 0.933,
+"nakit": 638142971904.0,
+"borc": 1674973937664.0,
+"favok": 260297998336.0,
+"gelir": 3040600129536.0,
+"gelir_buyume": 0.153,
+"kar_buyume": 2.52,
+"nakit_akisi": 55053373440.0,
+"eps": 25.26,
+"ileri_eps": 29.89,
+"defter": 336.011,
+"adet": 2535007575.0,
+"temettu": 3.77,
+"hedef": 321.45987,
+"hedef_alt": 291.2,
+"hedef_ust": 358.479,
+"hedef_medyan": 325.0,
+"analist": 8.0,
+"tavsiye": 1.25,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"KRDMD.IS": {
+"sembol": "KRDMD.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 1108006893.0,
+"brut": 4177251686.0,
+"gelir": 54168492046.0,
+"faaliyet": 6001037679.0,
+"faiz": 2711693745.0,
+"aktif": 65646099102.0,
+"uzun_borc": 843827607.0,
+"donen": 30692768328.0,
+"kisa_borc": 22198965311.0,
+"pay": 1140000000.0,
+"ozkaynak": 36606133082.0,
+"isletme_nakit": -8181802140.0,
+"serbest": -10267149874.0
+},
+"2023-12-31": {
+"kar": 2292621341.0,
+"brut": 3161134471.0,
+"gelir": 74529369953.0,
+"faaliyet": 1302038375.0,
+"faiz": 1142278340.0,
+"aktif": 86576961876.0,
+"uzun_borc": 573401782.0,
+"donen": 36404436300.0,
+"kisa_borc": 27758038906.0,
+"pay": 1140000000.0,
+"ozkaynak": 53194756503.0,
+"isletme_nakit": 9512746862.0,
+"serbest": 7368671094.0
+},
+"2024-12-31": {
+"kar": -3967868355.0,
+"brut": 3995995951.0,
+"gelir": 73954075404.0,
+"faaliyet": 844808958.0,
+"faiz": 2706459545.0,
+"aktif": 107291037184.0,
+"uzun_borc": 432119050.0,
+"donen": 40953481674.0,
+"kisa_borc": 31404756261.0,
+"pay": 1140000000.0,
+"ozkaynak": 67325419269.0,
+"isletme_nakit": -1053414418.0,
+"serbest": -4696123944.0
+},
+"2025-12-31": {
+"kar": -1679514697.0,
+"brut": 5185707438.0,
+"gelir": 66718974139.0,
+"faaliyet": 3070812475.0,
+"faiz": 3030852629.0,
+"aktif": 127044704940.0,
+"uzun_borc": 2130728994.0,
+"donen": 36570658485.0,
+"kisa_borc": 25731095369.0,
+"pay": 1140000000.0,
+"ozkaynak": 84652617584.0,
+"isletme_nakit": 2475719363.0,
+"serbest": -2381511467.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "Kardemir Karabük Demir Çelik Sanayi Ve Ticaret A.S.",
+"sektor_y": "Basic Materials",
+"endustri": "Steel",
+"fiyat": 35.32,
+"piyasa_degeri": 40264798208.0,
+"fk": 6.8317213,
+"ileri_fk": 211.49701,
+"pddd": 0.35105157,
+"fd_favok": 4.72,
+"fd": 37847498752.0,
+"roe": 0.068720005,
+"roa": 0.02189,
+"net_marj": 0.09477,
+"favok_marj": 0.12380999,
+"brut_marj": 0.095699996,
+"borc_oz": 4.34,
+"cari": 1.403,
+"nakit": 7075784192.0,
+"borc": 4977675776.0,
+"favok": 8017825792.0,
+"gelir": 64759136256.0,
+"gelir_buyume": 0.015,
+"kar_buyume": null,
+"nakit_akisi": 7013168128.0,
+"eps": 5.17,
+"ileri_eps": null,
+"defter": 100.612,
+"adet": 780226002.0,
+"temettu": 0.0,
+"hedef": 52.491657,
+"hedef_alt": 45.47048,
+"hedef_ust": 62.496197,
+"hedef_medyan": 52.337353,
+"analist": 6.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"MAVI.IS": {
+"sembol": "MAVI.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2023-01-31": {
+"kar": 1905717000.0,
+"brut": 10357899000.0,
+"gelir": 21037941000.0,
+"faaliyet": 3367844000.0,
+"faiz": 965617000.0,
+"aktif": 15163443000.0,
+"uzun_borc": 0.0,
+"donen": 11396323000.0,
+"kisa_borc": 8974150000.0,
+"pay": 794512000.0,
+"ozkaynak": 5123718000.0,
+"isletme_nakit": 2886647000.0,
+"serbest": 2306409000.0
+},
+"2024-01-31": {
+"kar": 2535235000.0,
+"brut": 18011469000.0,
+"gelir": 37367501000.0,
+"faaliyet": 5822651000.0,
+"faiz": 2028836000.0,
+"aktif": 19751283000.0,
+"uzun_borc": 499855000.0,
+"donen": 14418631000.0,
+"kisa_borc": 8706179000.0,
+"pay": 794512000.0,
+"ozkaynak": 8963582000.0,
+"isletme_nakit": 6517329000.0,
+"serbest": 5670562000.0
+},
+"2025-01-31": {
+"kar": 3558926000.0,
+"brut": 25308654000.0,
+"gelir": 50326369000.0,
+"faaliyet": 7935489000.0,
+"faiz": 3140686000.0,
+"aktif": 25586797000.0,
+"uzun_borc": 2120000.0,
+"donen": 18497420000.0,
+"kisa_borc": 10757063000.0,
+"pay": 794512000.0,
+"ozkaynak": 13344537000.0,
+"isletme_nakit": 8120837000.0,
+"serbest": 6252832000.0
+},
+"2026-01-31": {
+"kar": 2293527000.0,
+"brut": 24338115000.0,
+"gelir": 47729211000.0,
+"faaliyet": 5805453000.0,
+"faiz": 2358873000.0,
+"aktif": 26981371000.0,
+"uzun_borc": 0.0,
+"donen": 17960054000.0,
+"kisa_borc": 10989956000.0,
+"pay": 783604542.0,
+"ozkaynak": 13887148000.0,
+"isletme_nakit": 8870679000.0,
+"serbest": 6258812000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2017-09-13 00:00",
+"beklenen": 0.04,
+"gerceklesen": 0.02,
+"surpriz": -41.38
+},
+{
+"tarih": "2017-12-04 23:00",
+"beklenen": 0.06,
+"gerceklesen": 0.06,
+"surpriz": 0.77
+},
+{
+"tarih": "2018-05-30 21:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": -2.13
+},
+{
+"tarih": "2018-09-12 00:00",
+"beklenen": 0.02,
+"gerceklesen": 0.04,
+"surpriz": 47.45
+},
+{
+"tarih": "2018-11-29 21:00",
+"beklenen": 0.05,
+"gerceklesen": 0.05,
+"surpriz": -0.86
+},
+{
+"tarih": "2019-05-30 21:00",
+"beklenen": 0.01,
+"gerceklesen": 0.01,
+"surpriz": -40.96
+},
+{
+"tarih": "2019-09-19 23:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": -20.43
+},
+{
+"tarih": "2019-12-02 19:00",
+"beklenen": 0.09,
+"gerceklesen": 0.07,
+"surpriz": -14.87
+},
+{
+"tarih": "2020-05-21 17:00",
+"beklenen": 0.01,
+"gerceklesen": 0.01,
+"surpriz": -19.5
+},
+{
+"tarih": "2021-03-15 19:00",
+"beklenen": -0.03,
+"gerceklesen": -0.02,
+"surpriz": 30.8
+},
+{
+"tarih": "2021-06-09 18:00",
+"beklenen": 0.01,
+"gerceklesen": 0.04,
+"surpriz": 345.94
+},
+{
+"tarih": "2021-09-14 18:00",
+"beklenen": 0.06,
+"gerceklesen": 0.12,
+"surpriz": 116.45
+},
+{
+"tarih": "2021-12-07 18:00",
+"beklenen": 0.14,
+"gerceklesen": 0.19,
+"surpriz": 41.82
+},
+{
+"tarih": "2022-03-14 18:00",
+"beklenen": 0.02,
+"gerceklesen": 0.15,
+"surpriz": 517.67
+}
+],
+"sonraki": "2027-03-16",
+"ad": "Mavi Giyim Sanayi ve Ticaret A.S.",
+"sektor_y": "Consumer Cyclical",
+"endustri": "Apparel Retail",
+"fiyat": 25.92,
+"piyasa_degeri": 20311029760.0,
+"fk": 9.931035,
+"ileri_fk": 1.5642728,
+"pddd": 1.4829223,
+"fd_favok": 2.309,
+"fd": 20116477952.0,
+"roe": 0.08321,
+"roa": 0.11052,
+"net_marj": 0.03034,
+"favok_marj": 0.16801001,
+"brut_marj": 0.52188,
+"borc_oz": 40.981,
+"cari": 1.468,
+"nakit": 7372711936.0,
+"borc": 6736012800.0,
+"favok": 8711677952.0,
+"gelir": 51850653696.0,
+"gelir_buyume": 0.228,
+"kar_buyume": null,
+"nakit_akisi": 1419389824.0,
+"eps": 2.61,
+"ileri_eps": 16.57,
+"defter": 17.479,
+"adet": 783604542.0,
+"temettu": 6.35,
+"hedef": 60.39,
+"hedef_alt": 50.3,
+"hedef_ust": 67.09,
+"hedef_medyan": 62.365,
+"analist": 8.0,
+"tavsiye": 1.125,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1793404800.0
+},
+"MGROS.IS": {
+"sembol": "MGROS.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 9139805000.0,
+"brut": 26269736000.0,
+"gelir": 140480068000.0,
+"faaliyet": 15848620000.0,
+"faiz": 6716068000.0,
+"aktif": 81620198000.0,
+"uzun_borc": 2317941000.0,
+"donen": 33624651000.0,
+"kisa_borc": 42857914000.0,
+"pay": 178092117.0,
+"ozkaynak": 27434747000.0,
+"isletme_nakit": 13696182000.0,
+"serbest": 9595148000.0
+},
+"2023-12-31": {
+"kar": 12746783000.0,
+"brut": 48962215000.0,
+"gelir": 262132403000.0,
+"faaliyet": 25436789000.0,
+"faiz": 9897686000.0,
+"aktif": 133015623000.0,
+"uzun_borc": 1250921000.0,
+"donen": 54684664000.0,
+"kisa_borc": 64819729000.0,
+"pay": 178092117.0,
+"ozkaynak": 52011551000.0,
+"isletme_nakit": 22186743000.0,
+"serbest": 12934668000.0
+},
+"2024-12-31": {
+"kar": 8298216000.0,
+"brut": 88786695000.0,
+"gelir": 384534078000.0,
+"faaliyet": 37709191000.0,
+"faiz": 27313650000.0,
+"aktif": 196415076000.0,
+"uzun_borc": 280350000.0,
+"donen": 75516831000.0,
+"kisa_borc": 92951112000.0,
+"pay": 178092117.0,
+"ozkaynak": 75013264000.0,
+"isletme_nakit": 35816310000.0,
+"serbest": 22852844000.0
+},
+"2025-12-31": {
+"kar": 6467130000.0,
+"brut": 100346882000.0,
+"gelir": 412756429000.0,
+"faaliyet": 36983772000.0,
+"faiz": 27673401000.0,
+"aktif": 209583279000.0,
+"uzun_borc": 677444000.0,
+"donen": 76260429000.0,
+"kisa_borc": 96259374000.0,
+"pay": 178092117.0,
+"ozkaynak": 79034025000.0,
+"isletme_nakit": 28655001000.0,
+"serbest": 14841582000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2017-05-10 17:00",
+"beklenen": -0.21,
+"gerceklesen": 5.09,
+"surpriz": 2515.76
+},
+{
+"tarih": "2017-08-11 05:00",
+"beklenen": -1.96,
+"gerceklesen": -0.66,
+"surpriz": 66.26
+},
+{
+"tarih": "2017-11-09 06:00",
+"beklenen": -0.24,
+"gerceklesen": -0.39,
+"surpriz": -62.39
+},
+{
+"tarih": "2018-03-09 21:00",
+"beklenen": -2.86,
+"gerceklesen": -1.16,
+"surpriz": 59.47
+},
+{
+"tarih": "2018-05-07 21:00",
+"beklenen": 0.1,
+"gerceklesen": -1.34,
+"surpriz": -1434.66
+},
+{
+"tarih": "2018-08-09 18:00",
+"beklenen": -0.64,
+"gerceklesen": -1.63,
+"surpriz": -154.69
+},
+{
+"tarih": "2018-11-07 17:00",
+"beklenen": -1.46,
+"gerceklesen": -3.73,
+"surpriz": -155.48
+},
+{
+"tarih": "2019-03-05 18:00",
+"beklenen": 0.28,
+"gerceklesen": 2.09,
+"surpriz": 646.43
+},
+{
+"tarih": "2019-05-08 18:00",
+"beklenen": -0.79,
+"gerceklesen": -1.28,
+"surpriz": -62.19
+},
+{
+"tarih": "2019-08-06 18:00",
+"beklenen": -0.85,
+"gerceklesen": -0.83,
+"surpriz": 2.35
+},
+{
+"tarih": "2019-11-05 18:00",
+"beklenen": 0.8,
+"gerceklesen": 0.99,
+"surpriz": 23.75
+},
+{
+"tarih": "2020-03-02 03:00",
+"beklenen": -1.35,
+"gerceklesen": -1.6,
+"surpriz": -18.52
+},
+{
+"tarih": "2020-05-06 18:00",
+"beklenen": -1.67,
+"gerceklesen": -0.75,
+"surpriz": 55.03
+},
+{
+"tarih": "2020-08-11 18:00",
+"beklenen": -0.35,
+"gerceklesen": -0.86,
+"surpriz": -147.4
+},
+{
+"tarih": "2020-11-06 17:00",
+"beklenen": 0.14,
+"gerceklesen": 0.05,
+"surpriz": -64.95
+},
+{
+"tarih": "2021-03-01 23:00",
+"beklenen": -0.17,
+"gerceklesen": -0.66,
+"surpriz": -288.53
+},
+{
+"tarih": "2021-05-05 20:00",
+"beklenen": 0.37,
+"gerceklesen": 1.15,
+"surpriz": 210.81
+},
+{
+"tarih": "2021-08-13 18:00",
+"beklenen": 0.85,
+"gerceklesen": 0.01,
+"surpriz": -98.82
+},
+{
+"tarih": "2021-11-05 23:00",
+"beklenen": 0.27,
+"gerceklesen": 0.86,
+"surpriz": 218.52
+},
+{
+"tarih": "2022-03-01 22:00",
+"beklenen": 0.29,
+"gerceklesen": -0.04,
+"surpriz": -113.89
+},
+{
+"tarih": "2022-05-09 18:00",
+"beklenen": 0.48,
+"gerceklesen": 0.45,
+"surpriz": -6.25
+},
+{
+"tarih": "2022-08-09 20:00",
+"beklenen": 1.0,
+"gerceklesen": 2.43,
+"surpriz": 143.0
+},
+{
+"tarih": "2022-11-03 19:00",
+"beklenen": 3.24,
+"gerceklesen": 2.02,
+"surpriz": -37.65
+},
+{
+"tarih": "2024-03-18 22:00",
+"beklenen": 6.08,
+"gerceklesen": 25.38,
+"surpriz": 317.11
+}
+],
+"sonraki": "2027-03-03",
+"ad": "Migros Ticaret A.S.",
+"sektor_y": "Consumer Defensive",
+"endustri": "Grocery Stores",
+"fiyat": 416.25,
+"piyasa_degeri": 74130841600.0,
+"fk": 13.243716,
+"ileri_fk": 5.121816,
+"pddd": 0.74186754,
+"fd_favok": 5.932,
+"fd": 80256786432.0,
+"roe": 0.048260003,
+"roa": 0.016,
+"net_marj": 0.014880001,
+"favok_marj": 0.03159,
+"brut_marj": 0.23196,
+"borc_oz": 38.851,
+"cari": 0.821,
+"nakit": 36034080768.0,
+"borc": 39939055616.0,
+"favok": 13529825280.0,
+"gelir": 428258721792.0,
+"gelir_buyume": 0.033,
+"kar_buyume": 0.333,
+"nakit_akisi": 4228171008.0,
+"eps": 31.43,
+"ileri_eps": 81.27,
+"defter": 561.084,
+"adet": 178092117.0,
+"temettu": 2.66,
+"hedef": 887.9743,
+"hedef_alt": 552.0,
+"hedef_ust": 1046.0,
+"hedef_medyan": 928.22,
+"analist": 14.0,
+"tavsiye": 1.33333,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"OYAKC.IS": {
+"sembol": "OYAKC.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 8822949317.0,
+"brut": 6456766794.0,
+"gelir": 26312734932.0,
+"faaliyet": 7321168529.0,
+"faiz": 886435216.0,
+"aktif": 35759726596.0,
+"uzun_borc": 120460066.0,
+"donen": 15462634840.0,
+"kisa_borc": 8510619637.0,
+"pay": 4523194303.0,
+"ozkaynak": 18597447850.0,
+"isletme_nakit": 3048211632.0,
+"serbest": 1574871176.0
+},
+"2023-12-31": {
+"kar": 11734975327.0,
+"brut": 13389860528.0,
+"gelir": 44323987453.0,
+"faaliyet": 16201830106.0,
+"faiz": 2116717189.0,
+"aktif": 51075645669.0,
+"uzun_borc": 98720599.0,
+"donen": 21378149561.0,
+"kisa_borc": 9623439045.0,
+"pay": 4861655658.0,
+"ozkaynak": 38500315834.0,
+"isletme_nakit": 7949274358.0,
+"serbest": 5434089026.0
+},
+"2024-12-31": {
+"kar": 9381523000.0,
+"brut": 16534437000.0,
+"gelir": 58156190000.0,
+"faaliyet": 15023453000.0,
+"faiz": 446247000.0,
+"aktif": 73870801000.0,
+"uzun_borc": 22129000.0,
+"donen": 29639337000.0,
+"kisa_borc": 12553788000.0,
+"pay": 4861655783.0,
+"ozkaynak": 59714825000.0,
+"isletme_nakit": 12172808000.0,
+"serbest": 2079882000.0
+},
+"2025-12-31": {
+"kar": 8762754000.0,
+"brut": 15084082000.0,
+"gelir": 56502601000.0,
+"faaliyet": 12127903000.0,
+"faiz": 406929000.0,
+"aktif": 80297285000.0,
+"uzun_borc": 1223638000.0,
+"donen": 32616470000.0,
+"kisa_borc": 14527572000.0,
+"pay": 4861655783.0,
+"ozkaynak": 62952207000.0,
+"isletme_nakit": 10211019000.0,
+"serbest": 3217289000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2012-08-17 19:00",
+"beklenen": 0.05,
+"gerceklesen": 0.03,
+"surpriz": -38.11
+},
+{
+"tarih": "2012-11-02 19:00",
+"beklenen": 0.05,
+"gerceklesen": 0.02,
+"surpriz": -65.0
+},
+{
+"tarih": "2013-02-27 16:00",
+"beklenen": 0.06,
+"gerceklesen": 0.02,
+"surpriz": -66.67
+},
+{
+"tarih": "2013-04-26 21:00",
+"beklenen": 0.02,
+"gerceklesen": 0.01,
+"surpriz": -57.16
+},
+{
+"tarih": "2013-08-07 02:00",
+"beklenen": 0.02,
+"gerceklesen": 0.03,
+"surpriz": 44.41
+},
+{
+"tarih": "2013-10-30 19:00",
+"beklenen": 0.02,
+"gerceklesen": 0.04,
+"surpriz": 88.86
+},
+{
+"tarih": "2014-02-28 20:00",
+"beklenen": 0.04,
+"gerceklesen": 0.04,
+"surpriz": 7.13
+},
+{
+"tarih": "2014-05-01 00:00",
+"beklenen": 0.02,
+"gerceklesen": 0.03,
+"surpriz": 50.02
+},
+{
+"tarih": "2014-08-07 21:00",
+"beklenen": 0.04,
+"gerceklesen": 0.05,
+"surpriz": 35.71
+},
+{
+"tarih": "2014-10-30 19:00",
+"beklenen": 0.04,
+"gerceklesen": 0.03,
+"surpriz": -21.42
+}
+],
+"sonraki": null,
+"ad": "OYAK Çimento Fabrikalari A.S.",
+"sektor_y": "Basic Materials",
+"endustri": "Building Materials",
+"fiyat": 17.55,
+"piyasa_degeri": 85322047488.0,
+"fk": 12.625899,
+"ileri_fk": 6.6984735,
+"pddd": 1.0226676,
+"fd_favok": 5.745,
+"fd": 72326258688.0,
+"roe": 0.06486,
+"roa": 0.06192,
+"net_marj": 0.09193,
+"favok_marj": 0.25051,
+"brut_marj": 0.25656,
+"borc_oz": 2.184,
+"cari": 2.698,
+"nakit": 15450366976.0,
+"borc": 1822552064.0,
+"favok": 12588699648.0,
+"gelir": 50252083200.0,
+"gelir_buyume": -0.111,
+"kar_buyume": -0.321,
+"nakit_akisi": -4787430912.0,
+"eps": 1.39,
+"ileri_eps": null,
+"defter": 17.161,
+"adet": 4861655783.0,
+"temettu": 2.83,
+"hedef": 33.2175,
+"hedef_alt": 28.15,
+"hedef_ust": 38.92,
+"hedef_medyan": 32.9,
+"analist": 4.0,
+"tavsiye": 1.0,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"PETKM.IS": {
+"sembol": "PETKM.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": -1280543000.0,
+"brut": 606826000.0,
+"gelir": 97857274000.0,
+"faaliyet": -837086000.0,
+"faiz": 3048026000.0,
+"aktif": 103236841000.0,
+"uzun_borc": 4391335000.0,
+"donen": 57130804000.0,
+"kisa_borc": 51439317000.0,
+"pay": 2534400001.0,
+"ozkaynak": 44480407000.0,
+"isletme_nakit": 5574543000.0,
+"serbest": -1576062000.0
+},
+"2023-12-31": {
+"kar": 10669599000.0,
+"brut": -3361550000.0,
+"gelir": 87264493000.0,
+"faaliyet": 18636971000.0,
+"faiz": 5242324000.0,
+"aktif": 138301481000.0,
+"uzun_borc": 18888541000.0,
+"donen": 29358075000.0,
+"kisa_borc": 38625154000.0,
+"pay": 2534400001.0,
+"ozkaynak": 73832462000.0,
+"isletme_nakit": 2364827000.0,
+"serbest": -2190023000.0
+},
+"2024-12-31": {
+"kar": -8303347000.0,
+"brut": -1626375000.0,
+"gelir": 101285270000.0,
+"faaliyet": -173405000.0,
+"faiz": 6110827000.0,
+"aktif": 161703710000.0,
+"uzun_borc": 24852906000.0,
+"donen": 34188143000.0,
+"kisa_borc": 51881773000.0,
+"pay": 2534400000.0,
+"ozkaynak": 76399958000.0,
+"isletme_nakit": 3703603000.0,
+"serbest": -2822107000.0
+},
+"2025-12-31": {
+"kar": -10233898000.0,
+"brut": -3076133000.0,
+"gelir": 89075556000.0,
+"faaliyet": 2678224000.0,
+"faiz": 10742648000.0,
+"aktif": 151331860000.0,
+"uzun_borc": 17684939000.0,
+"donen": 30835350000.0,
+"kisa_borc": 55006857000.0,
+"pay": 2534400000.0,
+"ozkaynak": 63962607000.0,
+"isletme_nakit": -6551904000.0,
+"serbest": -11735315000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2013-11-07 20:00",
+"beklenen": 0.02,
+"gerceklesen": 0.02,
+"surpriz": 7.73
+},
+{
+"tarih": "2014-04-29 01:00",
+"beklenen": 0.02,
+"gerceklesen": 0.01,
+"surpriz": -25.35
+},
+{
+"tarih": "2014-08-12 00:00",
+"beklenen": 0.02,
+"gerceklesen": 0.01,
+"surpriz": -63.39
+},
+{
+"tarih": "2015-08-11 23:00",
+"beklenen": 0.03,
+"gerceklesen": 0.07,
+"surpriz": 123.22
+}
+],
+"sonraki": "2027-03-04",
+"ad": "Petkim Petrokimya Holding Anonim Sirketi",
+"sektor_y": "Basic Materials",
+"endustri": "Chemicals",
+"fiyat": 14.65,
+"piyasa_degeri": 37128957952.0,
+"fk": null,
+"ileri_fk": 3.5047848,
+"pddd": 0.475742,
+"fd_favok": -33.263,
+"fd": 87748001792.0,
+"roe": -0.0027700001,
+"roa": -0.0326,
+"net_marj": -0.00193,
+"favok_marj": -0.02459,
+"brut_marj": 0.020739999,
+"borc_oz": 74.769,
+"cari": 0.546,
+"nakit": 8139549184.0,
+"borc": 58353086464.0,
+"favok": -2638008064.0,
+"gelir": 107299291136.0,
+"gelir_buyume": 0.11,
+"kar_buyume": null,
+"nakit_akisi": 6175397376.0,
+"eps": -0.64,
+"ileri_eps": 4.18,
+"defter": 30.794,
+"adet": 2534400000.0,
+"temettu": 0.0,
+"hedef": 19.71,
+"hedef_alt": 16.0,
+"hedef_ust": 26.13,
+"hedef_medyan": 18.91,
+"analist": 7.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"PGSUS.IS": {
+"sembol": "PGSUS.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 7100145148.0,
+"brut": 11576705713.0,
+"gelir": 42732213696.0,
+"faaliyet": 8657684373.0,
+"faiz": 2038735879.0,
+"aktif": 95803046438.0,
+"uzun_borc": 6459025794.0,
+"donen": 20717301827.0,
+"kisa_borc": 20759664303.0,
+"pay": 499999996.0,
+"ozkaynak": 18044743319.0,
+"isletme_nakit": 14884080510.0,
+"serbest": 14884080510.0
+},
+"2023-12-31": {
+"kar": 20907501797.0,
+"brut": 16818398963.0,
+"gelir": 70531531601.0,
+"faaliyet": 15236696449.0,
+"faiz": 5122012516.0,
+"aktif": 201955079557.0,
+"uzun_borc": 12312016907.0,
+"donen": 48001577327.0,
+"kisa_borc": 37183794680.0,
+"pay": 499999996.0,
+"ozkaynak": 54669186221.0,
+"isletme_nakit": 20176667463.0,
+"serbest": 20176667463.0
+},
+"2024-12-31": {
+"kar": 13285437677.0,
+"brut": 24935480281.0,
+"gelir": 111822522278.0,
+"faaliyet": 19914513008.0,
+"faiz": 7992055077.0,
+"aktif": 283577896044.0,
+"uzun_borc": 17261724196.0,
+"donen": 69668331037.0,
+"kisa_borc": 55339898284.0,
+"pay": 500000000.0,
+"ozkaynak": 74919092796.0,
+"isletme_nakit": 29039975584.0,
+"serbest": 29039975584.0
+},
+"2025-12-31": {
+"kar": 13750218852.0,
+"brut": 26195749122.0,
+"gelir": 154127554444.0,
+"faaliyet": 23889803016.0,
+"faiz": 9053884526.0,
+"aktif": 410168210677.0,
+"uzun_borc": 25185679374.0,
+"donen": 90234819051.0,
+"kisa_borc": 88019782755.0,
+"pay": 500000000.0,
+"ozkaynak": 116853871107.0,
+"isletme_nakit": 34541652028.0,
+"serbest": 32242876868.0
+}
+},
+"bilanco": [
+{
+"tarih": "2013-11-11 21:00",
+"beklenen": 0.31,
+"gerceklesen": 0.23,
+"surpriz": -25.33
+},
+{
+"tarih": "2014-03-04 20:00",
+"beklenen": 0.05,
+"gerceklesen": -0.16,
+"surpriz": -443.46
+},
+{
+"tarih": "2014-05-13 13:00",
+"beklenen": -0.11,
+"gerceklesen": -0.14,
+"surpriz": -25.92
+},
+{
+"tarih": "2014-08-13 00:00",
+"beklenen": 0.05,
+"gerceklesen": 0.17,
+"surpriz": 227.81
+},
+{
+"tarih": "2014-11-10 20:00",
+"beklenen": 0.42,
+"gerceklesen": 0.5,
+"surpriz": 19.51
+},
+{
+"tarih": "2015-03-04 22:00",
+"beklenen": -0.04,
+"gerceklesen": -0.18,
+"surpriz": -398.72
+},
+{
+"tarih": "2015-08-13 00:00",
+"beklenen": 0.06,
+"gerceklesen": 0.07,
+"surpriz": 22.81
+},
+{
+"tarih": "2015-11-09 21:00",
+"beklenen": 0.58,
+"gerceklesen": 0.47,
+"surpriz": -19.82
+},
+{
+"tarih": "2016-03-03 20:00",
+"beklenen": -0.22,
+"gerceklesen": -0.31,
+"surpriz": -43.19
+},
+{
+"tarih": "2016-05-10 20:00",
+"beklenen": -0.17,
+"gerceklesen": -0.38,
+"surpriz": -121.42
+},
+{
+"tarih": "2016-08-16 02:00",
+"beklenen": -0.04,
+"gerceklesen": -0.03,
+"surpriz": 29.84
+},
+{
+"tarih": "2016-11-10 02:00",
+"beklenen": 0.47,
+"gerceklesen": 0.49,
+"surpriz": 2.79
+},
+{
+"tarih": "2017-03-07 02:00",
+"beklenen": -0.22,
+"gerceklesen": -0.35,
+"surpriz": -59.43
+},
+{
+"tarih": "2017-05-10 23:00",
+"beklenen": -0.28,
+"gerceklesen": -0.41,
+"surpriz": -47.41
+},
+{
+"tarih": "2017-08-14 21:00",
+"beklenen": -0.01,
+"gerceklesen": 0.32,
+"surpriz": 2344.62
+},
+{
+"tarih": "2017-11-10 00:00",
+"beklenen": 0.89,
+"gerceklesen": 1.07,
+"surpriz": 20.41
+},
+{
+"tarih": "2018-03-05 03:00",
+"beklenen": -0.04,
+"gerceklesen": 0.02,
+"surpriz": 143.88
+},
+{
+"tarih": "2018-05-11 01:00",
+"beklenen": -0.3,
+"gerceklesen": -0.22,
+"surpriz": 24.59
+},
+{
+"tarih": "2018-08-13 22:00",
+"beklenen": 0.01,
+"gerceklesen": 0.03,
+"surpriz": 186.8
+},
+{
+"tarih": "2018-11-09 22:00",
+"beklenen": 1.45,
+"gerceklesen": 1.49,
+"surpriz": 2.24
+}
+],
+"sonraki": "2027-03-04",
+"ad": "Pegasus Hava Tasimaciligi Anonim Sirketi",
+"sektor_y": "Industrials",
+"endustri": "Airlines",
+"fiyat": 171.3,
+"piyasa_degeri": 85649997824.0,
+"fk": 503.82355,
+"ileri_fk": 4.7255173,
+"pddd": 0.65016645,
+"fd_favok": 23.3,
+"fd": 266337452032.0,
+"roe": -0.0069999998,
+"roa": 0.012410001,
+"net_marj": -0.0045,
+"favok_marj": 0.06005,
+"brut_marj": 0.10552,
+"borc_oz": 214.679,
+"cari": 1.023,
+"nakit": 100420722688.0,
+"borc": 282808156160.0,
+"favok": 11430979584.0,
+"gelir": 190349262848.0,
+"gelir_buyume": 0.377,
+"kar_buyume": 0.041,
+"nakit_akisi": 33616230400.0,
+"eps": 0.34,
+"ileri_eps": 36.25,
+"defter": 263.471,
+"adet": 500000000.0,
+"temettu": 0.0,
+"hedef": 232.24844,
+"hedef_alt": 181.58443,
+"hedef_ust": 290.0,
+"hedef_medyan": 240.0,
+"analist": 10.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"SAHOL.IS": {
+"sembol": "SAHOL.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 39421491000.0,
+"gelir": 355699436000.0,
+"faiz": 89557375000.0,
+"aktif": 2129225298000.0,
+"pay": 2003303931.0,
+"ozkaynak": 217890185000.0,
+"isletme_nakit": -70915150000.0,
+"serbest": -85484626000.0
+},
+"2023-12-31": {
+"kar": 22273810000.0,
+"gelir": 523497276000.0,
+"faiz": 260718855000.0,
+"aktif": 3165265998000.0,
+"pay": 2035553931.0,
+"ozkaynak": 318633288000.0,
+"isletme_nakit": 32643723000.0,
+"serbest": 597504000.0
+},
+"2024-12-31": {
+"kar": -20254961000.0,
+"gelir": 542558776000.0,
+"faiz": 653396435000.0,
+"aktif": 4023199831000.0,
+"pay": 2067834969.0,
+"ozkaynak": 370762598000.0,
+"isletme_nakit": 153204593000.0,
+"serbest": 116295931000.0
+},
+"2025-12-31": {
+"kar": 3793369000.0,
+"gelir": 532410558000.0,
+"faiz": 653182377000.0,
+"aktif": 4101380927000.0,
+"pay": 2067834969.0,
+"ozkaynak": 361227167000.0,
+"isletme_nakit": 87229350000.0,
+"serbest": 51804301000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2017-02-24 09:00",
+"beklenen": 0.37,
+"gerceklesen": 0.31,
+"surpriz": -15.51
+},
+{
+"tarih": "2017-05-10 09:00",
+"beklenen": 0.27,
+"gerceklesen": 0.33,
+"surpriz": 21.11
+},
+{
+"tarih": "2017-08-18 09:00",
+"beklenen": 0.4,
+"gerceklesen": 0.39,
+"surpriz": -3.55
+},
+{
+"tarih": "2017-11-07 09:00",
+"beklenen": 0.37,
+"gerceklesen": 0.43,
+"surpriz": 15.68
+},
+{
+"tarih": "2018-02-26 06:00",
+"beklenen": 0.38,
+"gerceklesen": 0.57,
+"surpriz": 49.04
+},
+{
+"tarih": "2018-05-08 09:00",
+"beklenen": 0.42,
+"gerceklesen": 0.52,
+"surpriz": 26.02
+},
+{
+"tarih": "2018-08-15 09:00",
+"beklenen": 0.43,
+"gerceklesen": 0.57,
+"surpriz": 31.86
+},
+{
+"tarih": "2018-11-07 09:00",
+"beklenen": 0.47,
+"gerceklesen": 0.58,
+"surpriz": 22.97
+},
+{
+"tarih": "2019-02-25 08:00",
+"beklenen": 0.43,
+"gerceklesen": 0.21,
+"surpriz": -50.7
+},
+{
+"tarih": "2019-05-10 08:00",
+"beklenen": 0.46,
+"gerceklesen": 0.52,
+"surpriz": 12.61
+},
+{
+"tarih": "2019-08-07 08:00",
+"beklenen": 0.59,
+"gerceklesen": 0.44,
+"surpriz": -25.42
+},
+{
+"tarih": "2019-11-06 05:00",
+"beklenen": 0.43,
+"gerceklesen": 0.47,
+"surpriz": 9.3
+},
+{
+"tarih": "2020-02-25 05:00",
+"beklenen": 0.39,
+"gerceklesen": 0.43,
+"surpriz": 10.9
+},
+{
+"tarih": "2020-05-15 18:00",
+"beklenen": 0.69,
+"gerceklesen": 0.58,
+"surpriz": -15.94
+},
+{
+"tarih": "2020-08-12 04:00",
+"beklenen": 0.54,
+"gerceklesen": 0.51,
+"surpriz": -5.56
+},
+{
+"tarih": "2020-11-05 04:00",
+"beklenen": 0.71,
+"gerceklesen": 0.79,
+"surpriz": 11.27
+},
+{
+"tarih": "2021-02-24 05:00",
+"beklenen": 0.59,
+"gerceklesen": 0.46,
+"surpriz": -21.99
+},
+{
+"tarih": "2021-05-06 04:00",
+"beklenen": 0.66,
+"gerceklesen": 0.86,
+"surpriz": 30.3
+},
+{
+"tarih": "2021-08-11 18:00",
+"beklenen": 0.79,
+"gerceklesen": 0.84,
+"surpriz": 6.33
+},
+{
+"tarih": "2021-11-04 18:00",
+"beklenen": 0.92,
+"gerceklesen": 1.66,
+"surpriz": 79.72
+},
+{
+"tarih": "2022-02-24 19:00",
+"beklenen": 1.91,
+"gerceklesen": 2.54,
+"surpriz": 32.98
+},
+{
+"tarih": "2022-05-10 18:00",
+"beklenen": 3.51,
+"gerceklesen": 4.05,
+"surpriz": 15.39
+},
+{
+"tarih": "2022-08-11 19:00",
+"beklenen": 3.18,
+"gerceklesen": 3.97,
+"surpriz": 24.84
+},
+{
+"tarih": "2023-08-09 18:00",
+"beklenen": 4.11,
+"gerceklesen": 6.53,
+"surpriz": 59.01
+}
+],
+"sonraki": "2027-03-03",
+"ad": "Haci Ömer Sabanci Holding A.S.",
+"sektor_y": "Financial Services",
+"endustri": "Banks - Regional",
+"fiyat": 75.7,
+"piyasa_degeri": 156535111680.0,
+"fk": 5.868217,
+"ileri_fk": 2.7348266,
+"pddd": 0.35438415,
+"fd_favok": null,
+"fd": 1209920782336.0,
+"roe": 0.06033,
+"roa": 0.00903,
+"net_marj": 0.09516,
+"favok_marj": 0.0,
+"brut_marj": 0.0,
+"borc_oz": null,
+"cari": null,
+"nakit": 271454650368.0,
+"borc": 1051141472256.0,
+"favok": null,
+"gelir": 256293060608.0,
+"gelir_buyume": -0.135,
+"kar_buyume": 3.842,
+"nakit_akisi": null,
+"eps": 12.9,
+"ileri_eps": 27.68,
+"defter": 213.61,
+"adet": 2067834969.0,
+"temettu": 1.9,
+"hedef": 160.41571,
+"hedef_alt": 138.2,
+"hedef_ust": 181.0,
+"hedef_medyan": 165.78,
+"analist": 7.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"SASA.IS": {
+"sembol": "SASA.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 22753905000.0,
+"brut": 12962586000.0,
+"gelir": 61835185000.0,
+"faaliyet": 14914829000.0,
+"faiz": 3301613000.0,
+"aktif": 99974177000.0,
+"uzun_borc": 15580873000.0,
+"donen": 24239033000.0,
+"kisa_borc": 43448694000.0,
+"pay": 42179196803.0,
+"ozkaynak": 40525810000.0,
+"isletme_nakit": 629179000.0,
+"serbest": -17995884000.0
+},
+"2023-12-31": {
+"kar": 26265621000.0,
+"brut": 12568674000.0,
+"gelir": 66871472000.0,
+"faaliyet": 10516479000.0,
+"faiz": 10340205000.0,
+"aktif": 218127298000.0,
+"uzun_borc": 60840960000.0,
+"donen": 41556619000.0,
+"kisa_borc": 50839418000.0,
+"pay": 42573230352.0,
+"ozkaynak": 94032627000.0,
+"isletme_nakit": 8089542000.0,
+"serbest": -31723674000.0
+},
+"2024-12-31": {
+"kar": 23926150000.0,
+"brut": 11292302000.0,
+"gelir": 63590667000.0,
+"faaliyet": 30979764000.0,
+"faiz": 8540441000.0,
+"aktif": 304078627000.0,
+"uzun_borc": 78215751000.0,
+"donen": 34548648000.0,
+"kisa_borc": 64865949000.0,
+"pay": 43815615361.0,
+"ozkaynak": 158220683000.0,
+"isletme_nakit": 14747990000.0,
+"serbest": -24601840000.0
+},
+"2025-12-31": {
+"kar": -21985556000.0,
+"brut": 3564026000.0,
+"gelir": 53119377000.0,
+"faaliyet": -7059447000.0,
+"faiz": 11026234000.0,
+"aktif": 320573077000.0,
+"uzun_borc": 96919988000.0,
+"donen": 29764003000.0,
+"kisa_borc": 67495440000.0,
+"pay": 43815615361.0,
+"ozkaynak": 154302052000.0,
+"isletme_nakit": 10823862000.0,
+"serbest": -3245588000.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "Sasa Polyester Sanayi A.S.",
+"sektor_y": "Consumer Cyclical",
+"endustri": "Textile Manufacturing",
+"fiyat": 1.3,
+"piyasa_degeri": 68252508160.0,
+"fk": null,
+"ileri_fk": null,
+"pddd": 0.31730533,
+"fd_favok": 15.859,
+"fd": 208145612800.0,
+"roe": -0.058080003,
+"roa": 0.00701,
+"net_marj": -0.14805001,
+"favok_marj": 0.18946,
+"brut_marj": 0.110080004,
+"borc_oz": 66.489,
+"cari": 0.625,
+"nakit": 2071330048.0,
+"borc": 143014461440.0,
+"favok": 13124694016.0,
+"gelir": 69273919488.0,
+"gelir_buyume": 0.335,
+"kar_buyume": null,
+"nakit_akisi": 10791672832.0,
+"eps": -0.3,
+"ileri_eps": null,
+"defter": 4.097,
+"adet": 52501931146.0,
+"temettu": 0.0,
+"hedef": null,
+"hedef_alt": null,
+"hedef_ust": null,
+"hedef_medyan": null,
+"analist": null,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"SISE.IS": {
+"sembol": "SISE.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 22738790000.0,
+"brut": 54582511000.0,
+"gelir": 170655164000.0,
+"faaliyet": 32620019000.0,
+"faiz": 6914838000.0,
+"aktif": 288985246000.0,
+"uzun_borc": 44919058000.0,
+"donen": 123998304000.0,
+"kisa_borc": 58609480000.0,
+"pay": 3063214000.0,
+"ozkaynak": 142797138000.0,
+"isletme_nakit": 20901032000.0,
+"serbest": 8001466000.0
+},
+"2023-12-31": {
+"kar": 24788520000.0,
+"brut": 60370711000.0,
+"gelir": 219447449000.0,
+"faaliyet": 47118650000.0,
+"faiz": 13051353000.0,
+"aktif": 420638287000.0,
+"uzun_borc": 64140744000.0,
+"donen": 162943346000.0,
+"kisa_borc": 96332368000.0,
+"pay": 3063214056.0,
+"ozkaynak": 204960096000.0,
+"isletme_nakit": 54515060000.0,
+"serbest": 24208216000.0
+},
+"2024-12-31": {
+"kar": 6573967000.0,
+"brut": 55007201000.0,
+"gelir": 242921447000.0,
+"faaliyet": 33681940000.0,
+"faiz": 29457584000.0,
+"aktif": 522295106000.0,
+"uzun_borc": 124877992000.0,
+"donen": 175667948000.0,
+"kisa_borc": 104152986000.0,
+"pay": 3063214056.0,
+"ozkaynak": 243546426000.0,
+"isletme_nakit": 38553790000.0,
+"serbest": -843946000.0
+},
+"2025-12-31": {
+"kar": 9877537000.0,
+"brut": 61983919000.0,
+"gelir": 224527039000.0,
+"faaliyet": 40056146000.0,
+"faiz": 27964310000.0,
+"aktif": 506932507000.0,
+"uzun_borc": 96541501000.0,
+"donen": 141493818000.0,
+"kisa_borc": 112306001000.0,
+"pay": 3063214056.0,
+"ozkaynak": 242571375000.0,
+"isletme_nakit": 39733712000.0,
+"serbest": 3910669000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2015-11-10 05:00",
+"beklenen": 0.05,
+"gerceklesen": 0.08,
+"surpriz": 63.49
+},
+{
+"tarih": "2016-03-03 22:00",
+"beklenen": 0.02,
+"gerceklesen": 0.07,
+"surpriz": 314.69
+},
+{
+"tarih": "2016-05-10 20:00",
+"beklenen": 0.06,
+"gerceklesen": 0.06,
+"surpriz": -4.14
+},
+{
+"tarih": "2016-08-17 02:00",
+"beklenen": 0.05,
+"gerceklesen": 0.08,
+"surpriz": 38.16
+},
+{
+"tarih": "2016-11-09 21:00",
+"beklenen": 0.05,
+"gerceklesen": 0.07,
+"surpriz": 31.99
+},
+{
+"tarih": "2017-03-07 13:00",
+"beklenen": 0.09,
+"gerceklesen": 0.13,
+"surpriz": 38.31
+},
+{
+"tarih": "2017-05-10 21:00",
+"beklenen": 0.08,
+"gerceklesen": 0.15,
+"surpriz": 82.56
+},
+{
+"tarih": "2017-08-18 21:00",
+"beklenen": 0.14,
+"gerceklesen": 0.12,
+"surpriz": -11.64
+},
+{
+"tarih": "2017-11-08 21:00",
+"beklenen": 0.14,
+"gerceklesen": 0.12,
+"surpriz": -12.14
+},
+{
+"tarih": "2018-02-27 23:00",
+"beklenen": -0.04,
+"gerceklesen": 0.16,
+"surpriz": 498.0
+},
+{
+"tarih": "2018-04-27 21:00",
+"beklenen": 0.08,
+"gerceklesen": 0.17,
+"surpriz": 118.5
+},
+{
+"tarih": "2018-07-28 06:00",
+"beklenen": 0.13,
+"gerceklesen": 0.31,
+"surpriz": 136.15
+},
+{
+"tarih": "2018-10-26 21:00",
+"beklenen": 0.26,
+"gerceklesen": 0.41,
+"surpriz": 57.88
+},
+{
+"tarih": "2019-02-02 01:00",
+"beklenen": 0.3,
+"gerceklesen": 0.12,
+"surpriz": -59.9
+},
+{
+"tarih": "2019-04-27 00:00",
+"beklenen": 0.14,
+"gerceklesen": 0.2,
+"surpriz": 42.36
+},
+{
+"tarih": "2021-02-01 22:00",
+"beklenen": 0.22,
+"gerceklesen": 0.25,
+"surpriz": 14.64
+},
+{
+"tarih": "2021-04-30 18:00",
+"beklenen": 0.36,
+"gerceklesen": 0.44,
+"surpriz": 22.28
+},
+{
+"tarih": "2021-08-02 23:00",
+"beklenen": 0.38,
+"gerceklesen": 0.62,
+"surpriz": 63.16
+},
+{
+"tarih": "2021-10-27 18:00",
+"beklenen": 0.4,
+"gerceklesen": 0.44,
+"surpriz": 10.55
+},
+{
+"tarih": "2022-02-08 20:00",
+"beklenen": 0.93,
+"gerceklesen": 1.65,
+"surpriz": 77.85
+},
+{
+"tarih": "2022-05-05 18:00",
+"beklenen": 0.75,
+"gerceklesen": 1.2,
+"surpriz": 60.39
+},
+{
+"tarih": "2022-08-02 23:00",
+"beklenen": 1.22,
+"gerceklesen": 1.85,
+"surpriz": 51.79
+},
+{
+"tarih": "2022-10-31 19:00",
+"beklenen": 1.47,
+"gerceklesen": 1.71,
+"surpriz": 16.24
+}
+],
+"sonraki": "2027-02-19",
+"ad": "Türkiye Sise Ve Cam Fabrikalari A.S.",
+"sektor_y": "Industrials",
+"endustri": "Conglomerates",
+"fiyat": 31.38,
+"piyasa_degeri": 93902635008.0,
+"fk": 9.043227,
+"ileri_fk": 2.9548023,
+"pddd": 0.29904225,
+"fd_favok": 23.791,
+"fd": 261772902400.0,
+"roe": 0.02268,
+"roa": -0.0053100004,
+"net_marj": 0.03723,
+"favok_marj": 0.05254,
+"brut_marj": 0.25671,
+"borc_oz": 60.365,
+"cari": 2.209,
+"nakit": 35895447552.0,
+"borc": 185573113856.0,
+"favok": 11003072512.0,
+"gelir": 209405706240.0,
+"gelir_buyume": -0.053,
+"kar_buyume": null,
+"nakit_akisi": -47030374400.0,
+"eps": 3.47,
+"ileri_eps": 10.62,
+"defter": 104.935,
+"adet": 2992436056.0,
+"temettu": 1.91,
+"hedef": 54.92475,
+"hedef_alt": 42.08797,
+"hedef_ust": 68.0,
+"hedef_medyan": 56.95,
+"analist": 8.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"TAVHL.IS": {
+"sembol": "TAVHL.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 122201000.0,
+"brut": 364911000.0,
+"gelir": 1051358000.0,
+"faaliyet": 283481000.0,
+"faiz": 126163000.0,
+"aktif": 4277733000.0,
+"uzun_borc": 1395293000.0,
+"donen": 752332000.0,
+"kisa_borc": 731227000.0,
+"pay": 363281250.0,
+"ozkaynak": 1204660000.0,
+"isletme_nakit": 278378000.0,
+"serbest": 143669000.0
+},
+"2023-12-31": {
+"kar": 249149000.0,
+"brut": 415056000.0,
+"gelir": 1309687000.0,
+"faaliyet": 450768000.0,
+"faiz": 160246000.0,
+"aktif": 4753098000.0,
+"uzun_borc": 1634183000.0,
+"donen": 1031672000.0,
+"kisa_borc": 888221000.0,
+"pay": 363281250.0,
+"ozkaynak": 1411217000.0,
+"isletme_nakit": 66006000.0,
+"serbest": -148415000.0
+},
+"2024-12-31": {
+"kar": 182994000.0,
+"brut": 476002000.0,
+"gelir": 1660000000.0,
+"faaliyet": 409848000.0,
+"faiz": 170005000.0,
+"aktif": 4863099000.0,
+"uzun_borc": 1562599000.0,
+"donen": 851096000.0,
+"kisa_borc": 808578000.0,
+"pay": 363281250.0,
+"ozkaynak": 1607672000.0,
+"isletme_nakit": 315885000.0,
+"serbest": 60323000.0
+},
+"2025-12-31": {
+"kar": 50659000.0,
+"brut": 588730000.0,
+"gelir": 1823179000.0,
+"faaliyet": 307812000.0,
+"faiz": 179456000.0,
+"aktif": 5013375000.0,
+"uzun_borc": 1187157000.0,
+"donen": 934823000.0,
+"kisa_borc": 1205252000.0,
+"pay": 363281250.0,
+"ozkaynak": 1582443000.0,
+"isletme_nakit": 347494000.0,
+"serbest": 133421000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2013-05-01 12:00",
+"beklenen": 0.02,
+"gerceklesen": 0.04,
+"surpriz": 86.83
+},
+{
+"tarih": "2013-08-27 02:00",
+"beklenen": 0.09,
+"gerceklesen": 0.1,
+"surpriz": 6.38
+},
+{
+"tarih": "2013-11-09 01:00",
+"beklenen": 0.18,
+"gerceklesen": 0.17,
+"surpriz": -6.71
+},
+{
+"tarih": "2014-02-19 01:00",
+"beklenen": 0.08,
+"gerceklesen": 0.06,
+"surpriz": -23.89
+},
+{
+"tarih": "2014-05-10 02:00",
+"beklenen": 0.04,
+"gerceklesen": 0.06,
+"surpriz": 69.63
+},
+{
+"tarih": "2014-08-09 02:00",
+"beklenen": 0.15,
+"gerceklesen": 0.18,
+"surpriz": 20.0
+},
+{
+"tarih": "2014-11-08 01:00",
+"beklenen": 0.21,
+"gerceklesen": 0.24,
+"surpriz": 15.27
+},
+{
+"tarih": "2015-02-19 20:00",
+"beklenen": 0.07,
+"gerceklesen": 0.42,
+"surpriz": 494.6
+},
+{
+"tarih": "2015-05-12 17:00",
+"beklenen": 0.06,
+"gerceklesen": 0.08,
+"surpriz": 26.56
+},
+{
+"tarih": "2015-07-30 02:00",
+"beklenen": 0.2,
+"gerceklesen": 0.16,
+"surpriz": -19.8
+},
+{
+"tarih": "2015-11-06 21:00",
+"beklenen": 0.25,
+"gerceklesen": 0.22,
+"surpriz": -13.81
+},
+{
+"tarih": "2016-02-12 20:00",
+"beklenen": 0.13,
+"gerceklesen": 0.11,
+"surpriz": -13.45
+},
+{
+"tarih": "2016-04-30 02:00",
+"beklenen": 0.05,
+"gerceklesen": 0.04,
+"surpriz": -22.24
+},
+{
+"tarih": "2016-07-28 02:00",
+"beklenen": 0.19,
+"gerceklesen": 0.05,
+"surpriz": -74.22
+},
+{
+"tarih": "2016-11-05 02:00",
+"beklenen": 0.2,
+"gerceklesen": 0.2,
+"surpriz": -0.53
+},
+{
+"tarih": "2017-02-18 02:00",
+"beklenen": 0.02,
+"gerceklesen": 0.05,
+"surpriz": 150.0
+},
+{
+"tarih": "2017-04-25 21:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": 10.67
+},
+{
+"tarih": "2017-07-21 21:00",
+"beklenen": 0.15,
+"gerceklesen": 0.13,
+"surpriz": -15.9
+},
+{
+"tarih": "2017-10-24 03:00",
+"beklenen": 0.27,
+"gerceklesen": 0.28,
+"surpriz": 5.66
+},
+{
+"tarih": "2018-02-21 21:00",
+"beklenen": 0.16,
+"gerceklesen": 0.03,
+"surpriz": -81.25
+},
+{
+"tarih": "2018-04-27 21:00",
+"beklenen": 0.04,
+"gerceklesen": 0.09,
+"surpriz": 125.0
+},
+{
+"tarih": "2018-07-27 08:00",
+"beklenen": 0.2,
+"gerceklesen": 0.24,
+"surpriz": 20.0
+},
+{
+"tarih": "2018-10-27 08:00",
+"beklenen": 0.34,
+"gerceklesen": 0.31,
+"surpriz": -8.82
+}
+],
+"sonraki": "2027-02-16",
+"ad": "TAV Havalimanlari Holding A.S.",
+"sektor_y": "Industrials",
+"endustri": "Airports & Air Services",
+"fiyat": 286.5,
+"piyasa_degeri": 104080080896.0,
+"fk": 13.412921,
+"ileri_fk": 14.317841,
+"pddd": 1.0817852,
+"fd_favok": 7.119,
+"fd": 196016979968.0,
+"roe": 0.10493,
+"roa": 0.04045,
+"net_marj": 0.08487,
+"favok_marj": 0.27796,
+"brut_marj": 0.36558,
+"borc_oz": 131.182,
+"cari": 1.256,
+"nakit": 36248637440.0,
+"borc": 127795970048.0,
+"favok": 27532535808.0,
+"gelir": 99051642880.0,
+"gelir_buyume": 0.212,
+"kar_buyume": 0.526,
+"nakit_akisi": -8030843904.0,
+"eps": 21.36,
+"ileri_eps": 20.01,
+"defter": 264.84,
+"adet": 363281250.0,
+"temettu": 1.27,
+"hedef": 426.79846,
+"hedef_alt": 368.51068,
+"hedef_ust": 500.43234,
+"hedef_medyan": 425.0564,
+"analist": 11.0,
+"tavsiye": 1.16667,
+"para": "TRY",
+"tablo_para": "EUR",
+"son_ceyrek": 1790726400.0
+},
+"TCELL.IS": {
+"sembol": "TCELL.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2021-12-31": {
+"kar": 7135436000.0,
+"brut": 22461577000.0,
+"gelir": 108599644000.0,
+"faaliyet": 10134559000.0,
+"faiz": 2817322000.0,
+"aktif": 151297963000.0,
+"uzun_borc": 42573604000.0,
+"donen": 48565855000.0,
+"kisa_borc": 28263842000.0,
+"pay": 2183106193.0,
+"ozkaynak": 65365521000.0,
+"isletme_nakit": 61646749000.0,
+"serbest": 29803962000.0
+},
+"2022-12-31": {
+"kar": 9933888000.0,
+"brut": 17045238000.0,
+"gelir": 134975159000.0,
+"faaliyet": 10858945000.0,
+"faiz": 6164873000.0,
+"aktif": 234989180000.0,
+"uzun_borc": 57590029000.0,
+"donen": 77312584000.0,
+"kisa_borc": 48476004000.0,
+"pay": 2182106193.0,
+"ozkaynak": 109371518000.0,
+"isletme_nakit": 61044970000.0,
+"serbest": 20216823000.0
+},
+"2023-12-31": {
+"kar": 23724634000.0,
+"brut": 42895130000.0,
+"gelir": 202428953000.0,
+"faaliyet": 22156028000.0,
+"faiz": 11031337000.0,
+"aktif": 356735869000.0,
+"uzun_borc": 81272060000.0,
+"donen": 148054985000.0,
+"kisa_borc": 83346570000.0,
+"pay": 2182106193.0,
+"ozkaynak": 176499900000.0,
+"isletme_nakit": 78845574000.0,
+"serbest": 23089130000.0
+},
+"2024-12-31": {
+"kar": 30790359000.0,
+"brut": 53834380000.0,
+"gelir": 218160030000.0,
+"faaliyet": 35877312000.0,
+"faiz": 14996147000.0,
+"aktif": 450630372000.0,
+"uzun_borc": 63688978000.0,
+"donen": 148814938000.0,
+"kisa_borc": 118894734000.0,
+"pay": 2179104795.0,
+"ozkaynak": 244724846000.0,
+"isletme_nakit": 82798744000.0,
+"serbest": 16135556000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2017-02-15 18:00",
+"beklenen": 0.23,
+"gerceklesen": 0.32,
+"surpriz": 38.99
+},
+{
+"tarih": "2017-04-26 18:00",
+"beklenen": 0.22,
+"gerceklesen": 0.21,
+"surpriz": -3.27
+},
+{
+"tarih": "2017-07-27 18:00",
+"beklenen": 0.25,
+"gerceklesen": 0.32,
+"surpriz": 27.64
+},
+{
+"tarih": "2017-10-25 18:00",
+"beklenen": 0.3,
+"gerceklesen": 0.27,
+"surpriz": -8.57
+},
+{
+"tarih": "2018-02-20 17:00",
+"beklenen": 0.25,
+"gerceklesen": 0.33,
+"surpriz": 31.13
+},
+{
+"tarih": "2018-04-24 18:00",
+"beklenen": 0.24,
+"gerceklesen": 0.23,
+"surpriz": -4.17
+},
+{
+"tarih": "2018-07-25 18:00",
+"beklenen": 0.04,
+"gerceklesen": 0.19,
+"surpriz": 375.0
+},
+{
+"tarih": "2018-10-24 18:00",
+"beklenen": -0.33,
+"gerceklesen": 0.11,
+"surpriz": 133.33
+},
+{
+"tarih": "2019-02-20 19:00",
+"beklenen": 0.31,
+"gerceklesen": 0.44,
+"surpriz": 38.65
+},
+{
+"tarih": "2019-04-30 18:00",
+"beklenen": 0.38,
+"gerceklesen": 0.21,
+"surpriz": -44.74
+},
+{
+"tarih": "2019-07-31 18:00",
+"beklenen": 0.24,
+"gerceklesen": 0.21,
+"surpriz": -12.5
+},
+{
+"tarih": "2019-10-31 18:00",
+"beklenen": 0.42,
+"gerceklesen": 0.37,
+"surpriz": -11.9
+},
+{
+"tarih": "2020-02-20 18:00",
+"beklenen": 0.51,
+"gerceklesen": 0.43,
+"surpriz": -15.07
+},
+{
+"tarih": "2020-04-28 21:00",
+"beklenen": 0.28,
+"gerceklesen": 0.4,
+"surpriz": 42.52
+},
+{
+"tarih": "2020-08-13 19:00",
+"beklenen": 0.24,
+"gerceklesen": 0.39,
+"surpriz": 61.47
+},
+{
+"tarih": "2020-11-06 18:00",
+"beklenen": 0.39,
+"gerceklesen": 0.55,
+"surpriz": 41.88
+},
+{
+"tarih": "2021-02-19 18:00",
+"beklenen": 0.38,
+"gerceklesen": 0.47,
+"surpriz": 24.96
+},
+{
+"tarih": "2021-04-30 19:00",
+"beklenen": 0.59,
+"gerceklesen": 0.51,
+"surpriz": -13.56
+},
+{
+"tarih": "2021-08-12 18:00",
+"beklenen": 0.54,
+"gerceklesen": 0.51,
+"surpriz": -5.56
+},
+{
+"tarih": "2021-11-04 18:00",
+"beklenen": 0.67,
+"gerceklesen": 0.65,
+"surpriz": -3.24
+},
+{
+"tarih": "2022-02-17 18:00",
+"beklenen": 0.44,
+"gerceklesen": 0.63,
+"surpriz": 44.78
+},
+{
+"tarih": "2022-04-28 18:00",
+"beklenen": 0.29,
+"gerceklesen": 0.37,
+"surpriz": 28.23
+},
+{
+"tarih": "2023-03-09 19:00",
+"beklenen": 1.37,
+"gerceklesen": 2.7,
+"surpriz": 97.07
+}
+],
+"sonraki": "2027-03-04",
+"ad": "Turkcell Iletisim Hizmetleri A.S.",
+"sektor_y": "Communication Services",
+"endustri": "Telecom Services",
+"fiyat": 83.2,
+"piyasa_degeri": 181080014848.0,
+"fk": 8.353414,
+"ileri_fk": 6.6347685,
+"pddd": 0.5425391,
+"fd_favok": 6.532,
+"fd": 289346256896.0,
+"roe": 0.06118,
+"roa": 0.03753,
+"net_marj": 0.069510005,
+"favok_marj": 0.17408001,
+"brut_marj": 0.26732,
+"borc_oz": 67.884,
+"cari": 1.348,
+"nakit": 116293427200.0,
+"borc": 226239135744.0,
+"favok": 44293664768.0,
+"gelir": 254441701376.0,
+"gelir_buyume": 0.062,
+"kar_buyume": -0.034,
+"nakit_akisi": 9553521664.0,
+"eps": 9.96,
+"ileri_eps": 12.54,
+"defter": 153.353,
+"adet": 2176442555.0,
+"temettu": 4.85,
+"hedef": 148.7711,
+"hedef_alt": 95.0,
+"hedef_ust": 167.7,
+"hedef_medyan": 155.4,
+"analist": 9.0,
+"tavsiye": 1.3,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"THYAO.IS": {
+"sembol": "THYAO.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 2537558584.972286,
+"brut": 4046964281.892696,
+"gelir": 16648244055.899158,
+"faaliyet": 3115008453.356732,
+"faiz": 364831895.906007,
+"aktif": 30954854794.872345,
+"uzun_borc": 1117448156.312196,
+"donen": 7227887516.853211,
+"kisa_borc": 8241487790.784771,
+"pay": 1380000000.0,
+"ozkaynak": 9706486613.7351,
+"isletme_nakit": 6260406189.141182,
+"serbest": 5370021614.912149
+},
+"2023-12-31": {
+"kar": 6021000000.0,
+"brut": 4882000000.0,
+"gelir": 20942000000.0,
+"faaliyet": 4215000000.0,
+"faiz": 574000000.0,
+"aktif": 35632000000.0,
+"uzun_borc": 472000000.0,
+"donen": 8556000000.0,
+"kisa_borc": 9048000000.0,
+"pay": 1375202955.0,
+"ozkaynak": 15558000000.0,
+"isletme_nakit": 5184000000.0,
+"serbest": 3942000000.0
+},
+"2024-12-31": {
+"kar": 3425000000.0,
+"brut": 4322000000.0,
+"gelir": 22669000000.0,
+"faaliyet": 4300000000.0,
+"faiz": 653000000.0,
+"aktif": 39674000000.0,
+"uzun_borc": 33000000.0,
+"donen": 9693000000.0,
+"kisa_borc": 9606000000.0,
+"pay": 1375147544.0,
+"ozkaynak": 19310000000.0,
+"isletme_nakit": 4484000000.0,
+"serbest": 3202000000.0
+},
+"2025-12-31": {
+"kar": 2910000000.0,
+"brut": 3888000000.0,
+"gelir": 24096000000.0,
+"faaliyet": 3959000000.0,
+"faiz": 557000000.0,
+"aktif": 46603000000.0,
+"uzun_borc": 1141000000.0,
+"donen": 10186000000.0,
+"kisa_borc": 10299000000.0,
+"pay": 1373278203.0,
+"ozkaynak": 21312000000.0,
+"isletme_nakit": 4302000000.0,
+"serbest": 2281000000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2015-02-25 09:00",
+"beklenen": 0.25,
+"gerceklesen": 0.2,
+"surpriz": -20.4
+},
+{
+"tarih": "2015-05-11 22:00",
+"beklenen": -0.13,
+"gerceklesen": 0.27,
+"surpriz": 307.69
+},
+{
+"tarih": "2015-08-15 08:00",
+"beklenen": 0.3,
+"gerceklesen": 0.48,
+"surpriz": 60.0
+},
+{
+"tarih": "2015-11-07 11:00",
+"beklenen": 0.91,
+"gerceklesen": 1.0,
+"surpriz": 9.59
+},
+{
+"tarih": "2016-02-29 21:00",
+"beklenen": -0.07,
+"gerceklesen": 0.45,
+"surpriz": 742.86
+},
+{
+"tarih": "2016-05-10 07:00",
+"beklenen": -0.19,
+"gerceklesen": -0.91,
+"surpriz": -380.44
+},
+{
+"tarih": "2016-08-20 10:00",
+"beklenen": -0.15,
+"gerceklesen": -0.47,
+"surpriz": -212.59
+},
+{
+"tarih": "2016-11-10 02:00",
+"beklenen": 0.71,
+"gerceklesen": 0.4,
+"surpriz": -43.66
+},
+{
+"tarih": "2017-03-11 00:00",
+"beklenen": -0.12,
+"gerceklesen": 0.95,
+"surpriz": 882.6
+},
+{
+"tarih": "2017-05-06 09:00",
+"beklenen": -0.07,
+"gerceklesen": -0.01,
+"surpriz": 86.78
+},
+{
+"tarih": "2017-08-11 11:00",
+"beklenen": -0.28,
+"gerceklesen": -0.14,
+"surpriz": 50.88
+},
+{
+"tarih": "2017-11-09 14:00",
+"beklenen": 1.67,
+"gerceklesen": 1.77,
+"surpriz": 5.99
+},
+{
+"tarih": "2018-03-06 11:00",
+"beklenen": 0.27,
+"gerceklesen": -0.14,
+"surpriz": -151.85
+},
+{
+"tarih": "2018-05-09 23:00",
+"beklenen": 0.08,
+"gerceklesen": -0.06,
+"surpriz": -175.0
+},
+{
+"tarih": "2018-08-09 06:00",
+"beklenen": 0.54,
+"gerceklesen": 0.49,
+"surpriz": -8.83
+},
+{
+"tarih": "2018-11-07 17:00",
+"beklenen": 4.01,
+"gerceklesen": 2.8,
+"surpriz": -30.06
+},
+{
+"tarih": "2021-03-02 03:00",
+"beklenen": -0.22,
+"gerceklesen": -0.28,
+"surpriz": -26.7
+},
+{
+"tarih": "2021-05-04 04:00",
+"beklenen": -0.16,
+"gerceklesen": 0.32,
+"surpriz": 295.12
+},
+{
+"tarih": "2021-11-05 04:00",
+"beklenen": 2.4,
+"gerceklesen": 0.05,
+"surpriz": -97.86
+},
+{
+"tarih": "2022-03-01 07:00",
+"beklenen": 1.01,
+"gerceklesen": 1.43,
+"surpriz": 42.15
+},
+{
+"tarih": "2022-04-28 08:00",
+"beklenen": 0.74,
+"gerceklesen": 1.61,
+"surpriz": 119.05
+},
+{
+"tarih": "2022-08-10 18:00",
+"beklenen": 4.92,
+"gerceklesen": 6.63,
+"surpriz": 34.65
+},
+{
+"tarih": "2022-11-02 18:00",
+"beklenen": 14.68,
+"gerceklesen": 19.65,
+"surpriz": 33.83
+}
+],
+"sonraki": "2027-03-04",
+"ad": "Türk Hava Yollari Anonim Ortakligi",
+"sektor_y": "Industrials",
+"endustri": "Airlines",
+"fiyat": 339.5,
+"piyasa_degeri": 465890213888.0,
+"fk": null,
+"ileri_fk": 4.7139688,
+"pddd": 20.148367,
+"fd_favok": 228.271,
+"fd": 480281198592.0,
+"roe": 0.11902001,
+"roa": 0.01311,
+"net_marj": 0.0938,
+"favok_marj": 0.07597,
+"brut_marj": 0.11828,
+"borc_oz": 88.779,
+"cari": 0.969,
+"nakit": 6429000192.0,
+"borc": 20642000896.0,
+"favok": 2104000000.0,
+"gelir": 27696001024.0,
+"gelir_buyume": 0.193,
+"kar_buyume": -0.069,
+"nakit_akisi": 353249984.0,
+"eps": -9.37,
+"ileri_eps": 72.02,
+"defter": 16.85,
+"adet": 1372283353.0,
+"temettu": 0.0,
+"hedef": 465.95688,
+"hedef_alt": 360.0,
+"hedef_ust": 585.0,
+"hedef_medyan": 462.0,
+"analist": 14.0,
+"tavsiye": 1.5,
+"para": "TRY",
+"tablo_para": "USD",
+"son_ceyrek": 1790726400.0
+},
+"TOASO.IS": {
+"sembol": "TOASO.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 9374039000.0,
+"brut": 15157468000.0,
+"gelir": 126962149000.0,
+"faaliyet": 16275393000.0,
+"faiz": 5497042000.0,
+"aktif": 73799094000.0,
+"uzun_borc": 3090125000.0,
+"donen": 55198234000.0,
+"kisa_borc": 43006761000.0,
+"pay": 500000000.0,
+"ozkaynak": 25849068000.0,
+"isletme_nakit": 19959493000.0,
+"serbest": 18279117000.0
+},
+"2023-12-31": {
+"kar": 21777284000.0,
+"brut": 32993793000.0,
+"gelir": 187615672000.0,
+"faaliyet": 31083010000.0,
+"faiz": 4623398000.0,
+"aktif": 113578876000.0,
+"uzun_borc": 7326448000.0,
+"donen": 87354835000.0,
+"kisa_borc": 51349926000.0,
+"pay": 500000000.0,
+"ozkaynak": 53246292000.0,
+"isletme_nakit": 13071337000.0,
+"serbest": 9808707000.0
+},
+"2024-12-31": {
+"kar": 6834463000.0,
+"brut": 17245026000.0,
+"gelir": 169009089000.0,
+"faaliyet": 6612671000.0,
+"faiz": 212081000.0,
+"aktif": 119975884000.0,
+"uzun_borc": 22177447000.0,
+"donen": 82090610000.0,
+"kisa_borc": 34707387000.0,
+"pay": 500000000.0,
+"ozkaynak": 61652399000.0,
+"isletme_nakit": -9629971000.0,
+"serbest": -18603321000.0
+},
+"2025-12-31": {
+"kar": 8353933000.0,
+"brut": 20171840000.0,
+"gelir": 331789523000.0,
+"faaliyet": 9476785000.0,
+"faiz": 638594000.0,
+"aktif": 173524206000.0,
+"uzun_borc": 37411989000.0,
+"donen": 120393022000.0,
+"kisa_borc": 70790631000.0,
+"pay": 500000000.0,
+"ozkaynak": 60031247000.0,
+"isletme_nakit": 2655374000.0,
+"serbest": -6068215000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2015-11-05 09:00",
+"beklenen": 0.34,
+"gerceklesen": 0.32,
+"surpriz": -5.88
+},
+{
+"tarih": "2016-02-03 01:00",
+"beklenen": 0.31,
+"gerceklesen": 0.54,
+"surpriz": 77.05
+},
+{
+"tarih": "2016-05-03 06:00",
+"beklenen": 0.33,
+"gerceklesen": 0.48,
+"surpriz": 45.45
+},
+{
+"tarih": "2016-07-29 12:00",
+"beklenen": 0.33,
+"gerceklesen": 0.48,
+"surpriz": 45.45
+},
+{
+"tarih": "2016-11-04 02:00",
+"beklenen": 0.34,
+"gerceklesen": 0.42,
+"surpriz": 25.37
+},
+{
+"tarih": "2017-02-02 02:00",
+"beklenen": 0.48,
+"gerceklesen": 0.56,
+"surpriz": 16.67
+},
+{
+"tarih": "2017-05-09 23:00",
+"beklenen": 0.43,
+"gerceklesen": 0.52,
+"surpriz": 22.35
+},
+{
+"tarih": "2017-07-28 01:00",
+"beklenen": 0.53,
+"gerceklesen": 0.62,
+"surpriz": 18.1
+},
+{
+"tarih": "2017-11-02 23:00",
+"beklenen": 0.45,
+"gerceklesen": 0.57,
+"surpriz": 28.09
+},
+{
+"tarih": "2018-02-02 02:00",
+"beklenen": 0.67,
+"gerceklesen": 0.85,
+"surpriz": 26.87
+},
+{
+"tarih": "2018-04-27 06:00",
+"beklenen": 0.55,
+"gerceklesen": 0.65,
+"surpriz": 19.27
+},
+{
+"tarih": "2018-07-27 00:00",
+"beklenen": 0.66,
+"gerceklesen": 0.74,
+"surpriz": 12.98
+},
+{
+"tarih": "2018-10-31 22:00",
+"beklenen": 0.53,
+"gerceklesen": 0.62,
+"surpriz": 18.1
+},
+{
+"tarih": "2019-02-08 08:00",
+"beklenen": 0.71,
+"gerceklesen": 0.65,
+"surpriz": -8.45
+},
+{
+"tarih": "2019-04-29 21:00",
+"beklenen": 0.58,
+"gerceklesen": 0.65,
+"surpriz": 11.98
+},
+{
+"tarih": "2021-02-03 19:00",
+"beklenen": 1.01,
+"gerceklesen": 1.28,
+"surpriz": 26.73
+},
+{
+"tarih": "2021-04-27 18:00",
+"beklenen": 0.93,
+"gerceklesen": 1.23,
+"surpriz": 32.26
+},
+{
+"tarih": "2021-07-28 18:00",
+"beklenen": 1.1,
+"gerceklesen": 1.73,
+"surpriz": 57.27
+},
+{
+"tarih": "2021-10-26 18:00",
+"beklenen": 1.07,
+"gerceklesen": 1.16,
+"surpriz": 8.41
+},
+{
+"tarih": "2022-02-03 19:00",
+"beklenen": 2.15,
+"gerceklesen": 2.43,
+"surpriz": 12.87
+},
+{
+"tarih": "2022-04-27 18:00",
+"beklenen": 2.06,
+"gerceklesen": 2.26,
+"surpriz": 9.71
+},
+{
+"tarih": "2022-07-26 20:00",
+"beklenen": 2.5,
+"gerceklesen": 3.75,
+"surpriz": 50.0
+},
+{
+"tarih": "2022-10-26 18:00",
+"beklenen": 3.52,
+"gerceklesen": 4.12,
+"surpriz": 17.05
+},
+{
+"tarih": "2023-04-27 18:00",
+"beklenen": 4.82,
+"gerceklesen": 4.87,
+"surpriz": 0.96
+},
+{
+"tarih": "2023-07-26 21:00",
+"beklenen": 5.66,
+"gerceklesen": 9.87,
+"surpriz": 74.52
+}
+],
+"sonraki": null,
+"ad": "Tofas Türk Otomobil Fabrikasi Anonim Sirketi",
+"sektor_y": "Consumer Cyclical",
+"endustri": "Auto Manufacturers",
+"fiyat": 292.0,
+"piyasa_degeri": 146000003072.0,
+"fk": 8.905154,
+"ileri_fk": 9.208452,
+"pddd": 2.0060182,
+"fd_favok": 20.658,
+"fd": 195356246016.0,
+"roe": 0.24726,
+"roa": 0.02819,
+"net_marj": 0.04013,
+"favok_marj": 0.024449999,
+"brut_marj": 0.07395,
+"borc_oz": 95.687,
+"cari": 1.463,
+"nakit": 18285340672.0,
+"borc": 69641576448.0,
+"favok": 9456462848.0,
+"gelir": 386827911168.0,
+"gelir_buyume": -0.262,
+"kar_buyume": 1.758,
+"nakit_akisi": -32253241344.0,
+"eps": 32.79,
+"ileri_eps": 31.71,
+"defter": 145.562,
+"adet": 500000000.0,
+"temettu": 6.94,
+"hedef": 432.34583,
+"hedef_alt": 370.0,
+"hedef_ust": 496.7,
+"hedef_medyan": 431.0,
+"analist": 12.0,
+"tavsiye": 1.41667,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"TRALT.IS": {
+"sembol": "TRALT.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": -3304880000.0,
+"brut": 6468754000.0,
+"gelir": 11206789000.0,
+"faaliyet": -1514966000.0,
+"faiz": 0.0,
+"aktif": 26074737000.0,
+"donen": 18155175000.0,
+"kisa_borc": 1758919000.0,
+"pay": 3202500000.0,
+"ozkaynak": 23273367000.0,
+"isletme_nakit": 3877829000.0,
+"serbest": 2900995000.0
+},
+"2023-12-31": {
+"kar": 586308000.0,
+"brut": 4956997000.0,
+"gelir": 11705057000.0,
+"faaliyet": 259972000.0,
+"faiz": 67808000.0,
+"aktif": 33335034000.0,
+"donen": 16525052000.0,
+"kisa_borc": 2648704000.0,
+"pay": 3202500000.0,
+"ozkaynak": 29770272000.0,
+"isletme_nakit": -1630888000.0,
+"serbest": -3446074000.0
+},
+"2024-12-31": {
+"kar": 790577000.0,
+"brut": 3908599000.0,
+"gelir": 11434649000.0,
+"faaliyet": 1247397000.0,
+"faiz": 7100000.0,
+"aktif": 42424122000.0,
+"donen": 19779629000.0,
+"kisa_borc": 2298184000.0,
+"pay": 3202500000.0,
+"ozkaynak": 38707191000.0,
+"isletme_nakit": 4085747000.0,
+"serbest": -1653229000.0
+},
+"2025-12-31": {
+"kar": 4104324000.0,
+"brut": 7415280000.0,
+"gelir": 16935167000.0,
+"faaliyet": 5833568000.0,
+"faiz": 181000.0,
+"aktif": 47854309000.0,
+"donen": 21578932000.0,
+"kisa_borc": 3948410000.0,
+"pay": 3202500000.0,
+"ozkaynak": 42770233000.0,
+"isletme_nakit": 7944354000.0,
+"serbest": 1110435000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2013-10-30 22:00",
+"beklenen": 0.05,
+"gerceklesen": 0.04,
+"surpriz": -11.9
+},
+{
+"tarih": "2015-05-07 03:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": -11.67
+},
+{
+"tarih": "2015-08-12 21:00",
+"beklenen": 0.03,
+"gerceklesen": 0.01,
+"surpriz": -60.6
+},
+{
+"tarih": "2015-11-08 11:00",
+"beklenen": 0.04,
+"gerceklesen": 0.03,
+"surpriz": -8.56
+}
+],
+"sonraki": null,
+"ad": "Turk Altin Isletmeleri A.S.",
+"sektor_y": "Basic Materials",
+"endustri": "Gold",
+"fiyat": 32.88,
+"piyasa_degeri": 105298206720.0,
+"fk": 21.076925,
+"ileri_fk": null,
+"pddd": 1.9108502,
+"fd_favok": 9.291,
+"fd": 86012960768.0,
+"roe": 0.07577,
+"roa": 0.087139994,
+"net_marj": 0.15905,
+"favok_marj": 0.40177,
+"brut_marj": 0.55255,
+"borc_oz": null,
+"cari": 2.962,
+"nakit": 20028999680.0,
+"borc": 0.0,
+"favok": 9257826304.0,
+"gelir": 23042566144.0,
+"gelir_buyume": 0.673,
+"kar_buyume": -0.042,
+"nakit_akisi": null,
+"eps": 1.56,
+"ileri_eps": null,
+"defter": 17.207,
+"adet": 3202500000.0,
+"temettu": 1.51,
+"hedef": 61.46667,
+"hedef_alt": 53.0,
+"hedef_ust": 71.4,
+"hedef_medyan": 60.0,
+"analist": 3.0,
+"tavsiye": 2.0,
+"para": "TRY",
+"tablo_para": null,
+"son_ceyrek": 1790726400.0
+},
+"TRMET.IS": {
+"sembol": "TRMET.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": -1833447000.0,
+"brut": 6383805000.0,
+"gelir": 11591154000.0,
+"faaliyet": -1443433000.0,
+"faiz": 272463000.0,
+"aktif": 29777918000.0,
+"donen": 19054502000.0,
+"kisa_borc": 1904963000.0,
+"pay": 388080000.0,
+"ozkaynak": 13650881000.0,
+"isletme_nakit": 2104905000.0,
+"serbest": 1092789000.0
+},
+"2023-12-31": {
+"kar": 524567000.0,
+"brut": 4809803000.0,
+"gelir": 12411893000.0,
+"faaliyet": -208091000.0,
+"faiz": 214651000.0,
+"aktif": 39104315000.0,
+"donen": 17701240000.0,
+"kisa_borc": 3022678000.0,
+"pay": 388080000.0,
+"ozkaynak": 19022184000.0,
+"isletme_nakit": -1785080000.0,
+"serbest": -3634757000.0
+},
+"2024-12-31": {
+"kar": -2490430000.0,
+"brut": 3812953000.0,
+"gelir": 12090795000.0,
+"faaliyet": -1274915000.0,
+"faiz": 286861000.0,
+"aktif": 46468197000.0,
+"donen": 20267992000.0,
+"kisa_borc": 2847066000.0,
+"pay": 388080000.0,
+"ozkaynak": 22552422000.0,
+"isletme_nakit": 966000000.0,
+"serbest": -4770237000.0
+},
+"2025-12-31": {
+"kar": 1951629000.0,
+"brut": 7295499000.0,
+"gelir": 17705459000.0,
+"faaliyet": 6031238000.0,
+"faiz": 24293000.0,
+"aktif": 51629500000.0,
+"donen": 22047357000.0,
+"kisa_borc": 4353759000.0,
+"pay": 388080000.0,
+"ozkaynak": 24531176000.0,
+"isletme_nakit": 8461751000.0,
+"serbest": 1125730000.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "TR Anadolu Metal Madencilik Isletmeleri A.S.",
+"sektor_y": "Basic Materials",
+"endustri": "Other Industrial Metals & Mining",
+"fiyat": 99.9,
+"piyasa_degeri": 38769192960.0,
+"fk": 27.14674,
+"ileri_fk": null,
+"pddd": 1.2576163,
+"fd_favok": 5.159,
+"fd": 47154270208.0,
+"roe": 0.04883,
+"roa": 0.0719,
+"net_marj": 0.02865,
+"favok_marj": 0.38782,
+"brut_marj": 0.5249,
+"borc_oz": 0.781,
+"cari": 2.897,
+"nakit": 19764576256.0,
+"borc": 457148992.0,
+"favok": 9140135936.0,
+"gelir": 23567800320.0,
+"gelir_buyume": 0.187,
+"kar_buyume": -0.612,
+"nakit_akisi": 987673472.0,
+"eps": 3.68,
+"ileri_eps": null,
+"defter": 79.436,
+"adet": 388080000.0,
+"temettu": 0.0,
+"hedef": 282.2,
+"hedef_alt": 282.2,
+"hedef_ust": 282.2,
+"hedef_medyan": 282.2,
+"analist": 1.0,
+"tavsiye": null,
+"para": "TRY",
+"tablo_para": null,
+"son_ceyrek": 1790726400.0
+},
+"TSKB.IS": {
+"sembol": "TSKB.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 3980412000.0,
+"gelir": 8629280000.0,
+"faiz": 3503653000.0,
+"aktif": 117621660000.0,
+"pay": 2800000000.0,
+"ozkaynak": 12773973000.0,
+"isletme_nakit": 9271156000.0,
+"serbest": 9271156000.0
+},
+"2023-12-31": {
+"kar": 6965044000.0,
+"gelir": 14029407000.0,
+"faiz": 8064017000.0,
+"aktif": 180913852000.0,
+"pay": 2800000000.0,
+"ozkaynak": 21421350000.0,
+"isletme_nakit": -1595572000.0,
+"serbest": -1595572000.0
+},
+"2024-12-31": {
+"kar": 10221982000.0,
+"gelir": 16246960000.0,
+"faiz": 14476771000.0,
+"aktif": 237528982000.0,
+"pay": 2800000000.0,
+"ozkaynak": 32575464000.0,
+"isletme_nakit": -9424074000.0,
+"serbest": -9424074000.0
+},
+"2025-12-31": {
+"kar": 11323717000.0,
+"gelir": 21076378000.0,
+"faiz": 19282262000.0,
+"aktif": 334293518000.0,
+"pay": 2800000000.0,
+"ozkaynak": 45688539000.0,
+"isletme_nakit": 13543941000.0,
+"serbest": 13543941000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2013-10-30 19:00",
+"beklenen": 0.03,
+"gerceklesen": 0.03,
+"surpriz": 16.1
+},
+{
+"tarih": "2016-04-28 20:00",
+"beklenen": 0.04,
+"gerceklesen": 0.05,
+"surpriz": 5.74
+},
+{
+"tarih": "2016-07-29 02:00",
+"beklenen": 0.04,
+"gerceklesen": 0.04,
+"surpriz": -9.96
+},
+{
+"tarih": "2016-10-28 02:00",
+"beklenen": 0.03,
+"gerceklesen": 0.04,
+"surpriz": 33.46
+},
+{
+"tarih": "2017-02-02 02:00",
+"beklenen": 0.04,
+"gerceklesen": 0.03,
+"surpriz": -18.32
+},
+{
+"tarih": "2017-04-26 21:00",
+"beklenen": 0.04,
+"gerceklesen": 0.05,
+"surpriz": 18.61
+},
+{
+"tarih": "2017-07-27 21:00",
+"beklenen": 0.05,
+"gerceklesen": 0.06,
+"surpriz": 4.58
+},
+{
+"tarih": "2017-10-25 03:00",
+"beklenen": 0.05,
+"gerceklesen": 0.06,
+"surpriz": 14.15
+}
+],
+"sonraki": null,
+"ad": "Türkiye Sinai Kalkinma Bankasi A.S.",
+"sektor_y": "Financial Services",
+"endustri": "Banks - Regional",
+"fiyat": 8.46,
+"piyasa_degeri": 23687999488.0,
+"fk": 2.2204726,
+"ileri_fk": 2.5329342,
+"pddd": 0.44726405,
+"fd_favok": null,
+"fd": 306550013952.0,
+"roe": 0.21922001,
+"roa": 0.029660001,
+"net_marj": 0.56729,
+"favok_marj": 0.0,
+"brut_marj": 0.0,
+"borc_oz": null,
+"cari": null,
+"nakit": 65713999872.0,
+"borc": 347168014336.0,
+"favok": null,
+"gelir": 18582568960.0,
+"gelir_buyume": -0.016,
+"kar_buyume": -0.049,
+"nakit_akisi": null,
+"eps": 3.81,
+"ileri_eps": 3.34,
+"defter": 18.915,
+"adet": 2800000000.0,
+"temettu": 6.21,
+"hedef": 17.9793,
+"hedef_alt": 12.93,
+"hedef_ust": 20.0,
+"hedef_medyan": 19.1529,
+"analist": 6.0,
+"tavsiye": 1.0,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"TTKOM.IS": {
+"sembol": "TTKOM.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 6909568000.0,
+"brut": 21013790000.0,
+"gelir": 91400927000.0,
+"faaliyet": 14148320000.0,
+"faiz": 6604827000.0,
+"aktif": 187304063000.0,
+"uzun_borc": 47305702000.0,
+"donen": 43941055000.0,
+"kisa_borc": 43747980000.0,
+"pay": 3500000000.0,
+"ozkaynak": 80789393000.0,
+"isletme_nakit": 31891279000.0,
+"serbest": 7915600000.0
+},
+"2023-12-31": {
+"kar": 23709235000.0,
+"brut": 31573782000.0,
+"gelir": 144645378000.0,
+"faaliyet": 15468940000.0,
+"faiz": 10516410000.0,
+"aktif": 281135612000.0,
+"uzun_borc": 45476606000.0,
+"donen": 69645096000.0,
+"kisa_borc": 81682276000.0,
+"pay": 3500000000.0,
+"ozkaynak": 141910201000.0,
+"isletme_nakit": 42120697000.0,
+"serbest": 5009891000.0
+},
+"2024-12-31": {
+"kar": 11068445000.0,
+"brut": 77811560000.0,
+"gelir": 211588662000.0,
+"faaliyet": 48081554000.0,
+"faiz": 15810387000.0,
+"aktif": 353745545000.0,
+"uzun_borc": 54109760000.0,
+"donen": 77843165000.0,
+"kisa_borc": 84550445000.0,
+"pay": 3500000000.0,
+"ozkaynak": 191222659000.0,
+"isletme_nakit": 71224717000.0,
+"serbest": 18504604000.0
+},
+"2025-12-31": {
+"kar": 22980532000.0,
+"brut": 101203598000.0,
+"gelir": 242228623000.0,
+"faaliyet": 56073673000.0,
+"faiz": 12162482000.0,
+"aktif": 426658604000.0,
+"uzun_borc": 102848991000.0,
+"donen": 115153435000.0,
+"kisa_borc": 75943922000.0,
+"pay": 3500000000.0,
+"ozkaynak": 212437099000.0,
+"isletme_nakit": 96974044000.0,
+"serbest": 22053168000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2017-04-25 21:00",
+"beklenen": 0.03,
+"gerceklesen": 0.02,
+"surpriz": -37.33
+},
+{
+"tarih": "2017-07-25 18:00",
+"beklenen": 0.13,
+"gerceklesen": 0.25,
+"surpriz": 92.05
+},
+{
+"tarih": "2017-10-24 20:00",
+"beklenen": 0.19,
+"gerceklesen": 0.08,
+"surpriz": -56.48
+},
+{
+"tarih": "2018-02-08 19:00",
+"beklenen": -0.07,
+"gerceklesen": -0.03,
+"surpriz": 53.71
+},
+{
+"tarih": "2018-04-25 22:00",
+"beklenen": 0.15,
+"gerceklesen": 0.02,
+"surpriz": -89.27
+},
+{
+"tarih": "2018-07-24 18:00",
+"beklenen": -0.04,
+"gerceklesen": -0.25,
+"surpriz": -534.75
+},
+{
+"tarih": "2018-11-06 17:00",
+"beklenen": -1.08,
+"gerceklesen": -0.81,
+"surpriz": 24.71
+},
+{
+"tarih": "2019-01-30 17:00",
+"beklenen": 0.61,
+"gerceklesen": 0.63,
+"surpriz": 3.77
+},
+{
+"tarih": "2019-05-07 18:00",
+"beklenen": 0.1,
+"gerceklesen": 0.09,
+"surpriz": -11.4
+},
+{
+"tarih": "2019-07-26 17:00",
+"beklenen": 0.1,
+"gerceklesen": 0.12,
+"surpriz": 27.69
+},
+{
+"tarih": "2019-10-31 17:00",
+"beklenen": 0.17,
+"gerceklesen": 0.32,
+"surpriz": 87.82
+},
+{
+"tarih": "2020-02-12 16:00",
+"beklenen": 0.16,
+"gerceklesen": 0.16,
+"surpriz": -5.05
+},
+{
+"tarih": "2020-05-13 23:00",
+"beklenen": 0.23,
+"gerceklesen": 0.2,
+"surpriz": -12.57
+},
+{
+"tarih": "2020-08-12 18:00",
+"beklenen": 0.23,
+"gerceklesen": 0.29,
+"surpriz": 29.55
+},
+{
+"tarih": "2020-11-04 16:00",
+"beklenen": 0.21,
+"gerceklesen": 0.14,
+"surpriz": -33.83
+},
+{
+"tarih": "2021-02-03 16:00",
+"beklenen": 0.2,
+"gerceklesen": 0.34,
+"surpriz": 73.37
+},
+{
+"tarih": "2021-05-05 19:00",
+"beklenen": 0.29,
+"gerceklesen": 0.39,
+"surpriz": 33.55
+},
+{
+"tarih": "2021-08-09 17:00",
+"beklenen": 0.33,
+"gerceklesen": 0.36,
+"surpriz": 9.19
+},
+{
+"tarih": "2021-11-02 17:00",
+"beklenen": 0.38,
+"gerceklesen": 0.59,
+"surpriz": 52.37
+},
+{
+"tarih": "2022-02-15 16:00",
+"beklenen": null,
+"gerceklesen": 0.31,
+"surpriz": 8290.24
+},
+{
+"tarih": "2022-04-27 18:00",
+"beklenen": 0.18,
+"gerceklesen": 0.16,
+"surpriz": -11.74
+},
+{
+"tarih": "2022-08-08 18:00",
+"beklenen": 0.12,
+"gerceklesen": 0.4,
+"surpriz": 220.63
+},
+{
+"tarih": "2022-11-08 18:00",
+"beklenen": 0.16,
+"gerceklesen": 0.33,
+"surpriz": 114.85
+},
+{
+"tarih": "2023-02-22 18:00",
+"beklenen": 0.6,
+"gerceklesen": 0.29,
+"surpriz": -51.92
+}
+],
+"sonraki": null,
+"ad": "Türk Telekomünikasyon Anonim Sirketi",
+"sektor_y": "Communication Services",
+"endustri": "Telecom Services",
+"fiyat": 41.68,
+"piyasa_degeri": 145880006656.0,
+"fk": 5.3163266,
+"ileri_fk": 5.6553597,
+"pddd": 0.50815636,
+"fd_favok": 2.623,
+"fd": 269687717888.0,
+"roe": 0.08614001,
+"roa": 0.05901,
+"net_marj": 0.079959996,
+"favok_marj": 0.38974997,
+"brut_marj": 0.39368,
+"borc_oz": 53.554,
+"cari": 0.771,
+"nakit": 30909763584.0,
+"borc": 153703677952.0,
+"favok": 102809075712.0,
+"gelir": 263780007936.0,
+"gelir_buyume": 0.119,
+"kar_buyume": -0.422,
+"nakit_akisi": -1902922112.0,
+"eps": 7.84,
+"ileri_eps": 7.37,
+"defter": 82.022,
+"adet": 3500000000.0,
+"temettu": 0.0,
+"hedef": 76.99545,
+"hedef_alt": 45.0,
+"hedef_ust": 97.9,
+"hedef_medyan": 82.0,
+"analist": 11.0,
+"tavsiye": 1.63636,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"TUPRS.IS": {
+"sembol": "TUPRS.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 61313713000.0,
+"brut": 113079718000.0,
+"gelir": 916751060000.0,
+"faaliyet": 77566594000.0,
+"faiz": 9058398000.0,
+"aktif": 347700482000.0,
+"uzun_borc": 34606875000.0,
+"donen": 197509966000.0,
+"kisa_borc": 130003677000.0,
+"pay": 1926795598.0,
+"ozkaynak": 177884478000.0,
+"isletme_nakit": 82493808000.0,
+"serbest": 77195418000.0
+},
+"2023-12-31": {
+"kar": 77354421000.0,
+"brut": 158430524000.0,
+"gelir": 991202993000.0,
+"faaliyet": 95672582000.0,
+"faiz": 12192128000.0,
+"aktif": 529573034000.0,
+"uzun_borc": 7107615000.0,
+"donen": 290417521000.0,
+"kisa_borc": 224178678000.0,
+"pay": 1926795598.0,
+"ozkaynak": 289859976000.0,
+"isletme_nakit": 123121104000.0,
+"serbest": 105227031000.0
+},
+"2024-12-31": {
+"kar": 23973075000.0,
+"brut": 89046226000.0,
+"gelir": 1060729904000.0,
+"faaliyet": 61429501000.0,
+"faiz": 19877175000.0,
+"aktif": 594416601000.0,
+"uzun_borc": 12393423000.0,
+"donen": 242923855000.0,
+"kisa_borc": 194726000000.0,
+"pay": 1926795598.0,
+"ozkaynak": 369397234000.0,
+"isletme_nakit": 46166957000.0,
+"serbest": 28089470000.0
+},
+"2025-12-31": {
+"kar": 29523183000.0,
+"brut": 81232278000.0,
+"gelir": 830356131000.0,
+"faaliyet": 60334857000.0,
+"faiz": 16566135000.0,
+"aktif": 591973843000.0,
+"uzun_borc": 27928252000.0,
+"donen": 236931136000.0,
+"kisa_borc": 169748201000.0,
+"pay": 1926795598.0,
+"ozkaynak": 364099258000.0,
+"isletme_nakit": 49464734000.0,
+"serbest": 30346395000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2020-11-04 15:00",
+"beklenen": -0.05,
+"gerceklesen": -0.24,
+"surpriz": -339.48
+},
+{
+"tarih": "2021-02-11 18:00",
+"beklenen": 0.27,
+"gerceklesen": 0.21,
+"surpriz": -19.49
+},
+{
+"tarih": "2021-05-05 18:00",
+"beklenen": -0.05,
+"gerceklesen": -0.43,
+"surpriz": -841.45
+},
+{
+"tarih": "2021-08-11 18:00",
+"beklenen": 0.21,
+"gerceklesen": 0.97,
+"surpriz": 359.15
+},
+{
+"tarih": "2021-11-04 18:00",
+"beklenen": 0.59,
+"gerceklesen": 0.56,
+"surpriz": -4.45
+},
+{
+"tarih": "2022-02-16 18:00",
+"beklenen": 0.58,
+"gerceklesen": 0.79,
+"surpriz": 37.78
+},
+{
+"tarih": "2022-05-09 06:00",
+"beklenen": -0.81,
+"gerceklesen": 0.51,
+"surpriz": 163.25
+},
+{
+"tarih": "2022-11-03 06:00",
+"beklenen": 4.47,
+"gerceklesen": 6.0,
+"surpriz": 34.19
+},
+{
+"tarih": "2023-02-08 19:00",
+"beklenen": 7.4,
+"gerceklesen": 9.13,
+"surpriz": 23.32
+},
+{
+"tarih": "2023-04-28 07:00",
+"beklenen": 4.61,
+"gerceklesen": 3.5,
+"surpriz": -23.99
+},
+{
+"tarih": "2023-07-31 19:00",
+"beklenen": 3.5,
+"gerceklesen": 4.31,
+"surpriz": 23.26
+},
+{
+"tarih": "2023-10-25 18:00",
+"beklenen": 9.34,
+"gerceklesen": 11.06,
+"surpriz": 18.46
+},
+{
+"tarih": "2024-03-04 17:00",
+"beklenen": 7.26,
+"gerceklesen": 9.61,
+"surpriz": 32.32
+},
+{
+"tarih": "2024-05-22 18:00",
+"beklenen": 5.44,
+"gerceklesen": 0.17,
+"surpriz": -96.88
+},
+{
+"tarih": "2024-08-05 18:00",
+"beklenen": 3.64,
+"gerceklesen": 2.6,
+"surpriz": -28.59
+},
+{
+"tarih": "2024-11-05 17:00",
+"beklenen": 5.28,
+"gerceklesen": 4.02,
+"surpriz": -23.91
+},
+{
+"tarih": "2025-02-17 18:00",
+"beklenen": 5.48,
+"gerceklesen": 2.47,
+"surpriz": -54.94
+},
+{
+"tarih": "2025-04-29 19:00",
+"beklenen": 3.24,
+"gerceklesen": 0.05,
+"surpriz": -98.46
+},
+{
+"tarih": "2025-07-29 22:00",
+"beklenen": 3.74,
+"gerceklesen": 4.61,
+"surpriz": 23.28
+},
+{
+"tarih": "2025-10-31 18:00",
+"beklenen": 6.79,
+"gerceklesen": 6.31,
+"surpriz": -7.02
+},
+{
+"tarih": "2026-02-06 17:00",
+"beklenen": 5.13,
+"gerceklesen": 3.99,
+"surpriz": -22.23
+},
+{
+"tarih": "2026-05-06 18:00",
+"beklenen": 4.14,
+"gerceklesen": 1.93,
+"surpriz": -53.35
+},
+{
+"tarih": "2026-08-04 17:00",
+"beklenen": 16.92,
+"gerceklesen": 23.81,
+"surpriz": 40.74
+},
+{
+"tarih": "2026-11-06 16:00",
+"beklenen": 32.4,
+"gerceklesen": 35.64,
+"surpriz": 10.01
+}
+],
+"sonraki": "2027-02-12",
+"ad": "Türkiye Petrol Rafinerileri A.S.",
+"sektor_y": "Energy",
+"endustri": "Oil & Gas Refining & Marketing",
+"fiyat": 351.0,
+"piyasa_degeri": 676305240064.0,
+"fk": 5.2435017,
+"ileri_fk": 16.923819,
+"pddd": 1.2934036,
+"fd_favok": 2.678,
+"fd": 473828491264.0,
+"roe": 0.28078,
+"roa": 0.12810999,
+"net_marj": 0.099750005,
+"favok_marj": 0.14404,
+"brut_marj": 0.15378,
+"borc_oz": 9.769,
+"cari": 1.38,
+"nakit": 255526567936.0,
+"borc": 51856678912.0,
+"favok": 176912269312.0,
+"gelir": 1228207423488.0,
+"gelir_buyume": 0.657,
+"kar_buyume": 3.353,
+"nakit_akisi": 135142711296.0,
+"eps": 66.94,
+"ileri_eps": 20.74,
+"defter": 271.377,
+"adet": 1926795598.0,
+"temettu": 3.88,
+"hedef": 401.46667,
+"hedef_alt": 278.0,
+"hedef_ust": 501.0,
+"hedef_medyan": 391.0,
+"analist": 12.0,
+"tavsiye": 1.91667,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"TURSG.IS": {
+"sembol": "TURSG.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 962400801.0,
+"gelir": 12072199306.0,
+"aktif": 27529148215.0,
+"pay": 19999999920.0,
+"ozkaynak": 5750746909.0,
+"serbest": 3940095503.0
+},
+"2023-12-31": {
+"kar": 6186049487.0,
+"gelir": 33583617155.0,
+"aktif": 77327803422.0,
+"pay": 19999999920.0,
+"ozkaynak": 15425582306.0,
+"serbest": 6894398684.0
+},
+"2024-12-31": {
+"kar": 12780600278.0,
+"gelir": 65735732746.0,
+"aktif": 96531141651.0,
+"pay": 20000000000.0,
+"ozkaynak": 28723094440.0,
+"serbest": 2426402218.0
+},
+"2025-12-31": {
+"kar": 19527051640.0,
+"gelir": 97202504714.0,
+"aktif": 156975591995.0,
+"pay": 20000000000.0,
+"ozkaynak": 51604704370.0,
+"serbest": 9043020988.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "Türkiye Sigorta A.S.",
+"sektor_y": "Financial Services",
+"endustri": "Insurance - Property & Casualty",
+"fiyat": 2.59,
+"piyasa_degeri": 51799998464.0,
+"fk": 2.2136753,
+"ileri_fk": 0.73999995,
+"pddd": 0.87737125,
+"fd_favok": -3.817,
+"fd": -59481276416.0,
+"roe": 0.27902,
+"roa": 0.05709,
+"net_marj": 0.13241,
+"favok_marj": 0.15646,
+"brut_marj": 0.4734,
+"borc_oz": 0.229,
+"cari": 1.302,
+"nakit": 111404605440.0,
+"borc": 123325352.0,
+"favok": 15584744448.0,
+"gelir": 99611344896.0,
+"gelir_buyume": -0.046,
+"kar_buyume": null,
+"nakit_akisi": 26726311936.0,
+"eps": 1.17,
+"ileri_eps": 3.5,
+"defter": 2.952,
+"adet": 20000000000.0,
+"temettu": 5.79,
+"hedef": 8.14143,
+"hedef_alt": 3.9,
+"hedef_ust": 11.215,
+"hedef_medyan": 7.925,
+"analist": 7.0,
+"tavsiye": 1.42857,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"ULKER.IS": {
+"sembol": "ULKER.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 984793000.0,
+"brut": 11328190000.0,
+"gelir": 51981208000.0,
+"faaliyet": 5632869000.0,
+"faiz": 4259874000.0,
+"aktif": 66149172000.0,
+"uzun_borc": 20343619000.0,
+"donen": 41773214000.0,
+"kisa_borc": 27825778000.0,
+"pay": 342000000.0,
+"ozkaynak": 12035858000.0,
+"isletme_nakit": 4021785000.0,
+"serbest": 2685014000.0
+},
+"2023-12-31": {
+"kar": 4878383000.0,
+"brut": 23355518000.0,
+"gelir": 80615534000.0,
+"faaliyet": 12629660000.0,
+"faiz": 5732487000.0,
+"aktif": 88922371000.0,
+"uzun_borc": 36240798000.0,
+"donen": 53401735000.0,
+"kisa_borc": 22302898000.0,
+"pay": 369276000.0,
+"ozkaynak": 25946933000.0,
+"isletme_nakit": 10613347000.0,
+"serbest": 8865706000.0
+},
+"2024-12-31": {
+"kar": 9686710000.0,
+"brut": 32809942000.0,
+"gelir": 110077710000.0,
+"faaliyet": 20588482000.0,
+"faiz": 6235908000.0,
+"aktif": 127538130000.0,
+"uzun_borc": 42847532000.0,
+"donen": 85224468000.0,
+"kisa_borc": 37231541000.0,
+"pay": 369276000.0,
+"ozkaynak": 40946740000.0,
+"isletme_nakit": 7576119000.0,
+"serbest": 4224197000.0
+},
+"2025-12-31": {
+"kar": 4874523000.0,
+"brut": 32345517000.0,
+"gelir": 111904601000.0,
+"faaliyet": 12336541000.0,
+"faiz": 5657214000.0,
+"aktif": 126866763000.0,
+"uzun_borc": 39807777000.0,
+"donen": 84906085000.0,
+"kisa_borc": 35289768000.0,
+"pay": 369275855.0,
+"ozkaynak": 43301842000.0,
+"isletme_nakit": 5903389000.0,
+"serbest": 4164503000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2015-11-05 23:00",
+"beklenen": 0.18,
+"gerceklesen": 0.13,
+"surpriz": -27.78
+},
+{
+"tarih": "2016-03-02 20:00",
+"beklenen": 0.2,
+"gerceklesen": 0.32,
+"surpriz": 60.0
+},
+{
+"tarih": "2016-04-28 21:00",
+"beklenen": 0.22,
+"gerceklesen": 0.25,
+"surpriz": 13.64
+},
+{
+"tarih": "2016-08-18 14:00",
+"beklenen": 0.24,
+"gerceklesen": 0.27,
+"surpriz": 12.5
+},
+{
+"tarih": "2016-11-09 02:00",
+"beklenen": 0.16,
+"gerceklesen": 0.16,
+"surpriz": null
+},
+{
+"tarih": "2017-03-08 01:00",
+"beklenen": 0.17,
+"gerceklesen": 0.16,
+"surpriz": -5.88
+},
+{
+"tarih": "2017-05-09 23:00",
+"beklenen": 0.3,
+"gerceklesen": 0.29,
+"surpriz": -3.33
+},
+{
+"tarih": "2017-08-15 23:00",
+"beklenen": 0.21,
+"gerceklesen": 0.25,
+"surpriz": 19.05
+},
+{
+"tarih": "2017-11-07 22:00",
+"beklenen": 0.17,
+"gerceklesen": 0.19,
+"surpriz": 11.76
+},
+{
+"tarih": "2018-03-07 00:00",
+"beklenen": 0.23,
+"gerceklesen": 0.4,
+"surpriz": 73.91
+},
+{
+"tarih": "2018-05-08 21:00",
+"beklenen": 0.89,
+"gerceklesen": 0.36,
+"surpriz": -59.55
+},
+{
+"tarih": "2018-08-10 00:00",
+"beklenen": 0.31,
+"gerceklesen": 0.71,
+"surpriz": 129.03
+},
+{
+"tarih": "2018-11-08 23:00",
+"beklenen": 0.17,
+"gerceklesen": 0.65,
+"surpriz": 282.35
+},
+{
+"tarih": "2019-03-06 02:00",
+"beklenen": 0.33,
+"gerceklesen": 0.39,
+"surpriz": 18.18
+},
+{
+"tarih": "2019-05-08 22:00",
+"beklenen": 0.72,
+"gerceklesen": 1.07,
+"surpriz": 48.61
+},
+{
+"tarih": "2021-03-10 23:00",
+"beklenen": 0.65,
+"gerceklesen": 0.84,
+"surpriz": 29.23
+},
+{
+"tarih": "2021-05-06 18:00",
+"beklenen": 0.93,
+"gerceklesen": 1.4,
+"surpriz": 50.54
+},
+{
+"tarih": "2021-08-13 02:00",
+"beklenen": 0.88,
+"gerceklesen": 0.6,
+"surpriz": -31.82
+},
+{
+"tarih": "2021-11-04 18:00",
+"beklenen": 0.1,
+"gerceklesen": 0.01,
+"surpriz": -90.0
+},
+{
+"tarih": "2022-03-10 19:00",
+"beklenen": -2.82,
+"gerceklesen": -3.27,
+"surpriz": -15.96
+},
+{
+"tarih": "2022-05-10 18:00",
+"beklenen": -0.16,
+"gerceklesen": -1.38,
+"surpriz": -762.5
+},
+{
+"tarih": "2022-08-17 18:00",
+"beklenen": -1.08,
+"gerceklesen": -1.9,
+"surpriz": -75.93
+},
+{
+"tarih": "2022-11-08 19:00",
+"beklenen": -0.46,
+"gerceklesen": -0.63,
+"surpriz": -36.96
+}
+],
+"sonraki": "2027-03-12",
+"ad": "Ülker Bisküvi Sanayi A.S.",
+"sektor_y": "Consumer Defensive",
+"endustri": "Confectioners",
+"fiyat": 57.3,
+"piyasa_degeri": 21159514112.0,
+"fk": 7.074074,
+"ileri_fk": 1.9930434,
+"pddd": 0.39529508,
+"fd_favok": 5.989,
+"fd": 64093294592.0,
+"roe": 0.038829997,
+"roa": 0.03435,
+"net_marj": 0.015829999,
+"favok_marj": 0.10424,
+"brut_marj": 0.23823999,
+"borc_oz": 118.252,
+"cari": 2.544,
+"nakit": 26651195392.0,
+"borc": 66664505344.0,
+"favok": 10701965312.0,
+"gelir": 102665822208.0,
+"gelir_buyume": -0.122,
+"kar_buyume": null,
+"nakit_akisi": -6262767616.0,
+"eps": 8.1,
+"ileri_eps": 28.75,
+"defter": 144.955,
+"adet": 369275855.0,
+"temettu": 9.97,
+"hedef": 152.9125,
+"hedef_alt": 114.6,
+"hedef_ust": 215.0,
+"hedef_medyan": 156.45,
+"analist": 8.0,
+"tavsiye": 1.5,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"VAKBN.IS": {
+"sembol": "VAKBN.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 26563341000.0,
+"gelir": 95079446000.0,
+"faiz": 85637033000.0,
+"aktif": 1709168720000.0,
+"pay": 7111364117.0,
+"ozkaynak": 105779737000.0,
+"isletme_nakit": 75093969000.0,
+"serbest": 75093969000.0
+},
+"2023-12-31": {
+"kar": 31655931000.0,
+"gelir": 118277212000.0,
+"faiz": 263683851000.0,
+"aktif": 2859246233000.0,
+"pay": 9915921523.0,
+"ozkaynak": 175268101000.0,
+"isletme_nakit": 366659886000.0,
+"serbest": 366659886000.0
+},
+"2024-12-31": {
+"kar": 49192844000.0,
+"gelir": 156685967000.0,
+"faiz": 637991017000.0,
+"aktif": 4093575481000.0,
+"pay": 9915921523.0,
+"ozkaynak": 226101812000.0,
+"isletme_nakit": 311197741000.0,
+"serbest": 301261460000.0
+},
+"2025-12-31": {
+"kar": 77158893000.0,
+"gelir": 250820966000.0,
+"faiz": 879240237000.0,
+"aktif": 5493133789000.0,
+"pay": 9915921523.0,
+"ozkaynak": 328490550000.0,
+"isletme_nakit": -91843881000.0,
+"serbest": -116031036000.0
+}
+},
+"bilanco": [
+{
+"tarih": "2020-02-26 20:00",
+"beklenen": 0.41,
+"gerceklesen": 0.54,
+"surpriz": 31.63
+},
+{
+"tarih": "2020-05-18 20:00",
+"beklenen": 0.67,
+"gerceklesen": 0.71,
+"surpriz": 5.45
+},
+{
+"tarih": "2020-08-10 23:00",
+"beklenen": 0.4,
+"gerceklesen": 0.64,
+"surpriz": 59.03
+},
+{
+"tarih": "2020-11-09 19:00",
+"beklenen": 0.26,
+"gerceklesen": 0.32,
+"surpriz": 24.73
+},
+{
+"tarih": "2021-02-22 17:00",
+"beklenen": 0.19,
+"gerceklesen": 0.22,
+"surpriz": 14.11
+},
+{
+"tarih": "2021-05-06 19:00",
+"beklenen": 0.04,
+"gerceklesen": 0.19,
+"surpriz": 380.25
+},
+{
+"tarih": "2021-08-09 19:00",
+"beklenen": 0.16,
+"gerceklesen": 0.21,
+"surpriz": 28.94
+},
+{
+"tarih": "2021-11-04 18:00",
+"beklenen": 0.21,
+"gerceklesen": 0.25,
+"surpriz": 19.56
+},
+{
+"tarih": "2022-02-14 19:00",
+"beklenen": 0.44,
+"gerceklesen": 0.67,
+"surpriz": 51.07
+},
+{
+"tarih": "2022-05-10 19:00",
+"beklenen": 0.51,
+"gerceklesen": 0.76,
+"surpriz": 49.12
+},
+{
+"tarih": "2022-08-08 19:00",
+"beklenen": 0.54,
+"gerceklesen": 1.07,
+"surpriz": 96.79
+},
+{
+"tarih": "2022-11-07 18:00",
+"beklenen": 0.84,
+"gerceklesen": 0.86,
+"surpriz": 3.27
+},
+{
+"tarih": "2023-03-10 03:00",
+"beklenen": 2.16,
+"gerceklesen": 1.31,
+"surpriz": -39.24
+},
+{
+"tarih": "2023-05-15 18:00",
+"beklenen": 0.52,
+"gerceklesen": 0.63,
+"surpriz": 21.99
+},
+{
+"tarih": "2023-08-09 20:00",
+"beklenen": 0.7,
+"gerceklesen": 0.29,
+"surpriz": -58.85
+},
+{
+"tarih": "2023-11-09 18:00",
+"beklenen": 0.91,
+"gerceklesen": 1.06,
+"surpriz": 16.78
+},
+{
+"tarih": "2024-02-16 18:00",
+"beklenen": 1.03,
+"gerceklesen": 1.53,
+"surpriz": 48.51
+},
+{
+"tarih": "2024-05-15 03:00",
+"beklenen": 0.6,
+"gerceklesen": 1.34,
+"surpriz": 123.62
+},
+{
+"tarih": "2024-08-08 18:00",
+"beklenen": 0.78,
+"gerceklesen": 1.36,
+"surpriz": 74.14
+},
+{
+"tarih": "2024-11-14 03:00",
+"beklenen": 0.74,
+"gerceklesen": 1.19,
+"surpriz": 60.3
+},
+{
+"tarih": "2025-02-17 19:00",
+"beklenen": 1.24,
+"gerceklesen": 1.48,
+"surpriz": 19.3
+},
+{
+"tarih": "2025-05-14 18:00",
+"beklenen": 0.76,
+"gerceklesen": 2.22,
+"surpriz": 192.66
+},
+{
+"tarih": "2025-08-07 03:00",
+"beklenen": 0.73,
+"gerceklesen": 1.42,
+"surpriz": 94.52
+},
+{
+"tarih": "2025-11-10 03:00",
+"beklenen": 1.56,
+"gerceklesen": 1.45,
+"surpriz": -6.77
+}
+],
+"sonraki": "2027-02-08",
+"ad": "Türkiye Vakiflar Bankasi Türk Anonim Ortakligi",
+"sektor_y": "Financial Services",
+"endustri": "Banks - Regional",
+"fiyat": 26.74,
+"piyasa_degeri": 265151741952.0,
+"fk": 3.2139423,
+"ileri_fk": 4.800718,
+"pddd": 0.7066969,
+"fd_favok": null,
+"fd": 1087920406528.0,
+"roe": 0.24908,
+"roa": 0.01477,
+"net_marj": 0.28491,
+"favok_marj": 0.0,
+"brut_marj": 0.0,
+"borc_oz": null,
+"cari": null,
+"nakit": 843015979008.0,
+"borc": 1650654052352.0,
+"favok": null,
+"gelir": 282741178368.0,
+"gelir_buyume": 0.352,
+"kar_buyume": 0.18,
+"nakit_akisi": null,
+"eps": 8.32,
+"ileri_eps": 5.57,
+"defter": 37.838,
+"adet": 9915921523.0,
+"temettu": 0.0,
+"hedef": 40.17998,
+"hedef_alt": 31.6,
+"hedef_ust": 47.27979,
+"hedef_medyan": 41.7,
+"analist": 9.0,
+"tavsiye": 1.9,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0
+},
+"YKBNK.IS": {
+"sembol": "YKBNK.IS",
+"cekim": "2026-12-21",
+"yillik": {
+"2022-12-31": {
+"kar": 52744689000.0,
+"gelir": 115319501000.0,
+"faiz": 54040436000.0,
+"aktif": 1184267014000.0,
+"pay": 8447051284.0,
+"ozkaynak": 126260402000.0,
+"isletme_nakit": 40185823000.0,
+"serbest": 38573416000.0
+},
+"2023-12-31": {
+"kar": 68008836000.0,
+"gelir": 156629388000.0,
+"faiz": 153527562000.0,
+"aktif": 1863373400000.0,
+"pay": 8447051284.0,
+"ozkaynak": 178878319000.0,
+"isletme_nakit": 160618566000.0,
+"serbest": 160618566000.0
+},
+"2024-12-31": {
+"kar": 29016823000.0,
+"gelir": 150011388000.0,
+"faiz": 390000295000.0,
+"aktif": 2553880784000.0,
+"pay": 8447051000.0,
+"ozkaynak": 192808874000.0,
+"isletme_nakit": 35315177000.0,
+"serbest": 35315177000.0
+},
+"2025-12-31": {
+"kar": 47090151000.0,
+"gelir": 238627167000.0,
+"faiz": 457076539000.0,
+"aktif": 3522932086000.0,
+"pay": 8447051000.0,
+"ozkaynak": 255609879000.0,
+"isletme_nakit": -116810365000.0,
+"serbest": -116810365000.0
+}
+},
+"bilanco": [],
+"sonraki": null,
+"ad": "Yapi ve Kredi Bankasi A.S.",
+"sektor_y": "Financial Services",
+"endustri": "Banks - Regional",
+"fiyat": 31.6,
+"piyasa_degeri": 266926800896.0,
+"fk": 526.6667,
+"ileri_fk": 3.3298209,
+"pddd": 0.9011321,
+"fd_favok": null,
+"fd": 786004770816.0,
+"roe": 0.18687001,
+"roa": 0.01296,
+"net_marj": 0.22477,
+"favok_marj": 0.0,
+"brut_marj": 0.0,
+"borc_oz": null,
+"cari": null,
+"nakit": 754046009344.0,
+"borc": 1278697013248.0,
+"favok": null,
+"gelir": 226702180352.0,
+"gelir_buyume": 0.107,
+"kar_buyume": -0.292,
+"nakit_akisi": null,
+"eps": 0.06,
+"ileri_eps": 9.49,
+"defter": 35.067,
+"adet": 8447051000.0,
+"temettu": 0.0,
+"hedef": 45.51735,
+"hedef_alt": 27.1,
+"hedef_ust": 55.6,
+"hedef_medyan": 47.08645,
+"analist": 14.0,
+"tavsiye": 2.0,
+"para": "TRY",
+"tablo_para": "TRY",
+"son_ceyrek": 1790726400.0,
+"hata_bilanco": "ValueError"
+}
+}
+}

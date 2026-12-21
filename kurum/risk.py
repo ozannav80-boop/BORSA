@@ -1,0 +1,33 @@
+"""Risk masası: planı BIST fiyat adımına oturtur, masraf ve kaymayı düşer, kaç lot alınabileceğini söyler."""
+from __future__ import annotations
+
+import math
+
+from kurum.teknik import RO_MIN
+from kurum.veri_motoru import adima_yuvarla
+from olcum.maliyet import KOMISYON, fiyat_adimi, net_getiri
+
+RISK_PAY, POZ_SINIR = 0.01, 0.20             # işlem başına sermayenin %1'i; tek hisseye en çok %20
+UZAK_ATR, UZAK_YUZDE = 2.0, 0.06             # bundan uzaktaki alım yeri "bugünün planı" sayılmaz
+AD = {"yukari": "Kırılım", "cekilme": "Geri çekilme"}
+
+
+def plan(kod: str, p: dict, fiyat: float, atr: float, sermaye: float = 100_000.0) -> dict:
+    """teknik.planlar çıktısı -> ekranda gösterilecek plan. Kapanış şartlıdır; giriş ertesi açılıştır."""
+    tetik = adima_yuvarla(p["giris"], 1 if kod == "yukari" else -1)
+    zk = adima_yuvarla(p["stop"], -1)
+    h1, h2 = adima_yuvarla(p["h1"], -1), adima_yuvarla(p["h2"], -1)
+    giris = tetik + fiyat_adimi(tetik) if kod == "yukari" else tetik
+    ust = adima_yuvarla(giris + 0.5 * atr, -1)                                     # bunun üstünde açılırsa kovalanmaz
+    ka, k1, k2 = (float(net_getiri(giris, z)) for z in (zk, h1, h2))
+    ro1, ro2 = k1 / -ka if ka < 0 else 0.0, 0.5 * (k1 + k2) / -ka if ka < 0 else 0.0
+    uz = tetik / fiyat - 1
+    lot = max(0, min(math.floor(sermaye * RISK_PAY / (giris * -ka)), math.floor(sermaye * POZ_SINIR / giris))) if ka < 0 else 0
+    neden = None
+    if not zk < giris < h1:
+        neden = "ilk hedef girişe çok yakın"
+    elif ro2 < RO_MIN:
+        neden = f"1 lira riske yalnız {max(ro2, 0):.1f} lira kazanç yeri var".replace(".", ",")
+    yakin = abs(uz) <= UZAK_YUZDE and abs(tetik - fiyat) <= UZAK_ATR * atr
+    return dict(kod=kod, ad=AD[kod], tetik=tetik, giris=giris, giris_ust=ust, stop=zk, h1=h1, h2=h2, ro1=ro1, ro=ro2, uygun=neden is None, neden=neden, yakin=yakin, uzaklik=uz,
+                kayip=ka, kazanc1=k1, kazanc2=k2, masraf=2 * KOMISYON + 2 * fiyat_adimi(giris) / giris, lot=lot, en_cok_kayip=lot * giris * -ka, sermaye=sermaye, h1_ara=bool(p.get("acik")))

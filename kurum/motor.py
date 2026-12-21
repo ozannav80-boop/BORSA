@@ -1,0 +1,202 @@
+"""KURUM motoru: bütün modülleri sırayla çalıştırır, TEK analiz nesnesi üretir. Ekran, yorum ve grafik yalnız bunu okur.
+
+Sıra: veri -> rejim -> üst zaman dilimi -> yapı -> seviyeler -> trend -> momentum -> hacim -> likidite -> oynaklık -> risk -> senaryo -> geçersizlik.
+Karar yalnız karar.py'dendir (ölçülen kural). Kanıt aileleri kararı DEĞİŞTİRMEZ, açıklar. Yatırım tavsiyesi değildir.
+"""
+from __future__ import annotations
+
+import logging
+from datetime import datetime
+
+import numpy as np
+import pandas as pd
+
+from kurum import bolgeler, formasyon, gucler, olasilik, piyasa, rejim, risk, seviye, teknik, veri_motoru, yapi, zaman
+from kurum import karar as KR
+from olcum.maliyet import fiyat_adimi
+from kurum.bicim import bolge, f as F, s as S
+
+log = logging.getLogger("kurum")
+AILE = {"yapi": "piyasa yapısı", "trend": "trend", "momentum": "momentum", "hacim": "hacim", "goreli": "endekse göre güç"}
+
+
+def _guvenli(ad: str, hatalar: list[str], f, yedek):
+    try:
+        return f()
+    except Exception as h:                                                    # tek modül hatası bütün analizi düşürmez, ama yazılır
+        log.exception("kurum modülü hata verdi: %s", ad)
+        hatalar.append(f"{ad} hesaplanamadı ({type(h).__name__})")
+        return yedek
+
+
+def _yapi_oyu(yp: dict) -> float:
+    e = yp["gunluk"]["son"]
+    s = 0.5 * yp["haftalik"]["yon"] + 0.35 * yp["gunluk"]["yon"]
+    if e and e["gecerli"] and not e["basarisiz"] and e["gun_once"] <= 20:
+        s += 0.15 * e["yon"]
+    return float(np.clip(s, -1, 1))
+
+
+def _kanit(oylar: dict, ag: dict) -> dict:
+    """Her aile tek oy. Dönüş: teknik uyum (-100..+100), destekleyenler, karşı çıkanlar."""
+    v = {k: o for k, o in oylar.items() if o is not None}
+    t = sum(ag[k] for k in v)
+    u = 100 * sum(ag[k] * o for k, o in v.items()) / t if t else 0.0
+    return dict(uyum=float(u), oylar=v, arti=[k for k, o in v.items() if o >= .25], eksi=[k for k, o in v.items() if o <= -.25], notr=[k for k, o in v.items() if abs(o) < .25])
+
+
+def _celiskiler(a: dict) -> list[str]:
+    o, z, k, yp, out = a["okuma"], a["zaman"], a["kanit"], a["yapi"], []
+    if o["ana"] > 0 and yp["gunluk"]["yon"] < 0:
+        out.append("Uzun vadeli yön yukarı ama günlük tepe ve dipler alçalıyor: yükseliş dinleniyor ya da yoruluyor.")
+    if o["ana"] < 0 and o["kisa"] > 0:
+        out.append("Kısa vade toparlandı ama uzun vadeli yön hâlâ aşağı: bu yükseliş şimdilik tepki sayılır.")
+    if z["celiski"]:
+        out.append(z["cumle"])
+    if o["kisa"] > 0 and k["oylar"].get("hacim") is not None and k["oylar"]["hacim"] < -.25:
+        out.append("Fiyat yükseliyor ama hacim satıcıların günlerinde daha yüksek: yükselişin arkası zayıf.")
+    uy = a["momentum"]["uyumsuzluk"]
+    if uy and uy["yon"] * o["kisa"] < 0 and not uy["gizli"]:
+        out.append("Fiyat yeni uç yaptı ama güç göstergesi yapmadı: hareket hız kaybediyor.")
+    g = a["goreli"]
+    if g["var"] and g["fark"][60] > .05 and g["endeks_yon"] < 0:
+        out.append("Endeks zayıfken hisse güçlü duruyor: iyi işaret, ama endeks bozulursa hisseyi de aşağı çekebilir.")
+    if g["var"] and g["fark"][60] < -.05 and g["endeks_yon"] > 0:
+        out.append("Endeks yükselirken hisse geride kalıyor: para başka hisselere gidiyor.")
+    return out
+
+
+def _senaryolar(a: dict) -> dict:
+    o, sv, f, at = a["okuma"], a["seviyeler"], a["okuma"]["fiyat"], a["okuma"]["atr"]
+    pl = {k: risk.plan(k, o["plan"][k], f, at, a["sermaye"]) for k in ("yukari", "cekilme") if o["plan"].get(k)}
+    k = a["karar"]
+    if k["karar"] == "AL":                                                      # bugün çalışan alım yeri "geri çekilme" kartının yerini alır: tek giriş, tek stop
+        pl["cekilme"] = {**risk.plan("cekilme", {**k["plan"], "giris": f}, f, at, a["sermaye"]), "ad": "Çalışan alım yeri", "calisti": k["kod"], "yakin": True}
+    if "yukari" in pl and o["plan"]["yukari"]["bolge"] is None:                  # üstte direnç yok: kırılacak yer de yok
+        pl.pop("yukari")
+    ds = [b for b in sv["destek"] if b["sinif"] >= 1]
+    dr = [b for b in sv["direnc"] if b["sinif"] >= 1]
+    asagi = None
+    if ds:
+        # tek "bozulma" fiyatı: bu desteğe kurulan geri çekilme planının stopu ile aynıdır
+        kayip = min(ds[0]["alt"], pl["cekilme"]["stop"]) if "cekilme" in pl else ds[0]["alt"]
+        alt = [b for b in sv["destek"] if b["ust"] < ds[0]["alt"] - .5 * at]
+        erken = bool(alt and alt[0]["ust"] > kayip - .75 * at)                       # stopun hemen altında başka destek var: ilk uyarı bölgenin alt kenarı
+        kayip = ds[0]["alt"] if erken else kayip
+        asagi = dict(kayip=kayip, uyari=erken, bolge=ds[0], sonraki=alt[0] if alt else None)
+    neden = []
+    if a["karar"]["karar"] != "AL":
+        if dr and ds:
+            neden.append(("arada", f"fiyat {bolge(ds[0])} desteği ile {bolge(dr[0])} direnci arasında"))
+        neden += [("oran", f"{p['ad'].lower()} planında {p['neden']}") for p in pl.values() if not p["uygun"]]
+        if a["zaman"]["celiski"]:
+            neden.append(("zaman", "zaman dilimleri çelişiyor"))
+        if a["yapi"]["gunluk"]["yapi"] in ("yatay", None):
+            neden.append(("yapi", "günlük yapı kararsız"))
+    ol = None
+    if dr and ds:
+        ol = olasilik.once_hangisi((dr[0]["alt"] - f) / at, (f - ds[0]["ust"]) / at)
+        ol = ol and {**ol, "ust_fiyat": dr[0]["alt"], "alt_fiyat": ds[0]["ust"]}
+    return dict(kirilim=pl.get("yukari"), cekilme=pl.get("cekilme"), asagi=asagi, bekle=neden, once=ol)
+
+
+def _gecersizlik(a: dict) -> dict | None:
+    """Ana görüşü değiştiren fiyat: yükselişte haftalık yapıyı bozan yer ya da ilk güçlü desteğin altı; düşüşte tersi."""
+    o, sv, f, h = a["okuma"], a["seviyeler"], a["okuma"]["fiyat"], a["yapi"]["haftalik"]
+    if o["ana"] >= 0:
+        ad = [b["alt"] for b in sv["destek"] if b["sinif"] == 2]
+        if h["yon"] > 0 and h["bozan"] and h["bozan"] < f:
+            ad.append(h["bozan"])
+        ad = [z for z in ad if z >= .75 * f]
+        return dict(fiyat=veri_motoru.adima_yuvarla(max(ad), -1), yon=-1) if ad else None
+    s200 = o["ort"]["S200"]
+    ad = [b["ust"] for b in sv["direnc"] if b["sinif"] == 2]
+    if s200 > f:                                                                # ortalama bir direnç bölgesinin içindeyse bölgenin üstü beklenir
+        ad.append(max([s200] + [b["ust"] for b in sv["direnc"] if b["alt"] - .25 * o["atr"] <= s200 <= b["ust"]]))
+    ad = [z for z in ad if z <= 1.25 * f]
+    return dict(fiyat=veri_motoru.adima_yuvarla(min(ad), 1), yon=1) if ad else None
+
+
+def _eksik(a: dict) -> list[str]:
+    """Yükseliş görüşünün tamamlanması için ne gerek."""
+    o, out = a["okuma"], []
+    dr = [b for b in a["seviyeler"]["direnc"] if b["sinif"] >= 1]
+    if o["ana"] < 1 and np.isfinite(o["ort"]["S200"]) and o["fiyat"] < o["ort"]["S200"]:
+        out.append(f"200 günlük ortalamanın ({F(veri_motoru.adima_yuvarla(o['ort']['S200'], 1))}) üstünde kalıcılık")
+    if dr:
+        out.append(f"{F(dr[0]['ust'])} üstünde günlük kapanış")
+    if o["hacim"] is not None and o["hacim"] < teknik.HACIM_KAT:
+        out.append(f"ortalamanın en az {S(teknik.HACIM_KAT)} katı hacim")
+    return out
+
+
+def _etiketle(k: dict) -> dict:
+    """Ekrana çıkan ad. Sınavı geçmeyen kural AL diyemez; şartlar tamamsa 'GÖZLEM' yazılır (CLAUDE.md, PLAN 47 T3)."""
+    if k["karar"] == "AL":
+        gecti = olasilik.kural_gecti("al")
+        return {**k, "kanitli": gecti, "etiket": "AL" if gecti else "GÖZLEM", "neden": k["neden"] if gecti else "alım yeri çalıştı ama kural kanıtlanmadı",
+                "not": "" if gecti else "Alım şartları tamam ama bu kural geçmiş sınavını geçemedi: rastgele girişten iyi değildi. Alım sinyali değildir."}
+    if k["karar"] == "UZAK DUR":
+        gecti = olasilik.kural_gecti("uzak")
+        return {**k, "kanitli": gecti, "etiket": "UZAK DUR" if gecti else "GÖZLEM",
+                "not": "Bu uyarı üç dönemde de tuttu: böyle hisseler sonraki 20 günde endeksin gerisinde kaldı." if gecti else "Bu uyarı geçmiş sınavını geçemedi."}
+    return {**k, "kanitli": None, "etiket": "BEKLE", "not": ""}
+
+
+def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd.DataFrame | None = None, puanlar: dict | None = None, sembol: str = "", ad: str | None = None,
+           sektor_kapanis: dict | None = None, genislik: dict | None = None, sermaye: float = 100_000.0, simdi: datetime | None = None, bist: bool = True) -> dict:
+    """gunluk: OHLCV (bölünme düzeltilmiş). puanlar: {guc, kazanc, deger} 0-100. Yetersiz veride 'karar': VERİ YETERSİZ."""
+    simdi = simdi or veri_motoru.simdi_tr()
+    x, vr = veri_motoru.dogrula(gunluk, simdi, bist)
+    temel = dict(sembol=sembol, ad=ad or sembol.replace(".IS", ""), veri=vr, hatalar=[], sermaye=sermaye)
+    if not vr["yeterli"]:
+        return {**temel, "gecerli": False, "karar": dict(karar="VERİ YETERSİZ", etiket="VERİ YETERSİZ", kanitli=None, **{"not": ""}, neden=" ".join(vr["notlar"]) or "yeterli geçmiş yok", kod=None, plan=None, eksik=[])}
+    ht: list[str] = temel["hatalar"]
+    e = None
+    if endeks is not None and len(endeks):
+        e = endeks.copy()
+        ix = pd.DatetimeIndex(e.index)
+        e.index = (ix.tz_localize(None) if ix.tz is not None else ix).normalize()
+        e = e[(e.index <= x.index[-1]) & e["Close"].notna()]
+        e = e[~e.index.duplicated(keep="last")]
+    if saatlik is not None and len(saatlik):
+        s = saatlik.copy()
+        ix = pd.DatetimeIndex(s.index)
+        s.index = ix.tz_convert("Europe/Istanbul").tz_localize(None) if ix.tz is not None else ix
+        saatlik = s[(s.index.normalize() <= x.index[-1]) & s["Close"].notna()]
+    h = teknik.hazirla(x)
+    if bist and h["ATR"].iloc[-1] < 1.5 * fiyat_adimi(float(x["Close"].iloc[-1])):  # günlük oynama bir iki kademe: seviye, stop ve hedef anlamsız olur
+        m = "Hisse çok az oynuyor: günlük hareketi fiyat adımına yakın, seviye ve plan üretilemez."
+        return {**temel, "gecerli": False, "karar": dict(karar="VERİ YETERSİZ", etiket="VERİ YETERSİZ", kanitli=None, **{"not": ""}, neden=m, kod=None, plan=None, eksik=[])}
+    o, once = teknik.oku(h), teknik.oku(h, len(h) - 2)
+    a = {**temel, "gecerli": True, "x": h, "okuma": o, "tarih": o["tarih"], "fiyat": o["fiyat"], "endeks": e, "puanlar": puanlar or {}}
+    a["yapi"] = yapi.oku(x)
+    a["trend"], a["oynaklik"] = gucler.trend(x), gucler.oynaklik(x)
+    a["rejim"] = rejim.belirle(o["ana"], o["kisa"], a["trend"], a["yapi"], a["oynaklik"])
+    a["momentum"] = gucler.momentum(x, o["ana"])
+    a["hacim"] = gucler.hacim(x, vr["hacim_var"])
+    a["goreli"] = _guvenli("Göreli güç", ht, lambda: gucler.goreli(x, e, sektor_kapanis), dict(oy=None, var=False))
+    a["zaman"] = zaman.oku(x, saatlik)
+    a["profil"] = _guvenli("Hacim profili", ht, lambda: bolgeler.profil(x, saatlik=saatlik), None) if vr["hacim_var"] else None
+    dip = x["Low"].tail(250).idxmin()
+    a["vwap"] = _guvenli("Çapalı VWAP", ht, lambda: bolgeler.capali_vwap(x, dip), None) if vr["hacim_var"] else None
+    a["likidite"] = _guvenli("Likidite", ht, lambda: bolgeler.likidite(x, o["atr"]), dict(ust=[], alt=[], supurme=None))
+    a["smc"] = _guvenli("Akıllı para", ht, lambda: bolgeler.akilli_para(x, h["ATR"], a["yapi"]["gunluk"]["olaylar"]), None)
+    a["formasyon"] = _guvenli("Formasyon", ht, lambda: formasyon.bul(x, o["atr"]), [])
+    a["mum"] = _guvenli("Mum", ht, lambda: formasyon.mum(x, o["atr"]), None)
+    a["seviyeler"] = seviye.harita(h, prof=a["profil"], yuvarla=bist)
+    for b in a["seviyeler"]["direnc"] + a["seviyeler"]["destek"]:
+        b["degme"], b["deginde"] = olasilik.degme(b["atr_uzaklik"], b["yon"]), olasilik.deginde(b["sinif"], b["yon"])
+    a["bant"] = {g: piyasa.bant(x["Close"], g) for g in (5, 20) if olasilik.bant_gecti(g)}
+    a["rotasyon"] = _guvenli("Rotasyon", ht, lambda: piyasa.rotasyon(x["Close"], e["Close"]), None) if e is not None and len(e) > 70 else None
+    a["risk"] = _guvenli("Beta", ht, lambda: piyasa.risk_ozeti(x["Close"], e["Close"]), None) if e is not None and len(e) > 70 else None
+    a["genislik"] = genislik
+    a["puan"] = KR.motor_puani(puanlar or {})
+    k = KR.karar(o, once, a["puan"])
+    if vr["kalite"] == "zayıf" and k["karar"] == "AL":
+        k = {**k, "karar": "BEKLE", "neden": "veri güvenilir değil", "eksik": ["veri güvenilir değil"]}
+    a["karar"] = _etiketle(k)
+    a["kanit"] = _kanit(dict(yapi=_yapi_oyu(a["yapi"]), trend=a["trend"]["oy"], momentum=a["momentum"]["oy"], hacim=a["hacim"]["oy"], goreli=a["goreli"]["oy"]), a["rejim"]["agirlik"])
+    a["senaryo"] = _senaryolar(a)
+    a["gecersizlik"], a["eksik"], a["celiski"] = _gecersizlik(a), _eksik(a), _celiskiler(a)
+    return a

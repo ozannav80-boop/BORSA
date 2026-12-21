@@ -5056,7 +5056,7 @@ TEMA_CSS = """
 :root{--bg:#0B0F19;--kart:#111827;--kenar:#1F2937;--poz:#10B981;--neg:#EF4444;--ai:#6366F1;--y1:#F9FAFB;--y2:#9CA3AF;}
 html, body, .stApp, [data-testid="stAppViewContainer"]{background:var(--bg)!important;color:var(--y1);font-family:'Inter',system-ui,sans-serif;}
 .stApp p, .stApp li, .stApp label, .stApp span, .stApp div{font-family:'Inter',system-ui,sans-serif;}
-.stApp [data-testid="stIconMaterial"], .stApp [data-testid="stExpanderIcon"]{font-family:'Material Symbols Rounded'!important;}
+.stApp [data-testid="stIconMaterial"], .stApp [data-testid="stAlertDynamicIcon"], .stApp [data-testid="stExpanderIcon"]{font-family:'Material Symbols Rounded'!important;}
 .stApp textarea{color:#F9FAFB!important;-webkit-text-fill-color:#F9FAFB!important;caret-color:#F9FAFB;opacity:1!important;}
 .plan-izgara{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 8px}
 .plan-kutu{background:#0B0F19;border:1px solid var(--kenar);border-radius:10px;padding:10px 12px}
@@ -6348,6 +6348,25 @@ def analist_gorunumu(a):
     return analist_grafik.html(a.sembol.removesuffix(".IS"), ham_fiyat(a.sembol), a.tarih)
 
 
+def kurum_teknik(sembol, vturu):
+    """KURUM motorunun teknik ekranı (kurum/). Eski motorlardan bağımsızdır, onları değiştirmez."""
+    if not bist_hisse(sembol, vturu):
+        st.info("Bu görünüm şimdilik yalnız Borsa İstanbul hisselerini kapsıyor.")
+        return
+    from kurum import ekran
+    endeks = ha.guvenli(lambda: ham_fiyat("XU100.IS"))
+    ekran.teknik_ekrani(sembol, ham_fiyat(sembol), endeks, ha.guvenli(_analiz_evren) or {})
+
+
+def kurum_temel(sembol, vturu, fiyat):
+    """KURUM motorunun temel ekranı: şirketin mali durumu, emsalleriyle. AL/SAT üretmez."""
+    if not bist_hisse(sembol, vturu):
+        st.info("Bu görünüm şimdilik yalnız Borsa İstanbul hisselerini kapsıyor.")
+        return
+    from kurum import ekran
+    ekran.temel_ekrani(sembol, fiyat)
+
+
 def trader_grafigi(a, dtum):
     """Codex-1'den alınan grafik (TradingView Lightweight Charts). Fiyat buranın güncel verisi, karar a.karar; yeni karar üretmez."""
     if not a.sembol.endswith(".IS") or not a.veri.get("yeterli"):
@@ -7447,11 +7466,13 @@ def main():
     iskelet.empty()
     ad_ = info.get("longName") or sembol
     deg = son / onceki - 1
+    son_gun_ = pd.Timestamp(hist_canli.index[-1]).date()                                # veri bugüne ait değilse "bugün" denmez
+    gun_yazi = "bugün" if son_gun_ == datetime.now().date() else f"son işlem günü, {son_gun_:%d.%m.%Y}"
     st.markdown(f"<div style='margin:2px 0 6px'><div style='color:#9CA3AF;font-size:.95rem'>{_e(ad_)} · "
                 f"<span class='mono'>{_e(sembol)}</span></div>"
                 f"<div style='display:flex;align-items:baseline;gap:12px'>"
                 f"<span class='mono' style='font-size:2.1rem;font-weight:600;letter-spacing:-.02em'>{tr_sayi(son)} {_e(para)}</span>"
-                f"<span class='mono {'poz' if deg >= 0 else 'neg'}' style='font-size:1.1rem'>{"+" if deg >= 0 else "-"}%{tr_sayi(abs(deg) * 100)} bugün</span></div></div>",
+                f"<span class='mono {'poz' if deg >= 0 else 'neg'}' style='font-size:1.1rem'>{"+" if deg >= 0 else "-"}%{tr_sayi(abs(deg) * 100)} {gun_yazi}</span></div></div>",
                 unsafe_allow_html=True)
     if mk_hata:
         st.error(f"Motor kararı üretilemedi: {mk_hata}")
@@ -7459,10 +7480,14 @@ def main():
     kv = karar_verisi(mk, sembol, hist, dtum, vturu, info)
     BAGLAM.update(haber_baslik=(((haber_ak or {}).get("haberler") or [{}])[0] or {}).get("baslik"), etken_yazi=etken_yazisi(kv["et"]))
     plan_, nk_ = kv["p"], kv["nk"]
-    daha = st.segmented_control("Görünüm", ["Özet", "Analiz", "Olasılık", "TRADER", "Araçlar"], key="gorunum",
+    daha = st.segmented_control("Görünüm", ["Özet", "Teknik", "Temel", "Analiz", "Olasılık", "TRADER", "Araçlar"], key="gorunum",
                                 label_visibility="collapsed") or "Özet"
     if daha == "Özet":
         ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
+    elif daha == "Teknik":
+        _guvenli(lambda: kurum_teknik(sembol, vturu), "Teknik analiz")
+    elif daha == "Temel":
+        _guvenli(lambda: kurum_temel(sembol, vturu, son), "Temel analiz")
     elif daha == "Analiz":
         analiz_ekrani(kv, mk, sembol, dtum, vturu, haber_ak)
     elif daha == "Olasılık":

@@ -348,3 +348,15 @@ eklendi (analiz_motoru: 1 alan + 5 satır; analiz_ekran: dosya sonuna 4 yeni fon
   defter de o akşam indirilen taze veriyle çalışır, taze veri yoksa hiç yazmaz. `olcum/onbellek_canli` hâlâ 18.12.2026'da (elle yenilenir).
 - Aynı gün ek 7: `olcum/analist_sayim.py` (kaba sayım, ön kayıtlı test değil): 615 planın %26'sı önce hedefe, %63'ü önce zarar kese; rastgele %30 / %60.
   "Kanıt" satırı bunu `olcum/sonuclar/analist_sayim.json`'dan okur.
+
+---
+
+# KURUM motoru (21-22.12.2026 gecesi, bitti)
+Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, madde madde durum `KURUM_SARTNAME.md`, sonuçlar `olcum/RAPOR_39_KURUM.md`.
+Ön kayıtlar: `e6ff790`, `82f0e00`, `7426ee5`, `08000e4`. Eski motorlar, sekmeler ve "20 saniyede" kartı AYNEN duruyor; `a.karar` DEĞİŞMEDİ.
+- Hisse sayfasında iki yeni görünüm: "Teknik" (tek karar, kısa yorum, grafik, senaryolar, 16 bölüm) ve "Temel" (BIST 50; emsal karşılaştırması).
+- Alım kuralı GEÇMEDİ: ekranda AL yazmaz, GÖZLEM yazar. UZAK DUR uyarısı geçti ama farkı küçük. Eşikleri oynatıp yeniden ölçme.
+- Canlı defter: `kurum_defteri.csv` + `olcum/kurum_defteri.py`; `analist_defteri.aksam` çağırır, temel veriyi de 6 günde bir yeniler. İlk satırı ilk akşam görevi yazar.
+- Panelde ayrıca: başlıkta veri bugüne ait değilse tarih yazar; uyarı kutusundaki simgeler yazı olarak görünüyordu, düzeldi.
+- Sınır: Yahoo son kapanışı gece boş verebiliyor; Teknik ekranı bunu söyler ve bir önceki güne göre okur.
+- Kendi puanı 73 / 100 (gerekçeleri raporda). Sıradaki iş yeni gösterge değil, canlı defterin dolmasını beklemek.

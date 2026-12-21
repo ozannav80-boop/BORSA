@@ -82,7 +82,7 @@ def _trend(x, i, tur):
     return iyi[1] if iyi else None
 
 
-def seviyeler(x, i):
+def seviyeler(x, i, esik=EN_AZ_PUAN):
     """(direnç bölgeleri yakından uzağa, destek bölgeleri yakından uzağa, trend çizgileri).
     Bölge: alt, ust, puan, neden (metin listesi), donus (kaç kez dönülmüş)."""
     r, bas = x.iloc[i], max(0, i - PENCERE)
@@ -97,10 +97,10 @@ def seviyeler(x, i):
     for tur, kol in (("TEPE", "High"), ("CUKUR", "Low")):
         for k in np.flatnonzero(x[tur].to_numpy()[bas:i - PIVOT + 1]) + bas:
             aday.append((float(x[kol].iat[k]), 0.5 + 0.5 * np.exp(-(i - k) / 120), "DONUS"))
-    return _bolgele([z for z in aday if z[0] > c], c, a, 1), _bolgele([z for z in aday if z[0] <= c], c, a, -1), cizgi
+    return _bolgele([z for z in aday if z[0] > c], a, 1, esik), _bolgele([z for z in aday if z[0] <= c], a, -1, esik), cizgi
 
 
-def _bolgele(aday, c, a, yn):
+def _bolgele(aday, a, yn, esik):
     kalan, out = sorted(aday), []
     while kalan:
         p = np.array([z[0] for z in kalan])
@@ -109,7 +109,7 @@ def _bolgele(aday, c, a, yn):
         son = np.searchsorted(p, p + BOLGE_ATR * a, side="right")
         top = ku[son] - ku[:-1]
         j = int(np.argmax(top))
-        if top[j] < EN_AZ_PUAN:
+        if top[j] < esik:
             break
         grup = kalan[j:son[j]]
         lo, hi = grup[0][0], grup[-1][0]

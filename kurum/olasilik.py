@@ -1,0 +1,59 @@
+"""Olasılık: yalnız olcum/kurum_testi.py'de ölçülüp GEÇEN tablolar okunur. Geçmeyen tablo için sayı ÜRETİLMEZ (None döner).
+
+T4: 20 günde önce üst mü alt seviyeye mi değer. T5: seviyeye değme ve değince dönme. T6: olağan fiyat bandı.
+"""
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+
+DOSYA = Path(__file__).resolve().parent.parent / "olcum" / "sonuclar" / "kurum.json"
+
+
+@lru_cache(maxsize=1)
+def sonuc() -> dict:
+    return json.loads(DOSYA.read_text(encoding="utf-8")) if DOSYA.exists() else {}
+
+
+def _kutu(u: float) -> int:
+    k = np.array([0, .25, .5, 1, 1.5, 2, 3, 4, 6, 99.0])
+    return int(np.clip(np.digitize(u, k) - 1, 0, len(k) - 2))
+
+
+def once_hangisi(u: float, d: float) -> dict | None:
+    """u, d: üst ve alt seviyeye ATR uzaklığı."""
+    t = sonuc().get("t4", {})
+    if not t.get("gecti"):
+        return None
+    p = t["tablo"][_kutu(u)][_kutu(d)]
+    return dict(ust=p[0], alt=p[1], hic=p[2])
+
+
+def degme(u: float, yon: int) -> float | None:
+    """20 işlem günü içinde seviyeye değme payı."""
+    t = sonuc().get("t5", {})
+    r = t.get("degme", {}).get(f"{yon}_{_kutu(u)}")
+    return r[0] if t.get("degme_gecti") and r and r[1] >= 200 else None
+
+
+def deginde(sinif: int, yon: int) -> dict | None:
+    """Seviyeye değince 10 gün içinde dönme / kırılma / kararsız payı."""
+    t = sonuc().get("t5", {})
+    p = t.get("sonuc", {}).get(f"{yon}_{sinif}")
+    return dict(doner=p[0], kirar=p[1], kararsiz=p[2]) if t.get("sonuc_gecti") and p else None
+
+
+def kural_gecti(ad: str) -> bool:
+    """ad: 'al' | 'uzak'. T3 sınavı. Sonuç dosyası yoksa geçmemiş sayılır."""
+    return bool(sonuc().get("t3", {}).get(f"{ad}_gecti"))
+
+
+def guc_ise_yarar() -> bool:
+    return bool(sonuc().get("t5", {}).get("guclu_daha_cok_doner"))
+
+
+def bant_gecti(gun: int) -> bool:
+    return bool(sonuc().get("t6", {}).get(f"gecti{gun}"))

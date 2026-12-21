@@ -215,6 +215,12 @@ def aksam(simdi, yazdir=print):
         KVD.main([], veri={s: z[1] for s, z in veri.items()})
     except Exception as ex:
         yazdir(f"Kısa vade defteri yazılamadı: {ex}")
+    try:                                                      # KURUM motorunun defteri (PLAN.md 48) aynı indirmeyi kullanır
+        from olcum import kurum_defteri as KD
+        KD.calis(veri, yazdir=yazdir)
+        KD.temel_tazele(yazdir)
+    except Exception as ex:
+        yazdir(f"KURUM defteri yazılamadı: {ex}")
     return calis(veri, yazdir=yazdir)
 
 
