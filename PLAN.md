@@ -1516,6 +1516,22 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       her BIST hissesi için günde bir satır. İşlem planı defterine dokunmaz. Bu madde sonuç şartı koymaz; "iyi fiyat"
       günlerinin sonradan ölçülmesi ayrı bir ön kayıt ister.
 
+45. **Kaufman 21 çizgisi bir şey söylüyor mu?** (ön kayıt 21.12.2026, ölçümden önce yazıldı; `olcum/kaufman_testi.py` →
+    `olcum/RAPOR_36_KAUFMAN.md`)
+    - **Neden:** kullanıcının gönderdiği analist ekranındaki ana çizgi; panelde "Ortalamalar" ve "Analist yorumu"nda zemin diye
+      yazılıyor, hiç ölçülmedi. Fikir TUPRS'ın 18–21.12.2026 grafiğine bakarak doğdu. Desteğe dayalı planların kendisi
+      yeniden ölçülmez: RAPOR_26, 27, 28, 34 ve `tepki_testi` zaten aynı soruyu ölçtü, geçmedi.
+    - **Çizgi:** `gostergeler.kaufman` (21 gün, 0,666 / 0,0645). Başka uzunluk ya da katsayı denenmez.
+    - **Olay 1, yukarı (`kaufman_ustu`):** kapanış hem Kaufman 21'in hem SMA 50'nin üstünde, önceki gün ikisinin birden üstünde değildi.
+      Kontrol: aynı olay, Kaufman yerine SMA 20.
+    - **Olay 2, uyarı (`kaufman_alti`):** kapanış Kaufman 21'in altında, önceki 5 kapanışın hepsi çizginin üstünde ya da üzerindeydi.
+      Kontrol: aynı olay, SMA 20 ile.
+    - **Ölçüm:** `olcum/evren.BIST` (31 hisse); t kapanışında bilinir, t+1 açılış al, 10. gün kapanış sat, maliyet %0,30; 5 ve 20 gün bilgi içindir.
+    - **Geçer ancak:** geliştirme (2018–2023), doğrulama (2024 – 10.12.2025) ve son 12 ayın üçünde de n ≥ 30 / 10 / 10; yukarı olayda
+      getiri > taban, XU100'e göre fazla > 0 ve fazla > kontrolün fazlası; uyarıda aynısı ters yönde.
+    - **Geçerse:** yorumda "testte tuttu (gözlem)" yazılır. **Geçmezse:** çizgi grafikte ve yorumda kalır, yanına "ölçüldü, tutmadı"
+      yazılır. İki durumda da karar kuralı ve AL/SAT değişmez.
+
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
