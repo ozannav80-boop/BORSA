@@ -1,0 +1,19 @@
+{
+ "ilk": "2025-12-05",
+ "son": "2026-11-23",
+ "gun": 25,
+ "plan": {
+  "n": 615,
+  "hedef": 0.255,
+  "zarar_kes": 0.628,
+  "sure": 0.117
+ },
+ "rastgele": {
+  "n": 11488,
+  "hedef": 0.297,
+  "zarar_kes": 0.6,
+  "sure": 0.103
+ },
+ "uretim": "2026-12-21",
+ "not": "Kaba sayım, ön kayıtlı test değil. Yatırım tavsiyesi değildir."
+}

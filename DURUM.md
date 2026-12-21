@@ -346,3 +346,5 @@ eklendi (analiz_motoru: 1 alan + 5 satır; analiz_ekran: dosya sonuna 4 yeni fon
 - Aynı gün ek 6: analist planı canlı defteri (`olcum/analist_defteri.py`, `analist_plan_defteri.csv`, PLAN.md 46, ön kayıt 265085a). Akşam görevi yazar;
   karne "Analist yorumu" kutusunda. HATA DÜZELTİLDİ: kısa vade defteri 18.12'de kalmış arşivi okuyordu, akşam görevi arşivi yenilemiyordu; artık iki
   defter de o akşam indirilen taze veriyle çalışır, taze veri yoksa hiç yazmaz. `olcum/onbellek_canli` hâlâ 18.12.2026'da (elle yenilenir).
+- Aynı gün ek 7: `olcum/analist_sayim.py` (kaba sayım, ön kayıtlı test değil): 615 planın %26'sı önce hedefe, %63'ü önce zarar kese; rastgele %30 / %60.
+  "Kanıt" satırı bunu `olcum/sonuclar/analist_sayim.json`'dan okur.

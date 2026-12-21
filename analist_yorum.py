@@ -15,6 +15,7 @@ from analiz_motoru import KIRILIM_HACIM, RO_MIN, en_fazla_giris, net_ro, yuvarla
 YAKIN_ATR = 0.5
 KAUFMAN_OLCUM = Path(__file__).resolve().parent / "olcum" / "sonuclar" / "kaufman_istatistik.json"
 OLAY_GUN = 3
+SAYIM = KAUFMAN_OLCUM.with_name("analist_sayim.json")
 
 
 def _f(v, n=2):
@@ -111,9 +112,23 @@ def senaryolar(a, p):
     return out
 
 
+def tutma():
+    """Bu kutudaki planların geçmişte ne kadar tuttuğu (olcum/analist_sayim.py). Dosya yoksa None."""
+    try:
+        z = json.loads(SAYIM.read_text(encoding="utf-8"))
+        p, r = z["plan"], z["rastgele"]
+        yz = lambda v: f"%{100 * v:.0f}"
+        hukum = ("rastgeleden iyi değil" if p["hedef"] <= r["hedef"] else "rastgeleye yakın" if p["hedef"] - r["hedef"] < 0.05 else
+                 "rastgeleden yüksek, ama bu kaba bir sayım")
+        return (f"Bu tür planlar {pd.Timestamp(z['ilk']):%m.%Y}–{pd.Timestamp(z['son']):%m.%Y} arasında {p['n']} kez girişe indi: {yz(p['hedef'])} önce hedefe, "
+                f"{yz(p['zarar_kes'])} önce zarar kese gitti. Rastgele planlarda {yz(r['hedef'])} ve {yz(r['zarar_kes'])}: {hukum}")
+    except Exception:
+        return None
+
+
 def kanit(x):
     """Ölçülmüş sonuçlar, sayılar JSON'dan. Kaufman olayı son 3 işlem gününde olduysa geçmişte ne olduğu da yazılır."""
-    out = ["Desteğe dayalı alım planları bu projede ölçüldü, rastgele günden iyi çıkmadı"]
+    out = [z for z in (tutma(), "Desteğe dayalı alım planları bu projede ölçüldü, rastgele günden iyi çıkmadı") if z]
     try:
         ist = json.loads(KAUFMAN_OLCUM.read_text(encoding="utf-8"))
         from olcum.kaufman_testi import olay_serileri
