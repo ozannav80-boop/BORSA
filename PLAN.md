@@ -1534,6 +1534,19 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Sonuç (21.12.2026): İKİSİ DE GEÇMEDİ** (RAPOR_36). 10 gün, XU100'e göre: üstüne çıkış %−0,11 / %−0,49 / %−1,21; altına iniş
       %+0,28 / %+0,08 / %+0,13 (uyarının tersi). SMA 20 kontrolünden belirgin farkı yok. Ters bulgu kurala çevrilmez.
 
+46. **Analist yorumu planının canlı defteri** (21.12.2026, ilk kayıttan önce yazıldı; `olcum/analist_defteri.py`)
+    - **Defter:** `analist_plan_defteri.csv`, sürüm "analist-v1". Her akşam BIST 50'nin her hissesi için bir satır; plan yoksa da
+      "plansiz" diye yazılır. Satır silinmez, değiştirilmez. Yalnız o günkü kapanışla aynı güne ait taze veriyle yazılır.
+    - **Giriş:** plandaki örnek giriş fiyatına bekleyen alım emri, sonraki 10 işlem günü geçerli. Fiyat o yere inerse girilmiş sayılır
+      (açılış daha aşağıdaysa açılıştan); inmezse "girilmedi", zarar kesin altında açılırsa "geçersiz".
+    - **Çıkış:** girişten sonra en çok 10 işlem günü (giriş günü dahil); zarar kes mi hedef mi önce. Aynı gün ikisi de değerse zarar kes;
+      giriş gününde hedef sayılmaz (sıra bilinemez). Hiçbiri olmazsa 10. gün kapanışı. Masraf `olcum/maliyet`.
+    - **Bağımsız sayım:** aynı hissede önceki plan bitmeden verilen yeni planlar deftere yazılır ama karneye katılmaz.
+    - **Temettü / bedelsiz:** seviyeler plan gününün kapanışı ile düzeltilmiş kapanışın oranıyla ölçeklenir.
+    - **Karar:** en az 30 bağımsız sonuç VE en az 8 ayrı giriş haftası olmadan "karar verilmez". O zaman geçer ancak: ortalama R > 0 ve
+      aynı günlerde XU100'e göre ortalama fark > 0. Tutmazsa "avantaj yok" yazılır. Kural değişirse sürüm değişir, eski kayıt kalır.
+    - Karar kuralı ve AL/SAT değişmez.
+
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
