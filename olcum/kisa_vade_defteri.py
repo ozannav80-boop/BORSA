@@ -132,19 +132,23 @@ def karne_oku(dosya=KARNE):
         return None
 
 
-def main(argv=None):
+def main(argv=None, veri=None):
+    """veri: {sembol: düzeltilmiş günlük veri} (akşam görevi taze veriyi verir). Verilmezse arşiv okunur; arşiv eskiyse kayıt da eski kalır."""
     argv = sys.argv[1:] if argv is None else argv
+    if veri is not None and "XU100.IS" not in veri:
+        print("Kısa vade defteri yazılmadı: taze veri alınamadı.")
+        return
     if "--karne" not in argv:
         import analiz_motoru as AM
-        ev = AM.evren_yukle()
-        e = AM.onbellek_yukle("XU100.IS")
+        ev = AM.evren_yukle() if veri is None else {s: d for s, d in veri.items() if s != "XU100.IS"}
+        e = AM.onbellek_yukle("XU100.IS") if veri is None else veri["XU100.IS"]
         rows = []
         for s in sorted(set(AM.bist50()) & set(ev)):
             a = AM.analiz_et(s, ev[s], e, ev, benzer=False)
             if a is not None:
                 rows += satirlar(a)
         print(f"{yaz(rows)} kısa vade planı eklendi -> {DEFTER.name}")
-    print(karne()["metin"])
+    print(karne(yukle=None if veri is None else veri.get)["metin"])
 
 
 if __name__ == "__main__":

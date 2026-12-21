@@ -86,3 +86,7 @@ olcum/onbellek_canli/
 # AL sinyali canlı defteri (al_sinyali.py); siteye yalnız al_listesi.json gider
 al_sinyali_defteri.csv
 olcum/sonuclar/al_listesi.tmp
+
+# Analist yorumu canlı defteri ve karnesi (olcum/analist_defteri.py); yalnız yerelde
+analist_plan_defteri.csv
+olcum/sonuclar/analist_karnesi.json

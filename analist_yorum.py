@@ -208,6 +208,8 @@ def html(a, ham):
     if not y:
         return None
     p, satir = y["plan"], []
+    from olcum.analist_defteri import karne_oku
+    canli = (karne_oku() or {}).get("metin")
     if p:
         o = lambda v: "hesaplanamadı" if v is None else _f(v)
         satir = [("Nerede ilgilenilir?", f"{_f(p['alt'])}–{_f(p['ust'])} (örnek giriş {_f(p['giris'])}"
@@ -228,6 +230,7 @@ def html(a, ham):
             + f"<div>{escape(' '.join(y['cumle']))}</div>"
             + (f"<table style='border-collapse:collapse;margin-top:8px;font-size:.92rem'>{tablo}</table>" if satir else "")
             + f"<div style='font-size:.85rem;color:#FBBF24;margin-top:6px'><b>Kanıt:</b> {escape(y['kanit'])}</div>"
+            + (f"<div style='font-size:.85rem;color:#D1D5DB;margin-top:6px'>{escape(canli)}</div>" if canli else "")
             + (f"<div style='font-size:.85rem;color:#D1D5DB;margin-top:6px'><b>Grafik dışı:</b> {escape(y['dis'])}</div>" if y["dis"] else "")
             + f"<div style='font-size:.75rem;color:#9CA3AF;margin-top:6px'>Oranlar masraf sonrası, aranan en az {_f(RO_MIN)}. "
               "Otomatik yazılmış gözlemdir, sinyal değildir. Yatırım tavsiyesi değildir.</div></div>")

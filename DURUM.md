@@ -343,3 +343,6 @@ eklendi (analiz_motoru: 1 alan + 5 satır; analiz_ekran: dosya sonuna 4 yeni fon
   grafik dışı bilgi satırı eklendi. Hepsi motorun hazır hesaplarından; karar kuralı aynı.
 - Aynı gün ek 5: Kaufman 21 ölçüldü (PLAN.md 45, ön kayıt bc322cb, RAPOR_36): GEÇMEDİ. Destek planları yeniden ölçülmedi, RAPOR_26/27/28/34
   zaten geçmemişti. "Analist yorumu"na bu sonuçları yazan "Kanıt" satırı eklendi; karar kuralı aynı.
+- Aynı gün ek 6: analist planı canlı defteri (`olcum/analist_defteri.py`, `analist_plan_defteri.csv`, PLAN.md 46, ön kayıt 265085a). Akşam görevi yazar;
+  karne "Analist yorumu" kutusunda. HATA DÜZELTİLDİ: kısa vade defteri 18.12'de kalmış arşivi okuyordu, akşam görevi arşivi yenilemiyordu; artık iki
+  defter de o akşam indirilen taze veriyle çalışır, taze veri yoksa hiç yazmaz. `olcum/onbellek_canli` hâlâ 18.12.2026'da (elle yenilenir).
