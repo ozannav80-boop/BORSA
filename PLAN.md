@@ -1585,6 +1585,22 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Geçerse / geçmezse:** T3 geçmezse AL "kural sınavı geçmedi" notuyla ve gözlem olarak yazılır. T4 geçmezse yorumda yüzde yazılmaz.
       Eşikler sonuçtan sonra değiştirilmez. Eski `motor.karar()` ve `analiz_motoru.karar` değişmez; uygulamaya eklemek kullanıcı onayı ister.
     - Son 12 ay ve doğrulama önceki ölçümlerde defalarca kullanıldı: geçen sonuç bile ancak canlı defterle doğrulanmış sayılır.
+    - **Sonuç (22.12.2026, `olcum/RAPOR_39_KURUM.md`):** T1 GEÇMEDİ (veri yetersiz) · T2 GEÇMEDİ (üç sütun yalnız güçten kötü; doğrulama ve
+      son sınav ölçülemedi) · **T3 AL GEÇMEDİ** (R −0,05 / −0,04 / −0,29; kontrol +0,03 / +0,08 / −0,01), UZAK DUR GEÇTİ (%−1,17 / %−1,52 /
+      %−2,40; fark küçük) · T4 GEÇTİ (sapma 2,1 / 4,6 puan) · T5a değme GEÇMEDİ (1,9 / 5,7), T5b dönme GEÇTİ (3,2 / 2,8), güçlü seviye
+      zayıftan belirgin iyi değil (+2,2 / +4,3 / +2,7 puan) · T6 GEÇTİ (5 gün %71,0 / %67,0; 20 gün %67,8 / %63,4).
+      Ekranda AL yerine GÖZLEM yazar. Eşikler sonuçtan sonra değiştirilmedi. T2'deki "ayda en az 20 hisse" eşiği ön kayıtta yoktu.
+
+48. **KURUM motorunun canlı defteri** (22.12.2026, ilk kayıttan önce yazıldı; `olcum/kurum_defteri.py`)
+    - **Defter:** `kurum_defteri.csv`, sürüm "kurum-v1". Her akşam BIST 50'nin her hissesi için bir satır: etiket, fiyat, varsa çalışan planın
+      stop ve hedefleri, 20 günlük olağan hareket alanı. Yalnız o akşam indirilen taze veriyle; satır silinmez, değiştirilmez.
+    - **GÖZLEM (alım kuralı):** ertesi açılışta giriş, yarısı hedef 1, yarısı hedef 2, ortak stop, en çok 20 gün; aynı gün ikisi de değerse
+      stop; masraf dahil (madde 47 T3 ile aynı kod). Aynı hissede önceki işlem bitmeden gelen yeni kayıt sayılmaz.
+    - **UZAK DUR:** hisse başına haftanın ilk kaydı; 20 işlem günü sonraki getiri eksi aynı günlerde XU100 ve eksi o haftanın bütün kayıtlarının ortalaması.
+    - **Olağan alan:** 20 işlem günü sonraki kapanış alanın içinde mi (haftanın ilk kaydı).
+    - **Karar:** en az 30 sonuç VE en az 8 ayrı hafta olmadan "karar verilmez". Sonra: GÖZLEM geçer ancak ortalama R > 0 ve XU100'e göre
+      fark > 0; UZAK DUR geçer ancak iki fark da < 0; alan geçer ancak pay %63–%73. Kural değişirse sürüm değişir, eski kayıt kalır.
+    - GÖZLEM canlıda geçse bile ekranda AL yazması kullanıcı onayı ister. Karar kuralı değişmez.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
