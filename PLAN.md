@@ -1569,6 +1569,15 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **T4 senaryo olasılığı:** haftada bir gün; 20 gün içinde önce üst seviyeye mi alt seviyeye mi değer, yoksa ikisi de değmez mi. Tahmin
       yalnız uzaklıklardan (ATR) kurulan tablo, yalnız geliştirmede öğrenilir. **Geçer ancak** doğrulama ve son 12 ayda Brier puanı sabit
       orandan iyi ve tahmin ile gerçekleşen arasındaki ortalama sapma ≤ 5 puan ise. Bu yön üstünlüğü değil, doğru yazılmış ihtimal demektir.
+    - **T5 seviye olasılığı** (ek ön kayıt, 21.12.2026 gece; T1–T4 dahil henüz hiçbir sonuç görülmeden yazıldı). Kullanıcı isteği: bütün
+      destek ve dirençler, güçlü mü zayıf mı, olasılığıyla. RAPOR_38 "güçlü seviye rastgeleden iyi mi" diye sordu, tutmadı; bu ayrı bir
+      soru: yazılan yüzde doğru mu. Haftada bir gün, puanı ≥ 0,75 olan bölgeler, her yanda en yakın 5. Güç: ≥ 3 güçlü, ≥ 1,5 orta, altı zayıf.
+      (a) **Değme:** 20 gün içinde bölgenin yakın kenarına değer mi; tahmin yalnız uzaklıktan (ATR, dokuz kutu, yön ayrı).
+      (b) **Dönme:** değdikten sonraki 10 gün içinde (değdiği gün dahil) önce hangisi: kapanış bölgenin öte kenarını 0,25 ATR aşar (kırıldı)
+      ya da yakın kenardan 1 ATR geri döner (döndü); hiçbiri olmazsa kararsız. Tahmin yalnız güç sınıfı ve yönden.
+      İki tablo da yalnız geliştirmede öğrenilir. **Geçer ancak** doğrulama ve son 12 ayın ikisinde de ortalama sapma ≤ 5 puan ise (ayrı ayrı).
+      Güçlünün zayıftan daha çok döndüğü ancak fark üç dönemde de aynı yöndeyse ve en az 3 puansa söylenir; yoksa ekranda "güç,
+      tutma ihtimalini artırmadı" diye yazılır.
     - **Geçerse / geçmezse:** T3 geçmezse AL "kural sınavı geçmedi" notuyla ve gözlem olarak yazılır. T4 geçmezse yorumda yüzde yazılmaz.
       Eşikler sonuçtan sonra değiştirilmez. Eski `motor.karar()` ve `analiz_motoru.karar` değişmez; uygulamaya eklemek kullanıcı onayı ister.
     - Son 12 ay ve doğrulama önceki ölçümlerde defalarca kullanıldı: geçen sonuç bile ancak canlı defterle doğrulanmış sayılır.
