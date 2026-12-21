@@ -6335,6 +6335,19 @@ def analiz_karti(a, sembol, dtum):
     return True
 
 
+@st.cache_data(ttl=900, show_spinner=False)
+def ham_fiyat(sembol):
+    """Temettü düzeltmesiz günlük fiyat: yalnız Analist görünümü çizimi için."""
+    import yfinance as yf
+    return yf.Ticker(sembol).history(period="5y", auto_adjust=False)
+
+
+def analist_gorunumu(a):
+    """TradingView'deki analist ekranının aynısı (ham fiyat, Kaufman 21, SMA 20/50/100/200, Bollinger, RSI, MACD). Karar üretmez."""
+    import analist_grafik
+    return analist_grafik.html(a.sembol.removesuffix(".IS"), ham_fiyat(a.sembol), a.tarih)
+
+
 def trader_grafigi(a, dtum):
     """Codex-1'den alınan grafik (TradingView Lightweight Charts). Fiyat buranın güncel verisi, karar a.karar; yeni karar üretmez."""
     if not a.sembol.endswith(".IS") or not a.veri.get("yeterli"):
@@ -6354,8 +6367,19 @@ def analiz_ilk_bakis(a, dtum, sembol, para):
         yeni = ha.guvenli(lambda: trader_grafigi(a, dtum))
         if yeni:                                         # tek cümle karar, seviyeler ve TradingView kütüphaneli grafik
             st.iframe(yeni, height="content", alt="Etkileşimli günlük hisse grafiği")
+        ay = ha.guvenli(lambda: __import__("analist_yorum").html(a, ham_fiyat(sembol))) if sembol.endswith(".IS") else None
+        if ay:                                           # otomatik analist anlatımı ve plan tablosu: yalnız yorum
+            with st.container(border=True):
+                st.markdown(ay, unsafe_allow_html=True)
+        with st.expander("Analist görünümü (TradingView gibi: Kaufman 21, 20/50/100/200 günlük ortalamalar)", expanded=False):
+            ag = ha.guvenli(lambda: analist_gorunumu(a))
+            if ag:
+                st.iframe(ag, height=740, alt="Analist görünümü grafiği")
+            else:
+                st.caption("Ham fiyat alınamadı; biraz sonra yeniden dene.")
         with st.container(border=True):
-            st.markdown(_ve.analist_html(a), unsafe_allow_html=True)
+            st.markdown(_ve.analist_html(a, ha.guvenli(lambda: __import__("analist_grafik").yorum(ham_fiyat(sembol), a.tarih, a.atr))),
+                        unsafe_allow_html=True)
     sol, sag = st.columns([2, 3], gap="medium")
     with sol:
         if not analiz_karti(a, sembol, dtum):

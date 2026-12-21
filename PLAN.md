@@ -1531,6 +1531,8 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       getiri > taban, XU100'e göre fazla > 0 ve fazla > kontrolün fazlası; uyarıda aynısı ters yönde.
     - **Geçerse:** yorumda "testte tuttu (gözlem)" yazılır. **Geçmezse:** çizgi grafikte ve yorumda kalır, yanına "ölçüldü, tutmadı"
       yazılır. İki durumda da karar kuralı ve AL/SAT değişmez.
+    - **Sonuç (21.12.2026): İKİSİ DE GEÇMEDİ** (RAPOR_36). 10 gün, XU100'e göre: üstüne çıkış %−0,11 / %−0,49 / %−1,21; altına iniş
+      %+0,28 / %+0,08 / %+0,13 (uyarının tersi). SMA 20 kontrolünden belirgin farkı yok. Ters bulgu kurala çevrilmez.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):

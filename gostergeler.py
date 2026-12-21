@@ -69,6 +69,19 @@ def bollinger(c, n=20, k=2):
     return orta, orta + k * sapma, orta - k * sapma
 
 
+def kaufman(c, n=21, hizli=0.666, yavas=0.0645):
+    """Kaufman uyarlanır ortalaması. Katsayılar TradingView'de yaygın kullanılan yuvarlanmış değerler (2/3 ve 2/31); yalnız çizim için."""
+    v = c.to_numpy(dtype=float)
+    yol = np.concatenate([[0.0], np.cumsum(np.abs(np.diff(v)))]) if len(v) else v
+    out = v.copy()
+    for i in range(1, len(v)):
+        t = yol[i] - yol[i - n] if i >= n else 0.0
+        a = ((abs(v[i] - v[i - n]) / t if t > 0 else 0.0) * (hizli - yavas) + yavas) ** 2
+        out[i] = out[i - 1] + a * (v[i] - out[i - 1])
+    out[:n] = np.nan
+    return pd.Series(out, index=c.index)
+
+
 def gercek_aralik(d):
     """Gerçek aralık (True Range)."""
     c = d["Close"]

@@ -186,8 +186,9 @@ def _derece_notu(p):
     return f" <span style='color:{GRI}'>· oran {_f(r, 1)}</span>" + (f" <span style='color:#F59E0B'>{m}</span>" if m else "") if r is not None else ""
 
 
-def analist_html(a):
-    """Kısa vade, 6-8 satır: görünüm, destek, direnç, AL şartları, bozulma, elindeyse. Ayrıntı kisa_html'de (silinmedi)."""
+def analist_html(a, ortalama=None):
+    """Kısa vade, 6-8 satır: görünüm, destek, direnç, AL şartları, bozulma, elindeyse. Ayrıntı kisa_html'de (silinmedi).
+    ortalama: analist_grafik.yorum satırı (ham fiyatlı ortalamalar), verilirse Momentum'un altına yazılır; yalnız bilgi."""
     kv = a.kisa_vade or {}
     if not kv or kv.get("hata"):
         return f"<div style='color:{GRI}'>Kısa vade hesaplanamadı.</div>"
@@ -204,6 +205,8 @@ def analist_html(a):
     mm = momentum_metni(kv.get("momentum"))
     if mm:
         out.append(_satir("📈", "#D1D5DB", mm))
+    if ortalama:
+        out.append(_satir("〰️", "#D1D5DB", f"<b>Ortalamalar:</b> {_e(ortalama)}"))
     if alt:
         out.append(_satir("🟢", "#34D399", "<b>Destek:</b> " + " · ".join(
             (f"{_k(b['alt'])}–{_k(b['ust'])}" if b["ust"] - b["alt"] > 0.3 * a.atr else _k(b["orta"])) for b in alt)))

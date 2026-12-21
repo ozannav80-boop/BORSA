@@ -333,3 +333,13 @@ eklendi (analiz_motoru: 1 alan + 5 satır; analiz_ekran: dosya sonuna 4 yeni fon
   Eski grafik, analist özeti ve diğer bütün bölümler altında duruyor. Codex klasörleri değiştirilmedi.
 - Uyarı: seviye keşif sınamasında (45 hisse, ~2 yıl) destek/direnç rastgele seviyeden iyi çıkmadı (%46,6'ya karşı %51,9).
 - Testler: tests/test_trader_grafik.py (yeni); test_eskiyle_ayni.py'de yalnız Bollinger karşılaştırması TradingView tanımına çevrildi.
+- Aynı gün ek: `analist_grafik.py` + hisse sayfasında kapalı "Analist görünümü" bölümü. Ham fiyat (temettü düzeltmesiz), SMA 20/50/100/200,
+  Kaufman 21 (0.666/0.0645), Bollinger, RSI, MACD; kullanıcının gönderdiği TradingView ekranıyla TUPRS 21.12 değerleri aynı.
+  Yalnız çizim: karar, seviye ve defter temettü düzeltmeli fiyatla hesaplanmaya devam eder (SMA200 309,19 yerine 305,25 görünür).
+- Aynı gün ek 2: analist özetine "Ortalamalar" satırı (`analist_grafik.yorum`): Kaufman 21, 50/100/200 günlük; yalnız bilgi, karara girmez.
+- Aynı gün ek 3: `analist_yorum.py` + hisse sayfasında otomatik "Analist yorumu" (anlatım + plan tablosu, BIST hisseleri). Oranlar masraf sonrası,
+  zarar kes `tepki_motoru._zk`. Güçlü destek yoksa plan yazılmaz (21.12: 50 hissenin 26'sı plansız). Yalnız yorum: karara ve deftere girmez, avantajı ölçülmedi.
+- Aynı gün ek 4: "Analist yorumu"na haftalık/günlük yön, güç sırası, sektör, üç senaryo (yukarı/geri çekilme/aşağı), oran 1,5 için en yüksek giriş ve
+  grafik dışı bilgi satırı eklendi. Hepsi motorun hazır hesaplarından; karar kuralı aynı.
+- Aynı gün ek 5: Kaufman 21 ölçüldü (PLAN.md 45, ön kayıt bc322cb, RAPOR_36): GEÇMEDİ. Destek planları yeniden ölçülmedi, RAPOR_26/27/28/34
+  zaten geçmemişti. "Analist yorumu"na bu sonuçları yazan "Kanıt" satırı eklendi; karar kuralı aynı.

@@ -117,3 +117,75 @@ def test_ozet_yakin_bolgeyi_atlamaz(arsiv):
                 yazilan = v["ozet"][ad]
                 if len(yazilan) < 4:
                     assert any(z["alt"] <= b["ust"] and z["ust"] >= b["alt"] for z in yazilan), (s, yon, b["alt"])
+
+
+def test_analist_gorunumu(arsiv):
+    import analist_grafik as A
+    h = arsiv["TUPRS.IS"][0]
+    x, g = A.hesapla(h)
+    w = x["Close"].to_numpy()
+    assert g["SMA 100"].iloc[-1] == pytest.approx(w[-100:].mean())
+    k = g["Kaufman 21"]
+    assert k.iloc[:21].isna().all() and w[-60:].min() < k.iloc[-1] < w[-60:].max()
+    t = x.index[-10]                                      # geleceği görmez
+    for ad, s in A.hesapla(h, t)[1].items():
+        assert s.iloc[-1] == pytest.approx(g[ad].loc[t], rel=1e-9), ad
+    s = A.html("TUPRS", h)
+    assert "/*DATA*/" not in s and "/*LIB*/" not in s and "Yatırım tavsiyesi değildir" in s
+
+
+def test_ortalama_yorumu(arsiv):
+    import re
+    import analist_grafik as A
+    for s, (d, _, a, _) in arsiv.items():
+        m = A.yorum(d, a.tarih, a.atr)
+        assert m, s
+        x, g = A.hesapla(d, a.tarih)
+        c = x["Close"].iloc[-1]
+        alt, ust = m.split(" · ")
+        assert all(float(v.replace(",", ".")) <= c + 0.01 for v in re.findall(r"\((\d+,\d\d)\)", alt)), (s, m)
+        assert all(float(v.replace(",", ".")) >= c - 0.01 for v in re.findall(r"\((\d+,\d\d)\)", ust)), (s, m)
+        k = a.karar.copy()
+        assert "Ortalamalar:" in V.analist_html(a, m) and "Ortalamalar:" not in V.analist_html(a)
+        assert a.karar == k                                   # yorum kararı değiştirmez
+    d, a = arsiv["TUPRS.IS"][0], arsiv["TUPRS.IS"][2]
+    assert A.yorum(d.iloc[:-1], a.tarih, a.atr) is None       # veri günü tutmuyorsa yazmaz
+
+
+def test_analist_yorumu_50_hisse(arsiv):
+    import copy
+    import re
+    import analist_yorum as Y
+    planli = 0
+    for s, (d, _, a, _) in arsiv.items():
+        once = copy.deepcopy(a.karar)
+        y = Y.olustur(a, d)
+        if not y:
+            continue
+        assert a.karar == once and a.karar["giris"] in y["net"], s
+        h = Y.html(a, d)
+        assert "{" not in " ".join(y["cumle"]) and "  " not in " ".join(y["cumle"]), s
+        assert "Yatırım tavsiyesi değildir" in h and "nan" not in re.sub("<[^>]+>", " ", h).lower().split(), s
+        assert not re.search(r"\b(AL|SAT)\b", re.sub("<[^>]+>", " ", h)), s
+        p = y["plan"]
+        bz = a.kisa_vade["bolgeler"]
+        if not any(b["guclu"] for b in bz["alt"] + ([bz["icinde"]] if bz.get("icinde") else [])):
+            assert p is None and "Altta güçlü bir destek yok" in h, s      # güçlü destek yoksa plan uydurulmaz
+        assert "testi geçmedi" in y["kanit"] and "ölçüldü" in y["kanit"], s
+        sen = dict(y["senaryo"])
+        t = next((z for z in a.kisa_vade["planlar"] if z["kod"] == "tetik"), None)
+        assert ("Yukarı kırarsa" in sen) == bool(t) and ("Geri çekilirse" in sen) == ("Aşağı kırarsa" in sen) == bool(p), s
+        assert "CHoCH" not in h and "Haftalık yapı" in y["resim"] and y["dis"] in __import__("html").unescape(h), s
+        if p:
+            tv = M.en_fazla_giris(p["stop"], p["hedef"])
+            assert tv is None or tv <= p["stop"] or M.net_ro(tv, p["stop"], p["hedef"]) >= M.RO_MIN - 0.02, (s, tv, p)
+            planli += 1
+            assert p["stop"] < p["alt"] <= p["giris"] <= M.yuvarla(a.fiyat), (s, p)
+            assert p["giris"] < p["ilk"] <= p["hedef"], (s, p)
+            assert p["oran"] == M.net_ro(p["giris"], p["stop"], p["hedef"]) and p["oran_ilk"] <= p["oran"], s
+        if len(d) > 400:                                  # geleceği görmez
+            t = a.tarih
+            assert Y.olustur(a, d.loc[:t]) == y, s
+    assert planli
+    d, a = arsiv["TUPRS.IS"][0], arsiv["TUPRS.IS"][2]
+    assert Y.html(a, d.iloc[:-1]) is None
