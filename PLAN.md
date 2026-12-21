@@ -1578,6 +1578,10 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       İki tablo da yalnız geliştirmede öğrenilir. **Geçer ancak** doğrulama ve son 12 ayın ikisinde de ortalama sapma ≤ 5 puan ise (ayrı ayrı).
       Güçlünün zayıftan daha çok döndüğü ancak fark üç dönemde de aynı yöndeyse ve en az 3 puansa söylenir; yoksa ekranda "güç,
       tutma ihtimalini artırmadı" diye yazılır.
+    - **T6 beklenen fiyat bandı** (ek ön kayıt, sonuç görülmeden): bugünkü fiyat × exp(±k·σ·√h); σ = son 60 günün üstel ağırlıklı (yarı ömür 20)
+      günlük oynaklığı, h = 5 ve 20 gün, k = 1. Beklenen: kapanışın %68'i bandın içinde. **Geçer ancak** doğrulama ve son 12 ayın ikisinde de
+      gerçek pay %63–%73 arasındaysa (h ayrı ayrı). Yön söylemez, "olağan hareket alanı" demektir. RAPOR_31'deki 5 günlük ham aralık başka bir
+      modeldi ve son sınavda tutmamıştı.
     - **Geçerse / geçmezse:** T3 geçmezse AL "kural sınavı geçmedi" notuyla ve gözlem olarak yazılır. T4 geçmezse yorumda yüzde yazılmaz.
       Eşikler sonuçtan sonra değiştirilmez. Eski `motor.karar()` ve `analiz_motoru.karar` değişmez; uygulamaya eklemek kullanıcı onayı ister.
     - Son 12 ay ve doğrulama önceki ölçümlerde defalarca kullanıldı: geçen sonuç bile ancak canlı defterle doğrulanmış sayılır.
