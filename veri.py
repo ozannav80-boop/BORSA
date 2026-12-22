@@ -96,6 +96,51 @@ def saatlik_yukle(sembol):
     return _gecmis("60 dakikalık veri", sembol, period="5d", interval="60m")
 
 
+@st.cache_data(ttl=55, show_spinner=False)
+def canli_gun(sembol):
+    """Son işlem gününün anlık hali: 1 dakikalık mumlar + Yahoo'nun son fiyatı. Günlük tablo o günü geç ya da boş verse de çalışır.
+    {gun, Open, High, Low, Close, Volume, saat, onceki} ya da None. BIST için Yahoo yaklaşık 15 dakika gecikmelidir."""
+    try:
+        t = yf.Ticker(sembol)
+        h = fiyatsiz_satirlari_at(t.history(period="1d", interval="1m", auto_adjust=False))
+        m = t.history_metadata or {}
+        z = m["regularMarketTime"]
+        z = z if isinstance(z, pd.Timestamp) else pd.Timestamp(z, unit="s", tz="UTC")
+        z = z.tz_convert(h.index.tz) if len(h) and h.index.tz is not None else z
+        son = float(m["regularMarketPrice"])
+        if not len(h) or h.index[-1].date() != z.date() or not son > 0:
+            return None
+        return dict(gun=z.date(), Open=float(h["Open"].iloc[0]), High=max(float(h["High"].max()), float(m.get("regularMarketDayHigh") or 0), son),
+                    Low=min(float(h["Low"].min()), float(m.get("regularMarketDayLow") or 1e18), son), Close=son,
+                    Volume=float(max(h["Volume"].sum(), m.get("regularMarketVolume") or 0)), saat=f"{z:%H:%M}", onceki=float(m.get("previousClose") or 0) or None)
+    except Exception as ex:
+        _hata("anlık fiyat", sembol, ex)
+        return None
+
+
+def canli_ekle(h, c):
+    """Günlük tabloya anlık günü ekler ya da o günün satırını tazeler. Arada eksik gün, bölünme ya da başka bir uyumsuzluk varsa dokunmaz."""
+    if h is None or not len(h) or not c:
+        return h
+    son = pd.Timestamp(h.index[-1])
+    if c["gun"] < son.date():
+        return h
+    yeni = c["gun"] > son.date()
+    esas = h["Close"].dropna()
+    esas = esas if yeni else esas[[pd.Timestamp(t).date() < c["gun"] for t in esas.index[-3:]] if len(esas) <= 3 else [True] * (len(esas) - 3) + [pd.Timestamp(t).date() < c["gun"] for t in esas.index[-3:]]]
+    if not len(esas) or not c["onceki"] or abs(float(esas.iloc[-1]) / c["onceki"] - 1) > 0.01:
+        return h                                                  # önceki kapanış tutmuyor: gün eksik ya da fiyat ölçeği değişmiş
+    t = pd.Timestamp(c["gun"], tz=son.tz) if yeni else h.index[-1]
+    x = h.copy()
+    if yeni:
+        x.loc[t] = {k: 0.0 for k in x.columns}
+    for k in ("Open", "High", "Low", "Close", "Volume"):
+        x.loc[t, k] = c[k]
+    if "Adj Close" in x.columns:
+        x.loc[t, "Adj Close"] = c["Close"]
+    return x
+
+
 def varlik_turu(sembol):
     """Eski beş türlü ayrım; ayrıntılı tür (BIST spot / VİOP / ABD / emtia ...) için enstruman.tur()."""
     import enstruman

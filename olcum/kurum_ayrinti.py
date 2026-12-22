@@ -27,8 +27,9 @@ def _is(arg):
         for k, v in ayar.items():
             if hasattr(m, k):
                 setattr(m, k, v)
-    if "EN_AZ_PUAN" in ayar:                                                    # fonksiyonun varsayılan değeri tanım anında bağlanır
-        T.seviyeler.__defaults__ = (ayar["EN_AZ_PUAN"],)
+    T.SURUM = 1                                                                 # RAPOR_39 v1 seviyeleriyle ölçüldü
+    if "EN_AZ_PUAN" in ayar:
+        T.ESIK[1] = (0.75, ayar["EN_AZ_PUAN"], 3.0)
     return hisse_isi(a)[0]
 
 

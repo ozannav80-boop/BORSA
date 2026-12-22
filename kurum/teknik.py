@@ -12,15 +12,18 @@ import gostergeler as G
 PIVOT = 5                 # dönüş noktası: iki yanında 5 mum
 PENCERE = 250             # seviyelere bakılan süre (yaklaşık 1 yıl)
 BOLGE_ATR = 0.6           # bir bölgenin en çok genişliği
-EN_AZ_PUAN = 1.5          # bundan zayıf bölge söylenmez
-ARA_ATR = 0.75            # iki bölge arasında en az boşluk
+ESIK = {1: (0.75, 1.5, 3.0), 2: (0.75, 2.3, 4.1)}       # bölge puanı: haritada göster, orta (plan kurulur), güçlü
+SURUM = 2                 # seviye sürümü: 1 = RAPOR_39, 2 = ara dönüşler ve hacim yığılması da sayılır (PLAN.md 50)
+ARA_ATR = {1: 0.75, 2: 0.35}          # iki bölge arasında en az boşluk
+KUCUK = 2                 # ara dönüş: iki yanında 2 mum; büyük dönüşün yarısı kadar sayılır
+HACIM_GUN, HACIM_KUTU = 120, 60
 RO_MIN = 1.5              # 1 lira riske en az 1,5 lira kazanç yeri
 UZAMA_ATR = 2.5           # 20 günlük ortalamadan bu kadar uzaksa kovalama
 HACIM_KAT = 1.2
 AD = {"S20": "20 günlük ortalama", "S50": "50 günlük ortalama", "S100": "100 günlük ortalama", "S200": "200 günlük ortalama",
       "K21": "Kaufman ortalaması", "BBU": "Bollinger üst bandı", "BBL": "Bollinger alt bandı", "ZIRVE": "bir yılın zirvesi",
-      "DIP": "bir yılın dibi", "TREND": "trend çizgisi", "DONUS": "dönüş yeri"}
-AGIRLIK = {"S20": 0.5, "S50": 1.0, "S100": 1.0, "S200": 1.5, "K21": 0.75, "BBU": 0.5, "BBL": 0.5, "ZIRVE": 1.5, "DIP": 1.5, "TREND": 1.5}
+      "DIP": "bir yılın dibi", "TREND": "trend çizgisi", "DONUS": "dönüş yeri", "ARA": "ara dönüş yeri", "POC": "en çok işlem gören fiyat", "YIGIN": "işlemlerin yığıldığı yer"}
+AGIRLIK = {"S20": 0.5, "S50": 1.0, "S100": 1.0, "S200": 1.5, "K21": 0.75, "BBU": 0.5, "BBL": 0.5, "ZIRVE": 1.5, "DIP": 1.5, "TREND": 1.5, "POC": 1.0, "YIGIN": 0.75}
 
 
 def hazirla(d):
@@ -42,6 +45,9 @@ def hazirla(d):
     w = 2 * PIVOT + 1
     x["TEPE"] = (h == h.rolling(w, center=True).max()) & (h > h.shift(1))      # i'de; i+PIVOT gününde bilinir
     x["CUKUR"] = (l == l.rolling(w, center=True).min()) & (l < l.shift(1))
+    w = 2 * KUCUK + 1
+    x["ATEPE"] = (h == h.rolling(w, center=True).max()) & (h > h.shift(1)) & ~x["TEPE"]        # i'de; i+KUCUK gününde bilinir
+    x["ACUKUR"] = (l == l.rolling(w, center=True).min()) & (l < l.shift(1)) & ~x["CUKUR"]
     return x
 
 
@@ -82,9 +88,25 @@ def _trend(x, i, tur):
     return iyi[1] if iyi else None
 
 
-def seviyeler(x, i, esik=EN_AZ_PUAN):
+def hacim_yerleri(x, i):
+    """Son 120 günlük yaklaşık hacim profilinden (mumun hacmi alt-üst arasına eşit dağılır) en yoğun fiyat ve yığılma tepeleri."""
+    b = max(0, i - HACIM_GUN + 1)
+    h, l, v = (x[k].to_numpy()[b:i + 1] for k in ("High", "Low", "Volume"))
+    lo, hi = l.min(), h.max()
+    if not v.sum() > 0 or not hi > lo:
+        return []
+    k = np.linspace(lo, hi, HACIM_KUTU + 1)
+    p = (np.clip(np.minimum(h[:, None], k[1:]) - np.maximum(l[:, None], k[:-1]), 0, None) * (v / np.maximum(h - l, 1e-9))[:, None]).sum(axis=0)
+    m, d = (k[:-1] + k[1:]) / 2, np.convolve(p, [.25, .5, .25], mode="same")
+    t = np.flatnonzero((d[1:-1] > d[:-2]) & (d[1:-1] >= d[2:]) & (d[1:-1] > 1.25 * d.mean())) + 1
+    en = int(p.argmax())
+    return [(float(m[en]), AGIRLIK["POC"], "POC")] + [(float(m[j]), AGIRLIK["YIGIN"], "YIGIN") for j in t if abs(j - en) > 1]
+
+
+def seviyeler(x, i, esik=None):
     """(direnç bölgeleri yakından uzağa, destek bölgeleri yakından uzağa, trend çizgileri).
     Bölge: alt, ust, puan, neden (metin listesi), donus (kaç kez dönülmüş)."""
+    esik = ESIK[SURUM][1] if esik is None else esik
     r, bas = x.iloc[i], max(0, i - PENCERE)
     c, a = r["Close"], r["ATR"]
     aday = [(float(r[k]), AGIRLIK[k], k) for k in ("S20", "S50", "S100", "S200", "K21", "BBU", "BBL", "ZIRVE", "DIP") if np.isfinite(r[k])]
@@ -97,6 +119,12 @@ def seviyeler(x, i, esik=EN_AZ_PUAN):
     for tur, kol in (("TEPE", "High"), ("CUKUR", "Low")):
         for k in np.flatnonzero(x[tur].to_numpy()[bas:i - PIVOT + 1]) + bas:
             aday.append((float(x[kol].iat[k]), 0.5 + 0.5 * np.exp(-(i - k) / 120), "DONUS"))
+    if SURUM >= 2:                                                                # büyük dönüş sonradan ara dönüşten çıkar: i gününde bilinen ne ise o sayılır
+        for tur, ara, kol in (("TEPE", "ATEPE", "High"), ("CUKUR", "ACUKUR", "Low")):
+            b, ar = x[tur].to_numpy()[bas:i - KUCUK + 1], x[ara].to_numpy()[bas:i - KUCUK + 1]
+            for k in np.flatnonzero(ar | (b & (np.arange(bas, i - KUCUK + 1) > i - PIVOT))) + bas:
+                aday.append((float(x[kol].iat[k]), 0.5 * (0.5 + 0.5 * np.exp(-(i - k) / 120)), "ARA"))
+        aday += hacim_yerleri(x, i)
     return _bolgele([z for z in aday if z[0] > c], a, 1, esik), _bolgele([z for z in aday if z[0] <= c], a, -1, esik), cizgi
 
 
@@ -114,11 +142,14 @@ def _bolgele(aday, a, yn, esik):
         grup = kalan[j:son[j]]
         lo, hi = grup[0][0], grup[-1][0]
         dn = sum(z[2] == "DONUS" for z in grup)
-        nd = [AD[z[2]] for z in sorted(grup, key=lambda q: -q[1]) if z[2] != "DONUS"]
+        ar = sum(z[2] == "ARA" for z in grup)
+        nd = list(dict.fromkeys(AD[z[2]] for z in sorted(grup, key=lambda q: -q[1]) if z[2] not in ("DONUS", "ARA")))
+        if ar:
+            nd.insert(0, f"{ar} ara dönüş" if ar > 1 else "ara dönüş yeri")
         if dn:
             nd.insert(0, f"{dn} kez dönülmüş" if dn > 1 else "eski dönüş yeri")
         out.append(dict(alt=lo, ust=hi, puan=float(top[j]), donus=dn, neden=nd))
-        kalan = [z for z in kalan if z[0] < lo - ARA_ATR * a or z[0] > hi + ARA_ATR * a]
+        kalan = [z for z in kalan if z[0] < lo - ARA_ATR[SURUM] * a or z[0] > hi + ARA_ATR[SURUM] * a]
     return sorted(out, key=lambda b: yn * b["alt"])
 
 

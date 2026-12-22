@@ -108,7 +108,9 @@ def _senaryolar(a: dict) -> dict:
         alt = [b for b in sv["destek"] if b["ust"] < ds[0]["alt"] - .5 * at]
         erken = bool(alt and alt[0]["ust"] > kayip - .75 * at)                       # stopun hemen altında başka destek var: ilk uyarı bölgenin alt kenarı
         kayip = ds[0]["alt"] if erken else kayip
-        asagi = dict(kayip=kayip, uyari=erken, bolge=ds[0], sonraki=alt[0] if alt else None)
+        # fiyat ile asıl destek arasındaki en yakın ara destek: ilk uyarı orada verilir, uzak desteğe atlanmaz
+        ara = next((b for b in sv["destek"] if b["sinif"] == 0 and b["ust"] <= f and f - b["alt"] >= .6 * at and b["alt"] > ds[0]["ust"] + .25 * at), None)
+        asagi = dict(kayip=kayip, uyari=erken, bolge=ds[0], sonraki=alt[0] if alt else None, ara=ara)
     neden = []
     if a["karar"]["karar"] != "AL":
         if dr and ds:
@@ -123,6 +125,42 @@ def _senaryolar(a: dict) -> dict:
         ol = olasilik.once_hangisi((dr[0]["alt"] - f) / at, (f - ds[0]["ust"]) / at)
         ol = ol and {**ol, "ust_fiyat": dr[0]["alt"], "alt_fiyat": ds[0]["ust"]}
     return dict(kirilim=pl.get("yukari"), cekilme=pl.get("cekilme"), asagi=asagi, bekle=neden, once=ol)
+
+
+def _yol(yon: int, tur: str, ad: str, kosul: str, tetik: float, hedef: list, iptal: float | None, iptal_yon: int, p: dict | None = None, ol: dict | None = None) -> dict:
+    """Koşullu yol: EĞER koşul olursa hedefe bakılır; iptal fiyatının ötesinde günlük kapanış yolu geçersiz kılar. Kesin tahmin değildir."""
+    return dict(yon=yon, tur=tur, ad=ad, kosul=kosul, tetik=tetik, hedef=[h for h in hedef if h is not None], iptal=iptal, iptal_yon=iptal_yon, giris=p and p["giris"], stop=p and p["stop"],
+                ro1=p and p["ro1"], ro=p and p["ro"], uygun=bool(p and p["uygun"]), olasilik=ol, yolda=[], vade="günlük mum, en çok 20 işlem günü")
+
+
+def _yollar(a: dict) -> tuple[dict | None, dict | None, dict]:
+    """Tek birincil senaryo ve onu bozan ikincil koşul. Yön karardan gelir: ana yön aşağıysa birincil yol aşağıdır, yukarı hedef birincil olamaz."""
+    sn, f, at, k = a["senaryo"], a["fiyat"], a["okuma"]["atr"], a["karar"]
+    ck, kr, asg, ge = sn["cekilme"], sn["kirilim"], sn["asagi"], a["gecersizlik"]
+    ab = asg and asg["ara"]
+    at_, ah = (ab["alt"], asg["bolge"]["ust"]) if ab else (asg["kayip"], asg["sonraki"]["ust"] if asg["sonraki"] else None) if asg else (None, None)
+    asa = asg and _yol(-1, "asagi", "Destek kaybı", f"{F(at_)} altında günlük kapanış", at_, [ah], ge["fiyat"] if ge and ge["yon"] > 0 else (kr or {}).get("tetik"), 1)
+    if not asa:                                                                 # altta orta ya da güçlü destek yok: ara destek, o da yoksa son 20 günün dibi
+        zy = next((b for b in a["seviyeler"]["destek"] if f - b["alt"] >= .6 * at), None)
+        t_ = zy["alt"] if zy else veri_motoru.adima_yuvarla(min(float(a["x"]["Low"].tail(20).min()), f), -1)
+        sr_ = next((b["ust"] for b in a["seviyeler"]["destek"] if b["ust"] < t_), None)
+        asa = _yol(-1, "asagi", "Destek kaybı", f"{F(t_)} altında günlük kapanış", t_, [sr_], ge["fiyat"] if ge and ge["yon"] > 0 else (kr or {}).get("tetik"), 1)
+    kir = kr and _yol(1, "kirilim", "Kırılım", f"{F(kr['tetik'])} üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim", kr["tetik"], [kr["h1"], kr["h2"], kr["h3"]], kr["stop"], -1, kr)
+    if kir:                                                                     # tetikten önceki ara dirençler: önce onlar görülür
+        kir["yolda"] = [b for b in a["seviyeler"]["direnc"] if b["sinif"] == 0 and b["ust"] < kr["tetik"] - .25 * at]
+    if a["okuma"]["ana"] < 0:
+        ters = ck and _yol(1, "cekilme", "Geri çekilme", f"{F(ck['tetik'])} civarına inip o gün yükselerek kapanış", ck["tetik"], [ck["h1"], ck["h2"], ck["h3"]], ck["stop"], -1, ck)
+        return asa, kir, {"cekilme": ters, "kirilim": kir}
+    geri = None
+    if ck and ck.get("calisti"):
+        ol = olasilik.once_hangisi((ck["h1"] - f) / at, (f - ck["stop"]) / at)
+        geri = _yol(1, "calisan", "Çalışan alım yeri", f"ertesi açılış {F(ck['giris_ust'])} üstünde değilse", ck["giris"], [ck["h1"], ck["h2"], ck["h3"]], ck["stop"], -1, ck, ol)
+    elif ck:
+        geri = _yol(1, "cekilme", "Geri çekilme", f"{F(ck['tetik'])} civarına inip o gün yükselerek kapanış", ck["tetik"], [ck["h1"], ck["h2"], ck["h3"]], ck["stop"], -1, ck)
+    aday = [geri, kir]
+    uy = [q for q, p in zip(aday, (ck, kr)) if q and p["uygun"] and p["yakin"]]
+    bir = geri if geri and geri["tur"] == "calisan" else uy[0] if uy else kir or geri
+    return (*((bir, asa) if bir else (asa, None)), {"cekilme": geri, "kirilim": kir})
 
 
 def _gecersizlik(a: dict) -> dict | None:
@@ -224,6 +262,7 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["kanit"] = _kanit(dict(yapi=_yapi_oyu(a["yapi"]), trend=a["trend"]["oy"], momentum=a["momentum"]["oy"], hacim=a["hacim"]["oy"], goreli=a["goreli"]["oy"]), a["rejim"]["agirlik"])
     a["islem"] = _islem(x, o["fiyat"], bist, sembol)
     a["senaryo"] = _senaryolar(a)
-    a["anlik"] = _anlik(a)
     a["gecersizlik"], a["eksik"], a["celiski"] = _gecersizlik(a), _eksik(a), _celiskiler(a)
+    a["anlik"] = _anlik(a)
+    a["birincil"], a["ikincil"], a["yollar"] = _yollar(a)
     return a

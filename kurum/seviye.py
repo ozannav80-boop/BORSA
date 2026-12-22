@@ -13,11 +13,11 @@ from kurum.veri_motoru import adima_yuvarla
 from piyasa_yapisi import haftalik_veri
 
 GUC = ("zayıf", "orta", "güçlü")
-GOSTER_ESIK, EN_COK = 0.75, 5
+EN_COK = 5
 
 
 def guc_sinifi(p: float) -> int:
-    return 2 if p >= 3 else 1 if p >= T.EN_AZ_PUAN else 0
+    return int(np.searchsorted(T.ESIK[T.SURUM][1:], p, side="right"))
 
 
 def _dokunus(x: pd.DataFrame, alt: float, ust: float, a: float) -> dict:
@@ -62,14 +62,14 @@ def kart(x: pd.DataFrame, i: int, b: dict, yn: int, haftalik: list[float], prof:
     if yuvarla and yn < 0 and us > c:
         us = adima_yuvarla(b["ust"], -1)
     al, us = min(al, us), max(al, us)
-    return dict(alt=al, ust=us, merkez=(al + us) / 2, yon=yn, uzaklik=yakin / c - 1, atr_uzaklik=abs(yakin - c) / a, puan=b["puan"], sinif=s, guc=GUC[s], neden=neden, haftalik=hft, **d,
+    return dict(alt=al, ust=us, merkez=(al + us) / 2, yon=yn, uzaklik=yakin / c - 1, atr_uzaklik=abs(yakin - c) / a, puan=b["puan"], sinif=s, guc=GUC[s], neden=list(dict.fromkeys(neden)), haftalik=hft, **d,
                 gecerli="taze" if d["son"] is not None and (x.index[i] - d["son"]).days <= 90 else "eski" if d["son"] is not None else "henüz sınanmadı")
 
 
 def harita(x: pd.DataFrame, i: int | None = None, prof: dict | None = None, yuvarla: bool = True) -> dict:
     """Bütün destek ve dirençler, yakından uzağa; her yanda en çok 5."""
     i = len(x) - 1 if i is None else i
-    dr, ds, _ = T.seviyeler(x, i, GOSTER_ESIK)
+    dr, ds, _ = T.seviyeler(x, i, T.ESIK[T.SURUM][0])
     w = haftalik_veri(x.iloc[:i + 1][["Open", "High", "Low", "Close", "Volume"]]).tail(104)
     hz = []
     for v, y in ((w["High"], 1), (w["Low"], -1)):

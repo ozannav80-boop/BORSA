@@ -5,6 +5,7 @@ Cümleler rejime, en çarpıcı bulguya ve fiyatın yerine göre seçilir. Yatı
 """
 from __future__ import annotations
 
+from kurum.olasilik import seviye_rastgeleden_iyi
 from kurum.bicim import bolge, f, s, y
 from kurum.motor import AILE
 from kurum.yapi import AD as YAPI_AD
@@ -119,7 +120,9 @@ def kisa(a: dict) -> str:
     uzak = kr and kr["uzaklik"] > .12
     yuk = f"Yukarıdaki ilk ciddi direnç {f(kr['tetik'])}, bugünkü fiyata uzak ({y(kr['uzaklik'], 0, True)})." if uzak else f"{f(kr['tetik'])} üstünde hacimli kapanış gelirse {f(kr['h1'])} gündeme gelir." if kr else "Üstte yakın bir direnç yok; yükseliş sürerse önü açık."
     asa = None
-    if asg:
+    if asg and asg["ara"]:
+        asa = f"{f(asg['ara']['alt'])} altında kapanış ilk uyarı olur, sonraki güçlü yer {f(asg['bolge']['ust'])}." if asg["bolge"]["sinif"] == 2 else f"{f(asg['ara']['alt'])} altında kapanış ilk uyarı olur, sonraki destek {f(asg['bolge']['ust'])}."
+    elif asg:
         asa = f"{f(asg['kayip'])} altında kapanış ilk uyarı olur, sonraki destek {f(asg['sonraki']['ust'])}." if asg["uyari"] else f"{f(asg['kayip'])} altında kapanış olursa {f(asg['sonraki']['ust'])} desteğine kadar çekilebilir." if asg["sonraki"] else f"{f(asg['kayip'])} altında kapanış olursa altta yakın destek yok, risk büyür."
     parca = {"durum": _durum(a), "carpici": None, "yer": None, "yukari": yuk, "alim": None, "asagi": asa, "durus": _durus(a)}
     ck_ok = ck and ck["uygun"] and ck["yakin"] and a["okuma"]["ana"] >= 0 and a["karar"]["karar"] == "BEKLE"
@@ -127,9 +130,9 @@ def kisa(a: dict) -> str:
     secmeli = [("carpici", cr[0] if cr else None)]
     if ck_ok:
         secmeli.insert(0, ("alim", f"Daha rahat alım yeri {f(ck['tetik'])} civarı, stop {f(ck['stop'])}."))
-    dr = [b for b in sv["direnc"] if b["sinif"] >= 1]
-    if dr and (dr[0]["alt"] - fy) <= .75 * at:
-        secmeli.append(("yer", f"Şu an {bolge(dr[0])} direncinin dibinde."))
+    dr = sv["direnc"]
+    if dr and (dr[0]["alt"] - fy) <= .75 * at and not (kr and dr[0]["ust"] == kr["tetik"] and dr[0]["sinif"] == 0):
+        secmeli.insert(0, ("yer", f"Şu an {bolge(dr[0])} {'ara direncinin' if dr[0]['sinif'] == 0 else 'direncinin'} dibinde."))
     elif sv["destek"] and (fy - sv["destek"][0]["ust"]) <= .5 * at and sv["destek"][0]["sinif"] >= 1:
         secmeli.append(("yer", f"Şu an {bolge(sv['destek'][0])} desteğinin hemen üstünde."))
     top = sum(_kelime(m) for m in parca.values() if m)
@@ -172,7 +175,7 @@ def _olasilik(b: dict) -> str:
     if not b.get("deginde"):
         return ""
     d = b["deginde"]
-    m = f"Benzer güçteki {'dirençlere' if b['yon'] > 0 else 'desteklere'} gelen fiyat geçmişte 100 kerede yaklaşık {100 * d['doner']:.0f} kez döndü, {100 * d['kirar']:.0f} kez kırıp geçti"
+    m = f"Benzer güçteki {'dirençlere' if b['yon'] > 0 else 'desteklere'} gelen fiyat geçmişte 100 kerede yaklaşık {100 * d['doner']:.0f} kez döndü, {100 * d['kirar']:.0f} kez kırıp geçti" + ("" if seviye_rastgeleden_iyi() else "; aynı uzaklıktaki rastgele bir fiyatta da oran aynıydı")
     return m + (f"; 20 gün içinde buraya değme ihtimali ise yaklaşık {y(b['degme'])}." if b.get("degme") is not None else ".")
 
 
@@ -280,7 +283,8 @@ def ayrinti(a: dict) -> list[dict]:
     kr, ck, asg = sn["kirilim"], sn["cekilme"], sn["asagi"]
     ekle("Olumlu senaryo (kırılım)", _plan_metni(kr, a) if kr else "Üstte kayıtlı direnç yok; kırılım planı kurulamaz, geri çekilme beklenir.")
     if asg:
-        ekle("Olumsuz senaryo", [f"{f(asg['bolge']['alt'])} altına sarkma ilk uyarıdır; {f(asg['kayip'])} altında günlük kapanış {bolge(asg['bolge'])} desteğinin kaybedildiği anlamına gelir."
+        ekle("Olumsuz senaryo", [f"En yakın ara destek {bolge(asg['ara'])}; altında kapanış, asıl desteğe kadar yol açar." if asg["ara"] else "",
+                                 f"{f(asg['bolge']['alt'])} altına sarkma ilk uyarıdır; {f(asg['kayip'])} altında günlük kapanış {bolge(asg['bolge'])} desteğinin kaybedildiği anlamına gelir."
                                  if asg["kayip"] < asg["bolge"]["alt"] else f"{f(asg['kayip'])} altında günlük kapanış {bolge(asg['bolge'])} desteğinin kaybedildiği anlamına gelir.",
                                  f"Sonraki destek {bolge(asg['sonraki'])} ({y(asg['sonraki']['uzaklik'], 1, True)})." if asg["sonraki"] else "Altında yakın destek yok.", "Elinde varsa bu kapanış, pozisyonu gözden geçirme yeridir."])
     else:

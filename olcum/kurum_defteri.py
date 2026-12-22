@@ -19,7 +19,7 @@ from olcum.kurum_testi import SURE, sim
 
 KOK = Path(__file__).resolve().parents[1]
 DEFTER, KARNE = KOK / "kurum_defteri.csv", KOK / "olcum" / "sonuclar" / "kurum_karnesi.json"
-SURUM, ENDEKS, MIN_N, MIN_HAFTA, TEMEL_GUN = "kurum-v1", "XU100.IS", 30, 8, 6
+SURUM, ENDEKS, MIN_N, MIN_HAFTA, TEMEL_GUN = "kurum-v2", "XU100.IS", 30, 8, 6
 ALAN = ["kayit", "veri_gunu", "sembol", "fiyat", "etiket", "neden", "kod", "stop", "hedef1", "hedef2", "guc", "rejim", "alan_alt", "alan_ust", "surum"]
 
 

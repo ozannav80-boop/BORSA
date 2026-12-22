@@ -378,4 +378,8 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Kendi puanı 73 / 100 (gerekçeleri raporda). Sıradaki iş yeni gösterge değil, canlı defterin dolmasını beklemek.
 - 22.12.2026 şartname denetimi: 252 / 255 madde (tablo `KURUM_SARTNAME.md`). Eklenenler: flama, üçüncü hedef, günlük %10 sınır ve tavan/taban kilidi, sığ hisse uyarısı,
   "Sorular ve kısa cevaplar" (`kurum/sorular.py`), işlem yapmama nedenleri, grafikte Kanal ve Likidite katmanları, VWAP bandı, değer alanı.
+- 22.12.2026 kullanıcı isteği (RAPOR_40): seviye motoru v2 (`teknik.SURUM = 2`; ara dönüş + hacim yığılması), grafik TradingView Lightweight Charts altyapısında
+  (`kurum/grafik.html`; Sade / Hepsi açık / Katmanlar, hiçbir katman silinmedi), tek birincil senaryo (`motor._yollar`), kontrol listesi (`kurum/saglama.py`),
+  anlık veri (`veri.canli_gun`, `veri.canli_ekle`; seansta fiyat dakikada bir yenilenir). Ölçüm: seviyeler rastgele çizgiden iyi değil; yüzdeler grafikten kalktı.
+  Canlı defter sürümü "kurum-v2". RAPOR_39 v1 seviyeleriyle ölçüldü (`kurum_testi.v1`).
 - Ek ölçüm (PLAN.md 49, `olcum/kurum_ek.py`): benzer gün ihtimali GEÇMEDİ, ekranda yok. Haftalık mum ve 10/40 gün tutma AL kuralını düzeltmedi.

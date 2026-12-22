@@ -1,6 +1,7 @@
-"""Kurumsal grafik: tek başına çalışan HTML (dış kütüphane yok). Yalnız motorun nesnesini çizer, kendisi hesap yapmaz.
+"""Kurumsal grafik: TradingView Lightweight Charts altyapısı (depodaki tv_*.js, Apache 2.0; ağdan bir şey indirmez). Yalnız motorun
+nesnesini çizer, kendisi hesap yapmaz. Açılışta sade: karar için gereken katmanlar açık, bütün eski katmanlar "Katmanlar" ve "Hepsi açık" düğmelerinde.
 
-Üstte fiyat, altta hacim, RSI ve MACD. Sağdaki boş alan gelecek 20 gündür: orada yalnız koşullu senaryo okları ve ölçülmüş bant vardır, tahmin çizgisi yoktur.
+ Sağdaki boş alan gelecek 20 gündür: orada yalnız koşullu senaryo okları ve ölçülmüş bant vardır, tahmin çizgisi yoktur.
 """
 from __future__ import annotations
 
@@ -10,9 +11,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from kurum.veri_motoru import simdi_tr
 from kurum.yapi import KISA
 
 SABLON = Path(__file__).with_name("grafik.html")
+KUTUPHANE = Path(__file__).resolve().parent.parent / "tv_lightweight-charts.standalone.production.js"
 MUM = 400
 
 
@@ -22,14 +25,16 @@ def _l(s: pd.Series) -> list:
 
 def veri(a: dict, plan: str | None = None) -> dict:
     """Grafiğin okuduğu sade sözlük. plan: 'kirilim' | 'cekilme' | None (uygun ve yakın olan)."""
-    x = a["x"].tail(MUM)
+    x, ac = a["x"].tail(MUM), a["veri"]["acik_mum"]
+    if ac:                                                                      # bugünün bitmemiş mumu yalnız çizilir; ortalama ve seviyeler son kapanıştandır
+        x = pd.concat([x, pd.DataFrame([ac], index=[pd.Timestamp(simdi_tr().date())])])
     yer = {t: i for i, t in enumerate(x.index)}
     g = lambda t: yer.get(pd.Timestamp(t), max(0, int(x.index.searchsorted(pd.Timestamp(t))) - (0 if pd.Timestamp(t) <= x.index[-1] else 1)))
     ol = [dict(i0=g(e["pivot_tarih"]), i1=g(e["tarih"]), f=e["seviye"], y=e["yon"], ad=KISA[e["tur"]], bozuk=bool(e["basarisiz"])) for e in a["yapi"]["gunluk"]["olaylar"]
           if e["tarih"] >= x.index[0] and e["pivot_tarih"] >= x.index[0]]
     dz = [dict(i=g(z["tarih"]), f=z["fiyat"], y=z["yon"], ad=z["sinif"]) for z in a["yapi"]["gunluk"]["dizi"] if z["tarih"] >= x.index[0]]
     cz = []
-    n0 = len(a["x"]) - len(x)
+    n0 = len(a["x"]) + bool(ac) - len(x)
     for tur, (son, i1, p1, i2, p2) in a["okuma"]["cizgi"].items():
         e = (p2 - p1) / (i2 - i1)
         b = max(0, i1 - n0)
@@ -37,11 +42,11 @@ def veri(a: dict, plan: str | None = None) -> dict:
     sn = a["senaryo"]
     adaylar = [sn[k] for k in (("cekilme", "kirilim") if a["okuma"]["ana"] >= 0 else ("kirilim", "cekilme")) if sn[k]]
     p = sn.get(plan) if plan else next((q for q in adaylar if q["uygun"] and q["yakin"]), None)
-    sv = [dict(alt=b["alt"], ust=b["ust"], y=b["yon"], s=b["sinif"], guc=b["guc"], don=b["deginde"] and round(100 * b["deginde"]["doner"]), kir=b["deginde"] and round(100 * b["deginde"]["kirar"]),
+    sv = [dict(alt=b["alt"], ust=b["ust"], y=b["yon"], s=b["sinif"], guc=b["guc"], neden=", ".join(b["neden"][:3]), don=b["deginde"] and round(100 * b["deginde"]["doner"]), kir=b["deginde"] and round(100 * b["deginde"]["kirar"]),
                i0=g(b["son"]) if b["son"] is not None else max(0, len(x) - 60)) for b in a["seviyeler"]["direnc"] + a["seviyeler"]["destek"]]
     sm = a.get("smc") or dict(fvg=[], blok=[])
     vw, lk, kn = a.get("vwap"), a.get("likidite") or dict(ust=[], alt=[], supurme=None), a["trend"]["kanal"]
-    return dict(ad=a["ad"], t=[f"{t:%d.%m.%y}" for t in x.index], o=_l(x["Open"]), h=_l(x["High"]), l=_l(x["Low"]), c=_l(x["Close"]), v=[float(v) for v in x["Volume"]],
+    return dict(ad=a["ad"], t=[f"{t:%Y-%m-%d}" for t in x.index], acik=bool(ac), secili=bool(plan), birincil=_yol(a, plan), ikincil=_yol(a, plan, 1), o=_l(x["Open"]), h=_l(x["High"]), l=_l(x["Low"]), c=_l(x["Close"]), v=[float(v) for v in x["Volume"]],
                 ort={k: _l(x[k]) for k in ("S20", "K21", "S50", "S100", "S200")}, bbu=_l(x["BBU"]), bbl=_l(x["BBL"]), rsi=_l(x["RSI"]), rsio=_l(x["RSIO"]), macd=_l(x["MACD"]), macds=_l(x["MACDS"]),
                 macdh=_l(x["MACDH"]), sev=sv, yapi=ol, dizi=dz, cizgi=cz, plan=p and dict(ad=p["ad"], tetik=p["tetik"], stop=p["stop"], h1=p["h1"], h2=p["h2"], h3=p.get("h3"), uygun=p["uygun"]),
                 asagi=sn["asagi"] and dict(kayip=sn["asagi"]["kayip"], sonraki=sn["asagi"]["sonraki"] and sn["asagi"]["sonraki"]["ust"]),
@@ -55,6 +60,16 @@ def veri(a: dict, plan: str | None = None) -> dict:
                 form=[dict(ad=f["ad"], durum=f["durum"], n=[[g(t), q] for t, q in f["noktalar"]], y=f["yon"], cizgi="ucgen" in f["kod"] or "kanal" in f["kod"] or "takoz" in f["kod"]) for f in a["formasyon"][:2]])
 
 
+def _yol(a: dict, plan: str | None, n: int = 0) -> dict | None:
+    """Grafikte tek yol. plan verilirse kullanıcının seçtiği plan çizilir ve öyle adlandırılır; ikincil koşul hep ters yöndedir."""
+    y = [a["birincil"], a["ikincil"]]
+    if plan and a["yollar"].get(plan):
+        y[0] = a["yollar"][plan]
+        y[1] = next((q for q in (a["ikincil"], a["birincil"]) if q and q["yon"] != y[0]["yon"]), None)
+    q = y[n]
+    return q and {k: q[k] for k in ("yon", "tur", "ad", "kosul", "tetik", "hedef", "iptal", "iptal_yon", "giris", "stop", "ro1", "ro", "vade")}
+
+
 def html(a: dict, yukseklik: int = 640, plan: str | None = None) -> str:
     v = json.dumps(veri(a, plan), ensure_ascii=False, default=float).replace("</", "<\\/")
-    return SABLON.read_text(encoding="utf-8").replace("__VERI__", v).replace("__YUKSEKLIK__", str(int(yukseklik)))
+    return SABLON.read_text(encoding="utf-8").replace("/*LIB*/", KUTUPHANE.read_text(encoding="utf-8")).replace("__VERI__", v).replace("__YUKSEKLIK__", str(int(yukseklik)))

@@ -37,7 +37,7 @@ import hisse_analiz as ha
 from gostergeler import _tr, adx, atr, gostergeler, macd, obv, rsi, stoch  # noqa: E402,F401
 
 # ======================= VERİ (veri.py) =======================
-from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, sentetik_gram, varlik_turu,  # noqa: E402,F401
+from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, canli_ekle, canli_gun, sentetik_gram, varlik_turu,  # noqa: E402,F401
                   veri_kontrol, yukle, yukle_varlik)
 
 
@@ -6378,13 +6378,14 @@ def kurum_teknik(sembol, vturu):
         st.info("Bu görünüm şimdilik yalnız Borsa İstanbul hisselerini kapsıyor.")
         return
     from kurum import ekran
-    ham = ha.guvenli(lambda: ham_fiyat(sembol))
+    can = ha.guvenli(lambda: canli_gun(sembol))
+    ham = ha.guvenli(lambda: canli_ekle(ham_fiyat(sembol), can))
     if ham is None or not len(ham):
         st.warning("Teknik analiz için fiyat alınamadı; biraz sonra yeniden dene.")
         return
-    endeks = ha.guvenli(lambda: ham_fiyat("XU100.IS"))
+    endeks = ha.guvenli(lambda: canli_ekle(ham_fiyat("XU100.IS"), canli_gun("XU100.IS")))
     ekran.teknik_ekrani(sembol, ham, endeks, ha.guvenli(_analiz_evren) or {},
-                        esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
+                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
 
 
 def kurum_temel(sembol, vturu, fiyat):
@@ -7396,6 +7397,30 @@ def bist_sembolu(sembol):
     return sembol + ".IS" if sembol and "." not in sembol and sembol + ".IS" in _B else sembol
 
 
+def seans_acik(sembol):
+    """Son işlem gününün mumu hâlâ kapanmamışsa True: fiyat o zaman kendiliğinden yenilenir."""
+    c = ha.guvenli(lambda: canli_gun(sembol))
+    return bool(c) and not _ens.son_mum_kesin(c["gun"], sembol)
+
+
+def fiyat_basligi(sembol, ad, para, son, onceki, gun):
+    """Üstteki fiyat. Seans açıkken dakikada bir kendisi yenilenir (yalnız bu satır); fiyatın saati yazılır."""
+    @st.fragment(run_every=60 if seans_acik(sembol) else None)
+    def ciz():
+        c = ha.guvenli(lambda: canli_gun(sembol))
+        s, o, g, saat = (c["Close"], c["onceki"], c["gun"], c["saat"]) if c and c["onceki"] and c["gun"] >= gun else (son, onceki, gun, None)
+        deg = s / o - 1
+        yazi = "bugün" if g == datetime.now().date() else f"son işlem günü, {g:%d.%m.%Y}"
+        st.markdown(f"<div style='margin:2px 0 6px'><div style='color:#9CA3AF;font-size:.95rem'>{_e(ad)} · "
+                    f"<span class='mono'>{_e(sembol)}</span></div>"
+                    f"<div style='display:flex;align-items:baseline;gap:12px;flex-wrap:wrap'>"
+                    f"<span class='mono' style='font-size:2.1rem;font-weight:600;letter-spacing:-.02em'>{tr_sayi(s)} {_e(para)}</span>"
+                    f"<span class='mono {'poz' if deg >= 0 else 'neg'}' style='font-size:1.1rem'>{'+' if deg >= 0 else '-'}%{tr_sayi(abs(deg) * 100)} {yazi}</span>"
+                    + (f"<span style='color:#9CA3AF;font-size:.85rem'>saat {saat}{' · Yahoo, yaklaşık 15 dk gecikmeli' if sembol.endswith('.IS') else ''}</span>" if saat else "")
+                    + "</div></div>", unsafe_allow_html=True)
+    ciz()
+
+
 def main():
     """'Hisse analizi' sayfası (uygulama() içinden; site Bugün sayfasıyla açılır)."""
     oturum_cubugu()
@@ -7447,6 +7472,8 @@ def main():
         st.error(f"'{sembol}' için veri bulunamadı. " + (f"Neden: {neden}. " if neden else "")
                  + "Sembolü kontrol et (BIST için sonuna .IS ekle) ya da biraz sonra yeniden dene. Kaynak: Yahoo Finance.")
         st.stop()
+    if vturu == "hisse":                                   # günlük tablo son günü geç ya da boş verirse anlık veriden tamamlanır
+        hist = ha.guvenli(lambda: canli_ekle(hist, canli_gun(sembol))) if ha.guvenli(lambda: canli_gun(sembol)) else hist
     if tur_sec.startswith("Hisse"):
         st.session_state["son_sembol"] = st.session_state.get("sembol_girdi", "")
     # Şirket bilgisine bağlı olanlar: Google haber sorguları, dış etkenlerin fiyatları, ana etkenin haberleri
@@ -7496,15 +7523,7 @@ def main():
 
     iskelet.empty()
     ad_ = info.get("longName") or sembol
-    deg = son / onceki - 1
-    son_gun_ = pd.Timestamp(hist_canli.index[-1]).date()                                # veri bugüne ait değilse "bugün" denmez
-    gun_yazi = "bugün" if son_gun_ == datetime.now().date() else f"son işlem günü, {son_gun_:%d.%m.%Y}"
-    st.markdown(f"<div style='margin:2px 0 6px'><div style='color:#9CA3AF;font-size:.95rem'>{_e(ad_)} · "
-                f"<span class='mono'>{_e(sembol)}</span></div>"
-                f"<div style='display:flex;align-items:baseline;gap:12px'>"
-                f"<span class='mono' style='font-size:2.1rem;font-weight:600;letter-spacing:-.02em'>{tr_sayi(son)} {_e(para)}</span>"
-                f"<span class='mono {'poz' if deg >= 0 else 'neg'}' style='font-size:1.1rem'>{"+" if deg >= 0 else "-"}%{tr_sayi(abs(deg) * 100)} {gun_yazi}</span></div></div>",
-                unsafe_allow_html=True)
+    fiyat_basligi(sembol, ad_, para, son, onceki, pd.Timestamp(hist_canli.index[-1]).date())
     if mk_hata:
         st.error(f"Motor kararı üretilemedi: {mk_hata}")
     haber_ak = ha.guvenli(lambda: haber_akisi(sembol, info, haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])))

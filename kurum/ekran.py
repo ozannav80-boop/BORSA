@@ -4,7 +4,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from kurum import canli, grafik, kiyas, motor, olasilik, sorular, temel, temel_yorum, yorum
+from kurum import anlik, canli as CN, grafik, kiyas, motor, olasilik, saglama, sorular, temel, temel_yorum, yorum
 from kurum.bicim import bolge, f, s, y
 
 RENK = {"AL": "green", "BEKLE": "orange", "UZAK DUR": "red", "GÖZLEM": "blue", "VERİ YETERSİZ": "gray"}
@@ -20,7 +20,7 @@ def _saatlik(sembol: str) -> pd.DataFrame:
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def _evren_ozeti(gun: str, _evren: dict, _endeks: pd.DataFrame) -> tuple[dict, dict | None]:
-    return canli.guc_puanlari(_evren, _endeks), canli.genislik(_evren)
+    return CN.guc_puanlari(_evren, _endeks), CN.genislik(_evren)
 
 
 @st.cache_data(ttl=900, max_entries=60, show_spinner=False)
@@ -30,15 +30,17 @@ def _analiz(sembol: str, gun: str, sermaye: float, _ham, _endeks, _evren) -> dic
     except Exception:                                                          # saatlik veri isteğe bağlı: yoksa o dilim boş kalır
         sa = None
     guc, gen = _evren_ozeti(gun, _evren, _endeks) if _evren else ({}, None)
-    return motor.analiz(_ham, _endeks, sa, {"guc": guc.get(sembol)}, sembol, sektor_kapanis=canli.sektor_kapanis(sembol, _evren), genislik=gen, sermaye=sermaye)
+    return motor.analiz(_ham, _endeks, sa, {"guc": guc.get(sembol)}, sembol, sektor_kapanis=CN.sektor_kapanis(sembol, _evren), genislik=gen, sermaye=sermaye)
 
 
-def _plan_karti(p: dict, sec: bool) -> None:
+def _plan_karti(p: dict, ol: dict | None = None) -> None:
     with st.container(border=True, height="stretch"):
         durum = ":blue-badge[son kapanışta çalıştı]" if p.get("calisti") else ":green-badge[oran uygun]" if p["uygun"] else ":orange-badge[oran dar]"
         st.markdown(f"**{p['ad']}** {durum}" + ("" if p["yakin"] else " :gray-badge[uzak]"))
-        st.markdown(f"Giriş **{f(p['tetik'])}** · Stop **{f(p['stop'])}**  \nHedefler **{f(p['h1'])}** ve **{f(p['h2'])}**" + (f" · üçüncü **{f(p['h3'])}**" if p.get("h3") else ""))
-        ek = f"1 lira riske {s(max(p['ro'], 0))} lira kazanç yeri, masraf dahil."
+        st.markdown(f"Giriş **{f(p['tetik'])}** · Stop **{f(p['stop'])}** (altında günlük kapanış planı iptal eder)  \nHedefler **{f(p['h1'])}** ve **{f(p['h2'])}**" + (f" · üçüncü **{f(p['h3'])}**" if p.get("h3") else ""))
+        ek = f"Kazanç/risk, masraf dahil: ilk hedefe 1:{s(max(p['ro1'], 0))}, iki hedefe yarı yarıya 1:{s(max(p['ro'], 0))}. Koşul gerçekleşmezse plan yoktur."
+        if ol:
+            ek += f" Yalnız uzaklığa bakan geçmiş paya göre 20 günde önce ilk hedef {y(ol['ust'])}, önce stop {y(ol['alt'])}."
         if p["lot"]:
             ek += f" En çok {f(p['lot'])} lot; stop çalışırsa kayıp yaklaşık {f(round(p['en_cok_kayip']))} TL."
         st.caption(ek)
@@ -67,6 +69,7 @@ def _guven() -> None:
         {"Soru": "Önce hangi seviye görülür yüzdesi doğru mu?", "Sonuç": g(r["t4"]["gecti"]), "Açıklama": f"son dönemde ortalama sapma {s(100 * r['t4']['donemler']['son_sinav']['sapma'])} puan"},
         {"Soru": "Seviyede dönme / kırma yüzdesi doğru mu?", "Sonuç": g(t5["sonuc_gecti"]), "Açıklama": f"son dönemde ortalama sapma {s(100 * t5['donemler']['son_sinav']['son_sapma'])} puan"},
         {"Soru": "Güçlü seviye zayıftan belirgin daha çok tutuyor mu?", "Sonuç": g(t5["guclu_daha_cok_doner"]), "Açıklama": "fark " + " / ".join(s(100 * q) for q in t5["guclu_farki"]) + " puan; güç, tutma ihtimalini belirgin artırmadı"},
+        *([{"Soru": "Seviyeler aynı uzaklıktaki rastgele çizgiden iyi mi?", "Sonuç": g(r["t8c"]["gecti"]), "Açıklama": "dönme payı " + " / ".join(f"{y(q['gercek'], 1)} (rastgele {y(q['sahte'], 1)})" for q in r["t8c"]["donemler"].values())}] if "t8c" in r else []),
         {"Soru": "20 günlük olağan hareket alanı doğru mu?", "Sonuç": g(r["t6"]["gecti20"]), "Açıklama": f"fiyat {y(r['t6']['pay']['son_sinav']['z20'])} oranında alanın içinde kaldı (beklenen %68)"},
         {"Soru": "Bilanço ve ucuzluk puanı seçime katkı veriyor mu?", "Sonuç": g(r["t2"]["gecti"]), "Açıklama": "yalnız göreli güçten iyi değildi; kararda kullanılmıyor"},
     ]), hide_index=True, alt="Motorun geçmiş sınav sonuçları")
@@ -77,8 +80,9 @@ def _guven() -> None:
     st.caption("Sınav şartları sonuçtan önce yazıldı. Tutan sonuçlar da ancak canlı kayıtla kesinleşir. Ayrıntı: olcum/RAPOR_39_KURUM.md")
 
 
-def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None) -> None:
-    """Teknik görünüm. ham: temettü düzeltmesiz günlük fiyat. esitle: (işlev, girdiler), para kutusu değişince çağrılır."""
+def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None, canli=None, seans: bool = False) -> None:
+    """Teknik görünüm. ham: temettü düzeltmesiz günlük fiyat. esitle: (işlev, girdiler), para kutusu değişince çağrılır.
+    canli: anlık fiyatı veren işlev; seans açıksa durum satırı dakikada bir kendisi yenilenir."""
     an = f"kurum_sermaye_{sembol}"
     with st.spinner("Grafik okunuyor..."):
         a = _analiz(sembol, f"{ham.index[-1]:%Y-%m-%d}|{float(ham['Close'].iloc[-1]):.4f}", float(st.session_state.get(an, 100_000)), ham, endeks, evren or {})
@@ -95,20 +99,32 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         st.warning(m)
     if not a["gecerli"]:
         return
+    if canli and seans:
+        @st.fragment(run_every=60)
+        def _anlik():
+            m_ = anlik.cumle(a, canli())
+            if m_:
+                st.info(m_, icon=":material/bolt:")
+        _anlik()
+    kt = saglama.kontrol(a, canli() if canli else None)
+    for q in kt:
+        if not q["tamam"]:
+            st.warning(f"Tutarlılık kontrolü kaldı: {q['ad']}. {q['detay']}")
     for m in kiyas.farklar(a):
         st.info(m, icon=":material/info:")
     sn = a["senaryo"]
     pl = {k_: sn[k_] for k_ in ("cekilme", "kirilim") if sn[k_]}
     sec = None
     if pl:
-        sec = st.segmented_control("Grafikte gösterilecek plan", list(pl), format_func=lambda q: pl[q]["ad"], default=next((q for q in pl if pl[q]["uygun"] and pl[q]["yakin"]), list(pl)[0]), key=f"kurum_plan_{sembol}")
-    st.iframe(grafik.html(a, 660, sec), height=670, alt=f"{a['ad']} grafiği: mumlar, ortalamalar, destek ve dirençler, yapı kırılımları, RSI ve MACD")
-    st.caption("Kesik oklar tahmin değil, koşuldur: fiyat o seviyeyi kapanışla geçerse bakılacak yer. Gri alan hissenin olağan hareket alanıdır.")
+        sec = st.segmented_control("Grafikte gösterilecek plan", ["motor", *pl], format_func=lambda q: "Motorun seçimi" if q == "motor" else pl[q]["ad"], default="motor", key=f"kurum_plan_{sembol}")
+        sec = None if sec == "motor" else sec
+    st.iframe(grafik.html(a, 700, sec), height=710, alt=f"{a['ad']} grafiği: mumlar, ortalamalar, destek ve dirençler, yapı kırılımları, RSI ve MACD")
+    st.caption("Ok tahmin değil, koşuldur: fiyat o seviyeyi günlük kapanışla geçerse bakılacak yer. Gri alan hissenin olağan hareket alanıdır. Bütün eski çizimler Katmanlar düğmesinde.")
     if pl:
         st.markdown("##### Alım ve satım yerleri")
         for c, p in zip(st.columns(len(pl)), pl.values()):
             with c:
-                _plan_karti(p, False)
+                _plan_karti(p, a["birincil"]["olasilik"] if p.get("calisti") and a["birincil"] else None)
         if not olasilik.kural_gecti("al"):
             st.caption(":material/info: Bu yerler grafiğe göre hesaplandı, kazandırdığı kanıtlanmadı: geçmişte bu kuralla yapılan alımlar rastgele alımdan iyi çıkmadı. Gözlem ve öğrenme için kullan.")
         st.session_state.setdefault(an, 100_000)
@@ -116,7 +132,10 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     st.markdown("##### Destekler ve dirençler")
     st.dataframe(_seviye_tablosu(a), hide_index=True, alt="Destek ve direnç bölgeleri, güçleri ve geçmiş dönme payları")
     if olasilik.sonuc() and not olasilik.guc_ise_yarar():
-        st.caption("Güç, seviyede kaç işaretin buluştuğunu söyler. Ölçümde güçlü seviye zayıftan ancak 2-4 puan daha çok döndü; güçlü yazması tutacağı anlamına gelmez.")
+        st.caption("Güç, seviyede kaç işaretin buluştuğunu söyler. Ölçümde güçlü seviye zayıftan ancak " + " / ".join(s(100 * q) for q in olasilik.sonuc()["t5"]["guclu_farki"]) + " puan daha çok döndü; güçlü yazması tutacağı anlamına gelmez.")
+    if olasilik.sonuc() and not olasilik.seviye_rastgeleden_iyi():
+        st.caption("**Döner / Kırar nasıl hesaplandı?** Geçmişte bu güçteki bölgelere değen fiyatın 10 gün içinde en az 1 günlük olağan hareket kadar geri dönme ya da bölgeyi kapanışla geçme payı. "
+                   "Aynı uzaklığa rastgele konan çizgilerde de pay aynı çıktı; bu yüzden yüzde o seviyeye özgü bir üstünlük değildir ve grafikte yazılmaz.")
     st.markdown("##### Ne olursa ne yaparım?")
     ay = {q["baslik"]: q for q in yorum.ayrinti(a)}
     dort = [("Olumlu senaryo (kırılım)", "Direnci kırarsa"), ("İşlem fırsatları (geri çekilme)", "Çalışan alım yeri" if (sn["cekilme"] or {}).get("calisti") else "Desteğe çekilirse"), ("Olumsuz senaryo", "Desteği kaybederse"), ("Yatay senaryo", "Arada kalırsa")]
@@ -137,6 +156,9 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
                 st.markdown(f"**{q['baslik']}**  \n{q['metin']}")
                 if q["kanit"]:
                     st.caption(q["kanit"])
+    with st.expander(f"Veri tutarlılığı kontrolü: {sum(q['tamam'] for q in kt)} / {len(kt)} geçti", icon=":material/rule:"):
+        for q in kt:
+            st.markdown(f"{':material/check:' if q['tamam'] else ':material/error:'} {q['ad']}" + (f" ({q['detay']})" if q["detay"] else ""))
     with st.expander("Bu motora ne kadar güvenebilirim?", icon=":material/fact_check:"):
         _guven()
 

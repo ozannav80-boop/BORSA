@@ -92,3 +92,17 @@ def test_veri_kontrol_bist_sicrama_ve_cift_tarih():
 
 def test_veri_kontrol_bos():
     assert veri.veri_kontrol(sabit_ohlcv().iloc[:0], "AAPL") == [("KRİTİK", "Veri yok.")]
+
+
+def test_canli_ekle():
+    """Günlük tablo son günü geç verse de anlık veriden tamamlanır; ölçek uyuşmazsa dokunulmaz."""
+    from datetime import date
+    i = pd.DatetimeIndex(["2026-12-17", "2026-12-18"], tz="Europe/Istanbul")
+    h = pd.DataFrame(dict(Open=[1.0, 2], High=[1.0, 2], Low=[1.0, 2], Close=[328.25, 347.5], Volume=[1.0, 2]), index=i)
+    c = dict(gun=date(2026, 12, 21), Open=349.75, High=354.25, Low=346.75, Close=351.0, Volume=9.0, saat="18:09", onceki=347.5)
+    x = veri.canli_ekle(h, c)
+    assert len(x) == 3 and x["Close"].iloc[-1] == 351.0 and len(h) == 2 and x.index.tz is not None
+    y = veri.canli_ekle(x, {**c, "Close": 352.0})
+    assert len(y) == 3 and y["Close"].iloc[-1] == 352.0
+    assert len(veri.canli_ekle(h, {**c, "onceki": 173.75})) == 2                 # bölünme ya da eksik gün
+    assert veri.canli_ekle(h, None) is h and len(veri.canli_ekle(h, {**c, "gun": date(2026, 12, 16)})) == 2

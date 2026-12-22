@@ -120,7 +120,7 @@ def main():
     puan = V.puanlar()
     L = list(KT.isler(V, puan, json.loads(KT.SONUC.read_text(encoding="utf-8"))["t2"]["gecti"]))
     out: dict = {}
-    with ProcessPoolExecutor() as ex:
+    with ProcessPoolExecutor(initializer=KT.v1) as ex:
         b = pd.DataFrame([r for q in ex.map(_benzer_satir, [(a[0], a[1], a[2], a[3], a[4], V.xu) for a in L]) for r in q])
         out["t7"] = benzer(b)
         print("T7", json.dumps(out["t7"]), flush=True)

@@ -133,7 +133,10 @@ def test_grafik_yalniz_motorun_fiyatlari():
     a = coz(seri("yukselen", tohum=8))
     v = grafik.veri(a)
     assert v["c"][-1] == round(a["fiyat"], 3) and len(v["sev"]) == len(a["seviyeler"]["direnc"]) + len(a["seviyeler"]["destek"])
-    assert "__VERI__" not in grafik.html(a) and "http" not in grafik.html(a)
+    h = grafik.html(a)
+    assert "__VERI__" not in h and "/*LIB*/" not in h and "<script src" not in h and "<link" not in h          # ağdan bir şey indirmez
+    for k in ("Seviyeler", "BOS / CHoCH", "Bollinger", "Hacim profili", "Akıllı para", "Formasyon", "VWAP", "Kanal", "Likidite", "Kaufman 21", "RSI", "MACD", "Trend çizgisi"):
+        assert f"'{k}'" in h, k                                                    # hiçbir katman düşmez
 
 
 def test_ayni_veri_ayni_sonuc():
@@ -237,3 +240,55 @@ def test_analist_okumasi_kusurlari():
             ck, c = a["senaryo"]["cekilme"], dict(sorular.cevaplar(a))
             if ck and ck.get("calisti") and ck["ro1"] < 1.5 and a["anlik"]:
                 assert f(ck["h2"]) in c["Şu anki fiyat alım için avantajlı mı?"]
+
+
+def test_ara_direnc_gorulur():
+    """TUPRS 22.12.2026: 5'er mumluk büyük tepe olmayan ama birkaç kez dönülen 350 çevresi haritada yoktu."""
+    from kurum import teknik as T
+    n = 320
+    c = np.full(n, 100.0) + np.sin(np.arange(n) / 9) * .4
+    for i in (250, 262, 275, 288, 301):                                          # iki yanında 2 mumluk ara tepeler: 105'ten dönüş, 3 gün sonra daha yüksek mum
+        c[i - 1:i + 2] = 103.2
+        c[i] = 104.6
+        c[i + 4] = 104.9 if i == 250 else c[i + 4]
+    d = pd.DataFrame(dict(Open=c, High=c + .4, Low=c - .6, Close=c, Volume=1e6), index=pd.bdate_range(end="2026-12-21", periods=n))
+    x = T.hazirla(d)
+    dr, _, _ = T.seviyeler(x, n - 1, T.ESIK[2][0])
+    assert any(b["alt"] <= 105.1 and b["ust"] >= 104.9 for b in dr), dr
+
+
+@pytest.mark.parametrize("tur", ["yukselen", "dusen", "yatay", "oynak"])
+def test_tek_birincil_senaryo(tur):
+    for t in range(1, 9):
+        a = coz(seri(tur, tohum=t))
+        b, k = a["birincil"], a["ikincil"]
+        assert b is None or a["okuma"]["ana"] >= 0 or b["yon"] < 0                # ana yön aşağıyken birincil hedef yukarı olamaz
+        assert not (b and k) or b["yon"] == -k["yon"]
+        assert b is None or b["iptal"] is None or (b["tetik"] - b["iptal"]) * b["yon"] > 0
+        v = grafik.veri(a)
+        assert (v["birincil"] or {}).get("tetik") == (b or {}).get("tetik") and not v["secili"]
+
+
+def test_kontrol_listesi_bozugu_yakalar():
+    from kurum import saglama
+    a = coz(seri("yukselen", tohum=2))
+    kal = lambda q, c=None: [z["ad"] for z in saglama.kontrol(q, c) if not z["tamam"]]
+    assert kal(a) == [] and len(saglama.kontrol(a)) >= 12
+    assert any("Ortalamalar" in z for z in kal({**a, "okuma": {**a["okuma"], "ort": {**a["okuma"]["ort"], "S200": a["fiyat"] * 1.4}}}))
+    assert any("Başlıktaki" in z for z in kal(a, dict(gun=a["tarih"].date(), Close=a["fiyat"] * 1.02)))
+    p = a["senaryo"]["kirilim"] or a["senaryo"]["cekilme"]
+    ad = "kirilim" if a["senaryo"]["kirilim"] else "cekilme"
+    assert any("Kazanç / risk" in z for z in kal({**a, "senaryo": {**a["senaryo"], ad: {**p, "ro": p["ro"] + 1}}}))
+    assert any("Sıra" in z for z in kal({**a, "senaryo": {**a["senaryo"], ad: {**p, "stop": p["giris"] * 1.01}}}))
+
+
+def test_anlik_cumle():
+    from kurum import anlik
+    a = coz(seri("yukselen", tohum=2))
+    ertesi = (a["tarih"] + pd.offsets.BDay(1)).date()
+    c = lambda p, g=ertesi: dict(gun=g, Close=p, saat="11:20")
+    assert anlik.cumle(a, c(a["fiyat"], a["tarih"].date())) is None and anlik.cumle(a, None) is None
+    b = a["yollar"].get("kirilim")
+    if b:
+        m = anlik.cumle({**a, "birincil": b}, c(b["tetik"] * 1.01))
+        assert "ancak günlük kapanışla" in m and "11:20" in m

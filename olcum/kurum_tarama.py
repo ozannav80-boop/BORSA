@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from kurum import grafik, motor, temel, temel_yorum, yorum
+from kurum import grafik, motor, saglama, temel, temel_yorum, yorum
 from kurum.veri_motoru import adima_yuvarla
 
 SAYI = re.compile(r"(?<![\w,.%−+-])(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)(?![\w%.,]*\d)")
@@ -92,6 +92,8 @@ def denetle(a: dict) -> list[str]:
     ekle(k["karar"] == "AL" and o["ana"] < 1, "ana yön yukarı değilken AL")
     if sn["once"]:
         ekle(abs(sn["once"]["ust"] + sn["once"]["alt"] + sn["once"]["hic"] - 1) > .01, "olasılıklar 1 etmiyor")
+    for q in saglama.kontrol(a):
+        ekle(not q["tamam"], f"kontrol listesi: {q['ad']}")
     ks, ay = yorum.kisa(a), yorum.ayrinti(a)
     n = yorum._kelime(ks)
     ekle(not 38 <= n <= 58, f"kısa yorum {n} kelime")

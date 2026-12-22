@@ -278,13 +278,13 @@ def hisse_isi(arg):
 
 
 def guc_sinifi(p):
-    return 2 if p >= 3 else 1 if p >= 1.5 else 0
+    return int(np.searchsorted(T.ESIK[T.SURUM][1:], p, side="right"))
 
 
 def seviye_olaylari(x, i, h, l, c, a, dn):
     """T5: her yanda en yakın 5 bölge (puan >= 0,75). deg: 20 günde değdi mi; son: 0 döndü, 1 kırıldı, 2 kararsız, -1 değmedi/izlenemedi."""
     out = []
-    dr, ds, _ = T.seviyeler(x, i, 0.75)
+    dr, ds, _ = T.seviyeler(x, i, T.ESIK[T.SURUM][0])
     for yn, bs in ((1, dr[:5]), (-1, ds[:5])):
         for b in bs:
             yakin, uzak = (b["alt"], b["ust"]) if yn > 0 else (b["ust"], b["alt"])
@@ -411,6 +411,11 @@ def isler(V, puan, uclu):
         yield s, d, V.k[s].reindex(d.index), V.sup[s], uye, [kay.get(j) for j in yer], None
 
 
+def v1():
+    """İşlem havuzunun başlangıcı: bu rapor (RAPOR_39) seviye sürümü 1 ile ölçüldü; sürüm 2 kurum_v2.py'dedir."""
+    T.SURUM = 1
+
+
 def main():
     V = Veri()
     print("hisse", len(V.d), "bilanço olayı", len(V.kz), V.kz["sembol"].nunique(), flush=True)
@@ -419,7 +424,7 @@ def main():
     print("T1", json.dumps(out["t1"], default=str)[:3000], flush=True)
     out["t2"] = t2(V, puan)
     print("T2", json.dumps(out["t2"], default=str)[:4000], flush=True)
-    with ProcessPoolExecutor() as ex:
+    with ProcessPoolExecutor(initializer=v1) as ex:
         r = list(ex.map(hisse_isi, isler(V, puan, out["t2"]["gecti"])))
     al, hafta, sen, sev, bant = (pd.DataFrame([e for q in r for e in q[k]]) for k in range(5))
     al.to_parquet(TEMEL / "kurum_al.parquet")

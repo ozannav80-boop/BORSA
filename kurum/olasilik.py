@@ -1,5 +1,6 @@
 """Olasılık: yalnız olcum/kurum_testi.py'de ölçülüp GEÇEN tablolar okunur. Geçmeyen tablo için sayı ÜRETİLMEZ (None döner).
 
+Dosya: olcum/kurum_v2.py (seviye sürümü 2, PLAN.md 50); T1, T2, T6 kurum_testi.py'den taşınır.
 T4: 20 günde önce üst mü alt seviyeye mi değer. T5: seviyeye değme ve değince dönme. T6: olağan fiyat bandı.
 """
 from __future__ import annotations
@@ -10,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-DOSYA = Path(__file__).resolve().parent.parent / "olcum" / "sonuclar" / "kurum.json"
+DOSYA = Path(__file__).resolve().parent.parent / "olcum" / "sonuclar" / "kurum_v2.json"
 
 
 @lru_cache(maxsize=1)
@@ -53,6 +54,11 @@ def kural_gecti(ad: str) -> bool:
 
 def guc_ise_yarar() -> bool:
     return bool(sonuc().get("t5", {}).get("guclu_daha_cok_doner"))
+
+
+def seviye_rastgeleden_iyi() -> bool:
+    """T8c: gerçek bölge, aynı uzaklıktaki sahte bölgeden belirgin daha çok mu döndü."""
+    return bool(sonuc().get("t8c", {}).get("gecti"))
 
 
 def bant_gecti(gun: int) -> bool:

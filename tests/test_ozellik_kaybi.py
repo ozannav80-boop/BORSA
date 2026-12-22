@@ -21,6 +21,7 @@ def _ekran(sembol):
     P.haberleri_yukle = lambda s: []
     P.google_haber = lambda *a, **k: []
     P.saatlik_yukle = lambda s: None
+    P.canli_gun = lambda s: None
     st.session_state.setdefault("sembol_girdi", sembol.replace(".IS", ""))
     P.main()
 

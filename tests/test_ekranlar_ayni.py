@@ -111,6 +111,7 @@ def _ekran(sembol, gorunum, kip):
     P.haberleri_yukle = lambda s: []
     P.google_haber = lambda *a, **k: []
     P.saatlik_yukle = lambda s: None
+    P.canli_gun = lambda s: None
     son = M.onbellek_yukle(sembol).index[-1].date()
     P._ens.beklenen_son_kapanis = lambda *a, **k: son
     if kip == "celiski":
@@ -130,7 +131,7 @@ def ekran(veri):
     import analiz_ekran as A_
     import motor_liste as ML
     import yatirim_paneli as P
-    ad = ("yukle_varlik", "benchmark_yukle", "haberleri_yukle", "google_haber", "saatlik_yukle")
+    ad = ("yukle_varlik", "benchmark_yukle", "haberleri_yukle", "google_haber", "saatlik_yukle", "canli_gun")
     eski = {k: getattr(P, k) for k in ad}
     b, o, c = P._ens.beklenen_son_kapanis, ML.oku, A_.celiski_kaydet
 

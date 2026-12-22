@@ -1627,6 +1627,9 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **T8d** AL kuralı ve UZAK DUR: madde 47 T3 şartları aynen. AL geçse bile canlı defter ve kullanıcı onayı olmadan ekranda AL yazmaz. T4 şartı aynen.
     - **Ekran:** v2 harita olarak her durumda gösterilir (kullanıcı isteği); yukarıdaki sonuçlar yanında yazılır. Canlı defterin sürümü "kurum-v2" olur
       (v1 ile hiç satır yazılmadı). Ağırlık ve eşik oynatılmaz.
+    - **Sonuç (22.12.2026):** T8a GEÇTİ (sapma 3,0 / 2,7 puan). T8b GEÇMEDİ (fark 1,6 / 1,9 / 1,4 puan). **T8c GEÇMEDİ:** dönme payı gerçek %36,7 / 37,5 / 36,1,
+      sahte %36,7 / 38,2 / 36,0; v1'de de aynı (%35,9 / 36,5 / 35,1; sahte %35,9 / 36,8 / 34,9). Yani seviyeler rastgele yerden iyi değil. T8d: AL GEÇMEDİ
+      (R −0,04 / −0,05 / −0,34; kontrol +0,10 / +0,07 / +0,15), UZAK DUR GEÇTİ (değişmedi). T4 GEÇTİ. Yüzdeler grafikten kalktı, tabloda açıklamasıyla durur.
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
