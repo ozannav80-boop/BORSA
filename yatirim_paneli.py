@@ -6193,7 +6193,7 @@ def _on_yukle(isler):
         except Exception:
             pass
 
-    ex = ThreadPoolExecutor(max_workers=8, thread_name_prefix="on_yukle")
+    ex = ThreadPoolExecutor(max_workers=12, thread_name_prefix="on_yukle")
     isler_ = [ex.submit(calis, fn, args) for fn, *args in isler]
     ex.shutdown(wait=False)
     return isler_
@@ -6203,6 +6203,15 @@ def _on_yukle_bekle(isler, sure=25):
     from concurrent.futures import wait
     if isler:
         wait(isler, timeout=sure)
+
+
+def _teknik_istekleri(sembol):
+    """Teknik bölümünün ağ istekleri: aynı önbellekli çağrılar, sayfa başında öbürleriyle birlikte başlatılır (sonuç değişmez, bekleme kısalır)."""
+    from kurum.canli import sektor_endeksi
+    from kurum.ekran import _saatlik
+    kiyas, sk = MOTOR_ENDEKS[sembol.endswith(".IS")], sektor_endeksi(sembol) if sembol.endswith(".IS") else None
+    adlar = [sembol, kiyas] + ([sk[0]] if sk else [])
+    return [(_saatlik, sembol)] + [(fn, a) for a in adlar for fn in (ham_fiyat, canli_gun)] + [(benchmark_yukle, t) for t, _, _ in _etk.adaylar(sembol) if t != kiyas]
 
 
 def karar_verisi(mk, sembol, hist, dtum, vturu, info=None):
@@ -7490,7 +7499,7 @@ def main():
     # Ana veriyi beklemeden başlayabilecek istekler (endeks, Yahoo haberleri, 60 dk veri)
     haber_sembol = SENTETIK.get(sembol, (sembol,))[0]
     on = _on_yukle([(haberleri_yukle, haber_sembol)] + ([(benchmark_yukle, MOTOR_ENDEKS[sembol.endswith(".IS")]),
-                                                        (saatlik_yukle, sembol)] if vturu == "hisse" else []))
+                                                        (saatlik_yukle, sembol)] + (ha.guvenli(lambda: _teknik_istekleri(sembol)) or []) if vturu == "hisse" else []))
     hist, v = yukle_varlik(sembol)
     if (hist is None or hist.empty) and tur_sec.startswith("Hisse") and "." not in sembol and sembol.isalnum():
         h2, v2 = yukle_varlik(sembol + ".IS")          # bilinmeyen BIST kodu: .IS ile bir kez daha dene

@@ -31,7 +31,8 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] E1 Plan hesaplarını (giriş, stop, hedef, kazanç/risk, lot) ayrı bir hesapla denetle
 - [x] E2 Haftalık/aylık okuma ve formasyonları ham veriden denetle
 - [ ] E3 Seans açıkken (10:00 sonrası) canlı mumu, açık mum uyarısını ve fiyat tazelenmesini gerçek ekranda dene
-- [ ] E4 Hisse sayfasının ilk açılış hızına bak
+- [x] E4 Hisse sayfasının ilk açılış hızına bak
+- [ ] E5 Analist anlatımını hisse hisse oku, bozuk ya da tekrarlı cümleleri düzelt
 - [ ] D1 Son tam test, son tarama, özet
 
 ## Kayıtlar
@@ -142,4 +143,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Haftalık, aylık ve günlük yön 535 kez ayrı hesapla karşılaştırıldı, hepsi aynı. Formasyonlar gözle denetlendi: eğimli kanala 'yatay' denmesi, öncesinde trend olmayan omuz baş omuz ve hedefi çoktan görülmüş formasyonun haber gibi yazılması düzeldi.
 - Test/hata durumu: Bütün testler: 942 geçti, 14 atlandı.
 - Sonraki 1 adım: E4: hisse sayfasının ilk açılış hızı (borsa açılınca E3).
+- Durum: CONTINUE
+
+### Tur 18 (09:28)
+- Yapılan iş: Hisse sayfasının ağ istekleri artık aynı anda başlıyor; ilk açılış yaklaşık 17 saniyeden 10-11 saniyeye indi (kalanı Yahoo'nun cevap süresi).
+- Test/hata durumu: Bütün testler: 942 geçti, 14 atlandı; KCHOL, NVDA, CVKMD ekranları temiz.
+- Sonraki 1 adım: E5: analist anlatımını hisse hisse oku; 10:15 sonrası E3 (seans içi).
 - Durum: CONTINUE
