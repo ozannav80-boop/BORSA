@@ -24,8 +24,8 @@ def belirle(ana: int, kisa: int, tr: dict, yp: dict, oy: dict) -> dict:
         k, n = ("duzeltme", "ana yön yukarı ama fiyat kısa ortalamaların altında") if kisa < 0 else ("guclu_yukselis", "ana yön yukarı ve trend güçlü") if guclu and tr["di_fark"] > 0 \
             else ("zayif_yukselis", "ana yön yukarı ama trend gücü düşük")
     elif ana < 0:
-        k, n = ("tepki", "ana yön aşağı, fiyat kısa ortalamaların üstüne çıktı") if kisa > 0 else ("guclu_dusus", "ana yön aşağı ve satış baskısı güçlü") if guclu and tr["di_fark"] < 0 \
-            else ("zayif_dusus", "ana yön aşağı ama satış baskısı zayıflıyor")
+        k, n = ("tepki", "ana yön aşağı, fiyat kısa ortalamaların üstüne çıktı") if kisa > 0 else ("guclu_dusus", "ana yön aşağı ve düşüş trendi güçlü") if guclu and tr["di_fark"] < 0 \
+            else ("zayif_dusus", "ana yön aşağı ama trend gücü düşük")
     elif kisa > 0 and yp["gunluk"]["yon"] > 0:
         k, n = "yukari_aday", "günlük yapı yukarı döndü ama uzun vadeli yön henüz onaylamadı"
     elif kisa < 0 and yp["gunluk"]["yon"] < 0:

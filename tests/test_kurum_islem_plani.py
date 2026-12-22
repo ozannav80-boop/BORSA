@@ -91,7 +91,7 @@ def test_plan_ile_yorum_celismez(analizler):
         elif not pl and a["karar"]["karar"] == "BEKLE":
             n["bos"] += 1
             assert "kırılım onayını" not in k
-    assert n["plan"] >= 10 and n["uzak"] >= 5 and n["dar"] and n["gec"], n
+    assert n["plan"] >= 10 and n["uzak"] >= 5 and n["dar"] and not n["gec"], n                      # 22.12.2026: uyarı fiyatı artık hiçbir planın stopunun altına düşmez
 
 
 def test_fiyata_esit_destek_yanlis_uyari_vermez():

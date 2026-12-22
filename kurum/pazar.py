@@ -4,6 +4,7 @@ Etkin pazar iş parçacığına özeldir (Streamlit'te iki kullanıcı birbirini
 """
 from __future__ import annotations
 
+import math
 import re
 from contextvars import ContextVar
 from functools import wraps
@@ -18,15 +19,18 @@ PAZAR = {
                 not_="Bu motorun yön sözleri 101 ABD hissesinde sınandı ve tutmadı: aşağı yönlü denen hisseler geride kalmadı. Yalnız grafik okumasıdır."),
     "ons": dict(kod="ons", para="dolar", birim="dolar", endeks=None, evren=None, olculdu=False),
     "gram": dict(kod="gram", para="TL", birim="lira", endeks=None, evren=None, olculdu=False),
+    # 7/24 piyasa: hafta pazar biter, gün 03.00'te (00:00 UTC) kapanır, adet kesirli olabilir; günlük hacim vardır ama saatlik hacim güvenilmez
+    "kripto": dict(kod="kripto", para="dolar", birim="dolar", endeks=None, evren=None, olculdu=False, hacim=True, kesirli=True,
+                   not_="Bu motorun kuralları yalnız BIST'te sınandı, kriptoda sınanmadı. Yalnız grafik okumasıdır."),
 }
 SINANMADI = "Bu motorun kuralları yalnız BIST'te sınandı, burada sınanmadı. Yalnız grafik okumasıdır."
 _ETKIN: ContextVar[str] = ContextVar("kurum_pazar", default="bist")
 
 
 def bul(sembol: str) -> str:
-    """Sembolden pazar kodu. Altın ve gümüş dışındaki emtia, döviz ve kripto kapsam dışıdır; onlar için motor çağrılmaz."""
+    """Sembolden pazar kodu. Altın ve gümüş dışındaki emtia ile döviz kapsam dışıdır; onlar için motor çağrılmaz."""
     s = (sembol or "").upper()
-    return "gram" if s.startswith("GRAM-") else "ons" if s.endswith("=F") else "bist" if s.endswith(".IS") or not s else "abd"
+    return "gram" if s.startswith("GRAM-") else "ons" if s.endswith("=F") else "kripto" if s.endswith(("-USD", "-USDT")) else "bist" if s.endswith(".IS") or not s else "abd"
 
 
 def ayarla(kod: str | dict) -> dict:
@@ -40,8 +44,26 @@ def etkin() -> dict:
     return PAZAR[_ETKIN.get()]
 
 
+def hacimli() -> bool:
+    """Bu pazarda günlük hacim okunabilir mi? Altın ve gümüşte hayır."""
+    return bool(etkin().get("hacim", etkin()["endeks"]))
+
+
+def _kripto_hane(fiyat: float) -> int:
+    """Kripto fiyatının ondalık sayısı: 45.712 / 1.485,7 / 57,45 / 7,542 / 0,7497 / 0,04741. Küçük fiyatta en az dört anlamlı basamak kalır."""
+    v = abs(fiyat)
+    return 0 if v >= 10_000 else 1 if v >= 1_000 else 2 if v >= 10 or v == 0 else 3 - math.floor(math.log10(v))
+
+
+def hane(fiyat: float) -> int:
+    """Fiyatın ekranda kaç ondalıkla yazılacağı."""
+    return _kripto_hane(fiyat) if _ETKIN.get() == "kripto" else 2
+
+
 def fiyat_adimi(fiyat: float) -> float:
-    """BIST'te resmî tablo; ABD hissesi, ons ve gramda 0,01 (1'in altındaki fiyatta 0,0001)."""
+    """BIST'te resmî tablo; ABD hissesi, ons ve gramda 0,01 (1'in altındaki fiyatta 0,0001); kriptoda fiyatın büyüklüğüne göre."""
+    if _ETKIN.get() == "kripto":
+        return 10.0 ** -_kripto_hane(fiyat)
     return _bist_adimi(fiyat) if _ETKIN.get() == "bist" else 0.01 if fiyat >= 1 else 0.0001
 
 
@@ -55,6 +77,11 @@ def net_getiri(giris: float, cikis: float) -> float:
 # BIST için yazılmış cümleler öteki pazarlarda bu karşılıklarla okunur; BIST metni hiç değişmez
 _PARA = [("lirasıyla", "dolarıyla"), ("liradan", "dolardan"), ("liraya", "dolara"), ("lirası", "doları"), ("lira", "dolar"), (" TL", " dolar")]
 _HACIMSIZ = [("hacimli bir günlük kapanış", "günlük kapanış"), ("hacimli bir kapanış", "kapanış"), ("hacimli kapanış", "kapanış"), (" ve ortalamanın en az 1,2 katı hacim", "")]
+_GUN724 = [("Kurala göre giriş ertesi açılıştır, ", "Kurala göre giriş yeni günün başındadır (03.00), "), ("iriş ertesi açılıştır, ", "iriş yeni günün başındadır (03.00), "), ("giriş ertesi açılış, ", "giriş yeni günün başında (03.00), "),
+           ("Fiyat stopun altında açılırsa", "Fiyat hızlı düşüp stopu atlarsa"), ("ertesi açılış", "yeni günün başında (03.00) fiyat"), ("üstünde açılırsa", "üstündeyse"), ("Sonraki seansta", "Yeni günde"),
+           ("işlem gününün", "günün"), ("işlem günü", "gün"), ("dünkü kapanışa", "son günlük kapanışa"),
+           ("on bir yılda", "on 250 günde"), ("on bir yılın", "on 250 günün"), ("bir yılın", "son 250 günün"), ("bir yıldan eski", "250 günden eski")]      # 250 mum borsada bir yıl, kriptoda sekiz aydır
+KRIPTO_AD = {"BTC": "Bitcoin", "ETH": "Ethereum", "SOL": "Solana", "DOGE": "Dogecoin", "ADA": "Cardano", "AVAX": "Avalanche", "LINK": "Chainlink", "LTC": "Litecoin"}
 VARLIK_AD = {"GC=F": "Ons altın", "SI=F": "Ons gümüş", "GRAM-ALTIN": "Gram altın", "GRAM-GUMUS": "Gram gümüş"}
 _ALTIN = [("Hissenin ", "Fiyatın "), ("bu hissenin", "bunun"), ("Bu hissenin", "Bunun"), ("hissenin", "fiyatın"), ("Hisse ", "Fiyat "), ("hisseyi", "bunu"), ("hisselerin", "varlıkların"), ("hisseler", "varlıklar"), ("hisse ", "varlık "), ("hisse", "varlık")]
 
@@ -71,7 +98,7 @@ def uyarla(m: str) -> str:
     if p["endeks"]:
         m = m.replace("BIST 100", p["endeks"])
     else:
-        for a, b in _HACIMSIZ + _ALTIN:                                           # altın ve gümüşte güvenilir hacim yok
+        for a, b in ([] if hacimli() else _HACIMSIZ) + (_GUN724 if p["kod"] == "kripto" else []) + _ALTIN:      # altın ve gümüşte güvenilir hacim yok
             m = m.replace(a, b)
     return m
 

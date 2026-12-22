@@ -5,7 +5,7 @@ import math
 
 from kurum.teknik import RO_MIN
 from kurum.veri_motoru import adima_yuvarla
-from kurum.pazar import fiyat_adimi, net_getiri
+from kurum.pazar import etkin, fiyat_adimi, net_getiri
 from olcum.maliyet import KOMISYON
 
 RISK_PAY, POZ_SINIR = 0.01, 0.20             # işlem başına sermayenin %1'i; tek hisseye en çok %20
@@ -33,7 +33,10 @@ def plan(kod: str, p: dict, fiyat: float, atr: float, sermaye: float = 100_000.0
     ku = float(net_getiri(ust, zk))                                                  # izin verilen EN GEÇ girişteki kayıp: lot buna göre, %1 sözü her girişte tutar
     ro1, ro2 = k1 / -ka if ka < 0 else 0.0, 0.5 * (k1 + k2) / -ka if ka < 0 else 0.0
     uz = tetik / fiyat - 1
-    lot = max(0, min(math.floor(sermaye * RISK_PAY / (ust * -ku)), math.floor(sermaye * POZ_SINIR / ust))) if ku < 0 else 0
+    mal = (ust + fiyat_adimi(ust)) * (1 + KOMISYON)                                  # bir lotun kayma ve komisyonlu maliyeti: kayıp oranı buna göredir (ADESE 0,43 TL: %1 yerine %1,02 çıkıyordu)
+    kes = (10_000 if ust >= 100 else 100 if ust >= 1 else 1) if etkin().get("kesirli") else 1      # kriptoda kesirli adet: 100.000 dolarla 0,44 Bitcoin alınabilir
+    lot = max(0, min(math.floor(kes * sermaye * RISK_PAY / (mal * -ku)), math.floor(kes * sermaye * POZ_SINIR / ust))) if ku < 0 else 0
+    lot = lot / kes if kes > 1 else lot
     neden = None
     if not zk < giris < h1:
         neden = "ilk hedef girişe çok yakın"
@@ -41,4 +44,4 @@ def plan(kod: str, p: dict, fiyat: float, atr: float, sermaye: float = 100_000.0
         neden = f"1 lira riske yalnız {max(ro2, 0):.1f} lira kazanç yeri var".replace(".", ",")
     yakin = abs(uz) <= UZAK_YUZDE and abs(tetik - fiyat) <= UZAK_ATR * atr
     return dict(kod=kod, ad=AD[kod], tetik=tetik, giris=giris, giris_ust=ust, stop=zk, h1=h1, h2=h2, ro1=ro1, ro=ro2, uygun=neden is None, neden=neden, yakin=yakin, uzaklik=uz,
-                kayip=ka, kazanc1=k1, kazanc2=k2, masraf=2 * KOMISYON + 2 * fiyat_adimi(giris) / giris, lot=lot, en_cok_kayip=lot * ust * -ku, ilk_dar=ro1 < 1, sermaye=sermaye, h1_ara=bool(p.get("acik")))
+                kayip=ka, kazanc1=k1, kazanc2=k2, masraf=2 * KOMISYON + 2 * fiyat_adimi(giris) / giris, lot=lot, en_cok_kayip=lot * mal * -ku, ilk_dar=ro1 < 1, sermaye=sermaye, h1_ara=bool(p.get("acik")))

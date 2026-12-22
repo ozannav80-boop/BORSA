@@ -1,11 +1,21 @@
 """Türkçe sayı yazımı (tek yer)."""
 from __future__ import annotations
 
+from kurum import pazar
+
 
 def f(v: float) -> str:
     """Fiyat: 1.234,50 biçimi; gereksiz ondalık yazılmaz."""
-    s = f"{v:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    n = pazar.hane(v)                                                             # yalnız kriptoda 2'den farklıdır
+    s = f"{v:,.{n}f}".replace(",", "_").replace(".", ",").replace("_", ".")
     return s[:-3] if s.endswith(",00") else s
+
+
+def adet(v: float) -> str:
+    """Lot ya da adet: tam sayı, kriptoda kesirli (0,4444)."""
+    if v == int(v):
+        return f"{int(v):,}".replace(",", ".")
+    return f"{v:,.4f}".rstrip("0").replace(",", "_").replace(".", ",").replace("_", ".")
 
 
 def y(v: float, n: int = 0, isaret: bool = False) -> str:

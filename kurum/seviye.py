@@ -52,7 +52,6 @@ def kart(x: pd.DataFrame, i: int, b: dict, yn: int, haftalik: list[float], prof:
     r = x.iloc[i]
     c, a = float(r["Close"]), float(r["ATR"])
     g = x.iloc[max(0, i - T.PENCERE):i + 1]
-    d = _dokunus(g, b["alt"], b["ust"], a, yn)
     yakin = b["alt"] if yn > 0 else b["ust"]
     neden = list(b["neden"])
     hft = any(b["alt"] <= z <= b["ust"] for z in haftalik)                        # yalnız bölgenin içindeki haftalık dönüş; geniş pay hemen her bölgeyi işaretliyordu
@@ -63,12 +62,12 @@ def kart(x: pd.DataFrame, i: int, b: dict, yn: int, haftalik: list[float], prof:
             if b["alt"] - .25 * a <= z <= b["ust"] + .25 * a:
                 neden.append(ad)
     s = guc_sinifi(b["puan"])
-    al, us = (adima_yuvarla(b["alt"], -1), adima_yuvarla(b["ust"], 1)) if yuvarla else (b["alt"], b["ust"])
+    # desteğin üst kenarı aşağı yuvarlanır: geri çekilme planının giriş fiyatı da öyledir, ekranda ikisi aynı sayı olur (22.12.2026: 5.939,99 desteği, 5.939,98 giriş)
+    al, us = (adima_yuvarla(b["alt"], -1), adima_yuvarla(b["ust"], 1 if yn > 0 else -1)) if yuvarla else (b["alt"], b["ust"])
     if yuvarla and yn > 0 and al <= c:                                          # yuvarlama bölgeyi fiyatın öbür yanına taşımasın
         al = adima_yuvarla(b["alt"], 1)
-    if yuvarla and yn < 0 and us > c:
-        us = adima_yuvarla(b["ust"], -1)
     al, us = min(al, us), max(al, us)
+    d = _dokunus(g, al, us, a, yn)                                               # sayım ekranda yazan bölgeyle yapılır: grafikten elle sayan aynı sayıyı bulur
     return dict(alt=al, ust=us, merkez=(al + us) / 2, yon=yn, uzaklik=yakin / c - 1, atr_uzaklik=abs(yakin - c) / a, puan=b["puan"], sinif=s, guc=GUC[s], eski=bool(b.get("eski")), neden=list(dict.fromkeys(neden)), haftalik=hft, **d,
                 gecerli="taze" if d["son"] is not None and (x.index[i] - d["son"]).days <= 90 else "eski" if d["son"] is not None else "henüz sınanmadı")
 
@@ -117,7 +116,13 @@ def harita(x: pd.DataFrame, i: int | None = None, prof: dict | None = None, yuva
     for v, y in ((w["High"], 1), (w["Low"], -1)):
         s = v * y
         hz += v[(s == s.rolling(5, center=True).max())].tolist()
-    d, s = [kart(x, i, b, 1, hz, prof, yuvarla) for b in dr[:EN_COK]], [kart(x, i, b, -1, hz, prof, yuvarla) for b in ds[:EN_COK]]
+    orta = T.ESIK[T.SURUM][1]
+
+    def sec(bs: list[dict]) -> list[dict]:
+        """En yakın 5 bölge; planın dayandığı ilk orta/güçlü bölge daha uzaktaysa o da listede olur, yoksa plan ekranda olmayan bir yere kurulmuş görünür (ons gümüş 21.12.2026: 57,25)."""
+        k = bs[:EN_COK]
+        return k if any(b["puan"] >= orta for b in k) else k + [b for b in bs[EN_COK:] if b["puan"] >= orta][:1]
+    d, s = [kart(x, i, b, 1, hz, prof, yuvarla) for b in sec(dr)], [kart(x, i, b, -1, hz, prof, yuvarla) for b in sec(ds)]
     if not yuvarla:
         return dict(direnc=d, destek=s)
     # fiyatın iki katından yukarıdaki ya da yarısından aşağıdaki yer bugünün haritası değildir (RALYH 400'den 4'e indi, 5,66'da 165 "direnç" görünüyordu)

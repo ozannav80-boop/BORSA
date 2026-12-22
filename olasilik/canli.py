@@ -106,7 +106,8 @@ def kart(sembol, d, xu, model, evren_tablo=None, ilk5=False, likit=True, frenk=N
     if not onayli:
         neden.append("Olasılık modeli geçmiş testte tabandan ayrışmadı (HARİTA)")
     if m.esik is not None and p < m.esik:
-        neden.append(f"Olasılık eşiğin altında (%{p * 100:.0f} < %{m.esik * 100:.0f})")
+        n_ = next((k for k in (0, 1, 2) if f"{p * 100:.{k}f}" != f"{m.esik * 100:.{k}f}"), 2)      # "%41 < %41" yazılmasın
+        neden.append(f"Olasılık eşiğin altında (%{p * 100:.{n_}f} < %{m.esik * 100:.{n_}f})".replace(".", ","))
     if benzer_R is not None and benzer_R <= 0:
         neden.append("Benzer geçmiş durumlarda maliyet sonrası beklenen değer ≤ 0")
     if not likit:

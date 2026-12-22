@@ -103,7 +103,8 @@ def _anlik(a: dict) -> dict | None:
     st, at = asg["tetik"], a["okuma"]["atr"]                                      # yorumdaki ilk uyarı yeri: tek ve aynı fiyat
     if f - st < .6 * at:                                                          # uyarı çok yakınsa riski küçük göstermesin: bir sonraki destek, yoksa bir günlük oynama
         st = next((b["alt"] for b in a["seviyeler"]["destek"] if f - b["alt"] >= .6 * at), veri_motoru.adima_yuvarla(f - at, -1))
-    return dict(kazanc=dr["alt"] / f - 1, kayip=1 - st / f, hedef=dr["alt"], stop=st, oran=max(0.0, dr["alt"] - f) / (f - st))
+    ilk = a["seviyeler"]["direnc"][0]                                             # hesap ilk BELİRGİN dirence göredir; ondan önceki ara direnç gizlenmez (NVDA 21.12.2026: %1,9 yukarıda ara direnç varken "ilk dirence %20,9 yer" yazıyordu)
+    return dict(ara=ilk if ilk is not dr else None, kazanc=dr["alt"] / f - 1, kayip=1 - st / f, hedef=dr["alt"], stop=st, oran=max(0.0, dr["alt"] - f) / (f - st))
 
 
 def _senaryolar(a: dict) -> dict:
@@ -123,12 +124,12 @@ def _senaryolar(a: dict) -> dict:
         # tek "bozulma" fiyatı: bu desteğe kurulan geri çekilme planının stopu ile aynıdır
         # UZAK DUR'da plan yoktur, stop da yoktur: destek kendi alt kenarında kaybedilir (GUBRF 22.12.2026: 244,30 yerine %11 aşağıdaki 232,60 yazıyordu)
         kayip = min(ds[0]["alt"], pl["cekilme"]["stop"]) if "cekilme" in pl and a["karar"]["karar"] != "UZAK DUR" else ds[0]["alt"]
-        alt = [b for b in sv["destek"] if b["ust"] < ds[0]["alt"] - .5 * at]
+        alt = [b for b in sv["destek"] if b["ust"] < ds[0]["alt"] - 1e-9]                 # hemen alttaki destek de destektir, atlanmaz (THYAO 16.12.2025: 271,50 altında 266,50–269,25 varken 249,20 yazıyordu)
         erken = bool(alt and alt[0]["ust"] > kayip - .75 * at)                       # stopun hemen altında başka destek var: ilk uyarı bölgenin alt kenarı
         kayip = ds[0]["alt"] if erken else kayip
         # fiyat ile asıl destek arasındaki en yakın ara destek: ilk uyarı orada verilir, uzak desteğe atlanmaz
         ara = next((b for b in sv["destek"] if b["sinif"] == 0 and b["ust"] <= f and f - b["alt"] >= ERKEN * at and b["alt"] > ds[0]["ust"] + .25 * at), None)
-        asagi = dict(kayip=kayip, uyari=erken, bolge=ds[0], sonraki=alt[0] if alt else next((b for b in sv["destek"] if b["ust"] < kayip - 1e-9), None), ara=ara)      # hemen alttaki yer de destektir (EUPWR 16.11.2026: 30,26 altında 30)
+        asagi = dict(kayip=kayip, uyari=erken, bolge=ds[0], sonraki=next((b for b in sv["destek"] if b["ust"] < kayip - 1e-9), None), ara=ara)
     neden = []
     if a["karar"]["karar"] != "AL":
         if dr and ds:
@@ -167,7 +168,7 @@ def _yakin_plan(a: dict) -> dict | None:
         return None
     calisti = bool(dun and o["dusuk"] <= dun["giris"] < o["fiyat"] and o["yesil"] and abs(dun["giris"] - p["giris"]) < 1e-9)
     return {**r, "h3": None, "kuruldu": x.index[p["kuruldu"]], "kalan": teknik.YAKIN_GUN - (n - 1 - p["kuruldu"]), "son_calisti": calisti,
-            "bolge": dict(alt=veri_motoru.adima_yuvarla(p["bolge"]["alt"], -1), ust=veri_motoru.adima_yuvarla(p["bolge"]["ust"], 1))}
+            "bolge": dict(alt=veri_motoru.adima_yuvarla(p["bolge"]["alt"], -1), ust=veri_motoru.adima_yuvarla(p["bolge"]["ust"], -1))}
 
 
 def _yol(yon: int, tur: str, ad: str, kosul: str, tetik: float, hedef: list, iptal: float | None, iptal_yon: int, p: dict | None = None, ol: dict | None = None) -> dict:
@@ -216,11 +217,11 @@ def _yollar(a: dict) -> tuple[dict | None, dict | None, dict]:
         yk = [b["alt"] for b in a["seviyeler"]["destek"] if f - b["alt"] <= 2.5 * at] + [son10]
         if min(yk) < f and f - min(yk) <= 2.5 * at:
             t_ = min(yk)
-            asa = {**asa, "tetik": t_, "kosul": f"{F(t_)} altında günlük kapanış", "hedef": [next((b["ust"] for b in a["seviyeler"]["destek"] if b["ust"] <= t_ - .5 * at), asa["tetik"])]}
+            asa = {**asa, "tetik": t_, "kosul": f"{F(t_)} altında günlük kapanış", "hedef": [next((b["ust"] for b in a["seviyeler"]["destek"] if b["ust"] < t_ - 1e-9), asa["tetik"])]}
     ic = next((b for b in a["seviyeler"]["destek"] if b["alt"] < asa["tetik"] <= b["ust"]), None)
     if ic:                                                                      # tetik desteğin içindeyse kayıp sayılmaz: bölgenin alt kenarı beklenir (DOAS 22.12.2026: 101,30–103 içindeyken 102,90)
         t_ = ic["alt"]
-        sr_ = next((b["ust"] for b in a["seviyeler"]["destek"] if b["ust"] < t_ - .25 * at), None)
+        sr_ = next((b["ust"] for b in a["seviyeler"]["destek"] if b["ust"] < t_ - 1e-9), None)
         asa = {**asa, "tetik": t_, "kosul": f"{F(t_)} altında günlük kapanış", "hedef": [sr_] if sr_ is not None else []}
     for q in (asa, kir):
         if q and q["hedef"]:
@@ -289,7 +290,7 @@ def _eksik(a: dict) -> list[str]:
     o, out = a["okuma"], []
     dr = [b for b in a["seviyeler"]["direnc"] if b["sinif"] >= 1]
     if o["ana"] < 1 and np.isfinite(o["ort"]["S200"]) and o["fiyat"] < o["ort"]["S200"]:
-        out.append(f"200 günlük ortalamanın ({F(veri_motoru.adima_yuvarla(o['ort']['S200'], 1))}) üstünde kalıcılık")
+        out.append(f"200 günlük ortalamanın ({F(veri_motoru.adima_yuvarla(o['ort']['S200']))}) üstünde kalıcılık")
     if dr:
         out.append(f"{F(dr[0]['ust'])} üstünde günlük kapanış")
     if o["hacim"] is not None and o["hacim"] < teknik.HACIM_KAT:
@@ -318,10 +319,10 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     """gunluk: OHLCV (bölünme düzeltilmiş). puanlar: {guc, kazanc, deger} 0-100. Yetersiz veride 'karar': VERİ YETERSİZ."""
     pz = pazar.ayarla("bist" if bist else pazar.bul(sembol) if pazar.bul(sembol) != "bist" else "abd")
     simdi = simdi or veri_motoru.simdi_tr()
-    if not pz["endeks"] and gunluk is not None and "Volume" in gunluk:             # vadeli kontrat hacmi ay geçişlerinde sıfırlanır, gram fiyatında hiç yoktur
+    if not pazar.hacimli() and gunluk is not None and "Volume" in gunluk:             # vadeli kontrat hacmi ay geçişlerinde sıfırlanır, gram fiyatında hiç yoktur
         gunluk = gunluk.assign(Volume=0.0)
     x, vr = veri_motoru.dogrula(gunluk, simdi, bist, sembol)
-    temel = dict(pazar=pz["kod"], sembol=sembol, ad=ad or pazar.VARLIK_AD.get(sembol) or sembol.replace(".IS", ""), veri=vr, hatalar=[], sermaye=sermaye)
+    temel = dict(pazar=pz["kod"], sembol=sembol, ad=ad or pazar.VARLIK_AD.get(sembol) or (pazar.KRIPTO_AD.get(sembol.split("-")[0]) if pz["kod"] == "kripto" else None) or sembol.replace(".IS", "").replace("-USDT", "").replace("-USD", ""), veri=vr, hatalar=[], sermaye=sermaye)
     if not vr["yeterli"]:
         return {**temel, "gecerli": False, "karar": dict(karar="VERİ YETERSİZ", etiket="VERİ YETERSİZ", kanitli=None, **{"not": ""}, neden=" ".join(vr["notlar"]) or "yeterli geçmiş yok", kod=None, plan=None, eksik=[])}
     ht: list[str] = temel["hatalar"]
@@ -335,9 +336,12 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     if saatlik is not None and len(saatlik):
         s = saatlik.copy()
         ix = pd.DatetimeIndex(s.index)
-        s.index = ix.tz_convert("Europe/Istanbul" if bist else "America/New_York").tz_localize(None) if ix.tz is not None else ix
+        s.index = ix.tz_convert("Europe/Istanbul" if bist else "UTC" if pz["kod"] == "kripto" else "America/New_York").tz_localize(None) if ix.tz is not None else ix
         saatlik = s[(s.index.normalize() <= x.index[-1]) & s["Close"].notna()]
     h = teknik.hazirla(x)
+    if pz["kod"] == "kripto" and x["Close"].tail(60).nunique() < 30:             # kaynak çok küçük fiyatı 6 haneye yuvarlıyor (SHIB: 60 günde 4 farklı kapanış)
+        m = "Kaynak bu coinin fiyatını yuvarlayarak veriyor; aynı fiyat günlerce tekrar ediyor. Seviye, stop ve hedef güvenilir hesaplanamaz."
+        return {**temel, "gecerli": False, "karar": dict(karar="VERİ YETERSİZ", etiket="VERİ YETERSİZ", kanitli=None, **{"not": ""}, neden=m, kod=None, plan=None, eksik=[])}
     if bist:
         oy, son_ = float(h["ATR"].iloc[-1]), float(x["Close"].iloc[-1])
         m = None
@@ -359,10 +363,10 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["goreli"] = _guvenli("Göreli güç", ht, lambda: gucler.goreli(xt, e, sektor_kapanis, sektor_endeks), dict(oy=None, var=False))
     a["zaman"] = zaman.oku(x, saatlik)
     a["zaman"]["ayrim"] = _ayrim(a)
-    vr["capraz"] = _guvenli("Veri karşılaştırması", ht, lambda: veri_motoru.capraz(x, saatlik) if pz["endeks"] else None, None)       # ons altında gün sınırı farklıdır, karşılaştırılmaz
+    vr["capraz"] = _guvenli("Veri karşılaştırması", ht, lambda: veri_motoru.capraz(x, saatlik) if pz["endeks"] or pz["kod"] == "kripto" else None, None)       # ons altında gün sınırı farklıdır, karşılaştırılmaz
     if vr["capraz"] and vr["capraz"]["gun"] - vr["capraz"]["uyusan"] > 2:
         vr["notlar"].append("Günlük ve saatlik fiyatlar " + ", ".join(vr["capraz"]["kotu"][:3]) + " günlerinde uyuşmuyor; o günlerin seviyelerine temkinli bak.")
-    a["profil"] = _guvenli("Hacim profili", ht, lambda: bolgeler.profil(x, saatlik=saatlik), None) if vr["hacim_var"] else None
+    a["profil"] = _guvenli("Hacim profili", ht, lambda: bolgeler.profil(x, saatlik=None if pz["kod"] == "kripto" else saatlik), None) if vr["hacim_var"] else None
     dip = x["Low"].tail(250).idxmin()
     a["vwap"] = _guvenli("Çapalı VWAP", ht, lambda: bolgeler.capali_vwap(x, dip), None) if vr["hacim_var"] else None
     a["likidite"] = _guvenli("Likidite", ht, lambda: bolgeler.likidite(x, o["atr"]), dict(ust=[], alt=[], supurme=None))

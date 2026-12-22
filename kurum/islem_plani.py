@@ -10,7 +10,7 @@ from datetime import date
 import numpy as np
 
 from kurum import cumle, pazar, yorum
-from kurum.bicim import bolge, f, s, y
+from kurum.bicim import adet, bolge, f, s, y
 
 SURE = 20                                                                       # olcum/kurum_testi.SURE ile aynı (tests/test_kurum_islem_plani.py denetler)
 
@@ -59,16 +59,16 @@ def adimlar(a: dict, bilanco: date | None = None, bugun: date | None = None, bil
     k, an, pl, ge = a["karar"], a["anlik"], planlar(a), a["gecersizlik"]
     bugun = bugun or a["tarih"].date()
     bl = [("Bilanço", [_bilanco(bilanco, bugun)])] if bilancolu else []
-    yer = f" Bugünkü fiyattan ilk dirence {y(an['kazanc'], 1)} yer, aşağıda {y(an['kayip'], 1)} risk var." if an else ""
+    yer = f" Bugünkü fiyattan {yorum.yer_soz(a)}, aşağıda {y(an['kayip'], 1)} risk var." if an else ""
     if not pl:
         dn = a["anlam"]["asagi"]
         uzak = k["karar"] == "UZAK DUR"
-        ne = [f"{f(ge['fiyat'])} üstünde günlük kapanış ana görüşü " + ("değiştirir." if ge["doner"] else f"yumuşatır; ana yönün dönmesi için 200 günlük ortalama ({f(yorum.sn_fiyat(a['okuma']['ort']['S200']))}) da aşılmalı.")] if ge and ge["yon"] > 0 else ["Kazancı riskine değen bir alım yeri oluşursa burada yazar."]
-        el = [f"{f(dn['fiyat'])} altında günlük kapanış risk artışıdır" + (f"; sonraki destek {f(dn['hedef'])}." if dn["hedef"] is not None else "; altında kayıtlı destek yok.")] if dn else []
+        ne = [f"{f(ge['fiyat'])} üstünde günlük kapanış ana görüşü " + ("değiştirir." if ge["doner"] else f"yumuşatır; ana yönün dönmesi için 200 günlük ortalama ({f(yorum.sn_fiyat(a['okuma']['ort']['S200']))}) da aşılmalı.")] if ge and ge["yon"] > 0 else [f"Önce ana yön dönmeli: 200 günlük ortalamanın ({f(yorum.sn_fiyat(a['okuma']['ort']['S200']))}) üstünde kalıcılık gerekir."] if uzak and a["okuma"]["ana"] < 0 else ["Kazancı riskine değen bir alım yeri oluşursa burada yazar."]
+        el = [f"{f(dn['fiyat'])} altında günlük kapanış {yorum.risk_soz(dn)}" + (f"; sonraki destek {f(dn['hedef'])}." if dn["hedef"] is not None else "; altında kayıtlı destek yok.")] if dn else []
         return [("Şimdi", [f"Yeni alım yok: {k['neden']}." if uzak else f"Bekle: kazancı riskine değen bir plan yok.{yer}"]), ("Ne olursa yeniden bakılır?", ne)] + ([("Elinde varsa", el)] if el else []) + bl
     calisan = [p for p in pl if p.get("calisti") or p.get("son_calisti")]
     ad = lambda p: f"**{p['ad']}{'' if p['yakin'] else ' (uzak)'}:**"
-    kayip = lambda p: f" En çok {f(p['lot'])} lot; {f(p['giris_ust'])} fiyatından girilse bile kayıp yaklaşık {f(round(p['en_cok_kayip']))} TL." if p["lot"] else ""
+    kayip = lambda p: f" En çok {adet(p['lot'])} lot; {f(p['giris_ust'])} fiyatından girilse bile kayıp yaklaşık {f(round(p['en_cok_kayip']))} TL." if p["lot"] else ""
 
     def ic(p):                                                                   # stopun yeri sınanan kuraldır, değiştirilmez; okuyan bilsin
         b = next((b for b in a["seviyeler"]["destek"] + a["seviyeler"]["direnc"] if b["alt"] < p["stop"] <= b["ust"] < p["giris"]), None)

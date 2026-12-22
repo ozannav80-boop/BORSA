@@ -57,6 +57,15 @@ def htf_kod(yapi=None, yedek=None):
     return k
 
 
+def htf_yazi(yapi=None, yedek=None):
+    """Haftalık yapının ekrandaki sözü: yapı son dip/tepenin kapanışla kırılmasıyla bozulduysa öyle yazılır."""
+    k = htf_kod(yapi, yedek)
+    if isinstance(yapi, dict) and yapi.get("htf_bozuldu"):
+        from yapi_motoru import BOZULDU_AD
+        return BOZULDU_AD.get(k, HTF_AD[k])
+    return HTF_AD[k]
+
+
 def rejim_oku(d):
     """Son kapanmış günün rejimi (rejim.rejim_serisi): {'kod', 'ad', 'esik'}. Veri kısa / NaN ise kod None (okunamadı);
     hata vermez."""
@@ -86,7 +95,7 @@ def yon_yapi(kisa, uzun=None, yapi=None):
     """Tek satır, üç ayrı etiket (PLAN.md 39): 'Yapı (haftalık): yükseliş (…) · Kısa vadeli eğilim (günlük): aşağı ·
     Uzun vade eğilimi: yukarı'. yapi: yapı motoru okuması / kodu ya da islem_plani metni."""
     yedek = (uzun or (kisa if kisa.get("vade") == "uzun" else {}) or {}).get("haftalik_yapi")
-    par = [f"Yapı (haftalık): {HTF_AD[htf_kod(yapi, yedek)]}"]
+    par = [f"Yapı (haftalık): {htf_yazi(yapi, yedek)}"]
     if kisa.get("vade") == "uzun":
         par.append(f"Uzun vade eğilimi: {kisa.get('yon') or '—'}")
     else:
@@ -115,7 +124,7 @@ def karar(k, profil, veri=None, gec=None, uzun=None, yapi=None, olcum=None, reji
     out = {"alt_etiket": k.get("ad"), "yon_yapi": yon_yapi(k, uzun, yapi), "kural": KURAL_NOTU, "olcum": olcum,
            "neden": None, "giris": m.get("alim") or "Şu an giriş şartı yok.",
            "gecersizlik": m.get("zarar") or "İşlem yok, zarar kes yok.", "tp1": None, "tp2": None, "rr1": None,
-           "rr2": None, "kalite": "yok", "plan_goster": bool(p), "esik": esik, "htf": hk, "htf_ad": HTF_AD[hk],
+           "rr2": None, "kalite": "yok", "plan_goster": bool(p), "esik": esik, "htf": hk, "htf_ad": htf_yazi(yapi, (uzun or (k if not kisa else {}) or {}).get("haftalik_yapi")),
            "rejim": rj, "piyasa": pi, "fren": fren, "bekle": None, "vade": "kisa" if kisa else "uzun"}
     par = ([f"{REJIM_ETIKET}: {rj['ad']}"] if rj else []) + [out["yon_yapi"]] + ([f"Piyasa (BIST100): {pi['ad']}"] if pi else [])
     out["piyasa_yapi"] = " · ".join(par)

@@ -178,9 +178,9 @@ def anlat(a: dict) -> list[str]:
         son = f"Şart geldi: planın ilk hedefine {y(p['h1'] / a['fiyat'] - 1, 1)} yer, stopuna {y(1 - p['stop'] / a['fiyat'], 1)} risk var."
         son += "" if k["kanitli"] else " Ama bu kural geçmişte kazandırmadı, o yüzden al demiyorum, izliyorum."
     elif an and an["oran"] < 1:
-        son = f"Bugünkü fiyattan bakınca ilk dirence {y(an['kazanc'], 1)} yer, aşağıda ise {y(an['kayip'], 1)} risk var; bu yüzden ortadan alım bana cazip gelmiyor."
+        son = f"Bugünkü fiyattan bakınca {yorum.yer_soz(a)}, aşağıda ise {y(an['kayip'], 1)} risk var; bu yüzden ortadan alım bana cazip gelmiyor."
     elif an and an["oran"] >= 1.5:
-        son = f"Bugünkü fiyattan ilk dirence {y(an['kazanc'], 1)} yer, aşağıda {y(an['kayip'], 1)} risk var; oran fena değil ama şart gelmeden işlem yok."
+        son = f"Bugünkü fiyattan {yorum.yer_soz(a)}, aşağıda {y(an['kayip'], 1)} risk var; " + ("ama hemen üstte ara direnç var ve şart gelmeden işlem yok." if a["anlam"]["ara_yakin"] else "oran fena değil ama şart gelmeden işlem yok.")
     else:
         son = "Şart gelmeden işlem yok; beklemek de bir karardır."
     return [p1, p2, " ".join(_senaryo(a)), f"{son} {_yarin(a)}"]

@@ -443,3 +443,29 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Bu işte bulunup düzeltilenler: ara desteğin altındaki sıradaki destek atlanıyordu (ASELS, MGROS), UZAK DUR'da olmayan planın stopuna bağlı uzak uyarı (GUBRF), sert düşüşte "satışın hızı kesilmiş" (ASTOR; 40 cümlenin 19'u), kendi fiyatını "kırdı" (CCOLA).
 - Analistin 16 kapanış grafiği: kapanış 24/24, gösterge 152/152, seviye 13/15 (rastgele %71). Karar kuralı, planların giriş, stop, hedef ve oranı DEĞİŞMEDİ.
 - KURUM canlı defteri ilk kez yazıldı: 50 satır (40 UZAK DUR, 10 BEKLE).
+
+## 22.12.2026 · Dört piyasa denetimi (BIST 70, ABD 61 hisse, altın/gümüş, kripto; kullanıcı isteği)
+- Yöntem: göstergeler, plan, lot, yön, tetik ve seviyelerin yeri/sayımı motorun kodu kullanılmadan ham mumdan yeniden hesaplandı (4.000'den çok analiz, fark 0; denetçiye bilerek sokulan 16 hatanın 16'sı yakalandı).
+  Alım tetikleri 20.850 hisse-gününde ham mumla sınandı, hatalı 0. Elle çizim: 47 seviyenin 40'ı 0,25 ATR içinde (rastgele fiyat %73, yani kanıt değildir); yön 8'de 6 aynı, 2'sinde motor "kararsız".
+- Veri: Yahoo'nun gümüş, bakır ve platin günlük tablosu ölü kontrattan geliyor (düz mumlar; gümüşte ATR 1,66 yerine 2,33). `veri.vadeli_kur` son iki yılı saatlikten kurar. Altın, petrol ve doğalgaz sağlam, dokunulmadı.
+- Teknik motorunun metinleri: sıradaki destek atlanıyordu, "ilk direnç" ara direnci saymıyordu, giriş ile destek kenarı bir kademe farklıydı, risk fiyatı kartta ve sorularda iki ayrı sayıydı, momentum aşağıyken "satışın hızı kesilmiş",
+  aşağı kırılımda "dönüp tutundu", göstergeler ayrışırken "çelişki yok" yazıyordu. Eşik ile hedef arasındaki direnç artık yorumda ve grafik cümlesinde geçiyor. Planın dayandığı bölge "en yakın 5" dışında kalsa da listede.
+- "Destek kaybı" ve ona bağlı görüş fiyatı: stopun hemen altında başka destek varsa bölgenin alt kenarı (eskiden stop). Üçüncü hedef 1.209 analizin 4'ünde değişti. Dokunuş sayımı ekrandaki bölgeyle yapılıyor.
+- Lot: kayma ve komisyonlu alış maliyetine göre (ortalama %0,4 azaldı; 1 lira altı hissede %1 sözü %1,02 oluyordu). Karar ve nedeni 1.209 analizde DEĞİŞMEDİ.
+- Plan fiyatları: aynı kırıntı yuvarlamayı bir kademe kaydırıyordu (AKBNK tepesi 62,80 iken 62,75). 1.209 analizde 1.291 fiyat tam bir kademe düzeldi (daha büyük fark 0); yeni fiyatların 1.270'i gerçek bir tepe ya da dip, eskilerin 329'u.
+  Oran 1,5 sınırında olan 6 planın 'uygun' durumu değişti. Stop ve hedef formülü aynı. Defterin 22.12 satırları eski yuvarlamayla yazıldı, dokunulmadı.
+- Eski motor (kripto yalnız burada): son haftalık dibi kırılmış varlığa "yükseliş yapısı" yazıyordu (117 varlığın 23'ü, 10 kriptonun 8'i); sinyal kuralı aynı, söz düzeldi. Kırılım seçeneğinde aradaki güçlü direnç yazıyor.
+  1 doların altındaki fiyat 4 hane (XRP oranı 4,0 değil 2,2). "1 : 4,0 → zayıf" ve "%41 < %41" cümleleri düzeldi.
+- Sayı kırıntısı: kaynak aynı kapanışı 75,80 ya da 75,80000305 verince tam o fiyattaki eski dönüş bir ekranda destek, ötekinde direnç oluyordu (CCOLA: 72,40 / 74,55). `veri_motoru.kirintisiz` girişte temizler;
+  Bugün listesi yenilendi, 50 hissede hisse analiziyle fark 0.
+- Bilinen sınır, değiştirilmedi: tek başına duran yeni tepe/dip (BTC 9.12, 51.000) puanı düşük kaldığı için haritada görünmeyebilir. Geçerli planların çok azında (yaklaşık 5.000 analizde 6) giriş aralığı tek kademe kalıyor.
+- Test: `tests/test_dort_piyasa.py`, `test_seviye_listesi_ile_metin_ayni`. Tam paket: 1.008 geçti, 14 atlandı, 0 kaldı. Commit edilmedi.
+
+## 22.12.2026 · Kripto yeni Teknik ekranında (kullanıcı isteği)
+- Kapsam: dolar karşılığı coinler (`-USD`, `-USDT`); listedeki beş coin ve elle yazılan kodlar (ör. DOGE-USD). Eski Özet altta aynen duruyor. Karar yalnız GÖZLEM ya da BEKLE: kurallar kriptoda SINANMADI.
+- `kurum/pazar.py` "kripto": gün 03.00'te (00:00 UTC) kapanır, hafta pazar biter (`piyasa_yapisi.haftalik_veri` 7/24 seriyi kendisi tanır), ay takvimle biter, adet kesirli, fiyat 45.712 / 0,7497 / 0,04741 biçiminde.
+  Metinde "bir yıl" yerine "250 gün", "ertesi açılış" yerine "yeni günün başı (03.00)". Endeks kıyası, bilanço ve ölçülmüş yüzde yok.
+- Veri: Yahoo'nun saatlik kripto hacminin yarısı sıfır, bu yüzden hacim profili günlük mumlardan. SHIB, PEPE, BONK, FLOKI gibi coinlerde kaynak fiyatı yuvarlıyor; motor "veri yetersiz" der.
+- Açık mum artık kendi gününe çizilir (`veri["acik_gun"]`); canlı fiyatın saati her pazarda Türkiye saatidir. Eski Özet'te çok küçük fiyat sıfıra yuvarlanıp sayfayı düşürüyordu, düzeldi.
+- Kontrol: 650 kripto analizinde bağımsız hesapla fark 0, 1.500 coin-gününde hatalı tetik 0; kripto dışı 570 analizde metin ve grafik birebir aynı. Test: `tests/test_kurum_kripto.py`. Tam paket: 1.038 geçti, 14 atlandı, 0 kaldı. Commit edilmedi.
+- Seviye bölgeleri ve grafiğe giden veri (mum, ortalama, bölge, BOS/CHoCH, trend çizgisi, ok) ayrı bir kodla sıfırdan kuruldu: 630 analizin 628'i birebir aynı. XOM: iki bölgenin puanı tam eşit, seçim keyfî; CANTE 2021: çizimde üç hane yuvarlama.

@@ -116,7 +116,7 @@ def denetle(a: dict) -> list[str]:
     for c, m in collections.Counter(cum).items():
         ekle(m > 1, f"tekrar eden cümle: {c[:60]}")
     fy = fiyatlar(a)
-    for m in SAYI.findall(re.sub(r"\d\d\.\d\d(?!\d)|\d+ gün(?:lük|dür)", "", ks)):
+    for m in SAYI.findall(re.sub(r"\d\d\.\d\d(?!\d)|\d+ gün(?:lük|dür|de|ün)", "", ks)):
         v = _sayi(m)
         if v > .25 * f and v < 4 * f and v > 60:
             ekle(not any(abs(v - q) < .006 for q in fy), f"kısa yorumda motorda olmayan fiyat {m}")
@@ -124,7 +124,7 @@ def denetle(a: dict) -> list[str]:
     nk = yorum._kelime(an)
     ekle(not 80 <= nk <= 200 + 15 * bool(sn.get("yakin")) + 15 * bool(a.get("yeni_taban")), f"anlatım {nk} kelime")
     ekle(re.search(r"(?<!\w)[−%]*(nan|inf|None)(?!\w)|  |\.\.| ,", an), "anlatımda bozuk yazı")
-    for m in SAYI.findall(re.sub(r"\d+ gün(?:lük|dür)|%[−+]?[\d,]+", "", an)):
+    for m in SAYI.findall(re.sub(r"\d+ gün(?:lük|dür|de|ün)|%[−+]?[\d,]+", "", an)):
         v = _sayi(m)
         if v > .25 * f and v < 4 * f and v > 60:
             ekle(not any(abs(v - q) < .006 for q in fy), f"anlatımda motorda olmayan fiyat {m}")

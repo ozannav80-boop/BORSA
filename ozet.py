@@ -25,6 +25,8 @@ def _o(x):
 def _f(x):
     if x is None:
         return "—"
+    if 0 < x < 1 and abs(round(x, 2) - x) > 1e-9:                             # küçük fiyat (kripto): iki hane yetmez
+        return f"{x:.{max(4, 3 - int(np.floor(np.log10(x))))}f}".replace(".", ",")
     return f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") if x < 1000 else f"{x:,.0f}".replace(",", ".")
 
 
@@ -309,7 +311,7 @@ STOP_PAY_ATR = 0.5       # zarar kes: bölgenin yarım ATR altı
 
 
 def _yuvarla(x, adim):
-    return round(round(x / adim) * adim, 4) if adim else x
+    return round(round(x / adim) * adim, 4 if adim >= 1e-4 else 12) if adim else x
 
 
 def yakin_seviyeler(d, n=YAKIN_PIVOT_N, bakis=YAKIN_BAKIS):

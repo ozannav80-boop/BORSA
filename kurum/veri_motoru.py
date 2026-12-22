@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from enstruman import son_mum_kesin
-from kurum.pazar import etkin, fiyat_adimi
+from kurum.pazar import etkin, fiyat_adimi, hacimli
 from olcum.veri_duzelt import buyuk_sicramalar
 
 KOLON = ["Open", "High", "Low", "Close", "Volume"]
@@ -27,6 +27,7 @@ class VeriRaporu(TypedDict):
     kalite: str            # iyi / orta / zayıf
     notlar: list[str]
     acik_mum: dict | None
+    acik_gun: pd.Timestamp | None
     son_gun: pd.Timestamp | None
     gun: int
     hacim_var: bool
@@ -41,7 +42,7 @@ def adima_yuvarla(fiyat: float, yon: int = 0) -> float:
     a = fiyat_adimi(fiyat)
     k = fiyat / a
     n = np.ceil(k - 1e-6) if yon > 0 else np.floor(k + 1e-6) if yon < 0 else np.round(k)
-    return round(float(n * a), 2 if a >= .01 else 4)
+    return round(float(n * a), 2 if a >= .01 else max(4, int(np.ceil(-np.log10(a)))))
 
 
 def fiyat_sinirlari(kapanis: float) -> tuple[float, float]:
@@ -82,10 +83,17 @@ def temettulu(x: pd.DataFrame, tm: list[dict]) -> pd.DataFrame:
     return x
 
 
+def kirintisiz(f: pd.DataFrame) -> pd.DataFrame:
+    """Kaynağın 32 bitlik sayı kırıntısını siler: 75,80000305 -> 75,80. Kırıntı kalırsa tam kapanış fiyatındaki eski dönüş, kaynağa göre bir gün destek bir gün direnç
+    sayılıyordu (CCOLA 22.12.2026: liste 72,40, hisse sayfası 74,55). Bölünmeyle küsuratlanmış gerçek fiyatlara dokunulmaz."""
+    r = f.round(2)
+    return f.where((f - r).abs() > 4e-7 * f.abs(), r)
+
+
 def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = True, sembol: str = "") -> tuple[pd.DataFrame, VeriRaporu]:
     """Dönüş: (yalnız kapanmış ve geçerli mumlar, rapor). Hatalı satır düzeltilmez, atılır ve yazılır."""
     simdi = simdi or simdi_tr()
-    bos: VeriRaporu = dict(yeterli=False, kalite="zayıf", notlar=["Fiyat verisi yok."], acik_mum=None, son_gun=None, gun=0, hacim_var=False)
+    bos: VeriRaporu = dict(yeterli=False, kalite="zayıf", notlar=["Fiyat verisi yok."], acik_mum=None, acik_gun=None, son_gun=None, gun=0, hacim_var=False)
     if d is None or not len(d) or not set(KOLON) <= set(d.columns):
         return pd.DataFrame(columns=KOLON, dtype=float), bos
     x = d[KOLON].astype(float).copy()
@@ -102,6 +110,7 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
         x = x.loc[:dolu[dolu].index[-1]]
         if eksik.date() < simdi.date() or (simdi.hour, simdi.minute) >= KAPANIS:
             notlar.append(f"{eksik:%d.%m.%Y} kapanışı kaynakta henüz yok; analiz {x.index[-1]:%d.%m.%Y} kapanışına göre.")
+    x[KOLON[:4]] = kirintisiz(x[KOLON[:4]])
     f = x[["Open", "High", "Low", "Close"]]
     kotu = ~np.isfinite(f).all(axis=1) | (f <= 0).any(axis=1) | (x["High"] < f[["Open", "Close", "Low"]].max(axis=1) * 0.999) | \
         (x["Low"] > f[["Open", "Close", "High"]].min(axis=1) * 1.001)
@@ -113,13 +122,13 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
     x["Volume"] = x["Volume"].fillna(0).clip(lower=0)
     if not len(x):
         return x, bos
-    acik = None
+    acik = acik_gun = None
     if (x.index[-1].date() == simdi.date() and (simdi.hour, simdi.minute) < KAPANIS and simdi.weekday() < 5) if bist else not son_mum_kesin(x.index[-1], sembol, simdi):
-        acik = {k: float(v) for k, v in x.iloc[-1].items()}
+        acik, acik_gun = {k: float(v) for k, v in x.iloc[-1].items()}, x.index[-1]
         x = x.iloc[:-1]
         notlar.append("Bugünkü mum henüz kapanmadı; karar dünkü kapanışa göredir.")
     if not len(x):
-        return x, {**bos, "acik_mum": acik}
+        return x, {**bos, "acik_mum": acik, "acik_gun": acik_gun}
     if bist:                                                                     # günlük sınır %10: kalıcı %35+ sıçrama, kaynağa işlenmemiş bedelsiz/bölünmedir (ölçüm verisiyle aynı kural)
         for t, _, kalici, oran in buyuk_sicramalar(x):
             if kalici:
@@ -129,7 +138,7 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
                 if once.sum() and (x.index[-1] - t).days <= 400:
                     notlar.append(f"{t:%d.%m.%Y} günündeki bedelsiz ya da bölünme kaynağa işlenmemiş; önceki fiyatlar orana göre düzeltildi.")
     sic = temettulu(x, temettuler(d, x.index[-1]))["Close"].pct_change().tail(EN_AZ_GUN)      # büyük temettü günü "olağan dışı" değildir
-    sic = sic[sic.abs() > (0.105 if bist else 0.35)]
+    sic = sic[sic.abs() > (0.105 if bist else 0.5 if etkin()["kod"] == "kripto" else 0.35)]
     if len(sic):
         notlar.append("Olağan dışı fiyat sıçraması: " + ", ".join(f"{t:%d.%m.%Y} (%{v * 100:+.0f})" for t, v in sic.tail(3).items())
                       + ". Bölünme ya da veri hatası olabilir; eski seviyelere temkinli bak.")
@@ -137,8 +146,8 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
     hv = x["Volume"].tail(60)
     hacim_var = bool((hv > 0).mean() >= 0.8)
     if not hacim_var:
-        notlar.append("Hacim verisi eksik; hacme dayalı okuma yapılmadı." if etkin()["endeks"] else "Altın ve gümüşte güvenilir hacim verisi yok; okuma yalnız fiyata dayanır.")
-        ceza += bool(etkin()["endeks"])
+        notlar.append("Hacim verisi eksik; hacme dayalı okuma yapılmadı." if hacimli() else "Altın ve gümüşte güvenilir hacim verisi yok; okuma yalnız fiyata dayanır.")
+        ceza += hacimli()
     gecen = (simdi.date() - x.index[-1].date()).days
     if gecen > 5:
         notlar.append(f"Son veri {x.index[-1]:%d.%m.%Y} tarihli: güncel değil.")
@@ -147,4 +156,4 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
         notlar.append(f"Yalnız {len(x)} günlük geçmiş var; en az {EN_AZ_GUN} gün gerekir.")
         ceza += 2
     return x, dict(yeterli=len(x) >= EN_AZ_GUN and gecen <= 10, kalite="iyi" if ceza == 0 else "orta" if ceza <= 2 else "zayıf", notlar=notlar,
-                   acik_mum=acik, son_gun=x.index[-1], gun=len(x), hacim_var=hacim_var)
+                   acik_mum=acik, acik_gun=acik_gun, son_gun=x.index[-1], gun=len(x), hacim_var=hacim_var)

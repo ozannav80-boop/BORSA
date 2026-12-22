@@ -64,12 +64,64 @@ def fiyatsiz_satirlari_at(h):
     return h[h["Close"].notna()]
 
 
+INCE_HACIM, INCE_PAY = 5_000, 0.10     # günlük tablonun hacmi bu kadar düşükse saatlikle karşılaştırılır; saatlik hacmin onda birinden azsa tablo ölü kontrattandır
+
+
+@st.cache_data(ttl=3600, max_entries=20, show_spinner=False)
+def _saatlik_vadeli(sembol):
+    h = fiyatsiz_satirlari_at(yf.Ticker(sembol).history(period="730d", interval="60m", auto_adjust=False))
+    if h is None or not len(h):
+        raise ValueError("saatlik veri boş")
+    return h
+
+
+def vadeli_kur(gunluk, saatlik):
+    """Vadeli kontratın günlük mumlarını saatlikten kurar. Yahoo'nun günlük tablosu gümüş, platin ve bakırda vadesi biten, neredeyse işlem görmeyen kontrattan gelir
+    (gümüş 25.11.2026: tablo 40,05'te düz çizgi, gerçek gün 38,42–41,68). Seans 18:00'de (New York) ertesi güne döner; kapanış uzlaşma saatindeki (13:00) fiyattır.
+    Günlük tablo sağlamsa (altın, petrol, doğalgaz) ya da gün saatlikte yoksa satıra dokunulmaz; son satır canlı güne ait olabilir, o da aynen kalır."""
+    if gunluk is None or saatlik is None or len(gunluk) < 30 or not len(saatlik):
+        return gunluk
+    s = saatlik.copy()
+    ix = pd.DatetimeIndex(s.index)
+    s.index = (ix.tz_localize("UTC") if ix.tz is None else ix).tz_convert("America/New_York").tz_localize(None)
+    gx = pd.DatetimeIndex(gunluk.index)
+    g = (gx.tz_localize(None) if gx.tz is not None else gx).normalize()
+    yer = g.searchsorted((s.index + pd.Timedelta(hours=6)).normalize())                     # tatil seansı bir sonraki işlem gününe eklenir
+    s, yer = s[yer < len(g)], yer[yer < len(g)]
+    t = s.groupby(yer).agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
+    u = s[s.index.hour == 13]
+    uz = u["Close"].groupby(yer[s.index.hour == 13]).last()
+    t["Close"] = uz.reindex(t.index).fillna(t["Close"])
+    t = t[(t.index > (t.index[0] if len(t) else 0)) & (t.index < len(g) - 1)]                # ilk gün yarım olabilir
+    ort = gunluk["Volume"].iloc[t.index].tail(250).median()
+    if len(t) < 30 or not t["Volume"].tail(250).median() > 0 or ort >= INCE_PAY * t["Volume"].tail(250).median():
+        return gunluk
+    x = gunluk.copy()
+    x["Volume"] = x["Volume"].astype(float)
+    for k in ("Open", "High", "Low", "Close", "Volume"):
+        x.iloc[t.index, x.columns.get_loc(k)] = t[k].to_numpy(float)
+    if "Adj Close" in x.columns:
+        x.iloc[t.index, x.columns.get_loc("Adj Close")] = t["Close"].to_numpy(float)
+    return x
+
+
+def vadeli_duzelt(h, sembol):
+    """Yalnız günlük hacmi şüpheli derecede düşük vadeli kontratlarda ağa çıkar; ötekilerde tablo aynen döner."""
+    if h is None or not len(h) or not str(sembol).endswith("=F") or float(h["Volume"].tail(250).median()) >= INCE_HACIM:
+        return h
+    try:
+        return vadeli_kur(h, _saatlik_vadeli(sembol))
+    except Exception as ex:
+        _hata("saatlik vadeli", sembol, ex)
+        return h
+
+
 @st.cache_data(ttl=900, show_spinner="Veri çekiliyor...")
 def yukle(sembol):
     from concurrent.futures import ThreadPoolExecutor
 
     def _hist():
-        return _gecmis("fiyat", sembol, period="max")
+        return vadeli_duzelt(_gecmis("fiyat", sembol, period="max"), sembol)
 
     def _v():
         try:
@@ -87,7 +139,7 @@ def yukle(sembol):
 
 @st.cache_data(ttl=900, show_spinner="Endeks verisi çekiliyor...")
 def benchmark_yukle(sembol):
-    return _gecmis("endeks", sembol, period="max")
+    return vadeli_duzelt(_gecmis("endeks", sembol, period="max"), sembol)
 
 
 @st.cache_data(ttl=900, show_spinner=False)
@@ -144,7 +196,7 @@ def canli_gun(sembol):
             return None
         return dict(gun=z.date(), Open=float(h["Open"].iloc[0]), High=max(float(h["High"].max()), float(m.get("regularMarketDayHigh") or 0), son),
                     Low=min(float(h["Low"].min()), float(m.get("regularMarketDayLow") or 1e18), son), Close=son,
-                    Volume=float(max(h["Volume"].sum(), m.get("regularMarketVolume") or 0)), saat=f"{z:%H:%M}", sembol=sembol, onceki=float(m.get("chartPreviousClose") or m.get("previousClose") or 0) or None)      # previousClose sabah erkenden yeni güne döner; chartPreviousClose istenen günden önceki kapanıştır
+                    Volume=float(max(h["Volume"].sum(), m.get("regularMarketVolume") or 0)), saat=f"{z.tz_convert('Europe/Istanbul'):%H:%M}", sembol=sembol, onceki=float(m.get("chartPreviousClose") or m.get("previousClose") or 0) or None)      # previousClose sabah erkenden yeni güne döner; chartPreviousClose istenen günden önceki kapanıştır
     except Exception as ex:
         _hata("anlık fiyat", sembol, ex)
         return None
@@ -351,7 +403,7 @@ def yukle_varlik(sembol):
     if sembol in SENTETIK:
         ana, ad = SENTETIK[sembol]
         try:
-            ons = yf.Ticker(ana).history(period="max", auto_adjust=True)
+            ons = vadeli_duzelt(yf.Ticker(ana).history(period="max", auto_adjust=True), ana)
             kur = yf.Ticker("USDTRY=X").history(period="max", auto_adjust=True)
             hist = sentetik_gram(ons, kur)
         except Exception as ex:

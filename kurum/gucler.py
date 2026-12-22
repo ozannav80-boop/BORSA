@@ -86,7 +86,7 @@ def momentum(x: pd.DataFrame, rejim_yonu: int = 0) -> dict:
     elif r <= 30:
         asiri = "düşüş trendinde uzun sürebilir" if rejim_yonu < 0 else "tepki yeri olabilir"
     return dict(oy=p, rsi=r, rsi_ort=ro, macd=float(m.iloc[-1]), macd_sinyal=float(s.iloc[-1]), macd_hist=float(h.iloc[-1]), stok=_s(k.iloc[-1]),
-                roc10=_s(roc.iloc[-1]), degisim=degisim, uyumsuzluk=uy, asiri=asiri)
+                roc10=_s(roc.iloc[-1]), degisim=degisim, egim3=h3, uyumsuzluk=uy, asiri=asiri)
 
 
 def hacim(x: pd.DataFrame, var: bool = True) -> dict:

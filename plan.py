@@ -25,9 +25,9 @@ MALIYET = 0.0015         # tek yön (komisyon + kayma), motorla aynı
 
 
 def fiyat_adimi(fiyat, bist=True):
-    """Borsa İstanbul fiyat adımı (ABD hisseleri için 0,01)."""
+    """Borsa İstanbul fiyat adımı. Öteki piyasalarda 0,01; 1'in altındaki fiyatta dört anlamlı basamak (XRP 0,7497 -> 0,0001; SHIB 0,000007930 -> 0,000000001)."""
     if not bist:
-        return 0.01
+        return 0.01 if not 0 < fiyat < 1 else 10.0 ** (math.floor(math.log10(fiyat)) - 3)
     for sinir, adim in ((20, 0.01), (50, 0.02), (100, 0.05), (250, 0.10), (500, 0.25), (1000, 0.5), (2500, 1.0)):
         if fiyat < sinir:
             return adim
@@ -39,7 +39,7 @@ def _yuvarla(p, adim, yon=0):
         return None
     k = p / adim
     k = math.floor(k + 1e-9) if yon < 0 else math.ceil(k - 1e-9) if yon > 0 else round(k)
-    return round(k * adim, 4)
+    return round(k * adim, 4 if adim >= 1e-4 else 12)
 
 
 def _kural(c, a, s1, r1):

@@ -29,14 +29,14 @@ def cevaplar(a: dict) -> list[tuple[str, str]]:
     ad = lambda q: ", ".join(AILE[z] for z in q)
     cr, ge, an = yorum._carpici(a), a["gecersizlik"], a["anlik"]
     u = kn["uyum"]
-    dr = next((b for b in sv["direnc"] if b["sinif"] >= 1), None)
+    dr = next((b for b in sv["direnc"] if b["sinif"] >= 1), None) or next(iter(sv["direnc"]), None)      # belirgin direnç yoksa ara direnç söylenir, soru boş geçilmez
     n = a["anlam"]
     p = next((q for q in n["planlar"] if q["yakin"]), None) or next(iter(n["planlar"]), None)      # yorumdaki ve karttaki planlarla aynı liste
     out = [("Hisse ne durumda?", f"{_bas(a['rejim']['ad'])}: {a['rejim']['neden']}."),
            ("Alıcılar mı, satıcılar mı daha güçlü?", "Alıcılar biraz daha güçlü." if 25 <= u < 50 else "Alıcılar belirgin güçlü." if u >= 50 else "Satıcılar belirgin güçlü." if u <= -50 else "Satıcılar biraz daha güçlü." if u <= -25 else "İki taraf dengede."),
            ("En önemli bulgu ne?", _yalin(cr[0]) if cr else "Bugün öne çıkan özel bir işaret yok."),
            ("Göstergeler aynı şeyi mi söylüyor?", " ".join(m for m in (f"Yukarıyı destekleyen: {ad(kn['arti'])}." if kn["arti"] else "", f"Aşağıyı destekleyen: {ad(kn['eksi'])}." if kn["eksi"] else "",
-                                                               f"Kararsız: {ad(kn['notr'])}." if kn["notr"] else "", a["celiski"][0] if a["celiski"] else "Belirgin bir çelişki yok.") if m))]
+                                                               f"Kararsız: {ad(kn['notr'])}." if kn["notr"] else "", a["celiski"][0] if a["celiski"] else "Yani hepsi aynı yönü göstermiyor." if kn["arti"] and kn["eksi"] else "Belirgin bir çelişki yok.") if m))]
     if dr:
         yakin = n["yer"] in ("arada", "direnc") and n["ilk_direnc"] is dr
         ilk = sv["direnc"][0]
@@ -44,13 +44,15 @@ def cevaplar(a: dict) -> list[tuple[str, str]]:
     if a["eksik"] and k["karar"] != "AL":
         out.append(("Yükseliş için ne eksik?", f"{'; '.join(a['eksik'][:3])}."))
     if sn["asagi"]:
-        out.append(("Risk hangi fiyatta artar?", f"{f(sn['asagi']['kayip'])} altında günlük kapanışta." + (f" Sonraki destek {bolge(sn['asagi']['sonraki'])}." if sn["asagi"]["sonraki"] else " Altında yakın destek yok.")))
+        ag = n["asagi"]                                                          # yorumdaki ve karttaki ilk uyarı fiyatıyla aynı söz (GUBRF 22.12.2026: kart 256,50, burası 244,30 diyordu)
+        ilk_ = f"{f(ag['fiyat'])} altında günlük kapanış ilk uyarıdır; risk asıl " if ag and ag["rol"] == "ilk_uyari" and ag["fiyat"] > sn["asagi"]["kayip"] + 1e-9 else ""
+        out.append(("Risk hangi fiyatta artar?", f"{ilk_}{f(sn['asagi']['kayip'])} altında günlük kapanışta." + (f" Sonraki destek {bolge(sn['asagi']['sonraki'])}." if sn["asagi"]["sonraki"] else " Altında yakın destek yok.")))
     if an and p and p.get("calisti"):
         out.append(("Şu anki fiyat alım için avantajlı mı?", f"İlk hedefe ({f(p['h1'])}) kadar {y(p['h1'] / a['fiyat'] - 1, 1)} yer, stopa ({f(p['stop'])}) kadar {y(1 - p['stop'] / a['fiyat'], 1)} risk var. "
                     + (f"Yalnız ilk hedefe bakarsan oran dar; plan ancak yarısı {f(p['h2'])} hedefine giderse riskine değer." if p["ro1"] < 1.5 else "Oran rahat, ama bu tek başına alım nedeni değildir.")))
     elif an:
-        out.append(("Şu anki fiyat alım için avantajlı mı?", f"İlk dirence kadar {y(an['kazanc'], 1)} yer, {f(an['stop'])} fiyatına kadar {y(an['kayip'], 1)} risk var (1 lira riske {s(an['oran'])} lira). "
-                    + ("Oran rahat, ama bu tek başına alım nedeni değildir." if an["oran"] >= 1.5 else "Buradan almak riskine değmez.")))
+        out.append(("Şu anki fiyat alım için avantajlı mı?", f"{_bas(yorum.yer_soz(a))}, {f(an['stop'])} fiyatına kadar {y(an['kayip'], 1)} risk var (1 lira riske {s(an['oran'])} lira).{yorum.ara_soz(a)} "
+                    + ("O geçilmeden bu oran kâğıt üstünde kalır." if an["oran"] >= 1.5 and n["ara_yakin"] else "Oran rahat, ama bu tek başına alım nedeni değildir." if an["oran"] >= 1.5 else "Buradan almak riskine değmez.")))
     uz = n["uzama"]
     out.append(("Peşinden koşmak riskli mi?", "Evet: fiyat 20 günlük ortalamasından çok uzaklaştı." if uz == "cok" else "Biraz: fiyat ortalamasının belirgin üstünde." if uz == "biraz" else "Fiyat ortalamasından kopmuş değil; asıl risk yön ve seviyelerde."))
     if p:

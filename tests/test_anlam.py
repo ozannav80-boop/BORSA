@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from kurum import anlam, anlatim, cumle, denetim, islem_plani, liste, sorular, yorum
+from kurum.bicim import f
 from test_kurum_tutarlilik import coz, seri
 
 KOK = Path(__file__).resolve().parents[1]
@@ -103,8 +104,41 @@ def test_analist_kiyasinda_bulunanlar(analizler):
         an = a["anlik"]
         assert an is None or a["fiyat"] - an["stop"] >= .55 * a["okuma"]["atr"]                       # yakın uyarı riski küçük göstermez
     assert n >= 5
-    a = {**analizler[0], "momentum": {**analizler[0]["momentum"], "oy": -.6, "degisim": "hızlanıyor"}}
-    assert anlam._satis(a, 0.0) == "suruyor" and anlam._satis(a, -.1) == "sertlesti" and anlam._satis({**a, "momentum": {**a["momentum"], "oy": .3}}, 0.0) == "yavas"
+    a = {**analizler[0], "momentum": {**analizler[0]["momentum"], "oy": -.6, "degisim": "hızlanıyor", "egim3": -.1}}
+    c0 = a["x"]["Close"]
+    a = {**a, "x": a["x"].assign(Close=c0.where(c0.index != c0.index[-1], c0.iloc[-2]))}                  # son gün yatay
+    assert anlam._satis(a, 0.0) == "suruyor" and anlam._satis(a, -.1) == "sertlesti" and anlam._satis({**a, "momentum": {**a["momentum"], "egim3": .1}}, 0.0) == "yavas"
+    dusen = {**a, "momentum": {**a["momentum"], "egim3": .1}, "x": a["x"].assign(Close=a["x"]["Close"].where(c0.index != c0.index[-1], c0.iloc[-2] - .6 * a["okuma"]["atr"]))}
+    assert anlam._satis(dusen, 0.0) == "suruyor"                                    # belirgin düşen günde "satışın hızı kesilmiş" denmez (FROTO 22.12.2026)
+
+
+def test_seviye_listesi_ile_metin_ayni(analizler):
+    """22.12.2026 dört piyasa denetimi: sıradaki destek atlanmaz, 'ilk direnç' listedeki ilktir, giriş ile destek kenarı aynı sayıdır, uyarı fiyatları birbirini yalanlamaz."""
+    from kurum import islem_plani, sorular
+    n = dict(sonraki=0, ara=0, giris=0, uyari=0)
+    for a in analizler:
+        dr, ds, asg, an = a["seviyeler"]["direnc"], a["seviyeler"]["destek"], a["senaryo"]["asagi"], a["anlik"]
+        if asg and asg["sonraki"]:
+            n["sonraki"] += 1
+            assert asg["sonraki"] is next(b for b in ds if b["ust"] < asg["kayip"] - 1e-9)
+        for q in (a["birincil"], a["ikincil"]):
+            if q and q["yon"] < 0 and q["hedef"]:
+                assert not [b for b in ds if q["hedef"][0] + 1e-9 < b["ust"] < q["tetik"] - 1e-9]
+        sr = dict(sorular.cevaplar(a))
+        hep = " ".join([yorum.kisa(a), *anlatim.anlat(a), *sr.values(), *(m for _, l in islem_plani.adimlar(a) for m in l)])
+        if an and an["ara"]:
+            n["ara"] += 1
+            assert "ilk dirence %" not in hep.lower() and an["ara"] is dr[0] and an["hedef"] > dr[0]["alt"]
+        p = a["senaryo"]["cekilme"]
+        if p and not p.get("calisti"):
+            n["giris"] += 1
+            assert any(abs(p["tetik"] - b["ust"]) < 1e-9 for b in ds)
+        ag = a["anlam"]["asagi"]
+        if ag and asg and ag["rol"] == "ilk_uyari":
+            n["uyari"] += 1
+            assert f(ag["fiyat"]) in sr["Risk hangi fiyatta artar?"]
+        assert not (a["kanit"]["arti"] and a["kanit"]["eksi"] and "Belirgin bir çelişki yok" in hep)
+    assert n["sonraki"] >= 5 and n["ara"] >= 3 and n["giris"] >= 5, n
 
 
 def test_ana_sayfada_ekrana_dusen_ifade_yok():

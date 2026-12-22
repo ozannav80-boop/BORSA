@@ -678,7 +678,9 @@ def kart(sonuc, d, bist=True, sembol="", hesap=None, olasilik=True):
     if ks:
         g_, s_, t_ = y(ks["giris"]), y(ks["stop"]), y(ks["tp1"])
         rr_ = _rr(g_, s_, t_) if t_ is not None else None
-        k["kirilim_secenek"] = {"giris": g_, "stop": s_, "tp1": t_, "tp2": y(ks["tp2"]), "rr": rr_,
+        # girişle hedef arasındaki güçlü direnç gizlenmez (BTC 21.12.2026: giriş 46.439, hedef 54.535 yazıyordu; 47.168–47.420 güçlü direnç arada kalıyordu)
+        ar = next((m for m in guc_dir if t_ is not None and m["alt"] > g_ and m["ust"] < t_), None)
+        k["kirilim_secenek"] = {"arada": _bz(ar, adim) if ar else None, "giris": g_, "stop": s_, "tp1": t_, "tp2": y(ks["tp2"]), "rr": rr_,
                                 "yeterli": rr_ is not None and rr_ >= RR_MIN}
     # olasılık, lot
     k["olasilik"] = None
@@ -1235,7 +1237,8 @@ def kirilim_secenek_metni(ks):
         return f"Kırılımda al: {f(ks['giris'])} üstünde hacimli kapanış → giriş {f(ks['giris'])}, zarar kes {f(ks['stop'])}; hedef yok → kırılım alımı için R/Ö yetersiz."
     return (f"Kırılımda al: {f(ks['giris'])} üstünde hacimli (≥ 1,2 × ortalama) günlük kapanış → giriş {f(ks['giris'])}, "
             f"zarar kes {f(ks['stop'])}, TP1 {f(ks['tp1'])}, risk/ödül 1 : {O._o(ks['rr'])}"
-            + (" → kırılım alımı için R/Ö yetersiz." if not ks["yeterli"] else "."))
+            + (" → kırılım alımı için R/Ö yetersiz." if not ks["yeterli"] else "")
+            + (f"{' ' if not ks['yeterli'] else '. '}Arada {ks['arada']} güçlü direnci var; orası geçilmeden bu oran kâğıt üstünde kalır." if ks.get("arada") else "." if ks["yeterli"] else ""))
 
 
 def ozet_cumlesi(k):

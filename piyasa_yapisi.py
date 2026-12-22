@@ -144,13 +144,21 @@ def _diziler(d):
     return o, h, l, c, np.nan_to_num(v)
 
 
-def haftalik_veri(d):
-    """Tamamlanmış haftalar (W-FRI). Son günün haftası, son gün cuma değilse dışarıda. İndeks: haftanın son işlem günü."""
+def yedi_gun(index):
+    """Hafta sonu da işlem gören seri mi (kripto)? Son 28 günde en az 4 hafta sonu günü varsa evet."""
+    return int((pd.DatetimeIndex(index[-28:]).weekday >= 5).sum()) >= 4
+
+
+def haftalik_veri(d, hafta=None):
+    """Tamamlanmış haftalar (cuma biter; 7/24 piyasada pazar). Son günün haftası, hafta bitmediyse dışarıda. İndeks: haftanın son işlem günü.
+    hafta: 'W-FRI' verilirse eski motorun takvimi zorlanır."""
     if not len(d):
         return d.iloc[:0]
     idx = pd.DatetimeIndex(d.index)
     naive = idx.tz_localize(None) if idx.tz is not None else idx
-    hafta = naive.to_period("W-FRI")
+    hafta = hafta or ("W-SUN" if yedi_gun(naive) else "W-FRI")
+    son_gun = 6 if hafta == "W-SUN" else 4
+    hafta = naive.to_period(hafta)
     x = d.copy()
     x["_h"] = hafta
     x["_t"] = d.index
@@ -158,14 +166,14 @@ def haftalik_veri(d):
     if "Volume" in d:
         agg["Volume"] = "sum"
     w = x.groupby("_h", sort=True).agg(agg)
-    if naive[-1].weekday() != 4:
+    if naive[-1].weekday() != son_gun:
         w = w.iloc[:-1]
     return w.set_index("_t")
 
 
-def olaylar(d, vade="gunluk"):
+def olaylar(d, vade="gunluk", hafta=None):
     """Bütün kırılım olayları (zaman sırasıyla). vade: 'gunluk' | 'haftalik'. Her olaya 'tarih' ve 'pivot_tarih' eklenir."""
-    x = d if vade == "gunluk" else haftalik_veri(d)
+    x = d if vade == "gunluk" else haftalik_veri(d, hafta)
     if len(x) < 10:
         return [], {"yapi": None, "son_tepe": None, "son_dip": None, "aktif_yukari": None, "aktif_asagi": None,
                     "atr": np.nan, "tepeler": [], "dipler": []}, x
@@ -182,11 +190,11 @@ def _f(x):
     return f(x)
 
 
-def vade_durumu(d, vade="gunluk"):
+def vade_durumu(d, vade="gunluk", hafta=None):
     """Bir vadenin tek yön tanımı + son olaylar + yapıyı bozacak fiyat.
     Dönüş: {vade, yon ('yukselis'|'dusus'|'yatay'|None), yon_ad, pivot_yapi, son_olay, son_3, bozan_fiyat, bozan_yon,
     tetik_yukari, tetik_asagi, olay_sayisi, metin}."""
-    ol, du, x = olaylar(d, vade)
+    ol, du, x = olaylar(d, vade, hafta)
     yp = du["yapi"]
     son = ol[-1] if ol else None
     yon = yp

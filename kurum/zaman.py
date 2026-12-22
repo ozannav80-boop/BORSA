@@ -4,7 +4,7 @@ from __future__ import annotations
 import pandas as pd
 
 import gostergeler as G
-from piyasa_yapisi import _diziler, _gecis, haftalik_veri
+from piyasa_yapisi import _diziler, _gecis, haftalik_veri, yedi_gun
 
 AD = {"aylik": "aylık", "haftalik": "haftalık", "gunluk": "günlük", "dort_saat": "4 saatlik", "saatlik": "saatlik"}
 
@@ -21,10 +21,11 @@ def _yon(d: pd.DataFrame, hizli: int, yavas: int, n: int) -> dict | None:
 
 
 def aylik_veri(x: pd.DataFrame) -> pd.DataFrame:
-    """Yalnız tamamlanmış aylar."""
+    """Yalnız tamamlanmış aylar. 7/24 piyasada ay son takvim gününde biter."""
+    son = pd.offsets.MonthEnd(0) if yedi_gun(x.index) else pd.offsets.BMonthEnd(0)
     ay = x.index.to_period("M")
     g = x.groupby(ay).agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
-    return g.iloc[:-1] if len(g) and x.index[-1] < x.index[-1] + pd.offsets.BMonthEnd(0) else g
+    return g.iloc[:-1] if len(g) and x.index[-1] < x.index[-1] + son else g
 
 
 def oku(x: pd.DataFrame, saatlik: pd.DataFrame | None = None) -> dict:

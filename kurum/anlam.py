@@ -14,6 +14,8 @@ BUYUK_GUN = 1.2           # ATR: günün kendisi haberdir
 BUYUK_HACIM = 2.5         # olağanın katı: söylenmeden geçilmez
 TAZE_GUN, TUTMADI_GUN = 3, 10   # yapı kırılımı bu kadar gün "yeni", bu kadar gün "tutmadı" diye anılır
 UZAMA = (1.5, UZAMA_ATR)   # ATR: 20 günlük ortalamadan uzaklık; üst sınır karar kuralındakiyle aynıdır
+DUS_GUN = 0.5             # ATR: son gün bundan çok düştüyse "satışın hızı kesilmiş" denmez
+DUS_5 = 2.5               # ATR: son 5 günde bundan çok düşen hisse "dinleniyor" sayılmaz, sert geri çekilmiştir
 EPS = 1e-9
 
 SOZ = {"ilk_uyari": "kapanış ilk uyarı olur", "destek_kaybi": "kapanışta risk artar", "bozulma": "kapanışta tablo bozulur"}
@@ -44,9 +46,11 @@ def _olay(a: dict) -> dict | None:
 
 
 def _satis(a: dict, gun: float) -> str:
-    """Düşen hissede satışın hali: 'sertlesti' / 'suruyor' / 'yavas'. 'Hızı kesilmiş' ancak momentum da öyle diyorsa (ASTOR 22.12.2026: iki gün %10 düşerken öyle yazıyordu)."""
-    m = a["momentum"]
-    return "sertlesti" if gun < 0 else "suruyor" if m["oy"] < -.25 and m["degisim"] == "hızlanıyor" else "yavas"
+    """Düşen hissede satışın hali: 'sertlesti' / 'suruyor' / 'yavas'. 'Hızı kesilmiş' ancak MACD farkı son üç günde yükseldiyse ve son gün belirgin düşmediyse
+    (ASTOR 22.12.2026: iki gün %10 düşerken; FROTO 22.12.2026: %3,5 düştüğü gün; ons altın 21.12.2026: momentum aşağı eğilirken öyle yazıyordu)."""
+    c = a["x"]["Close"]
+    dustu = c.iloc[-2] - c.iloc[-1] >= DUS_GUN * a["okuma"]["atr"]
+    return "sertlesti" if gun < 0 else "yavas" if a["momentum"]["egim3"] > 0 and not dustu else "suruyor"
 
 
 def _asagi(a: dict, pl: list[dict]) -> dict | None:
@@ -103,7 +107,9 @@ def kur(a: dict) -> dict:
     ur, ud = r1 is not None and r1["alt"] - fy <= DIBINDE * at, d1 is not None and fy - d1["ust"] <= DIBINDE * at
     asagi, hk = _asagi(a, pl), a["okuma"]["hacim"]
     gun = _gun(a)
-    return dict(planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
+    c = a["x"]["Close"]
+    ara = a["anlik"] and a["anlik"]["ara"]
+    return dict(sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= DIBINDE * at), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
                 ilk_direnc=r1, ikinci_direnc=r2, ilk_destek=d1, yakin_destek=d1 if d1 and fy - d1["ust"] <= YAKIN * at else None,
                 uzama="cok" if a["okuma"]["uzama"] > UZAMA[1] else "biraz" if a["okuma"]["uzama"] > UZAMA[0] else "yok",
                 yer="arada" if ur and ud else "direnc" if ur else "destek" if ud else "bos", asagi=asagi, gorus=a["gecersizlik"], durus=_durus(a, pl), roller=_roller(a, pl, asagi),

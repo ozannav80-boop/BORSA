@@ -8,7 +8,7 @@ import streamlit as st
 
 from kurum import pazar
 from kurum import anlatim, anlik, canli as CN, grafik, islem_plani, kiyas, motor, olasilik, saglama, sorular, temel, temel_yorum, yorum
-from kurum.bicim import bolge, f, s, y
+from kurum.bicim import adet, bolge, f, s, y
 
 RENK = {"AL": "green", "BEKLE": "orange", "UZAK DUR": "red", "GÖZLEM": "blue", "VERİ YETERSİZ": "gray"}
 SIMGE = {"AL": ":material/check_circle:", "BEKLE": ":material/hourglass_empty:", "UZAK DUR": ":material/block:", "GÖZLEM": ":material/visibility:", "VERİ YETERSİZ": ":material/help:"}
@@ -46,7 +46,7 @@ def _plan_karti(p: dict, ol: dict | None = None, uzak_dur: bool = False) -> None
         if ol:
             ek += f" Yalnız uzaklığa bakan geçmiş paya göre 20 günde önce ilk hedef {y(ol['ust'])}, önce stop {y(ol['alt'])}."
         if p["lot"]:
-            ek += f" En çok {f(p['lot'])} {'lot' if pz['kod'] == 'bist' else 'adet'}; {f(p['giris_ust'])} fiyatından girilse bile stopta kayıp yaklaşık {f(round(p['en_cok_kayip']))} {pz['para']}."
+            ek += f" En çok {adet(p['lot'])} {'lot' if pz['kod'] == 'bist' else 'adet'}; {f(p['giris_ust'])} fiyatından girilse bile stopta kayıp yaklaşık {f(round(p['en_cok_kayip']))} {pz['para']}."
         st.caption(ek)
 
 
@@ -85,7 +85,7 @@ def _seviye_tablosu(a: dict) -> pd.DataFrame:
     for b in a["seviyeler"]["direnc"][::-1] + a["seviyeler"]["destek"]:
         d = b["deginde"]
         r.append({"Tür": "Direnç" if b["yon"] > 0 else "Destek", "Bölge": bolge(b), "Güç": b["guc"], "Uzaklık": y(b["uzaklik"], 1, True), "Denedi / döndü / geçti": f"{b['gelis']} / {b['tepki']} / {b['gecti']}",
-                  "Döner": y(d["doner"]) if d else "–", "Kırar": y(d["kirar"]) if d else "–", "Neden önemli": ", ".join(b["neden"][:3])})
+                  "Döner": y(d["doner"]) if d else "–", "Kırar": y(d["kirar"]) if d else "–", "Neden önemli": pazar.uyarla(", ".join(b["neden"][:3]))})
     return pd.DataFrame(r)
 
 
@@ -160,6 +160,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
             st.caption(k["not"])
         if a["gecerli"]:
             st.caption(f"{a['tarih']:%d.%m.%Y} kapanışı" + (" (gün bitmedi, son mum açık)" if a["veri"]["acik_mum"] else "") + f" · {f(a['fiyat'])} {pz['para']} · {TAVSIYE}")
+    if pz["kod"] == "kripto":
+        st.caption("Kripto 7/24 işlem görür: günlük mum her gün Türkiye saatiyle 03.00'te kapanır, hafta pazar biter. Fiyat ve hacim Yahoo'nun borsalar ortalamasıdır; senin borsandaki fiyat biraz farklı olabilir.")
     if a["veri"]["notlar"] + a["hatalar"]:
         st.warning("  \n".join(a["veri"]["notlar"] + a["hatalar"]))
     if not a["gecerli"]:
@@ -199,10 +201,10 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         if not olasilik.kural_gecti("al"):
             st.caption(":material/info: Bu yerler grafiğe göre hesaplandı, kazandırdığı kanıtlanmadı: geçmişte bu kuralla yapılan alımlar rastgele alımdan iyi çıkmadı. Gözlem ve öğrenme için kullan.")
         st.session_state.setdefault(an, 100_000)
-        st.number_input(f"Borsaya ayırdığın toplam para ({pz['para']})", min_value=1_000, step=5_000, key=an, on_change=esitle and esitle[0], args=esitle and esitle[1], help="Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır.")
+        st.number_input(f"{'Kriptoya' if pz['kod'] == 'kripto' else 'Borsaya'} ayırdığın toplam para ({pz['para']})", min_value=1_000, step=5_000, key=an, on_change=esitle and esitle[0], args=esitle and esitle[1], help=pazar.uyarla("Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır.") if pz["kod"] != "kripto" else "Adet, tek işlemde en çok %1 kayıp ve tek coine en çok %20 para kuralıyla hesaplanır.")
     st.markdown("##### Destekler ve dirençler")
     st.dataframe(_seviye_tablosu(a), hide_index=True, alt="Destek ve direnç bölgeleri, güçleri ve geçmiş dönme payları")
-    st.caption("Denedi / döndü / geçti: son bir yılda fiyat dirence **alttan**, desteğe **üstten** kaç kez geldi; kaçında en az bir günlük olağan hareket kadar geri döndü, kaçında öbür yana geçti.")
+    st.caption(pazar.uyarla("Denedi / döndü / geçti: son bir yılda fiyat dirence **alttan**, desteğe **üstten** kaç kez geldi; kaçında en az bir günlük olağan hareket kadar geri döndü, kaçında öbür yana geçti."))
     if olasilik.sonuc() and not olasilik.guc_ise_yarar():
         st.caption("Güç, seviyede kaç işaretin buluştuğunu söyler. Ölçümde güçlü seviye zayıftan ancak " + " / ".join(s(100 * q) for q in olasilik.sonuc()["t5"]["guclu_farki"]) + " puan daha çok döndü; güçlü yazması tutacağı anlamına gelmez.")
     if olasilik.sonuc() and not olasilik.seviye_rastgeleden_iyi():
@@ -239,7 +241,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         for q in kt:
             st.markdown(f"{':material/check:' if q['tamam'] else ':material/error:'} {q['ad']}" + (f" ({q['detay']})" if q["detay"] else ""))
     if not pz["olculdu"]:
-        st.caption("Aşağıdaki üç bölümdeki sınavlar BIST hisselerinde yapıldı. " + ("Aynı yön sözleri ABD hisselerinde tutmadı (olcum/RAPOR_43_ABD.md)." if pz["kod"] == "abd" else "Altın ve gümüşte sınanamadı."))
+        st.caption("Aşağıdaki üç bölümdeki sınavlar BIST hisselerinde yapıldı. " + ("Aynı yön sözleri ABD hisselerinde tutmadı (olcum/RAPOR_43_ABD.md)." if pz["kod"] == "abd" else "Kriptoda sınanmadı." if pz["kod"] == "kripto" else "Altın ve gümüşte sınanamadı."))
     with st.expander("Bu yorumlar geçmişte ne kadar tuttu?", icon=":material/fact_check:"):
         _yorum_sinavi()
     with st.expander("Hangi çizgiye ne kadar güvenilir? (Kaufman, ortalamalar, Bollinger...)", icon=":material/rule_settings:"):

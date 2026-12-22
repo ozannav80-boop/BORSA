@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from kurum import pazar
+from kurum.bicim import bolge
 from kurum.veri_motoru import simdi_tr
 from kurum.yapi import KISA
 
@@ -20,16 +21,18 @@ KUTUPHANE = Path(__file__).resolve().parent.parent / "tv_lightweight-charts.stan
 MUM = 400
 
 
-def _l(s: pd.Series) -> list:
-    return [None if not np.isfinite(v) else round(float(v), 3) for v in s]
+def _l(s: pd.Series, n: int = 3) -> list:
+    return [None if not np.isfinite(v) else round(float(v), n) for v in s]
 
 
 def veri(a: dict, plan: str | None = None) -> dict:
     """Grafiğin okuduğu sade sözlük. plan: 'kirilim' | 'cekilme' | None (uygun ve yakın olan)."""
     pazar.ayarla(a)
-    x, ac = a["x"].tail(MUM), a["veri"]["acik_mum"]
+    hn = pazar.hane(a["fiyat"])
+    _l = lambda s_: globals()["_l"](s_, hn + 2 if hn > 2 else 3)                             # küçük kripto fiyatında üç hane mumları düzleştirir
+    x, ac, ac_gun = a["x"].tail(MUM), a["veri"]["acik_mum"], a["veri"].get("acik_gun")
     if ac:                                                                      # bugünün bitmemiş mumu yalnız çizilir; ortalama ve seviyeler son kapanıştandır
-        x = pd.concat([x, pd.DataFrame([ac], index=[pd.Timestamp(simdi_tr().date())])])
+        x = pd.concat([x, pd.DataFrame([ac], index=[ac_gun if ac_gun is not None else pd.Timestamp(simdi_tr().date())])])      # mumun kendi günü: 7/24 piyasada gece yarısı ile 03.00 arasında takvim günü bir ileridedir
     yer = {t: i for i, t in enumerate(x.index)}
     g = lambda t: yer.get(pd.Timestamp(t), max(0, int(x.index.searchsorted(pd.Timestamp(t))) - (0 if pd.Timestamp(t) <= x.index[-1] else 1)))
     ol = [dict(i0=g(e["pivot_tarih"]), i1=g(e["tarih"]), f=e["seviye"], y=e["yon"], ad=KISA[e["tur"]], bozuk=bool(e["basarisiz"])) for e in a["yapi"]["gunluk"]["olaylar"]
@@ -44,11 +47,11 @@ def veri(a: dict, plan: str | None = None) -> dict:
     sn = a["senaryo"]
     adaylar = [sn[k] for k in (("cekilme", "kirilim") if a["okuma"]["ana"] >= 0 else ("kirilim", "cekilme")) if sn[k]]
     p = sn.get(plan) if plan else next((q for q in adaylar if q["uygun"] and q["yakin"]), None)
-    sv = [dict(alt=b["alt"], ust=b["ust"], y=b["yon"], s=b["sinif"], guc=b["guc"], neden=", ".join(b["neden"][:3]), don=b["deginde"] and round(100 * b["deginde"]["doner"]), kir=b["deginde"] and round(100 * b["deginde"]["kirar"]),
+    sv = [dict(alt=b["alt"], ust=b["ust"], y=b["yon"], s=b["sinif"], guc=b["guc"], neden=pazar.uyarla(", ".join(b["neden"][:3])), don=b["deginde"] and round(100 * b["deginde"]["doner"]), kir=b["deginde"] and round(100 * b["deginde"]["kirar"]),
                i0=g(b["son"]) if b["son"] is not None else max(0, len(x) - 60)) for b in a["seviyeler"]["direnc"] + a["seviyeler"]["destek"]]
     sm = a.get("smc") or dict(fvg=[], blok=[])
     vw, lk, kn = a.get("vwap"), a.get("likidite") or dict(ust=[], alt=[], supurme=None), a["trend"]["kanal"]
-    return dict(ad=a["ad"], t=[f"{t:%Y-%m-%d}" for t in x.index], acik=bool(ac), secili=bool(plan), birincil=_yol(a, plan), ikincil=_yol(a, plan, 1), o=_l(x["Open"]), h=_l(x["High"]), l=_l(x["Low"]), c=_l(x["Close"]), v=[float(v) for v in x["Volume"]],
+    return dict(ad=a["ad"], hane=hn, kripto=a["pazar"] == "kripto", t=[f"{t:%Y-%m-%d}" for t in x.index], acik=bool(ac), secili=bool(plan), birincil=_yol(a, plan), ikincil=_yol(a, plan, 1), o=_l(x["Open"]), h=_l(x["High"]), l=_l(x["Low"]), c=_l(x["Close"]), v=[float(v) for v in x["Volume"]],
                 ort={k: _l(x[k]) for k in ("S20", "K21", "S50", "S100", "S200")}, bbu=_l(x["BBU"]), bbl=_l(x["BBL"]), rsi=_l(x["RSI"]), rsio=_l(x["RSIO"]), macd=_l(x["MACD"]), macds=_l(x["MACDS"]),
                 macdh=_l(x["MACDH"]), sev=sv, yapi=ol, dizi=dz, cizgi=cz, plan=p and dict(ad=p["ad"], tetik=p["tetik"], stop=p["stop"], h1=p["h1"], h2=p["h2"], h3=p.get("h3"), uygun=p["uygun"]),
                 taban=a.get("yeni_taban") and dict(alt=a["yeni_taban"]["alt"], ust=a["yeni_taban"]["ust"], i=g(a["yeni_taban"]["bas"])),
@@ -78,7 +81,9 @@ def _yol(a: dict, plan: str | None, n: int = 0) -> dict | None:
         y[0] = a["yollar"][plan]
         y[1] = next((q for q in (a["ikincil"], a["birincil"]) if q and q["yon"] != y[0]["yon"]), None)
     q = y[n]
-    return q and {"sart": pazar.uyarla(sartli(q))} | {k: pazar.uyarla(q[k]) if k == "kosul" else q[k] for k in ("yon", "tur", "ad", "kosul", "tetik", "hedef", "iptal", "iptal_yon", "giris", "stop", "ro1", "ro", "uygun", "ara", "vade")}
+    bas = q and (a["fiyat"] if q["tur"] == "calisan" else q["tetik"])
+    ar = next((b for b in a["seviyeler"]["direnc"] if q["yon"] > 0 and q["hedef"] and bas < b["alt"] and b["ust"] < q["hedef"][0]), None) if q else None      # çizimde görünen ara direnç cümlede de geçer
+    return q and {"arada": bolge(ar) if ar else None, "sart": pazar.uyarla(sartli(q))} | {k: pazar.uyarla(q[k]) if k in ("kosul", "vade") else q[k] for k in ("yon", "tur", "ad", "kosul", "tetik", "hedef", "iptal", "iptal_yon", "giris", "stop", "ro1", "ro", "uygun", "ara", "vade")}
 
 
 def html(a: dict, yukseklik: int = 640, plan: str | None = None) -> str:

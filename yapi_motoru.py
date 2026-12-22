@@ -248,6 +248,10 @@ NEDEN_METIN = {
 }
 
 
+BOZULDU_AD = {"yukselis": "yükseliş yapısı bozuldu (son haftalık dibin altında kapandı), dönüş riski",
+              "dusus": "düşüş yapısı bozuldu (son haftalık tepenin üstünde kapandı), dönüş deneniyor"}
+
+
 def oku(d, bist=True):
     """Son günün yapı okuması (panel). Dönüş: {htf, htf_ad, gunluk, gunluk_ad, kirilim (tur, seviye, gun_once) | None,
     bolge (alt, ust) | None, durum: 'sinyal' | 'bekliyor' | 'yok', neden, plan {giris, stop, tp1, tp2, rr} | None,
@@ -261,6 +265,12 @@ def oku(d, bist=True):
     out = {"htf": r["htf"], "htf_ad": YAPI_AD.get(r["htf"]), "gunluk": r["gunluk"], "gunluk_ad": YAPI_AD.get(r["gunluk"]),
            "kirilim": None, "bolge": None, "plan": None, "supurme": bool(r["supurme"]), "durum": "yok",
            "neden": NEDEN_METIN.get(r["neden"], ""), "sart": None}
+    try:                                    # yalnız ekrandaki söz için: son haftalık dip/tepe kapanışla kırıldıysa yapı artık "yükseliş/düşüş" diye anılmaz
+        import piyasa_yapisi as _PY         # (BTC 21.12.2026: 87 binden 45 bine inmişken "haftalık yapı yükseliş" yazıyordu). Sinyal kuralı 'htf'yi kullanmaya devam eder.
+        q = _PY.vade_durumu(d, "haftalik", "W-FRI")      # bu motorun kendi haftası
+        out["htf_bozuldu"] = bool(q["yon"] == "yatay" and q["pivot_yapi"] == r["htf"] and r["htf"] in ("yukselis", "dusus"))
+    except (KeyError, ValueError, IndexError):
+        out["htf_bozuldu"] = False
     try:
         out["arz"] = arz_bolgesi(d)
     except (KeyError, ValueError, IndexError):
@@ -287,7 +297,7 @@ def yapi_satiri(y):
     if not y:
         return "Yapı okunamadı."
     from ozet import _f
-    p = [f"Haftalık: {y['htf_ad']}", f"Günlük: {y['gunluk_ad']}"]
+    p = [f"Haftalık: {BOZULDU_AD[y['htf']] if y.get('htf_bozuldu') else y['htf_ad']}", f"Günlük: {y['gunluk_ad']}"]
     if y["kirilim"]:
         k = y["kirilim"]
         p.append(f"{ {'BOS': 'yapı kırılımı (BOS)', 'CHoCH': 'yapı değişimi (CHoCH)'}.get(k['tur'], 'kırılım (yön belirsizken)')} "

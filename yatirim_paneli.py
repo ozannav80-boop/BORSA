@@ -37,7 +37,7 @@ import hisse_analiz as ha
 from gostergeler import _tr, adx, atr, gostergeler, macd, obv, rsi, stoch  # noqa: E402,F401
 
 # ======================= VERİ (veri.py) =======================
-from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, bolunme_duzelt, canli_ekle, kaynak_duzelt, kucuk_bolunmeler, canli_gun, sentetik_gram, varlik_turu,  # noqa: E402,F401
+from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, bolunme_duzelt, canli_ekle, kaynak_duzelt, kucuk_bolunmeler, canli_gun, sentetik_gram, vadeli_duzelt, varlik_turu,  # noqa: E402,F401
                   veri_kontrol, yukle, yukle_varlik)
 
 
@@ -6379,7 +6379,7 @@ def analiz_karti(a, sembol, dtum):
 def ham_fiyat(sembol):
     """Temettü düzeltmesiz günlük fiyat: yalnız Analist görünümü çizimi için."""
     import yfinance as yf
-    return yf.Ticker(sembol).history(period="5y", auto_adjust=False)
+    return vadeli_duzelt(yf.Ticker(sembol).history(period="5y", auto_adjust=False), sembol)
 
 
 def analist_gorunumu(a):
@@ -6413,15 +6413,15 @@ def yirmi_saniye_karti(a, dtum, sembol):
 
 
 def kurum_kapsar(sembol, vturu):
-    """Yeni motorun Teknik ekranı: BIST ve ABD hisseleri, altın ve gümüş (ons, gram)."""
-    from kurum.pazar import VARLIK_AD
-    return vturu == "hisse" or sembol in VARLIK_AD
+    """Yeni motorun Teknik ekranı: BIST ve ABD hisseleri, altın ve gümüş (ons, gram), dolar karşılığı kripto (22.12.2026, kullanıcı isteği)."""
+    from kurum.pazar import VARLIK_AD, bul
+    return vturu == "hisse" or sembol in VARLIK_AD or (vturu == "kripto" and bul(sembol) == "kripto")
 
 
 def kurum_teknik(sembol, vturu, hist=None):
     """KURUM motorunun teknik ekranı (kurum/). Eski motorlardan bağımsızdır, onları değiştirmez. hist: gram altın gibi hesaplanan seriler için."""
     if not kurum_kapsar(sembol, vturu):
-        st.info("Bu görünüm hisseleri, altını ve gümüşü kapsıyor.")
+        st.info("Bu görünüm hisseleri, altını, gümüşü ve dolar karşılığı kriptoyu kapsıyor.")
         return
     from kurum import ekran
     can = None if sembol in SENTETIK else ha.guvenli(lambda: canli_gun(sembol))
@@ -6441,6 +6441,8 @@ def kurum_teknik(sembol, vturu, hist=None):
         _ek = [pd.Timestamp(t).date() for t in ham.index[-3:] if pd.Timestamp(t).date() not in _var and pd.Timestamp(t).date() < can["gun"]]
         if _ek:
             st.caption(f":material/build: {_ek[-1]:%d.%m.%Y} günü Yahoo'nun günlük tablosunda eksik; dakikalık veriden tamamlandı. O günün hacmi %4–11 düşük görünebilir.")
+    if sembol in ("SI=F", "GRAM-GUMUS"):
+        st.caption(":material/build: Yahoo'nun gümüş günlük tablosu işlem görmeyen kontrattan geliyor; son iki yılın mumları saatlik veriden kuruldu.")
     kiyas = MOTOR_ENDEKS[sembol.endswith(".IS")] if vturu == "hisse" else None
     endeks = ha.guvenli(lambda: canli_ekle(ham_fiyat(kiyas), canli_gun(kiyas))) if kiyas else None
     if endeks is None and kiyas:
@@ -6455,7 +6457,7 @@ def kurum_teknik(sembol, vturu, hist=None):
 def kurum_temel(sembol, vturu, fiyat):
     """KURUM motorunun temel ekranı: şirketin mali durumu, emsalleriyle. AL/SAT üretmez."""
     if vturu != "hisse":
-        st.info("Temel analiz şirketin bilançosuna bakar; altın, gümüş, döviz ve endekslerin bilançosu olmaz. Bunları etkileyenler Özet'te yazıyor.")
+        st.info("Temel analiz şirketin bilançosuna bakar; altın, gümüş, kripto, döviz ve endekslerin bilançosu olmaz. Bunları etkileyenler Özet'te yazıyor.")
         return
     from kurum import ekran
     ekran.temel_ekrani(sembol, fiyat)
@@ -6931,7 +6933,7 @@ def vade_karti(k, ist, hesap=0, sira=None, kd=None, kasa=None, ilk5=None):
     ek = [("Fikrimi değiştirecek şey", k["fikir"])]      # elinde varsa: kartların altında tek kutu
     ks = k.get("kirilim_secenek")
     if ks:
-        ek.append(("Alt seçenek – KIRILIMDA AL", _ip.kirilim_secenek_metni(ks).replace("Kırılımda al: ", "")))
+        ek.append(("Alt seçenek – KIRILIMDA AL" + (" (yalnız izleme: kart Uzak Dur diyor)" if k["durum"] == "uzak_dur" else ""), _ip.kirilim_secenek_metni(ks).replace("Kırılımda al: ", "")))
     if p and hesap:
         ka = kasa or {}
         r_ = ka.get("risk") or k.get("risk_orani") or _kd.VARSAYILAN_RISK[k["vade"]]
@@ -6946,7 +6948,7 @@ def vade_karti(k, ist, hesap=0, sira=None, kd=None, kasa=None, ilk5=None):
     if k.get("tepki"):
         t = k["tepki"]
         bilgi.append(f"Tepki alımı {_oz._f(t['bant'][0])} – {_oz._f(t['bant'][1])}: "
-                     + (f"risk/ödül 1 : {_oz._o(t['rr'])} → zayıf risk/ödül, işlem önerilmez." if t["rr"] is not None
+                     + (f"risk/ödül 1 : {_oz._o(t['rr'])} → " + ("zayıf risk/ödül, işlem önerilmez." if t["rr"] < _ip.RR_MIN else "oran yeterli ama kartın alım şartı oluşmadı (Durum satırı), işlem önerilmez.") if t["rr"] is not None
                         else "1–2 ATR içinde hedef yok → işlem önerilmez."))
     if k.get("direnc_listesi"):
         bilgi.append("Dirençler (iki vade aynı liste): " + " · ".join(
@@ -7481,7 +7483,7 @@ def fiyat_basligi(sembol, ad, para, son, onceki, gun):
         st.markdown(f"<div style='margin:2px 0 6px'><div style='color:#9CA3AF;font-size:.95rem'>{_e(ad)} · "
                     f"<span class='mono'>{_e(sembol)}</span></div>"
                     f"<div style='display:flex;align-items:baseline;gap:12px;flex-wrap:wrap'>"
-                    f"<span class='mono' style='font-size:2.1rem;font-weight:600;letter-spacing:-.02em'>{tr_sayi(s)} {_e(para)}</span>"
+                    f"<span class='mono' style='font-size:2.1rem;font-weight:600;letter-spacing:-.02em'>{tr_sayi(s, 4 if 0 < s < 1 and not sembol.endswith('.IS') else 2)} {_e(para)}</span>"
                     f"<span class='mono {'poz' if deg >= 0 else 'neg'}' style='font-size:1.1rem'>{'+' if deg >= 0 else '-'}%{tr_sayi(abs(deg) * 100)} {yazi}</span>"
                     + (f"<span style='color:#9CA3AF;font-size:.85rem'>saat {saat}{' · Yahoo, yaklaşık 15 dk gecikmeli' if sembol.endswith('.IS') else ''}</span>" if saat else "")
                     + "</div></div>", unsafe_allow_html=True)
