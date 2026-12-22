@@ -222,7 +222,7 @@ def bosluk_var(h, simdi=None):
         return False
     simdi = simdi or pd.Timestamp.now(tz="Europe/Istanbul")
     g = [pd.Timestamp(t).date() for t in h["Close"].dropna().index[-2:]]
-    return bool(g) and (np.busday_count(g[-1], simdi.date()) > (0 if simdi.hour >= 19 else 1) or (len(g) == 2 and np.busday_count(g[0], g[1]) > 1))
+    return bool(g) and (np.busday_count(g[-1], simdi.date()) > (0 if simdi.hour >= 19 and simdi.weekday() < 5 else 1) or (len(g) == 2 and np.busday_count(g[0], g[1]) > 1))
 
 
 def bosluk_doldur(tablolar, simdi=None):

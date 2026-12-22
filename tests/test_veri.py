@@ -161,6 +161,7 @@ def test_bosluk_yalniz_gerekince(monkeypatch):
     h = _gunluk(["2026-12-18", "2026-12-21"], [10.0, 10.1])
     assert not veri.bosluk_var(h, s("2026-12-22 09:50")) and veri.bosluk_var(h, s("2026-12-22 19:05")) and veri.bosluk_var(h.iloc[:1], s("2026-12-22 09:50"))
     assert not veri.bosluk_var(_gunluk(["2026-12-17", "2026-12-18"], [1.0, 1.0]), s("2026-12-21 09:00")) and veri.bosluk_var(_gunluk(["2026-12-18", "2026-12-22"], [1.0, 1.0]), s("2026-12-22 12:00"))
+    assert not veri.bosluk_var(_gunluk(["2026-12-17", "2026-12-18"], [1.0, 1.0]), s("2026-12-19 21:00"))       # cumartesi akşamı
     monkeypatch.setattr(veri, "canli_gun", lambda x: (_ for _ in ()).throw(AssertionError("çağrılmamalı")))
     t = {"A.IS": h, "AAPL": h.iloc[:1]}
     assert veri.bosluk_doldur(t, s("2026-12-22 09:50")) is t

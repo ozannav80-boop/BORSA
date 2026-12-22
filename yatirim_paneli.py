@@ -6418,6 +6418,8 @@ def kurum_teknik(sembol, vturu, hist=None):
     from kurum import ekran
     can = None if sembol in SENTETIK else ha.guvenli(lambda: canli_gun(sembol))
     ham = hist.tail(1260) if sembol in SENTETIK and hist is not None else ha.guvenli(lambda: canli_ekle(ham_fiyat(sembol), can))
+    if ham is None and sembol not in SENTETIK:
+        ham = ha.guvenli(lambda: ham_fiyat(sembol))        # canlı ekleme hata verirse son tabloyla sür
     if ham is None or not len(ham):
         st.warning("Teknik analiz için fiyat alınamadı; biraz sonra yeniden dene.")
         return
@@ -7523,9 +7525,11 @@ def main():
                  + "Sembolü kontrol et (BIST için sonuna .IS ekle) ya da biraz sonra yeniden dene. Kaynak: Yahoo Finance.")
         st.stop()
     if bist_hisse(sembol, vturu):                          # kaynağa işlenmemiş bölünme ortalamaları ve seviyeleri bozmasın (CVKMD 03.08.2026)
-        hist = ha.guvenli(lambda: bolunme_duzelt(hist)) if hist is not None else hist
+        _duz = ha.guvenli(lambda: bolunme_duzelt(hist))
+        hist = hist if _duz is None else _duz              # düzeltme hata verirse sayfa eski tabloyla sürer
     if vturu == "hisse":                                   # günlük tablo son günü geç ya da boş verirse anlık veriden tamamlanır
-        hist = ha.guvenli(lambda: canli_ekle(hist, canli_gun(sembol))) if ha.guvenli(lambda: canli_gun(sembol)) else hist
+        _dolu = ha.guvenli(lambda: canli_ekle(hist, canli_gun(sembol)))
+        hist = hist if _dolu is None else _dolu
     if tur_sec.startswith("Hisse"):
         st.session_state["son_sembol"] = st.session_state.get("sembol_girdi", "")
     # Şirket bilgisine bağlı olanlar: Google haber sorguları, dış etkenlerin fiyatları, ana etkenin haberleri
