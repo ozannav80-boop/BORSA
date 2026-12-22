@@ -37,6 +37,8 @@ def fiyatlar(a: dict) -> set[float]:
             s |= {p[k] for k in ("tetik", "giris", "giris_ust", "stop", "h1", "h2", "h3") if p.get(k) is not None}
     if sn.get("yakin"):
         s |= set(sn["yakin"]["bolge"].values())
+    if a.get("yeni_taban"):
+        s |= {a["yeni_taban"][k] for k in ("alt", "ust")}
     for q in (a["birincil"], a["ikincil"]):
         if q:
             s |= {q["tetik"], *q["hedef"], *([q["iptal"]] if q["iptal"] is not None else [])}
@@ -120,7 +122,7 @@ def denetle(a: dict) -> list[str]:
             ekle(not any(abs(v - q) < .006 for q in fy), f"kısa yorumda motorda olmayan fiyat {m}")
     an = " ".join(anlatim.anlat(a))
     nk = yorum._kelime(an)
-    ekle(not 80 <= nk <= (215 if sn.get("yakin") else 200), f"anlatım {nk} kelime")
+    ekle(not 80 <= nk <= 200 + 15 * bool(sn.get("yakin")) + 15 * bool(a.get("yeni_taban")), f"anlatım {nk} kelime")
     ekle(re.search(r"(?<!\w)[−%]*(nan|inf|None)(?!\w)|  |\.\.| ,", an), "anlatımda bozuk yazı")
     for m in SAYI.findall(re.sub(r"\d+ gün(?:lük|dür)|%[−+]?[\d,]+", "", an)):
         v = _sayi(m)

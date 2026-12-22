@@ -1698,6 +1698,7 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Ölçüm:** T8c ile aynı: değince 10 gün içinde döndü (≥ 1 ATR) mü, kırıldı mı; kontrol = aynı hisse ve dönemden rastgele günde aynı uzaklık ve genişlikte bant. Beş günde bir, BIST likit 50.
     - **Tuttu denir ancak** üç dönemde de n ≥ 30 ve dönme payı kontrolden en az 2 puan yüksekse.
     - **Sonra:** sonuç ne olursa olsun yalnız grafikte kesikli kutu ve yorumda "yeni taban, henüz onaylanmadı" olarak görünür. Karar, planlar, stop, hedef, güç puanı ve canlı defter DEĞİŞMEZ. Tanım sonuçtan sonra oynatılmaz.
+    - **Sonuç T13 (22.12.2026): TUTMADI** (RAPOR_45). Döndü %43,4 / %28,4 / %38,0; rastgele bant %38,7 / %41,2 / %35,0. Yalnız "onaylanmadı" notuyla gösterim.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):

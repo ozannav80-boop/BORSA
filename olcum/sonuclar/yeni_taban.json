@@ -1,0 +1,38 @@
+{
+ "donemler": {
+  "gelistirme": {
+   "gun": 14056,
+   "taban": 370,
+   "pay": 0.026323278315310186,
+   "n": 258,
+   "dondu": 0.43410852713178294,
+   "kirildi": 0.5116279069767442,
+   "kontrol_n": 256,
+   "kontrol_dondu": 0.38671875,
+   "kontrol_kirildi": 0.54296875
+  },
+  "dogrulama": {
+   "gun": 4846,
+   "taban": 117,
+   "pay": 0.024143623607098638,
+   "n": 81,
+   "dondu": 0.2839506172839506,
+   "kirildi": 0.6790123456790124,
+   "kontrol_n": 80,
+   "kontrol_dondu": 0.4125,
+   "kontrol_kirildi": 0.5875
+  },
+  "son_sinav": {
+   "gun": 2295,
+   "taban": 65,
+   "pay": 0.02832244008714597,
+   "n": 50,
+   "dondu": 0.38,
+   "kirildi": 0.6,
+   "kontrol_n": 40,
+   "kontrol_dondu": 0.35,
+   "kontrol_kirildi": 0.6
+  }
+ },
+ "gecti": false
+}

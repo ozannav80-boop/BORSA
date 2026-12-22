@@ -180,7 +180,7 @@ def kisa(a: dict) -> str:
     asa = None
     if ap:
         uy_ = "kapanışta risk artar" if asg and abs(ap["tetik"] - asg["kayip"]) < 1e-9 else "kapanış ilk uyarı olur"      # ayrıntıdaki "desteğin kaybı" fiyatıyla aynı söz
-        asa = f"Altta yakın destek yok; ilk belirgin yer {f(ap['tetik'])}." if ap["uzak"] else f"{f(ap['tetik'])} altında {uy_}; altında yakın destek yok." if ap["bosluk"] else f"{f(ap['tetik'])} altında {uy_}" + (f", sonraki destek {f(ap['hedef'][0])}." if ap["hedef"] else "; altta yakın destek yok.")
+        asa = (f"{bolge(a['yeni_taban'])} yeni taban, henüz onaylanmadı; ilk belirgin destek {f(ap['tetik'])}." if a.get("yeni_taban") else f"Altta yakın destek yok; ilk belirgin yer {f(ap['tetik'])}.") if ap["uzak"] else f"{f(ap['tetik'])} altında {uy_}; altında yakın destek yok." if ap["bosluk"] else f"{f(ap['tetik'])} altında {uy_}" + (f", sonraki destek {f(ap['hedef'][0])}." if ap["hedef"] else "; altta yakın destek yok.")
     parca = {"durum": _durum(a), "carpici": None, "yer": None, "yukari": yuk, "alim": None, "asagi": asa, "durus": _durus(a)}
     ck_ok = ck and ck["uygun"] and ck["yakin"] and a["okuma"]["ana"] >= 0 and a["karar"]["karar"] == "BEKLE"
     cr = _carpici(a)
@@ -221,7 +221,7 @@ def _plan_metni(p: dict, a: dict) -> str:
     else:
         g = f"Fiyat {f(p['tetik'])} civarına inip o gün yükselerek kapanmalı; yalnız değmesi yetmez. Giriş ertesi açılıştır, {f(p['giris_ust'])} üstünde açılırsa beklenir."
     kr, ro = p["kod"] == "yukari", s(max(p["ro"], 0))
-    ek = f" Stop {f(p['stop'])}, hedefler {f(p['h1'])} ve {f(p['h2'])}" + (f"; güçlü sürerse üçüncü yer {f(p['h3'])}. " if p.get("h3") else ". ") + (f"Masraf dahil 1 lira riske {ro} lira kazanç yeri var." if kr else f"Masraflar düşülünce riske atılan her liraya {ro} lira kazanç yeri kalıyor.")
+    ek = f" Stop {f(p['stop'])} (fiyat değerse çıkılır), hedefler {f(p['h1'])} ve {f(p['h2'])}" + (f"; güçlü sürerse üçüncü yer {f(p['h3'])}. " if p.get("h3") else ". ") + (f"Masraf dahil 1 lira riske {ro} lira kazanç yeri var." if kr else f"Masraflar düşülünce riske atılan her liraya {ro} lira kazanç yeri kalıyor.")
     # hedeften önceki zayıf dirençler gizlenmez; kırılım planı da varsa geri çekilmede yalnız ilk hedefe kadar olanlar yazılır (gerisi orada yazıyor)
     son_ = p["h2"] if kr or not a["senaryo"]["kirilim"] else p["h1"]
     yol = [bolge(b) for b in a["seviyeler"]["direnc"] if b["sinif"] == 0 and p["giris"] < b["alt"] < son_ and abs(b["alt"] - p["h1"]) > 1e-6]      # hedefin kendisi "yolda" sayılmaz
@@ -237,10 +237,15 @@ def _plan_metni(p: dict, a: dict) -> str:
     return g + ek
 
 
+def taban_soz(a: dict) -> str:
+    tb = a["yeni_taban"]
+    return f"Son {tb['gun']} işlem gününün {tb['adet']} gününde dip {bolge(tb)} arasında kaldı: yeni bir taban oluşuyor olabilir, henüz onaylanmadı. Geçmişte böyle tabanlar rastgele çizilen banttan iyi tutmadı."
+
+
 def _yakin_metni(p: dict, a: dict) -> str:
     """Yakın geri çekilme planının kartı: nerede, ne olunca, stop, satış, ne zaman biter, geçmişte ne yaptı."""
     g = f"Bu alım yeri son kapanışta çalıştı: fiyat {f(p['tetik'])} desteğine inip yükselerek kapandı; giriş ertesi açılıştır" if p["son_calisti"] else f"Fiyat {bolge(p['bolge'])} desteğine inip aynı gün yükselerek {f(p['tetik'])} üstünde kapanırsa alım yeri sayılır; giriş ertesi açılıştır"
-    m = f"{g}, {f(p['giris_ust'])} üstünde açılırsa beklenir. Stop {f(p['stop'])} altında günlük kapanış. Satışın yarısı {f(p['h1'])}, kalanı {f(p['h2'])}; masraf dahil 1 lira riske {s(p['ro'])} lira kazanç yeri var."
+    m = f"{g}, {f(p['giris_ust'])} üstünde açılırsa beklenir. Stop {f(p['stop'])}: fiyat değerse çıkılır. Satışın yarısı {f(p['h1'])}, kalanı {f(p['h2'])}; masraf dahil 1 lira riske {s(p['ro'])} lira kazanç yeri var."
     yol = [bolge(b) for b in a["seviyeler"]["direnc"] if b["sinif"] == 0 and p["giris"] < b["alt"] < p["h1"] - 1e-6]
     if yol:
         m += f" Önce şu ara yerlerde satış gelebilir: {', '.join(yol)}."
@@ -329,7 +334,7 @@ def ayrinti(a: dict) -> list[dict]:
     ekle("Piyasa yapısı", m, " → ".join(f"{q['sinif']} {f(q['fiyat'])}" for q in dz[-4:]))
     yk = [b for b in (sv["direnc"][:2][::-1] + sv["destek"][:2])]
     on = next((b for b in sorted(sv["direnc"] + sv["destek"], key=lambda b: b["atr_uzaklik"]) if b["sinif"] >= 1), None)
-    ekle("Kritik destek ve dirençler", [_seviye_cumlesi(b) for b in yk] + ([_olasilik(on)] if on else []), "")
+    ekle("Kritik destek ve dirençler", [_seviye_cumlesi(b) for b in yk] + ([_olasilik(on)] if on else []) + ([taban_soz(a)] if a.get("yeni_taban") else []), "")
     ar, ek = a["kanit"]["arti"], a["kanit"]["eksi"]
     ekle("Alıcı ve satıcı gücü", [f"Alıcılardan yana: {', '.join(AILE[k] for k in ar)}." if ar else "Alıcılardan yana belirgin bir kanıt yok.", f"Satıcılardan yana: {', '.join(AILE[k] for k in ek)}." if ek else "",
                                   a["mum"] and a["mum"]["yon"] * 1 != 0 and f"Son mum {a['mum']['ad']}: {a['mum']['anlam']}." or ""],

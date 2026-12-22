@@ -51,6 +51,7 @@ def veri(a: dict, plan: str | None = None) -> dict:
     return dict(ad=a["ad"], t=[f"{t:%Y-%m-%d}" for t in x.index], acik=bool(ac), secili=bool(plan), birincil=_yol(a, plan), ikincil=_yol(a, plan, 1), o=_l(x["Open"]), h=_l(x["High"]), l=_l(x["Low"]), c=_l(x["Close"]), v=[float(v) for v in x["Volume"]],
                 ort={k: _l(x[k]) for k in ("S20", "K21", "S50", "S100", "S200")}, bbu=_l(x["BBU"]), bbl=_l(x["BBL"]), rsi=_l(x["RSI"]), rsio=_l(x["RSIO"]), macd=_l(x["MACD"]), macds=_l(x["MACDS"]),
                 macdh=_l(x["MACDH"]), sev=sv, yapi=ol, dizi=dz, cizgi=cz, plan=p and dict(ad=p["ad"], tetik=p["tetik"], stop=p["stop"], h1=p["h1"], h2=p["h2"], h3=p.get("h3"), uygun=p["uygun"]),
+                taban=a.get("yeni_taban") and dict(alt=a["yeni_taban"]["alt"], ust=a["yeni_taban"]["ust"], i=g(a["yeni_taban"]["bas"])),
                 asagi=sn["asagi"] and dict(kayip=sn["asagi"]["kayip"], sonraki=sn["asagi"]["sonraki"] and sn["asagi"]["sonraki"]["ust"]),
                 yukari=sn["kirilim"] and dict(tetik=sn["kirilim"]["tetik"], h1=sn["kirilim"]["h1"]), bant=[a["bant"].get(5), a["bant"].get(20)],
                 profil=a["profil"] and dict(f=a["profil"]["fiyat"], v=a["profil"]["hacim"], poc=a["profil"]["poc"], vah=a["profil"]["vah"], val=a["profil"]["val"]),

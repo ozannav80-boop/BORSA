@@ -1,11 +1,13 @@
 """KURUM motorunun iki ekranı: Teknik ve Temel. Yalnız motorun nesnesini gösterir; karar, fiyat ya da yüzde üretmez."""
 from __future__ import annotations
 
+from datetime import date
+
 import pandas as pd
 import streamlit as st
 
 from kurum import pazar
-from kurum import anlatim, anlik, canli as CN, grafik, kiyas, motor, olasilik, saglama, sorular, temel, temel_yorum, yorum
+from kurum import anlatim, anlik, canli as CN, grafik, islem_plani, kiyas, motor, olasilik, saglama, sorular, temel, temel_yorum, yorum
 from kurum.bicim import bolge, f, s, y
 
 RENK = {"AL": "green", "BEKLE": "orange", "UZAK DUR": "red", "GÖZLEM": "blue", "VERİ YETERSİZ": "gray"}
@@ -39,13 +41,43 @@ def _plan_karti(p: dict, ol: dict | None = None, uzak_dur: bool = False) -> None
     with st.container(border=True, height="stretch"):
         durum = ":blue-badge[son kapanışta çalıştı]" if p.get("calisti") or p.get("son_calisti") else ":blue-badge[gözlem]" if p["kod"] == "yakin" else ":gray-badge[oran uygun, ama karar UZAK DUR]" if p["uygun"] and uzak_dur else ":green-badge[oran uygun]" if p["uygun"] else ":orange-badge[oran dar]"
         st.markdown(f"**{p['ad']}** {durum}" + ("" if p["yakin"] else " :gray-badge[uzak]"))
-        st.markdown(f"Giriş **{f(p['tetik'])}** · Stop **{f(p['stop'])}** (altında günlük kapanış planı iptal eder)  \nHedefler **{f(p['h1'])}** ve **{f(p['h2'])}**" + (f" · üçüncü **{f(p['h3'])}**" if p.get("h3") else ""))
+        st.markdown(f"Giriş **{f(p['tetik'])}** · Stop **{f(p['stop'])}** (fiyat değerse çık)  \nHedefler **{f(p['h1'])}** ve **{f(p['h2'])}**" + (f" · üçüncü **{f(p['h3'])}**" if p.get("h3") else ""))
         ek = f"Kazanç/risk, masraf dahil: ilk hedefe 1:{s(max(p['ro1'], 0))}, iki hedefe yarı yarıya 1:{s(max(p['ro'], 0))}. Koşul gerçekleşmezse plan yoktur."
         if ol:
             ek += f" Yalnız uzaklığa bakan geçmiş paya göre 20 günde önce ilk hedef {y(ol['ust'])}, önce stop {y(ol['alt'])}."
         if p["lot"]:
             ek += f" En çok {f(p['lot'])} {'lot' if pz['kod'] == 'bist' else 'adet'}; stop çalışırsa kayıp yaklaşık {f(round(p['en_cok_kayip']))} {pz['para']}."
         st.caption(ek)
+
+
+@st.cache_data(ttl=43200, show_spinner=False)
+def _bilanco_gunu(sembol: str, bugun: str) -> date | None:
+    """Sıradaki tahminî bilanço günü: önce kayıtlı temel veri, yoksa Yahoo takvimi. Alınamazsa None."""
+    try:
+        h = (temel.oku_dosya() if sembol.endswith(".IS") else temel.oku_abd())["hisseler"].get(sembol) or {}
+        if h.get("sonraki") and h["sonraki"] >= bugun:
+            return date.fromisoformat(h["sonraki"])
+    except Exception:
+        pass
+    try:
+        import yfinance as yf
+        g = [z for z in (yf.Ticker(sembol).calendar or {}).get("Earnings Date") or [] if str(z) >= bugun]
+        return min(g) if g else None
+    except Exception:
+        return None
+
+
+def _islem_plani(a: dict, sembol: str) -> None:
+    hisse, bugun = a["pazar"] in ("bist", "abd"), date.today()
+    with st.container(border=True):
+        st.markdown("##### İşlem planı :blue-badge[gözlem, al sinyali değil]")
+        for n, (bas, satir) in enumerate(islem_plani.adimlar(a, _bilanco_gunu(sembol, str(bugun)) if hisse else None, bugun, hisse), 1):
+            st.markdown(f"**{n}. {bas}**\n" + "\n".join(f"- {m}" for m in satir).replace("$", "\\$"))
+        dk = islem_plani.dikkat(a)
+        if dk:
+            st.markdown("**Dikkat fiyatları ne demek?**")
+            st.dataframe(pd.DataFrame([{"Fiyat": f(v), "Ne demek?": m, "Uzaklık": y(v / a["fiyat"] - 1, 1, True)} for v, m in dk]), hide_index=True, alt="Dikkat edilecek fiyatlar ve anlamları")
+        st.caption(f"Bu planların kazandırdığı kanıtlanmadı; izlemek ve öğrenmek için kullan. {TAVSIYE}")
 
 
 def _seviye_tablosu(a: dict) -> pd.DataFrame:
@@ -158,6 +190,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         sec = None if sec == "motor" else sec
     st.iframe(grafik.html(a, 700, sec), height=710, alt=f"{a['ad']} grafiği: mumlar, ortalamalar, destek ve dirençler, yapı kırılımları, RSI ve MACD")
     st.caption("Ok tahmin değil, koşuldur: fiyat o seviyeyi günlük kapanışla geçerse bakılacak yer. Gri alan hissenin olağan hareket alanıdır. Bütün eski çizimler Katmanlar düğmesinde.")
+    _islem_plani(a, sembol)
     if pl:
         st.markdown("##### Alım ve satım yerleri")
         for c, p in zip(st.columns(len(pl)), pl.values()):

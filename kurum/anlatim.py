@@ -113,21 +113,24 @@ def _senaryo(a: dict) -> list[str]:
         elif yk["tur"] == "kirilim":
             out.append(f"{ad_} {f(yk['tetik'])}: üstünde hacimli bir günlük kapanış görürsem bakacağım yer {f(yk['hedef'][0])}" + (f", arada {yol[0]} var" if yol else "") + ".")
         elif yk["tur"] == "cekilme" and yk["dar"]:
-            out.append(f"{f(yk['tetik'])} civarı alıcı bulabilecek bir yer ama hemen üstünde {f(yk['hedef'][0])} direnci var; " + (f"orası aşılmadan kazanç yeri dar, asıl yol {f(yk['hedef'][1])} yönünde açılır" if len(yk["hedef"]) > 1 else "kazanç yeri dar") + f". {f(yk['iptal'])} altında kapanış bu fikri bitirir.")
+            out.append(f"{f(yk['tetik'])} civarı alıcı bulabilecek bir yer ama hemen üstünde {f(yk['hedef'][0])} direnci var; " + (f"orası aşılmadan kazanç yeri dar, asıl yol {f(yk['hedef'][1])} yönünde açılır" if len(yk["hedef"]) > 1 else "kazanç yeri dar") + f". Stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter.")
         elif yk["tur"] == "cekilme":
-            out.append(f"Peşinden koşmam; {f(yk['tetik'])} civarına gelip orada alıcı bulursa ilk bakacağım yer {f(yk['hedef'][0])}, sözüm {f(yk['iptal'])} altında kapanışla biter.")
+            out.append(f"Peşinden koşmam; {f(yk['tetik'])} civarına gelip orada alıcı bulursa ilk bakacağım yer {f(yk['hedef'][0])}, stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter.")
         else:
-            out.append(f"Kuralın alım yeri çalıştı: ilk bakılacak yer {f(yk['hedef'][0])}" + (f" (önce {yol[0]} geçilmeli)" if yol else "") + f", {f(yk['iptal'])} altında kapanış olursa bu fikir biter.")
+            out.append(f"Kuralın alım yeri çalıştı: ilk bakılacak yer {f(yk['hedef'][0])}" + (f" (önce {yol[0]} geçilmeli)" if yol else "") + f", stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter.")
     if son_ and out:
         out[-1] += son_
     yp = sn.get("yakin")
     if yp:
-        out.append((f"Yakındaki {f(yp['tetik'])} desteğinde alıcı göründü:" if yp["son_calisti"] else f"Geri çekilirse {f(yp['tetik'])} civarında alıcı çıkar mı diye izlerim:") + f" satış yerleri {f(yp['h1'])} ve {f(yp['h2'])}, {f(yp['stop'])} altında biter (sınavı geçmedi, yalnız gözlem).")
+        out.append((f"Yakındaki {f(yp['tetik'])} desteğinde alıcı göründü:" if yp["son_calisti"] else f"Geri çekilirse {f(yp['tetik'])} civarında alıcı çıkar mı diye izlerim:") + f" satış yerleri {f(yp['h1'])} ve {f(yp['h2'])}, stop {f(yp['stop'])} (sınavı geçmedi, yalnız gözlem).")
+    tb = a.get("yeni_taban")
+    if tb:
+        out.append(f"Son günlerde dipler {bolge(tb)} arasında tutunuyor; yeni bir taban olabilir ama henüz onaylanmadı.")
     if asg:
         ayni_ = yk and yk["iptal"] is not None and yk["iptal_yon"] < 0 and abs(yk["iptal"] - asg["tetik"]) < 1e-9 and yk["tur"] != "kirilim"      # aynı fiyat az önce "bu fikir biter" diye söylendi
         ilk = "Orası da kırılırsa " if out and ayni_ else f"{f(asg['tetik'])} altında kapanırsa " if out else f"İzlediğim yer {f(asg['tetik'])}: altında kapanırsa "
         if asg["uzak"]:
-            out.append(f"Altta yakın bir destek yok; ilk belirgin yer {f(asg['tetik'])}, {y(1 - asg['tetik'] / a['fiyat'], 0)} aşağıda. Düşüş sürerse nerede duracağını önceden bilemem.")
+            out.append(f"{'Onun altında onaylı' if tb else 'Altta'} yakın bir destek yok; ilk belirgin yer {f(asg['tetik'])}, {y(1 - asg['tetik'] / a['fiyat'], 0)} aşağıda. Düşüş sürerse nerede duracağını önceden bilemem.")
         elif asg["bosluk"]:
             out.append(ilk + f"arada tutunacak yakın bir yer yok, en yakını {f(asg['hedef'][0])}" + _sec(a, "asagi", "; elinde olan için gözden geçirme yeri orasıdır.", "; elimde olsa orada yeniden düşünürdüm.", "; iyimser fikri orada bırakırım."))
         else:

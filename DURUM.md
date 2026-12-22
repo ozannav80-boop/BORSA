@@ -411,3 +411,9 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Motorun kaçırdığı: son 1–2 haftada oluşan taban (TCELL 79–80, EREGL 29,40–29,90). Tepe/dip onayı beklediği için geç görüyor. Henüz değiştirilmedi.
 - Bilinen plan eksikleri: kart stopu "kapanış" diyor, sınav gün içi değmeyle ölçtü; ilk satıştan sonrası, 20 gün sınırı ve bilanço uyarısı kartta yok. Kullanıcıya soruldu.
 - Yorum: tutmayan kırılımın yönü artık yazıyor ("30,16 altına sarkma tutmadı").
+
+## 22.12.2026 · Yeni taban ve İşlem planı kartı (kullanıcı onayıyla)
+- Yeni taban: `teknik.yeni_taban` → `a["yeni_taban"]`; grafikte "Yeni taban" katmanı (kesikli kutu), kısa yorum, anlatım ve "Kritik destek ve dirençler". Ölçüm TUTMADI (RAPOR_45); karar ve planlar buna dayanmaz.
+- İşlem planı kartı: `kurum/islem_plani.py` (kökteki eski `islem_plani.py` ayrı motordur, dokunulmadı). Adımlar: şimdi, alım şartı, stop, satış, süre, bilanço; altında dikkat fiyatlarının anlamı. Yeni fiyat ya da kural üretmez.
+- Stop dili sınavla aynı oldu: plan stopunda "fiyat değerse çık". Desteğin kaybı ve ana görüşün değişmesi hâlâ günlük kapanışla.
+- Bilanço günü Yahoo tahminidir; kartta "KAP'tan doğrula" yazar. Test: `tests/test_kurum_islem_plani.py`, `tests/test_yeni_taban.py`.
