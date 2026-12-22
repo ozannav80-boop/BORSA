@@ -78,7 +78,8 @@ def olustur() -> dict:
     with ThreadPoolExecutor(6) as p:
         v = {s: h for s, h in p.map(al, [*bist50(), "XU100.IS"]) if h is not None and len(h)}
     e = v.pop("XU100.IS")
-    guc, gen = canli.guc_puanlari(v, e), canli.genislik(v)
+    dz = {s: canli.duzeltilmis(h) for s, h in v.items()}
+    guc, gen = canli.guc_puanlari(dz, e), canli.genislik(dz)
     return yaz([motor.analiz(h, e, None, {"guc": guc.get(s)}, s, genislik=gen) for s, h in v.items()])
 
 

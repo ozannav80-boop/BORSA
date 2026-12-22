@@ -279,3 +279,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Bütün testler 957 geçti, 14 atlandı.
 - Sonraki 1 adım: I3: Bugün listesi ile hisse sayfası aynı kararı veriyor mu.
 - Durum: CONTINUE
+
+### Tur 39 (10:58)
+- Yapılan iş: Bugün listesi ile hisse sayfası 50 hissede karşılaştırıldı. TOASO'da farklı karar çıkıyordu: göreli güç listede ham, sayfada temettüsü düzeltilmiş fiyatla hesaplanıyordu. Liste ve bu akşam ilk kez yazılacak canlı defter sınavlardaki hesaba (düzeltilmiş) bağlandı.
+- Test/hata durumu: 50/50 aynı karar; yeni test; bütün testler geçti.
+- Sonraki 1 adım: D1 öncesi: bellek ve DURUM güncelle, öğle ve öğleden sonra canlı ekranı yeniden denetle.
+- Durum: CONTINUE

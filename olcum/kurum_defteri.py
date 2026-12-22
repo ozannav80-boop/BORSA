@@ -121,7 +121,8 @@ def calis(veri: dict, dosya: Path = DEFTER, cikti: Path | None = KARNE, yazdir=p
         return None
     ham = {s: z[0] for s, z in veri.items()}
     e = ham.pop(ENDEKS)
-    guc, gen, rows, hepsi = canli.guc_puanlari(ham, e), canli.genislik(ham), [], []
+    dz = {s: z[1] for s, z in veri.items() if s != ENDEKS}                      # göreli güç temettüsü düzeltilmiş fiyatla: sınavlardaki ve hisse sayfasındaki hesap
+    guc, gen, rows, hepsi = canli.guc_puanlari(dz, e), canli.genislik(dz), [], []
     for s in sorted(ham):
         a = motor.analiz(ham[s], e, None, {"guc": guc.get(s)}, s, genislik=gen)
         if a["gecerli"]:

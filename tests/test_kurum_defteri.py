@@ -83,3 +83,20 @@ def test_eksik_son_gun_tamamlanir(monkeypatch):
     assert "dolu" in AD._eksik_gun(r, "X.IS")
     monkeypatch.setattr(veri, "bosluk_doldur", lambda t: 1 / 0)                    # doldurma çökerse kayıt yine eski tabloyla sürer
     assert AD._eksik_gun(r, "X.IS") is r
+
+
+def test_guc_temettusu_duzeltilmis_fiyatla(monkeypatch):
+    """TOASO 22.12.2026: listede UZAK DUR, hisse sayfasında BEKLE yazıyordu; göreli güç iki yerde iki ayrı fiyatla hesaplanıyordu."""
+    from kurum import canli
+    from olcum import kurum_defteri as KD
+    h = pd.DataFrame(dict(Open=[10., 9.], High=[10., 9.], Low=[10., 9.], Close=[10., 9.], Volume=[1., 1.], **{"Adj Close": [9., 9.]}), index=pd.bdate_range("2026-12-17", periods=2))
+    assert canli.duzeltilmis(h)["Close"].tolist() == [9.0, 9.0] and canli.duzeltilmis(h.drop(columns="Adj Close"))["Close"].tolist() == [10.0, 9.0]
+    gorulen = {}
+    monkeypatch.setattr(canli, "guc_puanlari", lambda ev, e: gorulen.update(ev) or {})
+    monkeypatch.setattr(canli, "genislik", lambda ev: None)
+    v = {f"H{i}.IS": ("ham", "düzeltilmiş") for i in range(22)} | {KD.ENDEKS: (h, h)}
+    try:
+        KD.calis(v, cikti=None, yazdir=lambda *a: None)
+    except Exception:
+        pass                                                                       # sahte veriyle motor çalışmaz; yalnız güce hangi fiyatın verildiği sınanır
+    assert gorulen and set(gorulen.values()) == {"düzeltilmiş"}

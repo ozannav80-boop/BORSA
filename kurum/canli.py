@@ -12,6 +12,15 @@ from olcum.genis_evren import ozellik_hafif
 from risk.sektor import sektor
 
 
+def duzeltilmis(h: pd.DataFrame) -> pd.DataFrame:
+    """Temettüsü düzeltilmiş fiyat ('Adj Close' oranıyla). Göreli güç sınavlarda bununla ölçüldü; ham fiyatla temettü ödeyen hisse haksız yere zayıf çıkar (TOASO 22.12.2026)."""
+    if "Adj Close" not in h.columns:
+        return h
+    x = h[["Open", "High", "Low", "Close", "Volume"]].copy()
+    x[["Open", "High", "Low", "Close"]] = x[["Open", "High", "Low", "Close"]].mul(h["Adj Close"] / h["Close"], axis=0)
+    return x
+
+
 def guc_puanlari(evren: dict[str, pd.DataFrame], endeks: pd.DataFrame) -> dict[str, float]:
     """{sembol: 0-100}. Ölçümdeki gibi geçen ay sonunda belirlenir, ay boyunca değişmez."""
     oz = {s: ozellik_hafif(d, endeks) for s, d in evren.items() if len(d) >= 260}

@@ -1,6 +1,6 @@
 {
  "tarih": "2026-12-21",
- "yazildi": "2026-12-22 08:59",
+ "yazildi": "2026-12-22 10:55",
  "kararlar": [
   {
    "sembol": "ALARK.IS",
@@ -115,6 +115,20 @@
    "dar": false
   },
   {
+   "sembol": "TOASO.IS",
+   "fiyat": 292.0,
+   "etiket": "BEKLE",
+   "neden": "ana yön henüz yukarı dönmedi",
+   "kosul": "291,50 civarına inip o gün yükselerek kapanış",
+   "yon": 1,
+   "tetik": 291.5,
+   "hedef": 313.25,
+   "iptal": 280.5,
+   "uygun": true,
+   "ara": false,
+   "dar": false
+  },
+  {
    "sembol": "TUPRS.IS",
    "fiyat": 351.0,
    "etiket": "BEKLE",
@@ -221,7 +235,7 @@
    "yon": -1,
    "tetik": 0.72,
    "hedef": null,
-   "iptal": 0.94,
+   "iptal": 0.81,
    "uygun": false,
    "ara": false,
    "dar": false
@@ -259,10 +273,10 @@
    "fiyat": 9.89,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "9,50 altında günlük kapanış",
+   "kosul": "9,36 altında günlük kapanış",
    "yon": -1,
-   "tetik": 9.5,
-   "hedef": 8.57,
+   "tetik": 9.36,
+   "hedef": 6.96,
    "iptal": 12.35,
    "uygun": false,
    "ara": false,
@@ -417,7 +431,7 @@
    "yon": -1,
    "tetik": 1.37,
    "hedef": null,
-   "iptal": 1.65,
+   "iptal": 1.49,
    "uygun": false,
    "ara": false,
    "dar": false
@@ -473,7 +487,7 @@
    "yon": -1,
    "tetik": 24.44,
    "hedef": 14.87,
-   "iptal": 32.86,
+   "iptal": 27.94,
    "uygun": false,
    "ara": false,
    "dar": false
@@ -515,7 +529,7 @@
    "yon": -1,
    "tetik": 13.59,
    "hedef": null,
-   "iptal": 16.75,
+   "iptal": 14.79,
    "uygun": false,
    "ara": false,
    "dar": false
@@ -543,7 +557,7 @@
    "yon": -1,
    "tetik": 1.26,
    "hedef": 1.23,
-   "iptal": 1.52,
+   "iptal": 1.35,
    "uygun": false,
    "ara": false,
    "dar": true
@@ -557,7 +571,7 @@
    "yon": -1,
    "tetik": 30.76,
    "hedef": 29.38,
-   "iptal": 36.74,
+   "iptal": 31.74,
    "uygun": false,
    "ara": false,
    "dar": false
@@ -573,20 +587,6 @@
    "hedef": 62.7,
    "iptal": 95.6,
    "uygun": false,
-   "ara": false,
-   "dar": false
-  },
-  {
-   "sembol": "TOASO.IS",
-   "fiyat": 292.0,
-   "etiket": "UZAK DUR",
-   "neden": "hisse diğerlerinden zayıf",
-   "kosul": "291,50 civarına inip o gün yükselerek kapanış",
-   "yon": 1,
-   "tetik": 291.5,
-   "hedef": 313.25,
-   "iptal": 280.5,
-   "uygun": true,
    "ara": false,
    "dar": false
   },
@@ -627,7 +627,7 @@
    "yon": -1,
    "tetik": 8.15,
    "hedef": 7.81,
-   "iptal": 10.78,
+   "iptal": 8.71,
    "uygun": false,
    "ara": false,
    "dar": false
@@ -654,7 +654,7 @@
    "kosul": "2,40 altında günlük kapanış",
    "yon": -1,
    "tetik": 2.4,
-   "hedef": 0.82,
+   "hedef": null,
    "iptal": 2.79,
    "uygun": false,
    "ara": false,
