@@ -91,3 +91,6 @@ olcum/sonuclar/al_listesi.tmp
 # Analist yorumu canlı defteri ve karnesi (olcum/analist_defteri.py); yalnız yerelde
 analist_plan_defteri.csv
 olcum/sonuclar/analist_karnesi.json
+
+# Geçici çalışma kopyaları: depoya girerse siteyi kuran sunucu "alt modül" arayıp hata verebilir
+.claude/worktrees/
