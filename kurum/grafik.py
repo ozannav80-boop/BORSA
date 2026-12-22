@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from kurum import pazar
 from kurum.veri_motoru import simdi_tr
 from kurum.yapi import KISA
 
@@ -25,6 +26,7 @@ def _l(s: pd.Series) -> list:
 
 def veri(a: dict, plan: str | None = None) -> dict:
     """Grafiğin okuduğu sade sözlük. plan: 'kirilim' | 'cekilme' | None (uygun ve yakın olan)."""
+    pazar.ayarla(a)
     x, ac = a["x"].tail(MUM), a["veri"]["acik_mum"]
     if ac:                                                                      # bugünün bitmemiş mumu yalnız çizilir; ortalama ve seviyeler son kapanıştandır
         x = pd.concat([x, pd.DataFrame([ac], index=[pd.Timestamp(simdi_tr().date())])])

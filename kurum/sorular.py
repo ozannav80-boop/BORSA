@@ -1,6 +1,7 @@
 """Yatırımcının soruları ve motorun cevapları (şartname bölüm 1 ve 4). Yalnız motorun nesnesini okur; yeni karar, fiyat ya da yüzde üretmez."""
 from __future__ import annotations
 
+from kurum import pazar
 from kurum import yorum
 from kurum.bicim import bolge, f, s, y
 
@@ -19,6 +20,7 @@ def _yalin(m: str) -> str:
 
 
 def cevaplar(a: dict) -> list[tuple[str, str]]:
+    pazar.ayarla(a)
     if not a["gecerli"]:
         return []
     o, k, sn, sv, kn = a["okuma"], a["karar"], a["senaryo"], a["seviyeler"], a["kanit"]

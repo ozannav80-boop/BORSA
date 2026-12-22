@@ -14,7 +14,8 @@ import pandas as pd
 from kurum import bolgeler, formasyon, gucler, olasilik, piyasa, rejim, risk, seviye, teknik, veri_motoru, yapi, zaman
 from kurum import karar as KR
 from enstruman import profil
-from olcum.maliyet import fiyat_adimi
+from kurum import pazar
+from kurum.pazar import fiyat_adimi
 from kurum.bicim import bolge, f as F, s as S
 
 log = logging.getLogger("kurum")
@@ -232,9 +233,10 @@ def _etiketle(k: dict) -> dict:
 def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd.DataFrame | None = None, puanlar: dict | None = None, sembol: str = "", ad: str | None = None,
            sektor_kapanis: dict | None = None, sektor_endeks: tuple | None = None, genislik: dict | None = None, sermaye: float = 100_000.0, simdi: datetime | None = None, bist: bool = True) -> dict:
     """gunluk: OHLCV (bölünme düzeltilmiş). puanlar: {guc, kazanc, deger} 0-100. Yetersiz veride 'karar': VERİ YETERSİZ."""
+    pz = pazar.ayarla("bist" if bist else pazar.bul(sembol) if pazar.bul(sembol) != "bist" else "abd")
     simdi = simdi or veri_motoru.simdi_tr()
-    x, vr = veri_motoru.dogrula(gunluk, simdi, bist)
-    temel = dict(sembol=sembol, ad=ad or sembol.replace(".IS", ""), veri=vr, hatalar=[], sermaye=sermaye)
+    x, vr = veri_motoru.dogrula(gunluk, simdi, bist, sembol)
+    temel = dict(pazar=pz["kod"], sembol=sembol, ad=ad or sembol.replace(".IS", ""), veri=vr, hatalar=[], sermaye=sermaye)
     if not vr["yeterli"]:
         return {**temel, "gecerli": False, "karar": dict(karar="VERİ YETERSİZ", etiket="VERİ YETERSİZ", kanitli=None, **{"not": ""}, neden=" ".join(vr["notlar"]) or "yeterli geçmiş yok", kod=None, plan=None, eksik=[])}
     ht: list[str] = temel["hatalar"]
@@ -274,7 +276,7 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["smc"] = _guvenli("Akıllı para", ht, lambda: bolgeler.akilli_para(x, h["ATR"], a["yapi"]["gunluk"]["olaylar"]), None)
     a["formasyon"] = _guvenli("Formasyon", ht, lambda: formasyon.bul(x, o["atr"]), [])
     a["mum"] = _guvenli("Mum", ht, lambda: formasyon.mum(x, o["atr"]), None)
-    a["seviyeler"] = seviye.harita(h, prof=a["profil"], yuvarla=bist)
+    a["seviyeler"] = seviye.harita(h, prof=a["profil"])
     for b in a["seviyeler"]["direnc"] + a["seviyeler"]["destek"]:
         b["degme"], b["deginde"] = olasilik.degme(b["atr_uzaklik"], b["yon"]), olasilik.deginde(b["sinif"], b["yon"])
     a["bant"] = {g: piyasa.bant(x["Close"], g) for g in (5, 20) if olasilik.bant_gecti(g)}

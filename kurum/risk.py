@@ -5,7 +5,8 @@ import math
 
 from kurum.teknik import RO_MIN
 from kurum.veri_motoru import adima_yuvarla
-from olcum.maliyet import KOMISYON, fiyat_adimi, net_getiri
+from kurum.pazar import fiyat_adimi, net_getiri
+from olcum.maliyet import KOMISYON
 
 RISK_PAY, POZ_SINIR = 0.01, 0.20             # işlem başına sermayenin %1'i; tek hisseye en çok %20
 UZAK_ATR, UZAK_YUZDE = 2.0, 0.06             # bundan uzaktaki alım yeri "bugünün planı" sayılmaz

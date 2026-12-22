@@ -11,7 +11,8 @@ from typing import TypedDict
 import numpy as np
 import pandas as pd
 
-from olcum.maliyet import fiyat_adimi
+from enstruman import son_mum_kesin
+from kurum.pazar import fiyat_adimi
 
 KOLON = ["Open", "High", "Low", "Close", "Volume"]
 EN_AZ_GUN = 260            # 200 günlük ortalama ve eğimi için
@@ -39,7 +40,7 @@ def adima_yuvarla(fiyat: float, yon: int = 0) -> float:
     a = fiyat_adimi(fiyat)
     k = fiyat / a
     n = np.ceil(k - 1e-6) if yon > 0 else np.floor(k + 1e-6) if yon < 0 else np.round(k)
-    return round(float(n * a), 2)
+    return round(float(n * a), 2 if a >= .01 else 4)
 
 
 def fiyat_sinirlari(kapanis: float) -> tuple[float, float]:
@@ -59,7 +60,7 @@ def capraz(x: pd.DataFrame, saatlik: pd.DataFrame | None, gun: int = 20) -> dict
     return dict(gun=len(o), uyusan=int((f <= .015).sum()), kotu=[f"{t:%d.%m.%Y}" for t in f.index[f > .015]])
 
 
-def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = True) -> tuple[pd.DataFrame, VeriRaporu]:
+def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = True, sembol: str = "") -> tuple[pd.DataFrame, VeriRaporu]:
     """Dönüş: (yalnız kapanmış ve geçerli mumlar, rapor). Hatalı satır düzeltilmez, atılır ve yazılır."""
     simdi = simdi or simdi_tr()
     bos: VeriRaporu = dict(yeterli=False, kalite="zayıf", notlar=["Fiyat verisi yok."], acik_mum=None, son_gun=None, gun=0, hacim_var=False)
@@ -91,7 +92,7 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
     if not len(x):
         return x, bos
     acik = None
-    if x.index[-1].date() == simdi.date() and (simdi.hour, simdi.minute) < KAPANIS and simdi.weekday() < 5:
+    if (x.index[-1].date() == simdi.date() and (simdi.hour, simdi.minute) < KAPANIS and simdi.weekday() < 5) if bist else not son_mum_kesin(x.index[-1], sembol, simdi):
         acik = {k: float(v) for k, v in x.iloc[-1].items()}
         x = x.iloc[:-1]
         notlar.append("Bugünkü mum henüz kapanmadı; karar dünkü kapanışa göredir.")

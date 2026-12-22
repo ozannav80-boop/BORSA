@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import zlib
 
+from kurum import pazar
 from kurum import yorum
 from kurum.bicim import bolge, f, s, y
 from kurum.veri_motoru import adima_yuvarla
@@ -25,6 +26,7 @@ def _ve(l: list[str]) -> str:
 
 def merdiven(a: dict) -> dict:
     """Ortalamalar fiyatın hangi yanında: analistin ilk baktığı şey. ust/alt: [(ad, fiyat)], yakından uzağa."""
+    pazar.ayarla(a)
     o, fy = a["okuma"]["ort"], a["fiyat"]
     l = [(ad, adima_yuvarla(o[k])) for k, ad in ORT]
     return dict(ust=sorted((q for q in l if q[1] > fy), key=lambda q: q[1]), alt=sorted((q for q in l if q[1] <= fy), key=lambda q: -q[1]))
@@ -125,6 +127,7 @@ def _yarin(a: dict) -> str:
 
 def anlat(a: dict) -> list[str]:
     """Paragraflar. 1 dakikada okunur (yaklaşık 110-190 kelime)."""
+    pazar.ayarla(a)
     if not a["gecerli"]:
         return [yorum.kisa(a)]
     c = a["x"]["Close"]
@@ -153,6 +156,7 @@ def anlat(a: dict) -> list[str]:
 
 def zincir(a: dict) -> list[dict]:
     """Şartname bölüm 4'teki sırayla 13 adım: ne bulundu, karara ne yaptı. etki: '+', '-', '=' (nötr) ya da '!' (kararı belirledi)."""
+    pazar.ayarla(a)
     if not a["gecerli"]:
         return []
     o, k, kn, vr, z, oy = a["okuma"], a["karar"], a["kanit"]["oylar"], a["veri"], a["zaman"], a["oynaklik"]

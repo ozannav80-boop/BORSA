@@ -5,6 +5,7 @@ Cümleler rejime, en çarpıcı bulguya ve fiyatın yerine göre seçilir. Yatı
 """
 from __future__ import annotations
 
+from kurum import pazar
 from kurum.olasilik import seviye_rastgeleden_iyi
 from kurum.bicim import bolge, f, s, y
 from kurum.motor import AILE
@@ -113,6 +114,7 @@ def _kelime(m: str) -> int:
 
 def kisa(a: dict) -> str:
     """Zorunlu: durum, yukarı, aşağı, duruş. Yer kaldıkça: çarpıcı bulgu, geri çekilme yeri, engelin yakınlığı."""
+    pazar.ayarla(a)
     if not a["gecerli"]:
         return f"{a['ad']} için güvenilir yorum yapamıyorum: {a['karar']['neden']}"
     sn, sv, at, fy = a["senaryo"], a["seviyeler"], a["okuma"]["atr"], a["fiyat"]
@@ -206,6 +208,7 @@ def _seviye_cumlesi(b: dict) -> str:
 
 def ayrinti(a: dict) -> list[dict]:
     """[{baslik, metin, kanit}] — şartname bölüm 9'daki sıra."""
+    pazar.ayarla(a)
     if not a["gecerli"]:
         return []
     o, yp, tr, mo, hc, oy, g, z, sv, sn = (a[k] for k in ("okuma", "yapi", "trend", "momentum", "hacim", "oynaklik", "goreli", "zaman", "seviyeler", "senaryo"))

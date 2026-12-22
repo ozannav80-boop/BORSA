@@ -6,12 +6,14 @@ from __future__ import annotations
 
 import numpy as np
 
+from kurum import pazar
 from kurum.bicim import f, s
 from kurum.veri_motoru import adima_yuvarla
 
 
 def kontrol(a: dict, canli: dict | None = None) -> list[dict]:
     """[{ad, tamam, detay}]. canli: veri.canli_gun çıktısı (varsa başlıktaki fiyat)."""
+    pazar.ayarla(a)
     if not a["gecerli"]:
         return []
     x, o, sv, sn, b1, b2 = a["x"], a["okuma"], a["seviyeler"], a["senaryo"], a["birincil"], a["ikincil"]
