@@ -422,3 +422,9 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - 9 BIST hissesinde okunan 87 gösterge değerinin 87'si tuttu. Ons altında fark %0,1–0,7: analist spot fiyat, motor vadeli fiyat (GC=F) kullanıyor.
 - 12 yatay seviyenin 12'si motorun bir bölgesine 0,25 ATR içinde; rastgele fiyat da yaklaşık %67 tutar. ASELS eğik çizgi: analist 366,3, motor 371.
 - Düzeltildi: fiyat yeniden geçtiği halde "tutmadı, fiyat geri döndü" yazıyordu (PGSUS); 282 analizin kısa yorumunda 35 cümlenin 8'i yanlıştı, artık 0.
+
+## 22.12.2026 · BIST 50 elle okuması (50 yorum, 50 kart, 50 grafik; 21.12 kapanışı)
+- Gösterge, sinyal, kart, seviye: ham fiyattan ayrı hesapla 50/50 tuttu (CVKMD farkı kıyas hesabının bölünmeyi düzeltmemesindendi). Sinyal: 40 UZAK DUR, 10 BEKLE.
+- Metinde düzeltilenler (282 analizde sayı → 0): "görüşüm X üstünde değişir" ama sinyal değişmiyor (71; artık "yumuşar" ve 200 günlük ortalama yazar, `gecersizlik["doner"]`),
+  üstte direnç varken "kayıtlı direnç yok" (5), sert gün kısa yorumda yok (4), yakın destek varken "yok" (3), 2,5 kat ve üstü hacim söylenmiyor (3), %10 düşen günde "sıkışıyor" (2).
+- "Arasında sıkışık" cümlesi üç farklı söyleyişle yazılıyor. Test: `test_elli_hisse_okumasinda_bulunan_celiskiler`. Karar kuralı, plan ve eşikler DEĞİŞMEDİ.

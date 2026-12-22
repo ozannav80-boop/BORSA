@@ -9,7 +9,7 @@ from datetime import date
 
 import numpy as np
 
-from kurum import pazar
+from kurum import pazar, yorum
 from kurum.bicim import bolge, f, s, y
 
 SURE = 20                                                                       # olcum/kurum_testi.SURE ile aynı (tests/test_kurum_islem_plani.py denetler)
@@ -63,7 +63,7 @@ def dikkat(a: dict) -> list[tuple[float, str]]:
     if asg:
         ekle(asg["kayip"], f"altında günlük kapanışta {bolge(asg['bolge'])} desteği kaybedilmiş sayılır")
     if ge:
-        ekle(ge["fiyat"], f"{'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanışta ana görüş değişir")
+        ekle(ge["fiyat"], f"{'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanışta ana görüş {ge['fiil']}")
     tb = a.get("yeni_taban")
     if tb:
         ekle(tb["alt"], "altında günlük kapanışta yeni taban bozulur")
@@ -82,7 +82,7 @@ def adimlar(a: dict, bilanco: date | None = None, bugun: date | None = None, bil
     if not pl:
         dn = next((q for q in (a["birincil"], a["ikincil"]) if q and q["yon"] < 0), None)
         uzak = k["karar"] == "UZAK DUR"
-        ne = [f"{f(ge['fiyat'])} üstünde günlük kapanış ana görüşü değiştirir."] if ge and ge["yon"] > 0 else ["Kazancı riskine değen bir alım yeri oluşursa burada yazar."]
+        ne = [f"{f(ge['fiyat'])} üstünde günlük kapanış ana görüşü " + ("değiştirir." if ge["doner"] else f"yumuşatır; ana yönün dönmesi için 200 günlük ortalama ({f(yorum.sn_fiyat(a['okuma']['ort']['S200']))}) da aşılmalı.")] if ge and ge["yon"] > 0 else ["Kazancı riskine değen bir alım yeri oluşursa burada yazar."]
         el = [f"{f(dn['tetik'])} altında günlük kapanış risk artışıdır" + (f"; sonraki destek {f(dn['hedef'][0])}." if dn["hedef"] else "; altında kayıtlı destek yok.")] if dn else []
         return [("Şimdi", [f"Yeni alım yok: {k['neden']}." if uzak else f"Bekle: kazancı riskine değen bir plan yok.{yer}"]), ("Ne olursa yeniden bakılır?", ne)] + ([("Elinde varsa", el)] if el else []) + bl
     calisan = [p for p in pl if p.get("calisti") or p.get("son_calisti")]

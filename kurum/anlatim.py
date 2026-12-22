@@ -71,7 +71,8 @@ def _guc(a: dict) -> str:
             iyi = k > 0
             ters = abs(mo) > .25 and iyi != (mo > 0)
             m += f". {'Yine de üç' if ters else 'Üç'} aydır endeksten {y(abs(k), 0)} {'daha iyi' if iyi else 'geride'}; " + ("para bu hisseyi tercih etmiş" if iyi else "para başka yerde")
-    return m + "."
+    hk = a["okuma"]["hacim"]
+    return m + "." + (f" Son günün hacmi olağanın {yorum.s(hk)} katı; ama tek gün yön söylemez." if hk and hk >= 2.5 else "")
 
 
 def _yer(a: dict) -> str:
@@ -97,13 +98,13 @@ def _senaryo(a: dict) -> list[str]:
     ge, son_ = a["gecersizlik"], ""
     if yk:
         ayni = not ge or ge["yon"] < 0 or abs(ge["fiyat"] - yk["tetik"]) < 1e-9      # kısa yorumdaki "görüşüm ... değişir" fiyatıyla aynı söz
-        ad_ = "Asıl kapı" if b is yk else "Fikrimi değiştirecek yer" if ge and ge["yon"] > 0 and ayni else "İlk toparlanma işareti"
-        son_ = "" if ayni or b is yk else f" Ana görüşüm ise {f(ge['fiyat'])} üstünde kapanışla değişir."
+        ad_ = "Asıl kapı" if b is yk else ("Fikrimi değiştirecek yer" if ge["doner"] else "Fikrimi yumuşatacak yer") if ge and ge["yon"] > 0 and ayni else "İlk toparlanma işareti"
+        son_ = "" if ayni or b is yk else f" Ana görüşüm ise {f(ge['fiyat'])} üstünde kapanışla {ge['fiil']}."
         bas = a["fiyat"] if yk["tur"] == "calisan" else yk["tetik"]
         yol = [bolge(z) for z in a["seviyeler"]["direnc"] if bas < z["alt"] and z["ust"] < yk["hedef"][0]] if yk["hedef"] else []
         if yk["ara"]:
             hd = f"bakacağım yer {f(yk['hedef'][0])}" if yk["hedef"] else "üstte kayıtlı bir engel yok, önü açılır"
-            ilk_ = f"İlk engel {f(yk['tetik'])}: üstünde günlük kapanış görürsem {hd}" if yk["tur"] == "kirilim" else f"Yakındaki yer {f(yk['tetik'])}: oraya gelip alıcı bulursa {hd}"
+            ilk_ = f"İlk engel {f(yk['tetik'])}: üstünde günlük kapanış {'görürsem ' + hd if yk['hedef'] else 'gelirse önü açılır, üstte kayıtlı bir engel yok'}" if yk["tur"] == "kirilim" else f"Yakındaki yer {f(yk['tetik'])}: oraya gelip alıcı bulursa {hd}"
             out.append(f"{ilk_}. Asıl plan yeri {f(yk['asil'])} ise bugünkü fiyattan {y(abs(yk['asil'] / a['fiyat'] - 1), 0)} uzakta, şimdilik onu beklemem.")
         elif yk["tur"] == "kirilim" and yk["dar"]:
             out.append(f"{f(yk['tetik'])} üstünde hacimli kapanış gelse bile hemen üstünde {f(yk['hedef'][0])} var; kırılımın yeri dar" + (f", asıl {f(yk['hedef'][1])} önünü açar" if len(yk["hedef"]) > 1 else "") + ".")
@@ -130,7 +131,12 @@ def _senaryo(a: dict) -> list[str]:
         ayni_ = yk and yk["iptal"] is not None and yk["iptal_yon"] < 0 and abs(yk["iptal"] - asg["tetik"]) < 1e-9 and yk["tur"] != "kirilim"      # aynı fiyat az önce "bu fikir biter" diye söylendi
         ilk = "Orası da kırılırsa " if out and ayni_ else f"{f(asg['tetik'])} altında kapanırsa " if out else f"İzlediğim yer {f(asg['tetik'])}: altında kapanırsa "
         if asg["uzak"]:
-            out.append(f"{'Onun altında onaylı' if tb else 'Altta'} yakın bir destek yok; ilk belirgin yer {f(asg['tetik'])}, {y(1 - asg['tetik'] / a['fiyat'], 0)} aşağıda. Düşüş sürerse nerede duracağını önceden bilemem.")
+            d0 = next(iter(a["seviyeler"]["destek"]), None)
+            if d0 and a["fiyat"] - d0["ust"] <= 2.5 * a["okuma"]["atr"]:            # yakında destek varken "destek yok" denmez (THYAO 21.12.2026: 325,50–330,25)
+                out.append(f"En yakın destek {bolge(d0)}; asıl uyarı {f(asg['tetik'])} altında kapanışta gelir, orası {y(1 - asg['tetik'] / a['fiyat'], 0)} aşağıda.")
+            else:
+                yr = d0["ust"] if d0 else asg["tetik"]
+                out.append(f"{'Onun altında onaylı' if tb else 'Altta'} yakın bir destek yok; ilk belirgin yer {bolge(d0) if d0 else f(yr)}, {y(1 - yr / a['fiyat'], 0)} aşağıda. Düşüş sürerse nerede duracağını önceden bilemem.")
         elif asg["bosluk"]:
             out.append(ilk + f"arada tutunacak yakın bir yer yok, en yakını {f(asg['hedef'][0])}" + _sec(a, "asagi", "; elinde olan için gözden geçirme yeri orasıdır.", "; elimde olsa orada yeniden düşünürdüm.", "; iyimser fikri orada bırakırım."))
         else:

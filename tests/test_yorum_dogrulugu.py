@@ -102,10 +102,10 @@ def test_kisa_ve_uzun_yorum_ayni_seyi_soyler(analizler):
     for s, _, _, a, _ in analizler:
         k, u = yorum.kisa(a), " ".join(anlatim.anlat(a))
         g = re.search(r"görüşüm ([\d.,]+) üstünde", k)
-        for z in re.findall(r"(?:Fikrimi değiştirecek yer|Ana görüşüm ise) ([\d.]+(?:,\d+)?)", u):
+        for z in re.findall(r"(?:Fikrimi (?:değiştirecek|yumuşatacak) yer|Ana görüşüm ise) ([\d.]+(?:,\d+)?)", u):
             n["gorus"] += 1
             assert g is None or g[1] == z, (s, g[1], z)
-        if "direncinin dibinde" in k or "arasında sıkışık" in k:
+        if "direncinin dibinde" in k or "arasında sıkışık" in k or "Hemen altında" in k or "iki yana da yeri az" in k:
             n["yer"] += 1
             assert "desteğe çok yakın" not in u, s
         assert not ("Daha rahat alım yeri" in k and "kazanç yeri dar" in u), s
@@ -188,3 +188,30 @@ def test_tutmayan_kirilimin_yonu_soylenir():
             m, u = " ".join(yorum._carpici(a)), " ".join(q["metin"] for q in yorum.ayrinti(a))
             assert (("üstüne çıkış tutmadı" if yon > 0 else "altına sarkma tutmadı") in m) == geri and ("geri döndü" in m) == geri
             assert (("yeniden üstünde" if yon > 0 else "yeniden altında") in m) == (not geri) and ("ilk denemede tutmadı" in u) == (not geri)
+
+
+def test_elli_hisse_okumasinda_bulunan_celiskiler():
+    """22.12.2026 BIST 50 elle okuması: yakın destek varken 'yok', üstte direnç varken 'yok', sinyal değişmeyecekken 'görüşüm değişir', sert günde 'sıkışıyor'."""
+    from kurum import islem_plani as P
+    from test_kurum_tutarlilik import coz, seri
+    n = dict(gorus=0, sert=0, hacim=0)
+    for tur in ("yukselen", "dusen", "yatay", "oynak"):
+        for t in range(1, 9):
+            a = coz(seri(tur, tohum=t))
+            k, u, f_, at, sv, ge = yorum.kisa(a), " ".join(anlatim.anlat(a)), a["fiyat"], a["okuma"]["atr"], a["seviyeler"], a["gecersizlik"]
+            if any(f_ - z["ust"] <= 2.5 * at for z in sv["destek"]):
+                assert "Altta yakın destek yok" not in k and "yakın bir destek yok" not in u
+            assert not ("kayıtlı bir direnç yok" in k and len(sv["direnc"]) > 1)
+            if ge and ge["yon"] > 0 and a["okuma"]["ana"] < 0:
+                n["gorus"] += 1
+                doner = ge["fiyat"] >= a["okuma"]["ort"]["S200"] - 1e-9
+                assert ge["doner"] == doner and (f"kapanışla {'değişir' if doner else 'yumuşar'}" in k or "görüşüm" not in k)
+                assert ("ana görüşü değiştirir" in str(P.adimlar(a))) == doner
+            x = coz(seri(tur, tohum=t).assign(Volume=lambda q: q["Volume"].where(q.index != q.index[-1], q["Volume"] * 6)))
+            if (x["okuma"]["hacim"] or 0) >= 2.5:
+                n["hacim"] += 1
+                assert "katı" in " ".join(anlatim.anlat(x))
+            if yorum.buyuk_gun(a):
+                n["sert"] += 1
+                assert "Son gün" in yorum.kisa(a) and "sıkışıyor" not in yorum.kisa(a)
+    assert n["gorus"] >= 3 and n["hacim"] >= 10, n

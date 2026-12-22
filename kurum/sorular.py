@@ -55,5 +55,5 @@ def cevaplar(a: dict) -> list[tuple[str, str]]:
         out.append(("Kâr nerede düşünülür?", f"{p['ad']} planında {f(p['h1'])} ve {f(p['h2'])}" + (f", güçlü sürerse {f(p['h3'])}." if p.get("h3") else ".") + " Önce direnç görülür, orada satış gelebilir."))
     out.append(("Beklemek mi, fırsat kollamak mı?", yorum._durus(a)))
     if ge:
-        out.append(("Bu görüş ne olursa değişir?", f"{f(ge['fiyat'])} {'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanış gelirse."))
+        out.append(("Bu görüş ne olursa değişir?", f"{f(ge['fiyat'])} {'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanış gelirse {ge['fiil']}." + ("" if ge["doner"] or (ge["yon"] < 0 and a["fiyat"] < o["ort"]["S200"]) else f" Ana yönün dönmesi için 200 günlük ortalama ({f(yorum.sn_fiyat(o['ort']['S200']))}) da {'aşılmalı' if ge['yon'] > 0 else 'kırılmalı'}.")))
     return out

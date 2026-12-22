@@ -246,6 +246,17 @@ def _yollar(a: dict) -> tuple[dict | None, dict | None, dict]:
     return (*((bir, asa) if bir else (asa, None)), {"cekilme": geri, "kirilim": kir})
 
 
+def _gorus(a: dict) -> dict | None:
+    """Görüş fiyatı + 'doner': o fiyatta ana yön kuralı gerçekten değişir mi? Değişmiyorsa metin 'değişir' değil 'yumuşar / zayıflar' der
+    (GUBRF 21.12.2026: 286,25 ilk güçlü direnç ama 200 günlük ortalama 434,60; orada sinyal hâlâ UZAK DUR kalır)."""
+    ge, o = _gecersizlik(a), a["okuma"]
+    if not ge:
+        return None
+    s200, f = o["ort"]["S200"], o["fiyat"]
+    doner = True if not np.isfinite(s200) else ge["fiyat"] >= s200 - 1e-9 if ge["yon"] > 0 else ge["fiyat"] <= s200 + 1e-9 and f >= s200
+    return {**ge, "doner": bool(doner), "fiil": "değişir" if doner else "yumuşar" if ge["yon"] > 0 else "zayıflar"}
+
+
 def _gecersizlik(a: dict) -> dict | None:
     """Ana görüşü değiştiren fiyat: yükselişte haftalık yapıyı bozan yer ya da ilk güçlü desteğin altı; düşüşte tersi."""
     o, sv, f, h = a["okuma"], a["seviyeler"], a["okuma"]["fiyat"], a["yapi"]["haftalik"]
@@ -368,7 +379,7 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["islem"] = _islem(x, o["fiyat"], bist, sembol)
     a["senaryo"] = _senaryolar(a)
     a["senaryo"]["yakin"] = _guvenli("Yakın geri çekilme", ht, lambda: _yakin_plan(a), None)
-    a["gecersizlik"], a["eksik"], a["celiski"] = _gecersizlik(a), _eksik(a), _celiskiler(a)
+    a["gecersizlik"], a["eksik"], a["celiski"] = _gorus(a), _eksik(a), _celiskiler(a)
     a["birincil"], a["ikincil"], a["yollar"] = _yollar(a)
     yk = a["senaryo"]["yakin"]
     if yk:                                                                      # yalnız grafikte seçilebilen ek yol; birincil senaryo değişmez
