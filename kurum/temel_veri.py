@@ -50,6 +50,39 @@ def ceyrek_kar(t) -> list | None:
     return None
 
 
+def ceyrek_gelir(t) -> float | None:
+    """Son dört çeyreğin satış toplamı: özet satış rakamını denetlemek için."""
+    q = t.quarterly_income_stmt
+    for ad in ("Total Revenue", "Operating Revenue"):
+        if q is not None and ad in q.index:
+            z = q.loc[ad].dropna().sort_index()[-4:]
+            if len(z) == 4 and (z.index[-1] - z.index[0]).days <= 290:
+                return float(z.sum())
+    return None
+
+
+def serbest_nakit(ceyrekler: list[tuple], yillik: dict) -> tuple[float | None, str | None]:
+    """Serbest nakit akışı: art arda son dört çeyreğin toplamı; olmazsa son yıllık tablo. ceyrekler: [(tarih, tutar)] eskiden yeniye.
+    Yahoo'nun özet alanı (freeCashflow) kullanılmaz: 22.12.2026'da 41 BIST şirketinin 17'sinde yıllık tabloyla ters işaretliydi (FROTO: özet −36, dört çeyrek +43 milyar)."""
+    y = sorted(yillik)
+    yil = yillik[y[-1]].get("serbest") if y else None
+    hep = [(d, float(v)) for d, v in ceyrekler if v is not None and np.isfinite(v)]
+    q = hep[-4:]
+    birikimli = any(str(d)[:10] in yillik and yillik[str(d)[:10]].get("serbest") and abs(v / yillik[str(d)[:10]]["serbest"] - 1) < .01 for d, v in q)      # yıl sonu çeyreği yılın tamamına eşitse tablo birikimlidir
+    if len(q) == 4 and (q[-1][0] - q[0][0]).days <= 290 and not birikimli:
+        return sum(v for _, v in q), "son dört çeyrek"
+    if birikimli and yil is not None and str(q[-1][0])[:10] > y[-1]:            # yıl başından birikimli tablo: bu yıl + geçen yıl − geçen yılın aynı dönemi
+        es = next((v for d, v in hep if 350 <= (q[-1][0] - d).days <= 380), None)
+        if es is not None:
+            return q[-1][1] + yil - es, "son 12 ay"
+    return (yil, f"{y[-1][:4]} yılı") if yil is not None else (None, None)
+
+
+def _ceyrek_serbest(t) -> list[tuple]:
+    q = t.quarterly_cashflow
+    return [(d, _f(q.at["Free Cash Flow", d])) for d in sorted(q.columns)] if q is not None and "Free Cash Flow" in q.index else []
+
+
 def topla(sembol: str) -> dict:
     """Tek hisse. Her parça ayrı denenir; biri gelmezse öbürü yine yazılır."""
     import yfinance as yf
@@ -71,9 +104,15 @@ def topla(sembol: str) -> dict:
         out["hata_tablo"] = type(h).__name__
     out["yillik"] = {k: v for k, v in sorted(out["yillik"].items()) if v.get("aktif") and v.get("kar") is not None}
     try:
-        out["ceyrek_kar"] = ceyrek_kar(t)
+        out["ceyrek_kar"], out["gelir_4c"] = ceyrek_kar(t), ceyrek_gelir(t)
     except Exception as h:
         out["hata_ceyrek"] = type(h).__name__
+    try:
+        cs = _ceyrek_serbest(t)
+    except Exception as h:
+        cs, out["hata_nakit"] = [], type(h).__name__
+    out["nakit_akisi_ozet"] = out["nakit_akisi"]
+    out["nakit_akisi"], out["nakit_kaynak"] = serbest_nakit(cs, out["yillik"])
     try:
         e = t.get_earnings_dates(limit=16)
         if e is not None and len(e):

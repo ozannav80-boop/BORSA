@@ -231,7 +231,7 @@
 "gelir": 250791772160.0,
 "gelir_buyume": -0.006,
 "kar_buyume": -0.358,
-"nakit_akisi": 16612487168.0,
+"nakit_akisi": 26859077000.0,
 "eps": 1.59,
 "ileri_eps": 30.54,
 "defter": 24.335,
@@ -249,7 +249,10 @@
 "ceyrek_kar": [
 4373559000.0,
 6814351000.0
-]
+],
+"nakit_akisi_ozet": 16612487168.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 293900326000.0
 },
 "AKBNK.IS": {
 "sembol": "AKBNK.IS",
@@ -466,7 +469,7 @@
 "gelir": 235581554688.0,
 "gelir_buyume": 0.195,
 "kar_buyume": -0.178,
-"nakit_akisi": null,
+"nakit_akisi": 29854257000.0,
 "eps": 12.36,
 "ileri_eps": 17.48,
 "defter": 63.293,
@@ -484,7 +487,10 @@
 "ceyrek_kar": [
 11600000000.0,
 14064000000.0
-]
+],
+"nakit_akisi_ozet": null,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 279641765000.0
 },
 "AKSEN.IS": {
 "sembol": "AKSEN.IS",
@@ -576,7 +582,7 @@
 "gelir": 37427392512.0,
 "gelir_buyume": 0.156,
 "kar_buyume": 0.277,
-"nakit_akisi": -12852336640.0,
+"nakit_akisi": -8383516321.0,
 "eps": 3.3,
 "ileri_eps": 5.54,
 "defter": 59.948,
@@ -594,7 +600,10 @@
 "ceyrek_kar": [
 1575946270.0,
 1240971046.0
-]
+],
+"nakit_akisi_ozet": -12852336640.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 44864542887.0
 },
 "ALARK.IS": {
 "sembol": "ALARK.IS",
@@ -723,7 +732,7 @@
 "gelir": 38695956480.0,
 "gelir_buyume": 7.327,
 "kar_buyume": -0.382,
-"nakit_akisi": -28335532032.0,
+"nakit_akisi": -6816767000.0,
 "eps": 15.49,
 "ileri_eps": 25.57,
 "defter": 241.457,
@@ -741,7 +750,10 @@
 "ceyrek_kar": [
 2678029000.0,
 4219862000.0
-]
+],
+"nakit_akisi_ozet": -28335532032.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 40311993000.0
 },
 "ASELS.IS": {
 "sembol": "ASELS.IS",
@@ -840,7 +852,7 @@
 "gelir": 214040756224.0,
 "gelir_buyume": 0.351,
 "kar_buyume": 0.816,
-"nakit_akisi": -95344918528.0,
+"nakit_akisi": -8593860000.0,
 "eps": 9.82,
 "ileri_eps": null,
 "defter": 73.459,
@@ -858,7 +870,10 @@
 "ceyrek_kar": [
 11227027000.0,
 6182113000.0
-]
+],
+"nakit_akisi_ozet": -95344918528.0,
+"nakit_kaynak": "son 12 ay",
+"gelir_4c": 252896596000.0
 },
 "ASTOR.IS": {
 "sembol": "ASTOR.IS",
@@ -950,7 +965,7 @@
 "gelir": 40037191680.0,
 "gelir_buyume": 0.333,
 "kar_buyume": null,
-"nakit_akisi": -4537677824.0,
+"nakit_akisi": -5331784425.0,
 "eps": 4.59,
 "ileri_eps": null,
 "defter": 40.957,
@@ -968,7 +983,10 @@
 "ceyrek_kar": [
 -3176124858.0,
 3560923772.0
-]
+],
+"nakit_akisi_ozet": -4537677824.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 45032408375.0
 },
 "BIMAS.IS": {
 "sembol": "BIMAS.IS",
@@ -1195,7 +1213,7 @@
 "gelir": 776319729664.0,
 "gelir_buyume": 0.054,
 "kar_buyume": 0.531,
-"nakit_akisi": 21581473792.0,
+"nakit_akisi": 42812020000.0,
 "eps": 27.94,
 "ileri_eps": 53.18,
 "defter": 187.349,
@@ -1213,7 +1231,10 @@
 "ceyrek_kar": [
 10385559000.0,
 6843296000.0
-]
+],
+"nakit_akisi_ozet": 21581473792.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 888796368000.0
 },
 "BRSAN.IS": {
 "sembol": "BRSAN.IS",
@@ -1305,7 +1326,7 @@
 "gelir": 94256431104.0,
 "gelir_buyume": 0.38,
 "kar_buyume": 1.263,
-"nakit_akisi": 3935419392.0,
+"nakit_akisi": 9153607000.0,
 "eps": 25.77,
 "ileri_eps": null,
 "defter": 336.619,
@@ -1323,7 +1344,10 @@
 "ceyrek_kar": [
 2118875000.0,
 936214000.0
-]
+],
+"nakit_akisi_ozet": 3935419392.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 94256428000.0
 },
 "BTCIM.IS": {
 "sembol": "BTCIM.IS",
@@ -1415,7 +1439,7 @@
 "gelir": 13302505472.0,
 "gelir_buyume": -0.045,
 "kar_buyume": null,
-"nakit_akisi": 4215511808.0,
+"nakit_akisi": 879695789.0,
 "eps": -0.05,
 "ileri_eps": null,
 "defter": 4.22,
@@ -1433,7 +1457,10 @@
 "ceyrek_kar": [
 -55878043.0,
 -1029826759.0
-]
+],
+"nakit_akisi_ozet": 4215511808.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 14871172734.0
 },
 "CANTE.IS": {
 "sembol": "CANTE.IS",
@@ -1525,7 +1552,7 @@
 "gelir": 6376966656.0,
 "gelir_buyume": -0.093,
 "kar_buyume": null,
-"nakit_akisi": -411825984.0,
+"nakit_akisi": -1988177994.0,
 "eps": -0.31,
 "ileri_eps": null,
 "defter": 3.279,
@@ -1543,7 +1570,10 @@
 "ceyrek_kar": [
 -731729019.0,
 -1268821753.0
-]
+],
+"nakit_akisi_ozet": -411825984.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 7392918611.0
 },
 "CCOLA.IS": {
 "sembol": "CCOLA.IS",
@@ -1774,7 +1804,7 @@
 "gelir": 197386076160.0,
 "gelir_buyume": 0.01,
 "kar_buyume": -0.164,
-"nakit_akisi": 15137415168.0,
+"nakit_akisi": 25616666000.0,
 "eps": 8.03,
 "ileri_eps": 9.35,
 "defter": 37.909,
@@ -1792,7 +1822,10 @@
 "ceyrek_kar": [
 7786064000.0,
 9316692000.0
-]
+],
+"nakit_akisi_ozet": 15137415168.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 230006935000.0
 },
 "CIMSA.IS": {
 "sembol": "CIMSA.IS",
@@ -1969,7 +2002,7 @@
 "gelir": 44745560064.0,
 "gelir_buyume": 0.023,
 "kar_buyume": 0.077,
-"nakit_akisi": 2247984640.0,
+"nakit_akisi": -1700673000.0,
 "eps": 4.88,
 "ileri_eps": 6.0,
 "defter": 43.108,
@@ -1987,7 +2020,10 @@
 "ceyrek_kar": [
 1772708000.0,
 1646064000.0
-]
+],
+"nakit_akisi_ozet": 2247984640.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 52353888000.0
 },
 "CVKMD.IS": {
 "sembol": "CVKMD.IS",
@@ -2079,7 +2115,7 @@
 "gelir": 5740194816.0,
 "gelir_buyume": 1.878,
 "kar_buyume": null,
-"nakit_akisi": -2145462400.0,
+"nakit_akisi": -985129535.0,
 "eps": 0.43,
 "ileri_eps": null,
 "defter": 3.974,
@@ -2097,7 +2133,10 @@
 "ceyrek_kar": [
 1108895370.0,
 -174677038.0
-]
+],
+"nakit_akisi_ozet": -2145462400.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 6256547880.0
 },
 "CWENE.IS": {
 "sembol": "CWENE.IS",
@@ -2174,7 +2213,7 @@
 "gelir": 17155947520.0,
 "gelir_buyume": -0.132,
 "kar_buyume": -0.987,
-"nakit_akisi": -1813386880.0,
+"nakit_akisi": -3811124780.0,
 "eps": 1.89,
 "ileri_eps": null,
 "defter": 21.816,
@@ -2192,7 +2231,10 @@
 "ceyrek_kar": [
 16606485.0,
 1302831612.0
-]
+],
+"nakit_akisi_ozet": -1813386880.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 19481005506.0
 },
 "DOAS.IS": {
 "sembol": "DOAS.IS",
@@ -2435,7 +2477,7 @@
 "gelir": 202830364672.0,
 "gelir_buyume": -0.349,
 "kar_buyume": null,
-"nakit_akisi": -8051090432.0,
+"nakit_akisi": -7017981000.0,
 "eps": 0.65,
 "ileri_eps": 108.59,
 "defter": 354.576,
@@ -2453,7 +2495,10 @@
 "ceyrek_kar": [
 1742146000.0,
 2795407000.0
-]
+],
+"nakit_akisi_ozet": -8051090432.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 252881821000.0
 },
 "ECILC.IS": {
 "sembol": "ECILC.IS",
@@ -2552,7 +2597,7 @@
 "gelir": 8769801216.0,
 "gelir_buyume": -0.18,
 "kar_buyume": null,
-"nakit_akisi": -515731616.0,
+"nakit_akisi": 3122709000.0,
 "eps": -4.35,
 "ileri_eps": null,
 "defter": 105.206,
@@ -2570,7 +2615,10 @@
 "ceyrek_kar": [
 -542060000.0,
 643028000.0
-]
+],
+"nakit_akisi_ozet": -515731616.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 10343137000.0
 },
 "EKGYO.IS": {
 "sembol": "EKGYO.IS",
@@ -2795,7 +2843,7 @@
 "gelir": 88204787712.0,
 "gelir_buyume": -0.06,
 "kar_buyume": 0.508,
-"nakit_akisi": -81930846208.0,
+"nakit_akisi": -39037403000.0,
 "eps": -1.8,
 "ileri_eps": 0.02,
 "defter": 42.604,
@@ -2813,7 +2861,10 @@
 "ceyrek_kar": [
 1009562000.0,
 7907484000.0
-]
+],
+"nakit_akisi_ozet": -81930846208.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 100165131000.0
 },
 "ENERY.IS": {
 "sembol": "ENERY.IS",
@@ -2890,7 +2941,7 @@
 "gelir": 38970679296.0,
 "gelir_buyume": 0.297,
 "kar_buyume": 0.256,
-"nakit_akisi": 6069861376.0,
+"nakit_akisi": 1564956649.0,
 "eps": 0.65,
 "ileri_eps": null,
 "defter": 7.745,
@@ -2908,7 +2959,10 @@
 "ceyrek_kar": [
 1465036855.0,
 1166433069.0
-]
+],
+"nakit_akisi_ozet": 6069861376.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 42701549137.0
 },
 "ENKAI.IS": {
 "sembol": "ENKAI.IS",
@@ -3129,7 +3183,7 @@
 "gelir": 3221749504.0,
 "gelir_buyume": -0.141,
 "kar_buyume": -0.755,
-"nakit_akisi": 288805152.0,
+"nakit_akisi": 349538688.707698,
 "eps": 5.2,
 "ileri_eps": 3.71,
 "defter": 1.505,
@@ -3147,7 +3201,10 @@
 "ceyrek_kar": [
 65134000.0,
 266084000.0
-]
+],
+"nakit_akisi_ozet": 288805152.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 3670768016.828862
 },
 "EREGL.IS": {
 "sembol": "EREGL.IS",
@@ -3384,7 +3441,7 @@
 "gelir": 256853491712.0,
 "gelir_buyume": 0.346,
 "kar_buyume": 2.393,
-"nakit_akisi": 844833600.0,
+"nakit_akisi": 26969531000.0,
 "eps": 1.39,
 "ileri_eps": 6.16,
 "defter": 48.139,
@@ -3399,7 +3456,10 @@
 "para": "TRY",
 "tablo_para": "TRY",
 "son_ceyrek": 1790726400.0,
-"ceyrek_kar": null
+"ceyrek_kar": null,
+"nakit_akisi_ozet": 844833600.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 256853496000.0
 },
 "FROTO.IS": {
 "sembol": "FROTO.IS",
@@ -3636,7 +3696,7 @@
 "gelir": 759943528448.0,
 "gelir_buyume": -0.05,
 "kar_buyume": -0.234,
-"nakit_akisi": -36356354048.0,
+"nakit_akisi": 43390035000.0,
 "eps": 8.8,
 "ileri_eps": 183.63,
 "defter": 55.851,
@@ -3654,7 +3714,10 @@
 "ceyrek_kar": [
 8351383000.0,
 10899325000.0
-]
+],
+"nakit_akisi_ozet": -36356354048.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 895805332000.0
 },
 "GARAN.IS": {
 "sembol": "GARAN.IS",
@@ -3871,7 +3934,7 @@
 "gelir": 399653306368.0,
 "gelir_buyume": 0.217,
 "kar_buyume": 0.089,
-"nakit_akisi": null,
+"nakit_akisi": 89177136000.0,
 "eps": 28.95,
 "ileri_eps": 33.84,
 "defter": 123.645,
@@ -3889,7 +3952,10 @@
 "ceyrek_kar": [
 33181000000.0,
 30478000000.0
-]
+],
+"nakit_akisi_ozet": null,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 509181541000.0
 },
 "GLRMK.IS": {
 "sembol": "GLRMK.IS",
@@ -3981,7 +4047,7 @@
 "gelir": 49161777152.0,
 "gelir_buyume": 0.233,
 "kar_buyume": -0.679,
-"nakit_akisi": -11225467904.0,
+"nakit_akisi": -6552651302.0,
 "eps": 9.38,
 "ileri_eps": null,
 "defter": 92.253,
@@ -3999,7 +4065,10 @@
 "ceyrek_kar": [
 551127150.0,
 1717528909.0
-]
+],
+"nakit_akisi_ozet": -11225467904.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 55060037136.0
 },
 "GUBRF.IS": {
 "sembol": "GUBRF.IS",
@@ -4142,7 +4211,7 @@
 "gelir": 62786342912.0,
 "gelir_buyume": 0.177,
 "kar_buyume": 0.01,
-"nakit_akisi": -13836461056.0,
+"nakit_akisi": 10192452782.0,
 "eps": 27.33,
 "ileri_eps": 0.35,
 "defter": 126.918,
@@ -4160,7 +4229,10 @@
 "ceyrek_kar": [
 2443692923.0,
 2419690174.0
-]
+],
+"nakit_akisi_ozet": -13836461056.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 70056187513.0
 },
 "HALKB.IS": {
 "sembol": "HALKB.IS",
@@ -4377,7 +4449,7 @@
 "gelir": 207936372736.0,
 "gelir_buyume": 0.681,
 "kar_buyume": 0.088,
-"nakit_akisi": null,
+"nakit_akisi": -19898713000.0,
 "eps": 4.57,
 "ileri_eps": 4.46,
 "defter": 34.078,
@@ -4395,7 +4467,10 @@
 "ceyrek_kar": [
 8212000000.0,
 7546000000.0
-]
+],
+"nakit_akisi_ozet": null,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 246470930000.0
 },
 "HEKTS.IS": {
 "sembol": "HEKTS.IS",
@@ -4487,7 +4562,7 @@
 "gelir": 5394289664.0,
 "gelir_buyume": -0.252,
 "kar_buyume": null,
-"nakit_akisi": -1303227520.0,
+"nakit_akisi": -1091766574.0,
 "eps": -0.57,
 "ileri_eps": null,
 "defter": 1.946,
@@ -4505,7 +4580,10 @@
 "ceyrek_kar": [
 -1008824644.0,
 -1485408070.0
-]
+],
+"nakit_akisi_ozet": -1303227520.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 6462434066.0
 },
 "ISCTR.IS": {
 "sembol": "ISCTR.IS",
@@ -4716,7 +4794,7 @@
 "gelir": 443521695744.0,
 "gelir_buyume": 0.258,
 "kar_buyume": -0.265,
-"nakit_akisi": null,
+"nakit_akisi": 215629508000.0,
 "eps": 2.57,
 "ileri_eps": 5.06,
 "defter": 18.329,
@@ -4734,7 +4812,10 @@
 "ceyrek_kar": [
 10349000000.0,
 14089000000.0
-]
+],
+"nakit_akisi_ozet": null,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 510048110000.0
 },
 "KCHOL.IS": {
 "sembol": "KCHOL.IS",
@@ -4971,7 +5052,7 @@
 "gelir": 3040600129536.0,
 "gelir_buyume": 0.153,
 "kar_buyume": 2.52,
-"nakit_akisi": 55053373440.0,
+"nakit_akisi": -47807000000.0,
 "eps": 25.26,
 "ileri_eps": 29.89,
 "defter": 336.011,
@@ -4989,7 +5070,10 @@
 "ceyrek_kar": [
 34937000000.0,
 9925000000.0
-]
+],
+"nakit_akisi_ozet": 55053373440.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 3475628000000.0
 },
 "KRDMD.IS": {
 "sembol": "KRDMD.IS",
@@ -5081,7 +5165,7 @@
 "gelir": 64759136256.0,
 "gelir_buyume": 0.015,
 "kar_buyume": null,
-"nakit_akisi": 7013168128.0,
+"nakit_akisi": 10204065943.0,
 "eps": 5.17,
 "ileri_eps": null,
 "defter": 100.612,
@@ -5099,7 +5183,10 @@
 "ceyrek_kar": [
 -1239048792.0,
 -884500322.0
-]
+],
+"nakit_akisi_ozet": 7013168128.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 117317172951.0
 },
 "MAVI.IS": {
 "sembol": "MAVI.IS",
@@ -5276,7 +5363,7 @@
 "gelir": 51850653696.0,
 "gelir_buyume": 0.228,
 "kar_buyume": null,
-"nakit_akisi": 1419389824.0,
+"nakit_akisi": 7322573000.0,
 "eps": 2.61,
 "ileri_eps": 16.57,
 "defter": 17.479,
@@ -5294,7 +5381,10 @@
 "ceyrek_kar": [
 263007000.0,
 304435000.0
-]
+],
+"nakit_akisi_ozet": 1419389824.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 51559410000.0
 },
 "MGROS.IS": {
 "sembol": "MGROS.IS",
@@ -5531,7 +5621,7 @@
 "gelir": 428258721792.0,
 "gelir_buyume": 0.033,
 "kar_buyume": 0.333,
-"nakit_akisi": 4228171008.0,
+"nakit_akisi": 21301957000.0,
 "eps": 31.43,
 "ileri_eps": 81.27,
 "defter": 561.084,
@@ -5549,7 +5639,10 @@
 "ceyrek_kar": [
 3525948000.0,
 5123256000.0
-]
+],
+"nakit_akisi_ozet": 4228171008.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 494820628000.0
 },
 "OYAKC.IS": {
 "sembol": "OYAKC.IS",
@@ -5702,7 +5795,7 @@
 "gelir": 50252083200.0,
 "gelir_buyume": -0.111,
 "kar_buyume": -0.321,
-"nakit_akisi": -4787430912.0,
+"nakit_akisi": 2350462678.0,
 "eps": 1.39,
 "ileri_eps": null,
 "defter": 17.161,
@@ -5720,7 +5813,10 @@
 "ceyrek_kar": [
 2988139000.0,
 4403152000.0
-]
+],
+"nakit_akisi_ozet": -4787430912.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 60044139953.0
 },
 "PETKM.IS": {
 "sembol": "PETKM.IS",
@@ -5837,7 +5933,7 @@
 "gelir": 107299291136.0,
 "gelir_buyume": 0.11,
 "kar_buyume": null,
-"nakit_akisi": 6175397376.0,
+"nakit_akisi": 2232321000.0,
 "eps": -0.64,
 "ileri_eps": 4.18,
 "defter": 30.794,
@@ -5855,7 +5951,10 @@
 "ceyrek_kar": [
 -6195739000.0,
 -1575203000.0
-]
+],
+"nakit_akisi_ozet": 6175397376.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 171443691000.0
 },
 "PGSUS.IS": {
 "sembol": "PGSUS.IS",
@@ -6068,7 +6167,7 @@
 "gelir": 190349262848.0,
 "gelir_buyume": 0.377,
 "kar_buyume": 0.041,
-"nakit_akisi": 33616230400.0,
+"nakit_akisi": 38344561251.43129,
 "eps": 0.34,
 "ileri_eps": 36.25,
 "defter": 263.471,
@@ -6086,7 +6185,10 @@
 "ceyrek_kar": [
 11272632000.0,
 10828831000.0
-]
+],
+"nakit_akisi_ozet": 33616230400.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 177882798433.33942
 },
 "SAHOL.IS": {
 "sembol": "SAHOL.IS",
@@ -6303,7 +6405,7 @@
 "gelir": 256293060608.0,
 "gelir_buyume": -0.135,
 "kar_buyume": 3.842,
-"nakit_akisi": null,
+"nakit_akisi": 163297774000.0,
 "eps": 12.9,
 "ileri_eps": 27.68,
 "defter": 213.61,
@@ -6321,7 +6423,10 @@
 "ceyrek_kar": [
 4264146000.0,
 880630000.0
-]
+],
+"nakit_akisi_ozet": null,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 586688947000.0
 },
 "SASA.IS": {
 "sembol": "SASA.IS",
@@ -6413,7 +6518,7 @@
 "gelir": 69273919488.0,
 "gelir_buyume": 0.335,
 "kar_buyume": null,
-"nakit_akisi": 10791672832.0,
+"nakit_akisi": -4116159000.0,
 "eps": -0.3,
 "ileri_eps": null,
 "defter": 4.097,
@@ -6431,7 +6536,10 @@
 "ceyrek_kar": [
 -1910359000.0,
 -797867000.0
-]
+],
+"nakit_akisi_ozet": 10791672832.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 85454035000.0
 },
 "SISE.IS": {
 "sembol": "SISE.IS",
@@ -6662,7 +6770,7 @@
 "gelir": 209405706240.0,
 "gelir_buyume": -0.053,
 "kar_buyume": null,
-"nakit_akisi": -47030374400.0,
+"nakit_akisi": -11735594000.0,
 "eps": 3.47,
 "ileri_eps": 10.62,
 "defter": 104.935,
@@ -6680,7 +6788,10 @@
 "ceyrek_kar": [
 -295265000.0,
 1897851000.0
-]
+],
+"nakit_akisi_ozet": -47030374400.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 246809046000.0
 },
 "TAVHL.IS": {
 "sembol": "TAVHL.IS",
@@ -6911,7 +7022,7 @@
 "gelir": 99051642880.0,
 "gelir_buyume": 0.212,
 "kar_buyume": 0.526,
-"nakit_akisi": -8030843904.0,
+"nakit_akisi": 171460000.0,
 "eps": 21.36,
 "ileri_eps": 20.01,
 "defter": 264.84,
@@ -6926,7 +7037,10 @@
 "para": "TRY",
 "tablo_para": "EUR",
 "son_ceyrek": 1790726400.0,
-"ceyrek_kar": null
+"ceyrek_kar": null,
+"nakit_akisi_ozet": -8030843904.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 1894545000.0
 },
 "TCELL.IS": {
 "sembol": "TCELL.IS",
@@ -7157,7 +7271,7 @@
 "gelir": 254441701376.0,
 "gelir_buyume": 0.062,
 "kar_buyume": -0.034,
-"nakit_akisi": 9553521664.0,
+"nakit_akisi": 16135556000.0,
 "eps": 9.96,
 "ileri_eps": 12.54,
 "defter": 153.353,
@@ -7175,7 +7289,10 @@
 "ceyrek_kar": [
 6737029000.0,
 7002262000.0
-]
+],
+"nakit_akisi_ozet": 9553521664.0,
+"nakit_kaynak": "2024 yılı",
+"gelir_4c": null
 },
 "THYAO.IS": {
 "sembol": "THYAO.IS",
@@ -7406,7 +7523,7 @@
 "gelir": 27696001024.0,
 "gelir_buyume": 0.193,
 "kar_buyume": -0.069,
-"nakit_akisi": 353249984.0,
+"nakit_akisi": 1359000000.0,
 "eps": -9.37,
 "ileri_eps": 72.02,
 "defter": 16.85,
@@ -7424,7 +7541,10 @@
 "ceyrek_kar": [
 1291000000.0,
 1378000000.0
-]
+],
+"nakit_akisi_ozet": 353249984.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 27696000000.0
 },
 "TOASO.IS": {
 "sembol": "TOASO.IS",
@@ -7667,7 +7787,7 @@
 "gelir": 386827911168.0,
 "gelir_buyume": -0.262,
 "kar_buyume": 1.758,
-"nakit_akisi": -32253241344.0,
+"nakit_akisi": -23744902000.0,
 "eps": 32.79,
 "ileri_eps": 31.71,
 "defter": 145.562,
@@ -7685,7 +7805,10 @@
 "ceyrek_kar": [
 4331820000.0,
 1567618000.0
-]
+],
+"nakit_akisi_ozet": -32253241344.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 426303029000.0
 },
 "TRALT.IS": {
 "sembol": "TRALT.IS",
@@ -7798,7 +7921,7 @@
 "gelir": 23042566144.0,
 "gelir_buyume": 0.673,
 "kar_buyume": -0.042,
-"nakit_akisi": null,
+"nakit_akisi": -1011950000.0,
 "eps": 1.56,
 "ileri_eps": null,
 "defter": 17.207,
@@ -7816,7 +7939,10 @@
 "ceyrek_kar": [
 1113201000.0,
 1505517000.0
-]
+],
+"nakit_akisi_ozet": null,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 22625771000.0
 },
 "TRMET.IS": {
 "sembol": "TRMET.IS",
@@ -7904,7 +8030,7 @@
 "gelir": 23567800320.0,
 "gelir_buyume": 0.187,
 "kar_buyume": -0.612,
-"nakit_akisi": 987673472.0,
+"nakit_akisi": -1128249000.0,
 "eps": 3.68,
 "ileri_eps": null,
 "defter": 79.436,
@@ -7922,7 +8048,10 @@
 "ceyrek_kar": [
 556815000.0,
 860041000.0
-]
+],
+"nakit_akisi_ozet": 987673472.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 23240999000.0
 },
 "TSKB.IS": {
 "sembol": "TSKB.IS",
@@ -8043,7 +8172,7 @@
 "gelir": 18582568960.0,
 "gelir_buyume": -0.016,
 "kar_buyume": -0.049,
-"nakit_akisi": null,
+"nakit_akisi": 4817941000.0,
 "eps": 3.81,
 "ileri_eps": 3.34,
 "defter": 18.915,
@@ -8061,7 +8190,10 @@
 "ceyrek_kar": [
 2956000000.0,
 3380000000.0
-]
+],
+"nakit_akisi_ozet": null,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": null
 },
 "TTKOM.IS": {
 "sembol": "TTKOM.IS",
@@ -8298,7 +8430,7 @@
 "gelir": 263780007936.0,
 "gelir_buyume": 0.119,
 "kar_buyume": -0.422,
-"nakit_akisi": -1902922112.0,
+"nakit_akisi": -36741288000.0,
 "eps": 7.84,
 "ileri_eps": 7.37,
 "defter": 82.022,
@@ -8316,7 +8448,10 @@
 "ceyrek_kar": [
 7678158000.0,
 13287968000.0
-]
+],
+"nakit_akisi_ozet": -1902922112.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 300576060000.0
 },
 "TUPRS.IS": {
 "sembol": "TUPRS.IS",
@@ -8553,7 +8688,7 @@
 "gelir": 1228207423488.0,
 "gelir_buyume": 0.657,
 "kar_buyume": 3.353,
-"nakit_akisi": 135142711296.0,
+"nakit_akisi": 173395694000.0,
 "eps": 66.94,
 "ileri_eps": 20.74,
 "defter": 271.377,
@@ -8571,7 +8706,10 @@
 "ceyrek_kar": [
 68676738000.0,
 15777551000.0
-]
+],
+"nakit_akisi_ozet": 135142711296.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 1351075904000.0
 },
 "TURSG.IS": {
 "sembol": "TURSG.IS",
@@ -8635,7 +8773,7 @@
 "gelir": 99611344896.0,
 "gelir_buyume": -0.046,
 "kar_buyume": null,
-"nakit_akisi": 26726311936.0,
+"nakit_akisi": 2886869700.0,
 "eps": 1.17,
 "ileri_eps": 3.5,
 "defter": 2.952,
@@ -8653,7 +8791,10 @@
 "ceyrek_kar": [
 7044028014.0,
 4857515519.0
-]
+],
+"nakit_akisi_ozet": 26726311936.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 111174140944.0
 },
 "ULKER.IS": {
 "sembol": "ULKER.IS",
@@ -8884,7 +9025,7 @@
 "gelir": 102665822208.0,
 "gelir_buyume": -0.122,
 "kar_buyume": null,
-"nakit_akisi": -6262767616.0,
+"nakit_akisi": 9035805000.0,
 "eps": 8.1,
 "ileri_eps": 28.75,
 "defter": 144.955,
@@ -8902,7 +9043,10 @@
 "ceyrek_kar": [
 -546099000.0,
 1384839000.0
-]
+],
+"nakit_akisi_ozet": -6262767616.0,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 120824855000.0
 },
 "VAKBN.IS": {
 "sembol": "VAKBN.IS",
@@ -9119,7 +9263,7 @@
 "gelir": 282741178368.0,
 "gelir_buyume": 0.352,
 "kar_buyume": 0.18,
-"nakit_akisi": null,
+"nakit_akisi": 17305321000.0,
 "eps": 8.32,
 "ileri_eps": 5.57,
 "defter": 37.838,
@@ -9137,7 +9281,10 @@
 "ceyrek_kar": [
 18133000000.0,
 13949000000.0
-]
+],
+"nakit_akisi_ozet": null,
+"nakit_kaynak": "son dört çeyrek",
+"gelir_4c": 343670990000.0
 },
 "YKBNK.IS": {
 "sembol": "YKBNK.IS",
@@ -9209,7 +9356,7 @@
 "gelir": 226702180352.0,
 "gelir_buyume": 0.107,
 "kar_buyume": -0.292,
-"nakit_akisi": null,
+"nakit_akisi": -7001365000.0,
 "eps": 0.06,
 "ileri_eps": 9.49,
 "defter": 35.067,
@@ -9228,7 +9375,10 @@
 "ceyrek_kar": [
 10665000000.0,
 15062000000.0
-]
+],
+"nakit_akisi_ozet": null,
+"nakit_kaynak": "son 12 ay",
+"gelir_4c": 295953945000.0
 }
 }
 }

@@ -242,11 +242,13 @@ def analiz(sembol: str, fiyat: float | None = None, dosya: dict | None = None) -
     if h.get("fk") and h.get("ileri_fk") and h["ileri_fk"] > 1.8 * h["fk"]:
         uyari.append("Analistler kârın düşmesini bekliyor (beklenen F/K bugünkünden çok yüksek).")
     if h.get("nakit_akisi") is not None and h["nakit_akisi"] < 0 and not o["finansal"]:
-        uyari.append("Serbest nakit akışı eksi: kâr nakde dönmüyor ya da yatırım yükü ağır.")
+        uyari.append(f"Serbest nakit akışı eksi{' (' + h['nakit_kaynak'] + ')' if h.get('nakit_kaynak') else ''}: kâr nakde dönmüyor ya da yatırım yükü ağır.")
     if (o["net_borc_favok"] or 0) > 3:
         uyari.append("Net borç, yıllık FAVÖK'ün 3 katından fazla.")
     if sembol in BANKALI_HOLDING:
         uyari.append("Holdingin banka ve finans iştirakleri var: borç oranı ve kâr marjı sanayi şirketleriyle bire bir karşılaştırılamaz.")
+    if h.get("gelir") and h.get("gelir_4c") and not o["finansal"] and not o["kur_uyusmaz"] and not .6 < h["gelir"] / h["gelir_4c"] < 1.6:
+        uyari.append("Kaynağın yıllık satış rakamı kendi çeyreklik tablosuyla uyuşmuyor; bu şirketin kârlılık ve borç oranlarına temkinli bak.")
     if o["kar_celiski"]:
         uyari.append("Kâr büyümesinde kaynağın iki rakamı birbirini tutmuyor; bu yüzden kullanılmadı. Doğrusu için şirketin " + ("resmî bilançosuna bak." if abd else "KAP bildirimine bak."))
     yas = (date.today() - date.fromisoformat(h["cekim"])).days
