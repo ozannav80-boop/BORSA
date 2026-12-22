@@ -50,7 +50,7 @@ def _seviye_tablosu(a: dict) -> pd.DataFrame:
     r = []
     for b in a["seviyeler"]["direnc"][::-1] + a["seviyeler"]["destek"]:
         d = b["deginde"]
-        r.append({"Tür": "Direnç" if b["yon"] > 0 else "Destek", "Bölge": bolge(b), "Güç": b["guc"], "Uzaklık": y(b["uzaklik"], 1, True), "Geldi / tepki / kırıldı": f"{b['gelis']} / {b['tepki']} / {b['kirildi']}",
+        r.append({"Tür": "Direnç" if b["yon"] > 0 else "Destek", "Bölge": bolge(b), "Güç": b["guc"], "Uzaklık": y(b["uzaklik"], 1, True), "Denedi / döndü / geçti": f"{b['gelis']} / {b['tepki']} / {b['gecti']}",
                   "Döner": y(d["doner"]) if d else "–", "Kırar": y(d["kirar"]) if d else "–", "Neden önemli": ", ".join(b["neden"][:3])})
     return pd.DataFrame(r)
 
@@ -94,6 +94,21 @@ def _kaynaklar() -> None:
     st.dataframe(pd.DataFrame([{"Çizgi": v["ad"], "2018-2023": s(fr(v, d3[0])), "2024-2025": s(fr(v, d3[1])), "Son bir yıl": s(fr(v, d3[2])), "Sonuç": "tuttu" if v["gecti"] else "tutmadı"}
                                for v in sorted(kn.values(), key=lambda v: -min(fr(v, d) for d in d3))]), hide_index=True, alt="19 seviye kaynağının rastgele çizgiye göre farkı")
     st.caption(f"{sum(v['gecti'] for v in kn.values())} / {len(kn)} çizgi sınavı geçti. Geçmek için üç dönemde de en az 2 puan fark gerekiyordu. Çizgiler grafiği düzenli okumaya yarar; tek başına alım nedeni değildir. Ayrıntı: olcum/RAPOR_41_KAYNAKLAR.md")
+
+
+def _yorum_sinavi() -> None:
+    v = olasilik.yorum_sinavi()
+    if not v:
+        st.caption("Ölçüm dosyası bulunamadı.")
+        return
+    d3 = ("gelistirme", "dogrulama", "son_sinav")
+    ad = {"yukari_hacimli": "X üstünde hacimli kapanış gelirse Y görülür", "yukari_hacimsiz": "Aynısı, hacim şartı olmadan", "asagi_kapanis": "X altında kapanırsa sonraki destek Y görülür"}
+    st.markdown("**Koşullu cümleler:** şart gerçekleştikten sonra 20 günde hedef, iptalden önce görüldü mü? (parantezde rastgele bir günde aynı uzaklık)")
+    st.dataframe(pd.DataFrame([{"Cümle": ad[k], "2018-2023": f"{y(q['donem'][d3[0]]['gercek'])} ({y(q['donem'][d3[0]]['kontrol'])})", "2024-2025": f"{y(q['donem'][d3[1]]['gercek'])} ({y(q['donem'][d3[1]]['kontrol'])})",
+                                "Son bir yıl": f"{y(q['donem'][d3[2]]['gercek'])} ({y(q['donem'][d3[2]]['kontrol'])})", "Sonuç": "tuttu" if q["gecti"] else "tutmadı"} for k, q in v["yol"].items() if k in ad]), hide_index=True, alt="Koşullu cümlelerin geçmişte tutma payı")
+    st.markdown("**Yön sözleri:** 'alıcıdan yana' denen hisseler, 'satıcıdan yana' denenlerden 20 günde kaç puan önde kaldı?")
+    st.dataframe(pd.DataFrame([{"Söz": q["ad"], **{n: s(100 * q["donem"][d]["fark"]) for n, d in zip(("2018-2023", "2024-2025", "Son bir yıl"), d3)}, "Sonuç": "tuttu" if q["gecti"] else "tutmadı"} for q in v["soz"].values()]), hide_index=True, alt="Yön sözlerinin sonraki 20 günlük getiri farkı")
+    st.caption("Fark daha çok 'satıcıdan yana' denen hisselerin geride kalmasından geliyor; 'alıcıdan yana' denenler endeksi belirgin geçmedi. Yani yorum en çok **neden uzak durulacağını** iyi söylüyor. Ayrıntı: olcum/RAPOR_42_YORUM_SINAVI.md")
 
 
 def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None, canli=None, seans: bool = False, sektor: tuple | None = None) -> None:
@@ -150,6 +165,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         st.number_input("Borsaya ayırdığın toplam para (TL)", min_value=1_000, step=5_000, key=an, on_change=esitle and esitle[0], args=esitle and esitle[1], help="Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır.")
     st.markdown("##### Destekler ve dirençler")
     st.dataframe(_seviye_tablosu(a), hide_index=True, alt="Destek ve direnç bölgeleri, güçleri ve geçmiş dönme payları")
+    st.caption("Denedi / döndü / geçti: son bir yılda fiyat dirence **alttan**, desteğe **üstten** kaç kez geldi; kaçında en az bir günlük olağan hareket kadar geri döndü, kaçında öbür yana geçti.")
     if olasilik.sonuc() and not olasilik.guc_ise_yarar():
         st.caption("Güç, seviyede kaç işaretin buluştuğunu söyler. Ölçümde güçlü seviye zayıftan ancak " + " / ".join(s(100 * q) for q in olasilik.sonuc()["t5"]["guclu_farki"]) + " puan daha çok döndü; güçlü yazması tutacağı anlamına gelmez.")
     if olasilik.sonuc() and not olasilik.seviye_rastgeleden_iyi():
@@ -183,6 +199,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     with st.expander(f"Veri tutarlılığı kontrolü: {sum(q['tamam'] for q in kt)} / {len(kt)} geçti", icon=":material/rule:"):
         for q in kt:
             st.markdown(f"{':material/check:' if q['tamam'] else ':material/error:'} {q['ad']}" + (f" ({q['detay']})" if q["detay"] else ""))
+    with st.expander("Bu yorumlar geçmişte ne kadar tuttu?", icon=":material/fact_check:"):
+        _yorum_sinavi()
     with st.expander("Hangi çizgiye ne kadar güvenilir? (Kaufman, ortalamalar, Bollinger...)", icon=":material/rule_settings:"):
         _kaynaklar()
     with st.expander("Bu motora ne kadar güvenebilirim?", icon=":material/fact_check:"):

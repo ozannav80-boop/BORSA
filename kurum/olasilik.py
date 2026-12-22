@@ -63,6 +63,13 @@ def kaynaklar() -> dict:
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
+@lru_cache(maxsize=1)
+def yorum_sinavi() -> dict:
+    """Yorumdaki koşullu cümleler ve yön sözleri geçmişte tuttu mu (olcum/yorum_testi.py, PLAN.md 52)."""
+    f = DOSYA.with_name("yorum.json")
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
 def seviye_rastgeleden_iyi() -> bool:
     """T8c: gerçek bölge, aynı uzaklıktaki sahte bölgeden belirgin daha çok mu döndü."""
     return bool(sonuc().get("t8c", {}).get("gecti"))

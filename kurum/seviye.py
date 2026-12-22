@@ -20,38 +20,42 @@ def guc_sinifi(p: float) -> int:
     return int(np.searchsorted(T.ESIK[T.SURUM][1:], p, side="right"))
 
 
-def _dokunus(x: pd.DataFrame, alt: float, ust: float, a: float) -> dict:
-    """Son bir yılda bölgeye ayrı ayrı gelişler ve sonraki 5 günde en az 1 ATR tepki."""
+def _dokunus(x: pd.DataFrame, alt: float, ust: float, a: float, yn: int) -> dict:
+    """Son bir yılda bölgeye ayrı ayrı gelişler, YÖNÜYLE. Direnç için alttan, destek için üstten gelişler sayılır; ters yönden gelişler ayrı tutulur.
+    döndü: 5 günde en az 1 ATR geri; geçti: 5 günde bölgenin öbür yanında kapanış. Son 5 gündeki gelişin sonucu 'bekleyen'dir."""
     h, l, c, v = (x[k].to_numpy(float) for k in ("High", "Low", "Close", "Volume"))
     ic = (l <= ust) & (h >= alt)
-    bas = np.flatnonzero(ic & ~np.r_[False, ic[:-1]])
-    n = tut = yukari = asagi = 0
-    son = None
-    for i in bas:
-        if i == 0 or i + 5 >= len(c):
+    n, don, gec, bek, son = {1: 0, -1: 0}, {1: 0, -1: 0}, {1: 0, -1: 0}, {1: 0, -1: 0}, None
+    for i in np.flatnonzero(ic & ~np.r_[False, ic[:-1]]):
+        if i == 0:
             continue
-        n += 1
-        son = x.index[i]
-        ustten = c[i - 1] > ust
-        ileri = c[i:i + 6]
-        if (ustten and ileri.max() >= ust + a and not (ileri < alt - .25 * a).any()) or (not ustten and ileri.min() <= alt - a and not (ileri > ust + .25 * a).any()):
-            tut += 1
-            yukari, asagi = yukari + ustten, asagi + (not ustten)
+        son, k = x.index[i], -1 if c[i - 1] > ust else 1                            # 1: alttan geldi, -1: üstten geldi
+        n[k] += 1
+        for q in c[i:i + 6]:                                                      # hangisi önce olduysa o
+            if k * (q - (ust if k > 0 else alt)) > .25 * a:
+                gec[k] += 1
+                break
+            if k * ((alt if k > 0 else ust) - q) >= a:
+                don[k] += 1
+                break
+        else:
+            bek[k] += i + 5 >= len(c)
     ort = v.mean()
     igne = int((((h > ust) & (c < alt)) | ((l < alt) & (c > ust))).sum())                  # iğne aştı, kapanış geri döndü
     yan = np.where(c > ust, 1, np.where(c < alt, -1, 0))
     yan = yan[yan != 0]
-    return dict(igne=igne, kirildi=int((np.diff(yan) != 0).sum()), gelis=n, tepki=tut, son=son, rol_degisti=bool(yukari and asagi), kalma=int(((c >= alt) & (c <= ust)).sum()), hacim=float(v[ic].mean() / ort) if ic.any() and ort > 0 else None)
+    return dict(gelis=n[yn], tepki=don[yn], gecti=gec[yn], bekleyen=bek[yn], ters_gelis=n[-yn], ters_tepki=don[-yn], igne=igne, delik=int((np.diff(yan) != 0).sum()), son=son,
+                rol_degisti=bool(don[1] and don[-1]), kalma=int(((c >= alt) & (c <= ust)).sum()), hacim=float(v[ic].mean() / ort) if ic.any() and ort > 0 else None)
 
 
 def kart(x: pd.DataFrame, i: int, b: dict, yn: int, haftalik: list[float], prof: dict | None, yuvarla: bool = True) -> dict:
     r = x.iloc[i]
     c, a = float(r["Close"]), float(r["ATR"])
     g = x.iloc[max(0, i - T.PENCERE):i + 1]
-    d = _dokunus(g, b["alt"], b["ust"], a)
+    d = _dokunus(g, b["alt"], b["ust"], a, yn)
     yakin = b["alt"] if yn > 0 else b["ust"]
     neden = list(b["neden"])
-    hft = any(b["alt"] - .5 * a <= z <= b["ust"] + .5 * a for z in haftalik)
+    hft = any(b["alt"] <= z <= b["ust"] for z in haftalik)                        # yalnız bölgenin içindeki haftalık dönüş; geniş pay hemen her bölgeyi işaretliyordu
     if hft:
         neden.append("haftalık grafikte de dönüş yeri")
     if prof:

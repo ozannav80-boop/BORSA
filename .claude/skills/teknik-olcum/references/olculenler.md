@@ -49,6 +49,7 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_39_KURUM (ek) | Benzer gün ihtimali: 7 ölçü, en yakın 200 geçmiş gün, 20 günde endeksi geçme payı (PLAN.md 49) | GEÇMEDİ: Brier sabit orandan kötü (0,2461 / 0,2475; sabit 0,2441 / 0,2442). Ekrana yazılmaz |
 | RAPOR_40_SEVIYE_V2 | Seviye motoru v2: ara dönüşler (2 mum), hacim yığılması, 0,35 ATR boşluk; gerçek bölge ile aynı uzaklıktaki sahte bölge kıyası (PLAN.md 50) | Dönme payı tablosu doğru; ama gerçek bölge sahteden iyi DEĞİL (36,7/37,5/36,1; sahte 36,7/38,2/36,0), v1 de aynı. AL yine GEÇMEDİ |
 | RAPOR_41_KAYNAKLAR | 19 seviye kaynağı tek tek (SMA 20/50/100/200, Kaufman 21, Bollinger, dönüşler, hacim profili, trend çizgisi, yuvarlak sayı, geri alma oranı...) sahte çizgiye karşı (PLAN.md 51) | 0 / 19 GEÇTİ. Kaufman +0,4 / −1,0 / −2,2 puan. Seviye ağırlıklarıyla bir daha oynanmaz |
+| RAPOR_42_YORUM_SINAVI | Yorum cümleleri: "X üstünde hacimli kapanış → Y", "X altında → Y" (rastgele güne karşı) ve yön sözleri (ana, kısa, momentum, hacim, göreli güç, yapı; 20 gün, endekse göre) (PLAN.md 52) | Koşullu cümleler GEÇMEDİ (yukarı kıl payı). Ana yön, kısa yön, momentum sözü GEÇTİ; fark "satıcıdan yana" denenlerin geride kalmasından. BOS yeniden ölçülmedi, uyum puanından çıktı |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.

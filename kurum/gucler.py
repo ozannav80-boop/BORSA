@@ -24,7 +24,7 @@ def trend(x: pd.DataFrame) -> dict:
     b, a = np.polyfit(t, ly, 1)
     tah = a + b * t
     r2 = 1 - ((ly - tah) ** 2).sum() / max(((ly - ly.mean()) ** 2).sum(), 1e-12)
-    ust = c > ema[50]
+    ust = c > G.sma(c, 50)                                                                 # ekranda ve yorumda görünen 50 günlük ortalama
     yas = int((ust[::-1] == ust.iloc[-1]).cumprod().sum())                                 # kaç gündür aynı tarafta
     e20, e20o = float(ema[20].iloc[-1] / ema[20].iloc[-6] - 1), float(ema[20].iloc[-6] / ema[20].iloc[-11] - 1)
     son = [float(ema[n].iloc[-1]) for n in (20, 50, 200)]

@@ -337,3 +337,39 @@ def test_veri_karsilastirmasi():
     assert r["gun"] == r["uyusan"] == 20
     st.iloc[-1, 2] *= 1.05
     assert veri_motoru.capraz(d, st)["uyusan"] == 19 and veri_motoru.capraz(d, None) is None
+
+
+def test_seviye_sayimi_yonune_gore():
+    """22.12.2026 KCHOL: direnç alttan 5 kez denenmiş, hiç dönmemişti; motor üstten gelişleri de katıp '17 kez gelmiş, 6 kez dönmüş' yazıyordu."""
+    from kurum import seviye
+    al, us = 100.0, 101.0
+    #        alttan gel, dön       alttan gel, geç          üstten gel, dön (destek gibi)         alttan son gün gel (belli değil)
+    c = [95, 100.5, 97, 95, 95, 95, 95, 100.5, 103, 104, 104, 104, 104, 100.5, 104, 105, 105, 105, 105, 95, 95, 95, 95, 95, 95, 95, 100.4]
+    d = pd.DataFrame(dict(Open=c, High=[v + .2 for v in c], Low=[v - .2 for v in c], Close=c, Volume=1.0), index=pd.bdate_range("2026-01-05", periods=len(c)))
+    r, s_ = seviye._dokunus(d, al, us, 2.0, 1), seviye._dokunus(d, al, us, 2.0, -1)
+    assert (r["gelis"], r["tepki"], r["gecti"], r["bekleyen"]) == (3, 1, 1, 1)
+    assert (s_["gelis"], s_["tepki"], s_["gecti"]) == (1, 1, 0) and r["ters_gelis"] == 1 and r["rol_degisti"]
+    assert r["son"] == d.index[-1]                                               # son günkü geliş de sayılır
+
+
+def test_elli_gun_sayisi_ekrandaki_ortalamayla():
+    """'N gündür 50 günlük ortalamanın altında' sözü, grafikte görünen basit ortalamayla sayılır (238 cümlenin 97'si yanlıştı)."""
+    for t in range(1, 7):
+        a = coz(seri("dusen" if t % 2 else "oynak", tohum=t))
+        c = a["x"]["Close"]
+        u = c > c.rolling(50).mean()
+        assert a["trend"]["yas"] == int((u[::-1] == u.iloc[-1]).cumprod().sum()) and a["trend"]["yas_yon"] == (1 if u.iloc[-1] else -1)
+
+
+def test_ayni_yerdeki_tepe_yukseliyor_denmez():
+    dz = lambda t, b: [dict(sinif=t, yon=1), dict(sinif=b, yon=-1)]
+    assert "tepeler hep aynı yerde" in yapi.cumle(dz("EŞİT", "HL")) and yapi.cumle(dz("HH", "HL")) == "Günlük tepe ve dipler yükseliyor." and yapi.cumle([]) == ""
+
+
+def test_bos_karara_ve_uyuma_girmez():
+    """BOS / CHoCH tek başına kanıtlanmadı (RAPOR_6): çizilir ve anlatılır, puan vermez."""
+    a = coz(seri("yukselen", tohum=2))
+    y0 = a["yapi"]
+    for e in ({**(y0["gunluk"]["son"] or {}), "yon": -1, "gecerli": True, "basarisiz": False, "gun_once": 1}, None):
+        assert motor._yapi_oyu({**y0, "gunluk": {**y0["gunluk"], "son": e}}) == motor._yapi_oyu(y0)
+    assert "'BOS / CHoCH'" in grafik.html(a)

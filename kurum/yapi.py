@@ -26,6 +26,15 @@ def dizi(x: pd.DataFrame, du: dict, adet: int = 8, atr: float = 0.0) -> list[dic
     return sorted(out, key=lambda z: z["i"])[-adet:]
 
 
+def cumle(dz: list[dict]) -> str:
+    """Son tepe ve son dip etiketinden sade okuma; 'aynı yerde' olan tepe 'yükseliyor' diye yazılmaz."""
+    t, d = (next((q["sinif"] for q in reversed(dz) if q["yon"] == y), None) for y in (1, -1))
+    return {("HH", "HL"): "Günlük tepe ve dipler yükseliyor.", ("LH", "LL"): "Günlük tepe ve dipler alçalıyor.", ("HH", "LL"): "Günlük tepeler yükselirken dipler alçalıyor: aralık genişliyor, yön net değil.",
+            ("LH", "HL"): "Günlük tepeler alçalırken dipler yükseliyor: fiyat sıkışıyor.", ("EŞİT", "HL"): "Günlük dipler yükseliyor ama tepeler hep aynı yerde takılıyor.",
+            ("EŞİT", "LL"): "Günlük dipler alçalıyor, tepeler aynı yerde.", ("HH", "EŞİT"): "Günlük tepeler yükseliyor, dipler aynı yerde tutunuyor.",
+            ("LH", "EŞİT"): "Günlük tepeler alçalıyor, dipler ise aynı yerde tutunuyor.", ("EŞİT", "EŞİT"): "Günlük tepe ve dipler aynı yerlerde: yatay aralık."}.get((t, d), "")
+
+
 def olusan(x: pd.DataFrame, du: dict, n: int = PY.GUN_N) -> dict | None:
     """Henüz onaylanmamış (son n günde oluşan) tepe ya da dip adayı."""
     son = x.iloc[-n:]

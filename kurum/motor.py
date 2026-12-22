@@ -31,11 +31,8 @@ def _guvenli(ad: str, hatalar: list[str], f, yedek):
 
 
 def _yapi_oyu(yp: dict) -> float:
-    e = yp["gunluk"]["son"]
-    s = 0.5 * yp["haftalik"]["yon"] + 0.35 * yp["gunluk"]["yon"]
-    if e and e["gecerli"] and not e["basarisiz"] and e["gun_once"] <= 20:
-        s += 0.15 * e["yon"]
-    return float(np.clip(s, -1, 1))
+    """Haftalık ve günlük tepe/dip dizisi. BOS / CHoCH olayları katılmaz: tek başlarına kanıtlanmadı (RAPOR_6); çizim ve açıklama olarak durur."""
+    return 0.6 * yp["haftalik"]["yon"] + 0.4 * yp["gunluk"]["yon"]
 
 
 def _kanit(oylar: dict, ag: dict) -> dict:
@@ -49,7 +46,7 @@ def _kanit(oylar: dict, ag: dict) -> dict:
 def _celiskiler(a: dict) -> list[str]:
     o, z, k, yp, out = a["okuma"], a["zaman"], a["kanit"], a["yapi"], []
     if o["ana"] > 0 and yp["gunluk"]["yon"] < 0:
-        out.append("Uzun vadeli yön yukarı ama günlük tepe ve dipler alçalıyor: yükseliş dinleniyor ya da yoruluyor.")
+        out.append("Uzun vadeli yön yukarı ama günlük yapı aşağı: yükseliş dinleniyor ya da yoruluyor.")
     if o["ana"] < 0 and o["kisa"] > 0:
         out.append("Kısa vade toparlandı ama uzun vadeli yön hâlâ aşağı: bu yükseliş şimdilik tepki sayılır.")
     if z["celiski"]:
@@ -94,10 +91,11 @@ def _islem(x: pd.DataFrame, fiyat: float, bist: bool, sembol: str) -> dict:
 
 def _anlik(a: dict) -> dict | None:
     """Bugünkü fiyattan alınsaydı: ilk dirence kadar kazanç yeri, bozulma fiyatına kadar kayıp."""
-    dr, asg, f = next((b for b in a["seviyeler"]["direnc"] if b["sinif"] >= 1), None), a["senaryo"]["asagi"], a["fiyat"]
-    if not dr or not asg or asg["kayip"] >= f:
+    dr, f = next((b for b in a["seviyeler"]["direnc"] if b["sinif"] >= 1), None), a["fiyat"]
+    asg = next((q for q in (a["birincil"], a["ikincil"]) if q and q["yon"] < 0), None)
+    if not dr or not asg or asg["tetik"] >= f:
         return None
-    st = asg["ara"]["alt"] if asg["ara"] else asg["kayip"]                        # ilk uyarı yeri: uzak desteğe kadar beklemek riski büyütür
+    st = asg["tetik"]                                                             # yorumdaki ilk uyarı yeri: tek ve aynı fiyat
     return dict(kazanc=dr["alt"] / f - 1, kayip=1 - st / f, hedef=dr["alt"], stop=st, oran=max(0.0, dr["alt"] - f) / (f - st))
 
 
@@ -142,7 +140,7 @@ def _senaryolar(a: dict) -> dict:
 def _yol(yon: int, tur: str, ad: str, kosul: str, tetik: float, hedef: list, iptal: float | None, iptal_yon: int, p: dict | None = None, ol: dict | None = None) -> dict:
     """Koşullu yol: EĞER koşul olursa hedefe bakılır; iptal fiyatının ötesinde günlük kapanış yolu geçersiz kılar. Kesin tahmin değildir."""
     return dict(yon=yon, tur=tur, ad=ad, kosul=kosul, tetik=tetik, hedef=[h for h in hedef if h is not None], iptal=iptal, iptal_yon=iptal_yon, giris=p and p["giris"], stop=p and p["stop"],
-                ro1=p and p["ro1"], ro=p and p["ro"], uygun=bool(p and p["uygun"]), olasilik=ol, yolda=[], vade="günlük mum, en çok 20 işlem günü")
+                ro1=p and p["ro1"], ro=p and p["ro"], uygun=bool(p and p["uygun"]), olasilik=ol, yolda=[], dar=False, uzak=False, bosluk=False, vade="günlük mum, en çok 20 işlem günü")
 
 
 def _yollar(a: dict) -> tuple[dict | None, dict | None, dict]:
@@ -160,6 +158,17 @@ def _yollar(a: dict) -> tuple[dict | None, dict | None, dict]:
     kir = kr and _yol(1, "kirilim", "Kırılım", f"{F(kr['tetik'])} üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim", kr["tetik"], [kr["h1"], kr["h2"], kr["h3"]], kr["stop"], -1, kr)
     if kir:                                                                     # tetikten önceki ara dirençler: önce onlar görülür
         kir["yolda"] = [b for b in a["seviyeler"]["direnc"] if b["sinif"] == 0 and b["ust"] < kr["tetik"] - .25 * at]
+    if f - asa["tetik"] > 2.5 * at:                                             # asıl destek çok uzak: yakındaki bölgelerin ve son 10 günün en altı izlenir
+        son10 = veri_motoru.adima_yuvarla(float(a["x"]["Low"].tail(10).min()), -1)
+        yk = [b["alt"] for b in a["seviyeler"]["destek"] if f - b["alt"] <= 2.5 * at] + [son10]
+        if min(yk) < f and f - min(yk) <= 2.5 * at:
+            t_ = min(yk)
+            asa = {**asa, "tetik": t_, "kosul": f"{F(t_)} altında günlük kapanış", "hedef": [next((b["ust"] for b in a["seviyeler"]["destek"] if b["ust"] <= t_ - .5 * at), asa["tetik"])]}
+    for q in (asa, kir):
+        if q and q["hedef"]:
+            q["dar"] = abs(q["hedef"][0] - q["tetik"]) < .5 * at                 # eşiğin hemen ötesinde yeni engel var
+            q["uzak"] = abs(q["tetik"] - f) > 2.5 * at
+            q["bosluk"] = abs(q["hedef"][0] - q["tetik"]) > 4 * at                # sonraki yer çok uzakta: arada tutunacak bölge yok
     if a["okuma"]["ana"] < 0:
         ters = ck and _yol(1, "cekilme", "Geri çekilme", f"{F(ck['tetik'])} civarına inip o gün yükselerek kapanış", ck["tetik"], [ck["h1"], ck["h2"], ck["h3"]], ck["stop"], -1, ck)
         return asa, kir, {"cekilme": ters, "kirilim": kir}
@@ -169,6 +178,8 @@ def _yollar(a: dict) -> tuple[dict | None, dict | None, dict]:
         geri = _yol(1, "calisan", "Çalışan alım yeri", f"ertesi açılış {F(ck['giris_ust'])} üstünde değilse", ck["giris"], [ck["h1"], ck["h2"], ck["h3"]], ck["stop"], -1, ck, ol)
     elif ck:
         geri = _yol(1, "cekilme", "Geri çekilme", f"{F(ck['tetik'])} civarına inip o gün yükselerek kapanış", ck["tetik"], [ck["h1"], ck["h2"], ck["h3"]], ck["stop"], -1, ck)
+    if geri and geri["hedef"]:
+        geri["dar"] = geri["hedef"][0] - geri["tetik"] < .5 * at
     aday = [geri, kir]
     uy = [q for q, p in zip(aday, (ck, kr)) if q and p["uygun"] and p["yakin"]]
     bir = geri if geri and geri["tur"] == "calisan" else uy[0] if uy else kir or geri
@@ -279,6 +290,6 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["islem"] = _islem(x, o["fiyat"], bist, sembol)
     a["senaryo"] = _senaryolar(a)
     a["gecersizlik"], a["eksik"], a["celiski"] = _gecersizlik(a), _eksik(a), _celiskiler(a)
-    a["anlik"] = _anlik(a)
     a["birincil"], a["ikincil"], a["yollar"] = _yollar(a)
+    a["anlik"] = _anlik(a)
     return a

@@ -378,6 +378,8 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Kendi puanı 73 / 100 (gerekçeleri raporda). Sıradaki iş yeni gösterge değil, canlı defterin dolmasını beklemek.
 - 22.12.2026 şartname denetimi: 252 / 255 madde (tablo `KURUM_SARTNAME.md`). Eklenenler: flama, üçüncü hedef, günlük %10 sınır ve tavan/taban kilidi, sığ hisse uyarısı,
   "Sorular ve kısa cevaplar" (`kurum/sorular.py`), işlem yapmama nedenleri, grafikte Kanal ve Likidite katmanları, VWAP bandı, değer alanı.
+- 22.12.2026 (RAPOR_42): okuma denetimi. Seviye sayımı artık yönüyle (`seviye._dokunus`), "kaç gündür 50 günlük" ekrandaki ortalamayla, BOS uyum puanından çıktı (katman ve açıklama duruyor),
+  uzak/dar fiyatlar yorumda söyleniyor (`motor._yollar`). Yorum cümleleri sınandı (`olcum/yorum_testi.py`): ana yön, kısa yön, momentum sözü geçti; koşullu cümleler geçmedi. Kendi puanı 77 / 100.
 - 22.12.2026 (RAPOR_41): şartname ikinci kez okundu, altı eksik tamamlandı; `kurum/anlatim.py` (1 dakikalık anlatım + 13 adımlık karar zinciri), grafikte "Analist" düğmesi,
   sektör endeksi (Banka, Sınai), günlük-saatlik veri karşılaştırması, bir yıldan eski seviyeler. Göstergeler TradingView ekranıyla aynı (otomatik test, `tests/veri/`).
   19 seviye kaynağı tek tek sınandı: HİÇBİRİ geçmedi (Kaufman dahil); seviye ağırlıkları sabit, yeniden oynatma. Kendi puanı 76 / 100.

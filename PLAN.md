@@ -1656,6 +1656,8 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       günlerin sonraki 20 günlük endekse göre getirisi. Söz geçer ancak: fark üç dönemde de en az +0,5 puansa. Geçmeyen söz yalnız tarif olarak kalır, "bu yüzden yükselir" diye
       bağlanmaz.
     - **BOS / CHoCH:** RAPOR_6'da ölçüldü ve kanıtlanmadı; yeniden ölçülmez. Teknik uyum puanından çıkarılır, çizim katmanı ve açıklaması kalır.
+    - **Sonuç (22.12.2026):** T10a GEÇMEDİ (fark +2,0 / +2,8 / +8,5; şart 3), T10b GEÇMEDİ (+3,6 / −1,4 / −0,6). T10c: ana yön (+1,57 / +0,71 / +2,48), kısa yön (+1,13 / +1,13 / +4,00) ve
+      momentum (+0,72 / +1,18 / +2,25) GEÇTİ; hacim, endekse göre güç ve tepe/dip sözü GEÇMEDİ. Yorum dili buna göre değişti. Karar kuralı aynı.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
