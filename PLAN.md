@@ -1631,6 +1631,19 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       sahte %36,7 / 38,2 / 36,0; v1'de de aynı (%35,9 / 36,5 / 35,1; sahte %35,9 / 36,8 / 34,9). Yani seviyeler rastgele yerden iyi değil. T8d: AL GEÇMEDİ
       (R −0,04 / −0,05 / −0,34; kontrol +0,10 / +0,07 / +0,15), UZAK DUR GEÇTİ (değişmedi). T4 GEÇTİ. Yüzdeler grafikten kalktı, tabloda açıklamasıyla durur.
 
+51. **Hangi seviye kaynağı gerçekten tutuyor (T9)** (ön kayıt 22.12.2026, sonuç görülmeden; `olcum/kaynak_testi.py` → RAPOR_41). Soru kullanıcıdan: "seviyeleri
+    daha doğru tespit etmek" ve "Kaufman çok önemli mi". RAPOR_40'ta seviyelerin TOPLAMI rastgeleden iyi çıkmadı; burada kaynaklar tek tek sınanır.
+    - **19 kaynak:** 20, 50, 100, 200 günlük ortalama, Kaufman 21, Bollinger üst, Bollinger alt, büyük dönüş (5 mum), ara dönüş (2 mum), haftalık dönüş, en çok
+      işlem gören fiyat, hacim yığılması, bir yılın zirvesi/dibi, trend çizgisi, son günün en yüksek/düşüğü, geçen haftanın en yüksek/düşüğü, geçen ayın en
+      yüksek/düşüğü, yuvarlak sayı (gerçek fiyatta), 60 günlük salınımın %38,2 / %50 / %61,8 geri alması.
+    - **Olay:** haftada bir gün, likit-50; her kaynağın fiyatın üstünde ve altında en yakın seviyesi, 0,25–3 ATR uzakta. 20 günde değerse sonraki 10 günde
+      en az 1 ATR dönmesi "döndü", 0,25 ATR ötede kapanması "kırıldı" (RAPOR_40 ile aynı kural).
+    - **Sahte kıyas:** aynı kaynağın, aynı hissenin aynı dönemdeki başka bir günündeki uzaklığı.
+    - **Bir kaynak geçer ancak:** üç dönemin hepsinde n ≥ 300 ve dönme payı sahteden en az 2 puan yüksekse. 19 kaynak sınandığı için tek dönemde iyi çıkan sayılmaz.
+    - **Sonra:** geçen kaynak varsa seviye motorunda ağırlığı artırılmak üzere yeni bir ön kayıt (v3) yazılır; geçmeyenler haritada kalır, "tutar" denmez.
+      Hiçbiri geçmezse seviye motoru artık değiştirilmez.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
