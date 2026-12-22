@@ -297,3 +297,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Yeni test; bütün testler 960 geçti, 14 atlandı; 1.339 analizlik taramada sorun 0.
 - Sonraki 1 adım: Öğleden sonra canlı ekranı bir kez daha denetle, sonra D1.
 - Durum: CONTINUE
+
+### Tur 42 (11:22)
+- Yapılan iş: Plan stop ve hedefleri bölgelerle karşılaştırıldı (498 plan). Geri çekilme planı da artık yoldaki zayıf dirençleri söylüyor (%75'inde vardı, yazmıyordu); stop bir desteğin içinde kalıyorsa (%29) yorumda belirtiliyor. Stopun yeri ölçülmüş kural olduğu için değişmedi.
+- Test/hata durumu: Yeni test; bütün testler 961 geçti, 14 atlandı; 1.339 analizlik taramada sorun 0.
+- Sonraki 1 adım: Öğleden sonra canlı ekranı bir kez daha denetle, sonra D1.
+- Durum: CONTINUE

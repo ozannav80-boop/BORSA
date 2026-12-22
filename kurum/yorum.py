@@ -207,10 +207,14 @@ def _plan_metni(p: dict, a: dict) -> str:
         g = f"Fiyat {f(p['tetik'])} civarına inip o gün yükselerek kapanmalı; yalnız değmesi yetmez. Giriş ertesi açılıştır, {f(p['giris_ust'])} üstünde açılırsa beklenir."
     kr, ro = p["kod"] == "yukari", s(max(p["ro"], 0))
     ek = f" Stop {f(p['stop'])}, hedefler {f(p['h1'])} ve {f(p['h2'])}" + (f"; güçlü sürerse üçüncü yer {f(p['h3'])}. " if p.get("h3") else ". ") + (f"Masraf dahil 1 lira riske {ro} lira kazanç yeri var." if kr else f"Masraflar düşülünce riske atılan her liraya {ro} lira kazanç yeri kalıyor.")
-    if kr or not a["senaryo"]["kirilim"]:                                          # hedeften önceki zayıf dirençler gizlenmez
-        yol = [bolge(b) for b in a["seviyeler"]["direnc"] if b["sinif"] == 0 and p["giris"] < b["alt"] < p["h2"]]
-        if yol:
-            ek += f" Yolda zayıf dirençler de var: {', '.join(yol)}."
+    # hedeften önceki zayıf dirençler gizlenmez; kırılım planı da varsa geri çekilmede yalnız ilk hedefe kadar olanlar yazılır (gerisi orada yazıyor)
+    son_ = p["h2"] if kr or not a["senaryo"]["kirilim"] else p["h1"]
+    yol = [bolge(b) for b in a["seviyeler"]["direnc"] if b["sinif"] == 0 and p["giris"] < b["alt"] < son_]
+    if yol:
+        ek += f" Yolda zayıf dirençler de var: {', '.join(yol)}."
+    ic = next((b for b in a["seviyeler"]["destek"] + a["seviyeler"]["direnc"] if b["alt"] < p["stop"] <= b["ust"] < p["giris"]), None)
+    if ic:                                                                      # stopun yeri ölçülmüş kuraldır, değiştirilmez; ama okuyan bilsin
+        ek += f" Stop {bolge(ic)} bölgesinin içinde kalıyor: fiyat stopa değip oradan dönebilir." if kr else f" Bu stop {bolge(ic)} bölgesinin içinde; çalıştıktan sonra fiyatın toparlanması şaşırtıcı olmaz."
     if not p["uygun"]:
         ek += (" Bu oran dar, kırılsa bile iyi bir fırsat sayılmaz." if kr else " Oran yetersiz, bu destekten alım cazip değil.") if p["ro"] < 1.5 and "yakın" not in p["neden"] else (" İlk hedef girişe çok yakın, bu kırılım yer bırakmıyor." if kr else " Hemen üstünde direnç var, bu alım yer bırakmıyor.")
     if not p["yakin"]:

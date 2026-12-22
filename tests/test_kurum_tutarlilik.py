@@ -516,3 +516,22 @@ def test_destek_kaybi_bolgenin_altinda():
                     assert not [b for b in a["seviyeler"]["destek"] if b["alt"] < q["tetik"] <= b["ust"]], (tur, t, q["tetik"])
                     assert not q["hedef"] or q["hedef"][0] < q["tetik"]
     assert n >= 20
+
+
+def test_plan_metni_yoldaki_direnci_ve_stop_bolgesini_soyler():
+    n = dict(yol=0, stop=0)
+    for tur in ("yukselen", "yatay", "oynak", "dusen"):
+        for t in range(1, 13):
+            a = coz(seri(tur, tohum=t))
+            sv = a["seviyeler"]
+            for p in (a["senaryo"]["cekilme"], a["senaryo"]["kirilim"]):
+                if not p:
+                    continue
+                m = yorum._plan_metni(p, a)
+                if [b for b in sv["direnc"] if b["sinif"] == 0 and p["giris"] < b["alt"] < p["h1"]]:
+                    n["yol"] += 1
+                    assert "Yolda zayıf dirençler" in m
+                ic = [b for b in sv["destek"] + sv["direnc"] if b["alt"] < p["stop"] <= b["ust"] < p["giris"]]
+                n["stop"] += bool(ic)
+                assert bool(ic) == ("bölgesinin içinde" in m)
+    assert n["yol"] and n["stop"], n
