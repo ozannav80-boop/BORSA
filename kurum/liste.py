@@ -52,7 +52,7 @@ def ilk5_notu(kodlar: list[str], d: dict | None) -> str | None:
         return None
     ad = u[0] if len(u) == 1 else ", ".join(u[:-1]) + " ve " + u[-1]
     return (f"{ad} için Teknik kararı UZAK DUR. İki kutu farklı soruya bakar: bu liste hisseleri birbiriyle kıyaslar (hangisi daha güçlü), "
-            "Teknik ise hissenin kendi yönüne bakar. Ayrıştıklarında hangisinin haklı çıktığı ölçülmedi; temkinli olan UZAK DUR kararıdır.")
+            "Teknik ise hissenin kendi yönüne bakar. Geçmişte listeyi yükseliş trendi şartıyla süzmek sonucu iyileştirmedi (RAPOR_17), yani bu ayrışma tek başına listenin yanlış olduğunu göstermez.")
 
 
 def metin(z: dict) -> str:

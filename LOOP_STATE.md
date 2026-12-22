@@ -36,7 +36,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] E6 Ayrıntı bölümleri, soru-cevap ve gerekçe zincirini oku
 - [x] E7 ABD ve altın metinlerini son değişikliklerden sonra yeniden oku
 - [x] E8 Bugün sayfasını baştan sona oku
-- [ ] C3 Aylık ilk 5 ile UZAK DUR ayrışınca hangisi haklı: ön kayıtlı ölçüm
+- [x] C3 Aylık ilk 5 ile UZAK DUR ayrışınca hangisi haklı: ön kayıtlı ölçüm
 - [ ] D1 Son tam test, son tarama, özet
 
 ## Kayıtlar
@@ -177,4 +177,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Bugün sayfası baştan sona okundu. 'Aylık ilk 5' listesinde olup Teknik'te UZAK DUR denen hisseler (KCHOL, KRDMD) için iki kutunun neden ayrıştığı yazıyor.
 - Test/hata durumu: Bütün testler 945 geçti, 14 atlandı.
 - Sonraki 1 adım: C3: aylık listede ana yönü aşağı olan hisse geride mi kalıyor, ölç (önce şart).
+- Durum: CONTINUE
+
+### Tur 23 (09:48)
+- Yapılan iş: Aylık liste ile trend ayrışması sorusu daha önce ölçülmüş (RAPOR_17, trend süzgeci sonucu iyileştirmedi); yeniden ölçülmedi, Bugün sayfasındaki not bu sonuca bağlandı.
+- Test/hata durumu: İlgili testler geçti.
+- Sonraki 1 adım: E3: seans açıkken canlı veriyi gerçek ekranda dene (10:15 sonrası).
 - Durum: CONTINUE
