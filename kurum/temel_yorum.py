@@ -20,6 +20,8 @@ def _yak(v: float) -> str:
 
 
 def _degisim(v: float) -> str:
+    if v > 3:
+        return f"{s(1 + v)} katına çıktı (bu kadar büyük bir sıçrama bir kerelik olabilir)"
     return "değişmedi" if abs(v) < .005 else f"{y(abs(v))} {'arttı' if v > 0 else 'azaldı'}"
 
 
@@ -41,6 +43,15 @@ def _deger(a: dict) -> str:
             "belirsiz": "Değerleme yöntemleri farklı şeyler söylüyor; ucuz ya da pahalı demek doğru olmaz.", None: "Fiyatının ucuz mu pahalı mı olduğunu söyleyecek kadar veri yok."}[a["deger_ad"]]
 
 
+def _borc_neden(a: dict) -> str:
+    """Borç emsalin gerisindeyse hangi ölçü yüzünden olduğunu söyler; 'rahat' sözüyle çelişki kalmasın."""
+    if a["gruplar"].get("borc", 50) > 40:
+        return ""
+    ad = {"net_borc_favok": "net borç", "cari": "kısa vadeli borcu ödeme gücü", "faiz_karsilama": "faizi karşılama gücü"}
+    z = [f"{ad[r['kod']]} ({s(r['deger'])}, emsalde {s(r['emsal'])})" for r in a["satirlar"] if r["kod"] in ad and r["sira"] is not None and r["sira"] < 40]
+    return f"Emsalinin gerisinde kaldığı yer: {', '.join(z)}." if z else ""
+
+
 @pazar.metin
 def kisa(a: dict) -> str:
     """Yaklaşık 20 saniye: sağlık, en iyi ve en zayıf yan, değer, son bilanço, en önemli uyarı."""
@@ -49,11 +60,13 @@ def kisa(a: dict) -> str:
           "zayıf": f"{n} mali olarak emsallerinin gerisinde.", None: f"{n} için mali sağlık notu verecek kadar veri yok."}[a["saglik_ad"]]]
     g = {k: v for k, v in a["gruplar"].items() if k != "deger"}
     if len(g) >= 2:
+        gb = _v("gelir_buyume", a)["deger"]
+        tek = " (tek çeyreklik büyük bir satış sıçramasından geliyor)" if gb is not None and gb > 3 and max(g, key=g.get) == "buyume" else ""
         i, z = max(g, key=g.get), min(g, key=g.get)
         if g[i] >= 60 and g[z] <= 40:
-            m.append(f"En iyi yanı {GRUP[i]}, en zayıf yanı {GRUP[z]}.")
+            m.append(f"En iyi yanı {GRUP[i]}{tek}, en zayıf yanı {GRUP[z]}.")
         elif g[i] >= 60:
-            m.append(f"Öne çıkan yanı {GRUP[i]}.")
+            m.append(f"Öne çıkan yanı {GRUP[i]}{tek}.")
         elif g[z] <= 40:
             m.append(f"En zayıf yanı {GRUP[z]}.")
     m.append(_deger(a))
@@ -80,7 +93,7 @@ def bolumler(a: dict) -> list[dict]:
 
     r, nm, fm = _v("roe", a), _v("net_marj", a), _v("favok_marj", a)
     ekle("Para kazanma gücü", [r["deger"] is not None and f"Ortakların 100 lirasıyla yılda {s(100 * r['deger'], 0)} lira {'kâr ediyor' if r['deger'] > 0 else 'sonuç üretiyor, yani zarar ediyor'}" + (f"; emsalde {s(100 * r['emsal'], 0)} lira." if r["emsal"] is not None else "."),
-                               nm["deger"] is not None and f"Satışının {y(nm['deger'], 1)} kadarı net {'kâra' if nm['deger'] >= 0 else 'zarara'} dönüyor.",
+                               nm["deger"] is not None and (f"Son 12 ayda satışının {y(nm['deger'], 1)} kadarı net kâr olarak kaldı." if nm["deger"] >= 0 else f"Son 12 ayda satışının {y(-nm['deger'], 1)} kadarı büyüklüğünde zarar yazdı."),
                                fm["deger"] is not None and fm["emsal"] is not None and f"Ana işinin kârlılığı (FAVÖK marjı) {y(fm['deger'], 1)}, emsalde {y(fm['emsal'], 1)}.",
                                "Yüksek enflasyonda kârlılık rakamları olduğundan yüksek görünebilir; bu yüzden emsalle karşılaştırmak daha doğru." if r["deger"] is not None and a["pazar"] == "bist" else ""])
     if a["finansal"]:
@@ -88,13 +101,17 @@ def bolumler(a: dict) -> list[dict]:
     else:
         nb, fk = _v("net_borc_favok", a)["deger"], _v("faiz_karsilama", a)["deger"]
         ekle("Borç", [nb is not None and ("Nakdi borcundan fazla; borç baskısı yok." if nb <= 0 else f"Net borcu, ana işinden kazandığı yıllık paranın (FAVÖK) {s(nb)} katı: {'rahat' if nb < 1.5 else 'yönetilebilir' if nb <= 3 else 'yüksek'}."),
-                      fk is not None and (f"Faaliyet kârı faiz giderini {s(fk)} kez karşılıyor." if fk >= 1 else "Faaliyet kârı faiz giderine yetmiyor.")])
+                      fk is not None and (f"Faaliyet kârı faiz giderini {s(fk)} kez karşılıyor." if fk >= 1 else "Faaliyet kârı faiz giderine yetmiyor."),
+                      _borc_neden(a)])
     gb, kb = _v("gelir_buyume", a)["deger"], _v("kar_buyume", a)["deger"]
-    ekle("Büyüme", [gb is not None and f"Satışlar bir yılda {_degisim(gb)}.", kb is not None and f"Kâr {_degisim(kb)}.", a["pazar"] == "bist" and (gb is not None or kb is not None) and "Enflasyon muhasebesi yıllar arası karşılaştırmayı bozabilir; bu rakamlara tek başına güvenme."])
+    ekle("Büyüme", [gb is not None and f"Son çeyrekte satışlar geçen yılın aynı çeyreğine göre {_degisim(gb)}.", kb is not None and f"{'Aynı çeyrekte' if gb is not None else 'Son çeyrekte'} kâr {_degisim(kb)}{'' if gb is not None else ' (geçen yılın aynı çeyreğine göre)'}.",
+                    kb is not None and kb > 0 and nm["deger"] is not None and nm["deger"] < 0 and "Yine de son 12 ayın toplamı zarar; tek çeyrek durumu düzeltmeye yetmemiş.", a["pazar"] == "bist" and (gb is not None or kb is not None) and "Enflasyon muhasebesi yıllar arası karşılaştırmayı bozabilir; bu rakamlara tek başına güvenme."])
     if a["f_skor"]:
         q = a["f_skor"]
         ek = [TERS[k] for k, v in q["maddeler"].items() if not v]
-        ekle("Sağlık kontrolü", [f"{q['yil']} tablolarında {q['soru']} sorudan {q['puan']} tanesi olumlu (Piotroski kontrol listesi).", ek and f"Olumsuzlar: {', '.join(ek)}."])
+        ekle("Sağlık kontrolü", [f"{q['yil']} tablolarında {q['soru']} sorudan {q['puan']} tanesi olumlu (Piotroski kontrol listesi).", ek and f"Olumsuzlar: {', '.join(ek)}.",
+                                 a["saglik_ad"] == "zayıf" and q["puan"] / q["soru"] > .7 and "Bu liste şirketi kendi geçen yılıyla kıyaslar: şirket toparlanıyor ama benzerlerinin hâlâ gerisinde.",
+                                 "zarar etti" in ek and (nm["deger"] or 0) > 0 and f"{q['yil']} yılı zararla kapandı; yukarıdaki kâr son 12 ayındır."])
     ekle("Değer", [_deger(a), len(a["bant"]) >= 2 and "Yöntemlerin verdiği fiyatlar: " + ", ".join(f"{b['ad']} {_yak(b['fiyat'])}" for b in a["bant"]) + ". Bunlar hedef fiyat değil, 'benzer şirketler gibi fiyatlansaydı' hesabıdır."])
     h = a["hedef"]
     if h:

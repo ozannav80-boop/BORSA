@@ -248,7 +248,11 @@
 "tavsiye": 2.15909,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790380800.0
+"son_ceyrek": 1790380800.0,
+"ceyrek_kar": [
+30711000000.0,
+27466000000.0
+]
 },
 "MSFT": {
 "sembol": "MSFT",
@@ -499,7 +503,11 @@
 "tavsiye": 1.34483,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+36629000000.0,
+27747000000.0
+]
 },
 "NVDA": {
 "sembol": "NVDA",
@@ -750,7 +758,11 @@
 "tavsiye": 1.66154,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1792886400.0
+"son_ceyrek": 1792886400.0,
+"ceyrek_kar": [
+59688000000.0,
+26422000000.0
+]
 },
 "GOOGL": {
 "sembol": "GOOGL",
@@ -1001,7 +1013,11 @@
 "tavsiye": 1.40984,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+26170000000.0,
+34979000000.0
+]
 },
 "AMZN": {
 "sembol": "AMZN",
@@ -1252,7 +1268,11 @@
 "tavsiye": 1.31746,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+20685000000.0,
+21187000000.0
+]
 },
 "META": {
 "sembol": "META",
@@ -1503,7 +1523,11 @@
 "tavsiye": 1.39683,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+9860000000.0,
+2709000000.0
+]
 },
 "AVGO": {
 "sembol": "AVGO",
@@ -1754,7 +1778,11 @@
 "tavsiye": 1.27451,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1793491200.0
+"son_ceyrek": 1793491200.0,
+"ceyrek_kar": [
+13088000000.0,
+4140000000.0
+]
 },
 "TSLA": {
 "sembol": "TSLA",
@@ -2005,7 +2033,11 @@
 "tavsiye": 2.31915,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+787000000.0,
+1373000000.0
+]
 },
 "ORCL": {
 "sembol": "ORCL",
@@ -2256,7 +2288,11 @@
 "tavsiye": 1.48837,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1795996800.0
+"son_ceyrek": 1795996800.0,
+"ceyrek_kar": [
+4679000000.0,
+2927000000.0
+]
 },
 "CRM": {
 "sembol": "CRM",
@@ -2503,7 +2539,11 @@
 "tavsiye": 1.69091,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1793404800.0
+"son_ceyrek": 1793404800.0,
+"ceyrek_kar": [
+3526000000.0,
+1887000000.0
+]
 },
 "ADBE": {
 "sembol": "ADBE",
@@ -2754,7 +2794,11 @@
 "tavsiye": 2.95,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1795737600.0
+"son_ceyrek": 1795737600.0,
+"ceyrek_kar": [
+1827000000.0,
+1772000000.0
+]
 },
 "AMD": {
 "sembol": "AMD",
@@ -3005,7 +3049,11 @@
 "tavsiye": 1.35185,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790380800.0
+"son_ceyrek": 1790380800.0,
+"ceyrek_kar": [
+2428000000.0,
+1243000000.0
+]
 },
 "INTC": {
 "sembol": "INTC",
@@ -3256,7 +3304,11 @@
 "tavsiye": 2.5,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790380800.0
+"son_ceyrek": 1790380800.0,
+"ceyrek_kar": [
+3320000000.0,
+4063000000.0
+]
 },
 "CSCO": {
 "sembol": "CSCO",
@@ -3507,7 +3559,11 @@
 "tavsiye": 1.82143,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1792800000.0
+"son_ceyrek": 1792800000.0,
+"ceyrek_kar": [
+4552000000.0,
+2860000000.0
+]
 },
 "QCOM": {
 "sembol": "QCOM",
@@ -3758,7 +3814,11 @@
 "tavsiye": 2.62162,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790467200.0
+"son_ceyrek": 1790467200.0,
+"ceyrek_kar": [
+1251000000.0,
+-3117000000.0
+]
 },
 "TXN": {
 "sembol": "TXN",
@@ -4009,7 +4069,11 @@
 "tavsiye": 1.91429,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2411000000.0,
+1356000000.0
+]
 },
 "IBM": {
 "sembol": "IBM",
@@ -4260,7 +4324,11 @@
 "tavsiye": 2.23077,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2190000000.0,
+1744000000.0
+]
 },
 "NFLX": {
 "sembol": "NFLX",
@@ -4511,7 +4579,11 @@
 "tavsiye": 1.96154,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+3663927000.0,
+2546916000.0
+]
 },
 "DIS": {
 "sembol": "DIS",
@@ -4762,7 +4834,11 @@
 "tavsiye": 1.57576,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790985600.0
+"son_ceyrek": 1790985600.0,
+"ceyrek_kar": [
+2612000000.0,
+1313000000.0
+]
 },
 "CMCSA": {
 "sembol": "CMCSA",
@@ -5013,7 +5089,11 @@
 "tavsiye": 2.46154,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+3448000000.0,
+3332000000.0
+]
 },
 "T": {
 "sembol": "T",
@@ -5264,7 +5344,11 @@
 "tavsiye": 2.08696,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+855000000.0,
+9278000000.0
+]
 },
 "VZ": {
 "sembol": "VZ",
@@ -5515,7 +5599,11 @@
 "tavsiye": 2.34783,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+5198000000.0,
+4950000000.0
+]
 },
 "TMUS": {
 "sembol": "TMUS",
@@ -5766,7 +5854,11 @@
 "tavsiye": 1.55556,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+3455000000.0,
+2714000000.0
+]
 },
 "JPM": {
 "sembol": "JPM",
@@ -6001,7 +6093,11 @@
 "tavsiye": 2.0,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+14936000000.0,
+14043000000.0
+]
 },
 "BAC": {
 "sembol": "BAC",
@@ -6236,7 +6332,11 @@
 "tavsiye": 1.57692,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+6541000000.0,
+7903000000.0
+]
 },
 "WFC": {
 "sembol": "WFC",
@@ -6471,7 +6571,11 @@
 "tavsiye": 1.71429,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+5703000000.0,
+5341000000.0
+]
 },
 "C": {
 "sembol": "C",
@@ -6706,7 +6810,11 @@
 "tavsiye": 1.48,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+4840000000.0,
+3438000000.0
+]
 },
 "GS": {
 "sembol": "GS",
@@ -6941,7 +7049,11 @@
 "tavsiye": 2.26923,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+5105000000.0,
+3845000000.0
+]
 },
 "MS": {
 "sembol": "MS",
@@ -7176,7 +7288,11 @@
 "tavsiye": 2.23077,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+4751000000.0,
+4450000000.0
+]
 },
 "BLK": {
 "sembol": "BLK",
@@ -7427,7 +7543,11 @@
 "tavsiye": 1.36842,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1659000000.0,
+1323000000.0
+]
 },
 "SCHW": {
 "sembol": "SCHW",
@@ -7662,7 +7782,11 @@
 "tavsiye": 1.79167,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2811000000.0,
+2277000000.0
+]
 },
 "AXP": {
 "sembol": "AXP",
@@ -7897,7 +8021,11 @@
 "tavsiye": 2.10345,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+3649000000.0,
+2868000000.0
+]
 },
 "V": {
 "sembol": "V",
@@ -8148,7 +8276,11 @@
 "tavsiye": 1.47619,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+5810000000.0,
+5041000000.0
+]
 },
 "MA": {
 "sembol": "MA",
@@ -8399,7 +8531,11 @@
 "tavsiye": 1.46512,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+4628000000.0,
+3927000000.0
+]
 },
 "UNH": {
 "sembol": "UNH",
@@ -8650,7 +8786,11 @@
 "tavsiye": 1.51852,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+4110000000.0,
+2348000000.0
+]
 },
 "JNJ": {
 "sembol": "JNJ",
@@ -8901,7 +9041,11 @@
 "tavsiye": 1.95652,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790467200.0
+"son_ceyrek": 1790467200.0,
+"ceyrek_kar": [
+210000000.0,
+5152000000.0
+]
 },
 "LLY": {
 "sembol": "LLY",
@@ -9151,7 +9295,11 @@
 "tavsiye": 1.625,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+6451000000.0,
+5583000000.0
+]
 },
 "MRK": {
 "sembol": "MRK",
@@ -9402,7 +9550,11 @@
 "tavsiye": 1.82143,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+5065000000.0,
+5785000000.0
+]
 },
 "PFE": {
 "sembol": "PFE",
@@ -9653,7 +9805,11 @@
 "tavsiye": 2.39286,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790467200.0
+"son_ceyrek": 1790467200.0,
+"ceyrek_kar": [
+3242000000.0,
+3541000000.0
+]
 },
 "ABBV": {
 "sembol": "ABBV",
@@ -9904,7 +10060,11 @@
 "tavsiye": 1.7,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+4205000000.0,
+176000000.0
+]
 },
 "ABT": {
 "sembol": "ABT",
@@ -10155,7 +10315,11 @@
 "tavsiye": 1.55172,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+920000000.0,
+1644000000.0
+]
 },
 "TMO": {
 "sembol": "TMO",
@@ -10406,7 +10570,11 @@
 "tavsiye": 1.46667,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790380800.0
+"son_ceyrek": 1790380800.0,
+"ceyrek_kar": [
+1721000000.0,
+1616000000.0
+]
 },
 "DHR": {
 "sembol": "DHR",
@@ -10657,7 +10825,11 @@
 "tavsiye": 1.42308,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790294400.0
+"son_ceyrek": 1790294400.0,
+"ceyrek_kar": [
+1235000000.0,
+908000000.0
+]
 },
 "BMY": {
 "sembol": "BMY",
@@ -10908,7 +11080,11 @@
 "tavsiye": 2.51852,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2162000000.0,
+2201000000.0
+]
 },
 "AMGN": {
 "sembol": "AMGN",
@@ -11159,7 +11335,11 @@
 "tavsiye": 2.6,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+3864000000.0,
+3216000000.0
+]
 },
 "GILD": {
 "sembol": "GILD",
@@ -11410,7 +11590,11 @@
 "tavsiye": 1.68966,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2429000000.0,
+3052000000.0
+]
 },
 "CVS": {
 "sembol": "CVS",
@@ -11661,7 +11845,11 @@
 "tavsiye": 1.46429,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2172000000.0,
+-3975000000.0
+]
 },
 "PG": {
 "sembol": "PG",
@@ -11912,7 +12100,11 @@
 "tavsiye": 2.0,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+4658000000.0,
+4677000000.0
+]
 },
 "KO": {
 "sembol": "KO",
@@ -12163,7 +12355,11 @@
 "tavsiye": 1.81481,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790899200.0
+"son_ceyrek": 1790899200.0,
+"ceyrek_kar": [
+4009000000.0,
+3696000000.0
+]
 },
 "PEP": {
 "sembol": "PEP",
@@ -12414,7 +12610,11 @@
 "tavsiye": 2.80769,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1788566400.0
+"son_ceyrek": 1788566400.0,
+"ceyrek_kar": [
+3048000000.0,
+2603000000.0
+]
 },
 "COST": {
 "sembol": "COST",
@@ -12665,7 +12865,11 @@
 "tavsiye": 2.07317,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1795305600.0
+"son_ceyrek": 1795305600.0,
+"ceyrek_kar": [
+2998000000.0,
+2610000000.0
+]
 },
 "WMT": {
 "sembol": "WMT",
@@ -12910,7 +13114,11 @@
 "tavsiye": 1.54545,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1793404800.0
+"son_ceyrek": 1793404800.0,
+"ceyrek_kar": [
+6366000000.0,
+7026000000.0
+]
 },
 "PM": {
 "sembol": "PM",
@@ -13161,7 +13369,11 @@
 "tavsiye": 1.76471,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+3305000000.0,
+3468000000.0
+]
 },
 "MO": {
 "sembol": "MO",
@@ -13412,7 +13624,11 @@
 "tavsiye": 2.6,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2512000000.0,
+2369000000.0
+]
 },
 "CL": {
 "sembol": "CL",
@@ -13663,7 +13879,11 @@
 "tavsiye": 2.0,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+751000000.0,
+735000000.0
+]
 },
 "MCD": {
 "sembol": "MCD",
@@ -13914,7 +14134,11 @@
 "tavsiye": 2.17143,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2486000000.0,
+2278000000.0
+]
 },
 "NKE": {
 "sembol": "NKE",
@@ -14161,7 +14385,11 @@
 "tavsiye": 2.97727,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1795996800.0
+"son_ceyrek": 1795996800.0,
+"ceyrek_kar": [
+712000000.0,
+727000000.0
+]
 },
 "SBUX": {
 "sembol": "SBUX",
@@ -14412,7 +14640,11 @@
 "tavsiye": 2.32432,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790467200.0
+"son_ceyrek": 1790467200.0,
+"ceyrek_kar": [
+677100000.0,
+133200000.0
+]
 },
 "HD": {
 "sembol": "HD",
@@ -14657,7 +14889,11 @@
 "tavsiye": 1.88889,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1793491200.0
+"son_ceyrek": 1793491200.0,
+"ceyrek_kar": [
+3713000000.0,
+3601000000.0
+]
 },
 "LOW": {
 "sembol": "LOW",
@@ -14902,7 +15138,11 @@
 "tavsiye": 1.94286,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1793318400.0
+"son_ceyrek": 1793318400.0,
+"ceyrek_kar": [
+2392000000.0,
+2391000000.0
+]
 },
 "TGT": {
 "sembol": "TGT",
@@ -15147,7 +15387,11 @@
 "tavsiye": 2.58974,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1793404800.0
+"son_ceyrek": 1793404800.0,
+"ceyrek_kar": [
+1877000000.0,
+935000000.0
+]
 },
 "XOM": {
 "sembol": "XOM",
@@ -15398,7 +15642,11 @@
 "tavsiye": 2.33333,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+15413000000.0,
+7548000000.0
+]
 },
 "CVX": {
 "sembol": "CVX",
@@ -15649,7 +15897,11 @@
 "tavsiye": 1.66667,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+9924000000.0,
+3539000000.0
+]
 },
 "COP": {
 "sembol": "COP",
@@ -15900,7 +16152,11 @@
 "tavsiye": 2.03125,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+3989000000.0,
+1720000000.0
+]
 },
 "CAT": {
 "sembol": "CAT",
@@ -16151,7 +16407,11 @@
 "tavsiye": 1.93103,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+3287000000.0,
+2300000000.0
+]
 },
 "DE": {
 "sembol": "DE",
@@ -16396,7 +16656,11 @@
 "tavsiye": 1.92,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1793491200.0
+"son_ceyrek": 1793491200.0,
+"ceyrek_kar": [
+1377000000.0,
+1271000000.0
+]
 },
 "HON": {
 "sembol": "HON",
@@ -16647,7 +16911,11 @@
 "tavsiye": 2.08333,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+664000000.0,
+1825000000.0
+]
 },
 "GE": {
 "sembol": "GE",
@@ -16898,7 +17166,11 @@
 "tavsiye": 1.5,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2288000000.0,
+2157000000.0
+]
 },
 "BA": {
 "sembol": "BA",
@@ -17149,7 +17421,11 @@
 "tavsiye": 1.44828,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+-203000000.0,
+-5424000000.0
+]
 },
 "LMT": {
 "sembol": "LMT",
@@ -17400,7 +17676,11 @@
 "tavsiye": 2.11538,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790467200.0
+"son_ceyrek": 1790467200.0,
+"ceyrek_kar": [
+1845000000.0,
+1619000000.0
+]
 },
 "RTX": {
 "sembol": "RTX",
@@ -17651,7 +17931,11 @@
 "tavsiye": 1.96,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2583000000.0,
+1918000000.0
+]
 },
 "UPS": {
 "sembol": "UPS",
@@ -17902,7 +18186,11 @@
 "tavsiye": 2.2069,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1163000000.0,
+1311000000.0
+]
 },
 "UNP": {
 "sembol": "UNP",
@@ -18153,7 +18441,11 @@
 "tavsiye": 1.8,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2076000000.0,
+1788000000.0
+]
 },
 "MMM": {
 "sembol": "MMM",
@@ -18404,7 +18696,11 @@
 "tavsiye": 2.31579,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1373000000.0,
+834000000.0
+]
 },
 "NEE": {
 "sembol": "NEE",
@@ -18655,7 +18951,11 @@
 "tavsiye": 1.90909,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+4775000000.0,
+2438000000.0
+]
 },
 "DUK": {
 "sembol": "DUK",
@@ -18906,7 +19206,11 @@
 "tavsiye": 2.17391,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1551000000.0,
+1407000000.0
+]
 },
 "SO": {
 "sembol": "SO",
@@ -19157,7 +19461,11 @@
 "tavsiye": 2.56522,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2046000000.0,
+1711000000.0
+]
 },
 "LIN": {
 "sembol": "LIN",
@@ -19408,7 +19716,11 @@
 "tavsiye": 1.62069,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1692000000.0,
+1929000000.0
+]
 },
 "F": {
 "sembol": "F",
@@ -19659,7 +19971,11 @@
 "tavsiye": 2.2381,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2049000000.0,
+2447000000.0
+]
 },
 "GM": {
 "sembol": "GM",
@@ -19910,7 +20226,11 @@
 "tavsiye": 1.52,
 "para": "USD",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+3305000000.0,
+1297000000.0
+]
 }
 }
 }

@@ -38,6 +38,18 @@ def _f(v):
         return None
 
 
+def ceyrek_kar(t) -> list | None:
+    """Son çeyreğin ve geçen yılın aynı çeyreğinin net kârı: Yahoo'nun hazır büyüme rakamını denetlemek için."""
+    q = t.quarterly_income_stmt
+    for ad in ("Net Income Common Stockholders", "Net Income"):
+        if q is not None and ad in q.index:
+            z = q.loc[ad].dropna().sort_index()
+            e = [float(v) for d, v in z.items() if 350 <= (z.index[-1] - d).days <= 380] if len(z) else []
+            if e:
+                return [float(z.iloc[-1]), e[0]]
+    return None
+
+
 def topla(sembol: str) -> dict:
     """Tek hisse. Her parça ayrı denenir; biri gelmezse öbürü yine yazılır."""
     import yfinance as yf
@@ -58,6 +70,10 @@ def topla(sembol: str) -> dict:
     except Exception as h:
         out["hata_tablo"] = type(h).__name__
     out["yillik"] = {k: v for k, v in sorted(out["yillik"].items()) if v.get("aktif") and v.get("kar") is not None}
+    try:
+        out["ceyrek_kar"] = ceyrek_kar(t)
+    except Exception as h:
+        out["hata_ceyrek"] = type(h).__name__
     try:
         e = t.get_earnings_dates(limit=16)
         if e is not None and len(e):

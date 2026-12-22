@@ -23,7 +23,7 @@ REEL_ISKONTO, REEL_BUYUME = (0.08, 0.10, 0.12), (0.00, 0.02, 0.04)        # vars
 # ölçü: (ad, yön, biçim, grup)
 OLCU = {"roe": ("Özkaynak kârlılığı", 1, "y", "kalite"), "net_marj": ("Net kâr marjı", 1, "y", "kalite"), "favok_marj": ("FAVÖK marjı", 1, "y", "kalite"),
         "net_borc_favok": ("Net borç / FAVÖK", -1, "k", "borc"), "cari": ("Dönen varlık / kısa borç", 1, "k", "borc"), "faiz_karsilama": ("Faizi kaç kez karşılıyor", 1, "k", "borc"),
-        "gelir_buyume": ("Satış büyümesi (yıllık)", 1, "y", "buyume"), "kar_buyume": ("Kâr büyümesi (yıllık)", 1, "y", "buyume"),
+        "gelir_buyume": ("Satış büyümesi (son çeyrek)", 1, "y", "buyume"), "kar_buyume": ("Kâr büyümesi (son çeyrek)", 1, "y", "buyume"),
         "fk": ("F/K", -1, "k", "deger"), "ileri_fk": ("Beklenen F/K", -1, "k", "deger"), "fd_favok": ("FD/FAVÖK", -1, "k", "deger"), "pddd": ("PD/DD", -1, "k", "deger"),
         "nakit_verimi": ("Serbest nakit verimi", 1, "y", "deger")}
 FIN_DISI = {"favok_marj", "net_borc_favok", "cari", "faiz_karsilama", "fd_favok", "nakit_verimi"}
@@ -49,6 +49,11 @@ def olculer(h: dict) -> dict:
     fin = sektor(h["sembol"]) in FIN or h.get("sektor_y") == "Financial Services"
     kur = bool(h.get("tablo_para") and h.get("para") and h["tablo_para"] != h["para"])
     o = {k: h.get(k) for k in ("roe", "net_marj", "favok_marj", "gelir_buyume", "kar_buyume", "cari")}
+    c = h.get("ceyrek_kar")                                                 # kaynağın hazır büyüme rakamı kendi çeyrek tablosuyla ters yöndeyse kullanılmaz
+    t = c[0] / c[1] - 1 if c and c[1] > 0 else None
+    o["kar_celiski"] = bool(t is not None and o["kar_buyume"] is not None and t * o["kar_buyume"] < 0 and abs(t - o["kar_buyume"]) > .05)
+    if o["kar_celiski"]:
+        o["kar_buyume"] = None
     o["fk"] = h.get("fk") if h.get("fk") and h["fk"] > 0 else None
     o["ileri_fk"] = h.get("ileri_fk") if h.get("ileri_fk") and h["ileri_fk"] > 0 else None
     o["pddd"] = h.get("pddd") if h.get("pddd") and h["pddd"] > 0 else None
@@ -232,8 +237,8 @@ def analiz(sembol: str, fiyat: float | None = None, dosya: dict | None = None) -
         uyari.append(f"Şirket tablolarını {h['tablo_para']} ile yayımlıyor; fiyat çarpanları hesaplanmadı.")
     if dagnik:
         uyari.append("Değerleme yöntemleri birbirinden çok farklı sonuç veriyor; ucuz ya da pahalı denemez.")
-    if h.get("kar_buyume") is not None and h["kar_buyume"] > 1:
-        uyari.append("Kâr bir yılda iki katından fazla artmış: geçici gelir olabilir, F/K olduğundan ucuz görünebilir.")
+    if o["kar_buyume"] is not None and o["kar_buyume"] > 1:
+        uyari.append("Son çeyreğin kârı geçen yılın aynı çeyreğinin iki katından fazla: geçici gelir olabilir, F/K olduğundan ucuz görünebilir.")
     if h.get("fk") and h.get("ileri_fk") and h["ileri_fk"] > 1.8 * h["fk"]:
         uyari.append("Analistler kârın düşmesini bekliyor (beklenen F/K bugünkünden çok yüksek).")
     if h.get("nakit_akisi") is not None and h["nakit_akisi"] < 0 and not o["finansal"]:
@@ -242,6 +247,8 @@ def analiz(sembol: str, fiyat: float | None = None, dosya: dict | None = None) -
         uyari.append("Net borç, yıllık FAVÖK'ün 3 katından fazla.")
     if sembol in BANKALI_HOLDING:
         uyari.append("Holdingin banka ve finans iştirakleri var: borç oranı ve kâr marjı sanayi şirketleriyle bire bir karşılaştırılamaz.")
+    if o["kar_celiski"]:
+        uyari.append("Kâr büyümesinde kaynağın iki rakamı birbirini tutmuyor; bu yüzden kullanılmadı. Doğrusu için şirketin " + ("resmî bilançosuna bak." if abd else "KAP bildirimine bak."))
     yas = (date.today() - date.fromisoformat(h["cekim"])).days
     if yas > 10:
         uyari.append(f"Temel veri {yas} gün önce alındı.")

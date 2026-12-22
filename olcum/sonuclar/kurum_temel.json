@@ -245,7 +245,11 @@
 "tavsiye": 1.77778,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+4373559000.0,
+6814351000.0
+]
 },
 "AKBNK.IS": {
 "sembol": "AKBNK.IS",
@@ -476,7 +480,11 @@
 "tavsiye": 1.8,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+11600000000.0,
+14064000000.0
+]
 },
 "AKSEN.IS": {
 "sembol": "AKSEN.IS",
@@ -582,7 +590,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1575946270.0,
+1240971046.0
+]
 },
 "ALARK.IS": {
 "sembol": "ALARK.IS",
@@ -725,7 +737,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2678029000.0,
+4219862000.0
+]
 },
 "ASELS.IS": {
 "sembol": "ASELS.IS",
@@ -838,7 +854,11 @@
 "tavsiye": 1.72727,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+11227027000.0,
+6182113000.0
+]
 },
 "ASTOR.IS": {
 "sembol": "ASTOR.IS",
@@ -944,7 +964,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+-3176124858.0,
+3560923772.0
+]
 },
 "BIMAS.IS": {
 "sembol": "BIMAS.IS",
@@ -1185,7 +1209,11 @@
 "tavsiye": 1.2,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+10385559000.0,
+6843296000.0
+]
 },
 "BRSAN.IS": {
 "sembol": "BRSAN.IS",
@@ -1291,7 +1319,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2118875000.0,
+936214000.0
+]
 },
 "BTCIM.IS": {
 "sembol": "BTCIM.IS",
@@ -1397,7 +1429,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+-55878043.0,
+-1029826759.0
+]
 },
 "CANTE.IS": {
 "sembol": "CANTE.IS",
@@ -1503,7 +1539,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+-731729019.0,
+-1268821753.0
+]
 },
 "CCOLA.IS": {
 "sembol": "CCOLA.IS",
@@ -1748,7 +1788,11 @@
 "tavsiye": 1.28571,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+7786064000.0,
+9316692000.0
+]
 },
 "CIMSA.IS": {
 "sembol": "CIMSA.IS",
@@ -1939,7 +1983,11 @@
 "tavsiye": 1.33333,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1772708000.0,
+1646064000.0
+]
 },
 "CVKMD.IS": {
 "sembol": "CVKMD.IS",
@@ -2045,7 +2093,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1108895370.0,
+-174677038.0
+]
 },
 "CWENE.IS": {
 "sembol": "CWENE.IS",
@@ -2136,7 +2188,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+16606485.0,
+1302831612.0
+]
 },
 "DOAS.IS": {
 "sembol": "DOAS.IS",
@@ -2393,7 +2449,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1742146000.0,
+2795407000.0
+]
 },
 "ECILC.IS": {
 "sembol": "ECILC.IS",
@@ -2506,7 +2566,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+-542060000.0,
+643028000.0
+]
 },
 "EKGYO.IS": {
 "sembol": "EKGYO.IS",
@@ -2745,7 +2809,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1009562000.0,
+7907484000.0
+]
 },
 "ENERY.IS": {
 "sembol": "ENERY.IS",
@@ -2836,7 +2904,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1465036855.0,
+1166433069.0
+]
 },
 "ENKAI.IS": {
 "sembol": "ENKAI.IS",
@@ -3071,7 +3143,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+65134000.0,
+266084000.0
+]
 },
 "EREGL.IS": {
 "sembol": "EREGL.IS",
@@ -3322,7 +3398,8 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": null
 },
 "FROTO.IS": {
 "sembol": "FROTO.IS",
@@ -3573,7 +3650,11 @@
 "tavsiye": 1.92308,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+8351383000.0,
+10899325000.0
+]
 },
 "GARAN.IS": {
 "sembol": "GARAN.IS",
@@ -3804,7 +3885,11 @@
 "tavsiye": 1.5625,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+33181000000.0,
+30478000000.0
+]
 },
 "GLRMK.IS": {
 "sembol": "GLRMK.IS",
@@ -3910,7 +3995,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": null,
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+551127150.0,
+1717528909.0
+]
 },
 "GUBRF.IS": {
 "sembol": "GUBRF.IS",
@@ -4067,7 +4156,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2443692923.0,
+2419690174.0
+]
 },
 "HALKB.IS": {
 "sembol": "HALKB.IS",
@@ -4298,7 +4391,11 @@
 "tavsiye": 3.125,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+8212000000.0,
+7546000000.0
+]
 },
 "HEKTS.IS": {
 "sembol": "HEKTS.IS",
@@ -4404,7 +4501,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+-1008824644.0,
+-1485408070.0
+]
 },
 "ISCTR.IS": {
 "sembol": "ISCTR.IS",
@@ -4629,7 +4730,11 @@
 "tavsiye": 1.69231,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+10349000000.0,
+14089000000.0
+]
 },
 "KCHOL.IS": {
 "sembol": "KCHOL.IS",
@@ -4880,7 +4985,11 @@
 "tavsiye": 1.25,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+34937000000.0,
+9925000000.0
+]
 },
 "KRDMD.IS": {
 "sembol": "KRDMD.IS",
@@ -4986,7 +5095,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+-1239048792.0,
+-884500322.0
+]
 },
 "MAVI.IS": {
 "sembol": "MAVI.IS",
@@ -5177,7 +5290,11 @@
 "tavsiye": 1.125,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1793404800.0
+"son_ceyrek": 1793404800.0,
+"ceyrek_kar": [
+263007000.0,
+304435000.0
+]
 },
 "MGROS.IS": {
 "sembol": "MGROS.IS",
@@ -5428,7 +5545,11 @@
 "tavsiye": 1.33333,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+3525948000.0,
+5123256000.0
+]
 },
 "OYAKC.IS": {
 "sembol": "OYAKC.IS",
@@ -5595,7 +5716,11 @@
 "tavsiye": 1.0,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2988139000.0,
+4403152000.0
+]
 },
 "PETKM.IS": {
 "sembol": "PETKM.IS",
@@ -5726,7 +5851,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+-6195739000.0,
+-1575203000.0
+]
 },
 "PGSUS.IS": {
 "sembol": "PGSUS.IS",
@@ -5953,7 +6082,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+11272632000.0,
+10828831000.0
+]
 },
 "SAHOL.IS": {
 "sembol": "SAHOL.IS",
@@ -6184,7 +6317,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+4264146000.0,
+880630000.0
+]
 },
 "SASA.IS": {
 "sembol": "SASA.IS",
@@ -6290,7 +6427,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+-1910359000.0,
+-797867000.0
+]
 },
 "SISE.IS": {
 "sembol": "SISE.IS",
@@ -6535,7 +6676,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+-295265000.0,
+1897851000.0
+]
 },
 "TAVHL.IS": {
 "sembol": "TAVHL.IS",
@@ -6780,7 +6925,8 @@
 "tavsiye": 1.16667,
 "para": "TRY",
 "tablo_para": "EUR",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": null
 },
 "TCELL.IS": {
 "sembol": "TCELL.IS",
@@ -7025,7 +7171,11 @@
 "tavsiye": 1.3,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+6737029000.0,
+7002262000.0
+]
 },
 "THYAO.IS": {
 "sembol": "THYAO.IS",
@@ -7270,7 +7420,11 @@
 "tavsiye": 1.5,
 "para": "TRY",
 "tablo_para": "USD",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1291000000.0,
+1378000000.0
+]
 },
 "TOASO.IS": {
 "sembol": "TOASO.IS",
@@ -7527,7 +7681,11 @@
 "tavsiye": 1.41667,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+4331820000.0,
+1567618000.0
+]
 },
 "TRALT.IS": {
 "sembol": "TRALT.IS",
@@ -7654,7 +7812,11 @@
 "tavsiye": 2.0,
 "para": "TRY",
 "tablo_para": null,
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+1113201000.0,
+1505517000.0
+]
 },
 "TRMET.IS": {
 "sembol": "TRMET.IS",
@@ -7756,7 +7918,11 @@
 "tavsiye": null,
 "para": "TRY",
 "tablo_para": null,
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+556815000.0,
+860041000.0
+]
 },
 "TSKB.IS": {
 "sembol": "TSKB.IS",
@@ -7891,7 +8057,11 @@
 "tavsiye": 1.0,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+2956000000.0,
+3380000000.0
+]
 },
 "TTKOM.IS": {
 "sembol": "TTKOM.IS",
@@ -8142,7 +8312,11 @@
 "tavsiye": 1.63636,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+7678158000.0,
+13287968000.0
+]
 },
 "TUPRS.IS": {
 "sembol": "TUPRS.IS",
@@ -8393,7 +8567,11 @@
 "tavsiye": 1.91667,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+68676738000.0,
+15777551000.0
+]
 },
 "TURSG.IS": {
 "sembol": "TURSG.IS",
@@ -8471,7 +8649,11 @@
 "tavsiye": 1.42857,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+7044028014.0,
+4857515519.0
+]
 },
 "ULKER.IS": {
 "sembol": "ULKER.IS",
@@ -8716,7 +8898,11 @@
 "tavsiye": 1.5,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+-546099000.0,
+1384839000.0
+]
 },
 "VAKBN.IS": {
 "sembol": "VAKBN.IS",
@@ -8947,7 +9133,11 @@
 "tavsiye": 1.9,
 "para": "TRY",
 "tablo_para": "TRY",
-"son_ceyrek": 1790726400.0
+"son_ceyrek": 1790726400.0,
+"ceyrek_kar": [
+18133000000.0,
+13949000000.0
+]
 },
 "YKBNK.IS": {
 "sembol": "YKBNK.IS",
@@ -9034,7 +9224,11 @@
 "para": "TRY",
 "tablo_para": "TRY",
 "son_ceyrek": 1790726400.0,
-"hata_bilanco": "ValueError"
+"hata_bilanco": "ValueError",
+"ceyrek_kar": [
+10665000000.0,
+15062000000.0
+]
 }
 }
 }

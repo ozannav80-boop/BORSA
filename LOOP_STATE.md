@@ -27,7 +27,11 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] B4 Yorum cümlelerini ham veriden denetleyen betiği kalıcı teste çevir
 - [x] B5 Telefon görünümü: Teknik, Temel, tablolar
 - [x] C1 UZAK DUR ve yön sözleri ABD hisselerinde de tutuyor mu (önce şart, sonra ölçüm)
-- [ ] C2 Bilanço/temel yorumunu bütün BIST 50'de oku, çelişki ara
+- [x] C2 Bilanço/temel yorumunu bütün BIST 50'de oku, çelişki ara
+- [ ] E1 Plan hesaplarını (giriş, stop, hedef, kazanç/risk, lot) ayrı bir hesapla denetle
+- [ ] E2 Haftalık/aylık okuma ve formasyonları ham veriden denetle
+- [ ] E3 Seans açıkken (10:00 sonrası) canlı mumu, açık mum uyarısını ve fiyat tazelenmesini gerçek ekranda dene
+- [ ] E4 Hisse sayfasının ilk açılış hızına bak
 - [ ] D1 Son tam test, son tarama, özet
 
 ## Kayıtlar
@@ -120,4 +124,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: UZAK DUR ve yön sözleri 101 ABD hissesinde sınandı (ön kayıtlı, RAPOR_43): hiçbiri geçmedi; ABD ekranı artık 'sınandı ve tutmadı' diyor.
 - Test/hata durumu: Ölçüm 104 saniye sürdü; ilgili testler geçti.
 - Sonraki 1 adım: C2: Temel yorumunu bütün BIST 50'de oku, çelişki ara.
+- Durum: CONTINUE
+
+### Tur 15 (09:16)
+- Yapılan iş: Temel yorumu 130 şirkette okundu. Büyüme rakamı 'bir yılda' diye yazılıyordu, oysa son çeyreğe ait; düzeldi. Zarar eden şirkette 'kâr arttı', borcu hem 'rahat' hem 'en zayıf yanı' denmesi gibi çelişkilerin nedeni artık yazıyor. EKGYO ve MGROS'ta kaynağın birbirini tutmayan kâr rakamı kullanılmıyor.
+- Test/hata durumu: Bütün testler: 940 geçti, 14 atlandı; 1.339 analizlik taramada sorun 0.
+- Sonraki 1 adım: E1: plan hesaplarını ayrı bir hesapla denetle.
 - Durum: CONTINUE
