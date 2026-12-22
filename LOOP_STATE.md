@@ -23,7 +23,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] B7 Birincil senaryo çok uzak olabiliyor (ENERY %-17): yakın yer yoksa bunu söyle, en yakın gerçek yeri izle
 - [x] B2 BIST 50'nin tamamında Özet ekranını aç, hata ve bozuk yazı ara
 - [x] B8 İşlenmemiş bölünme (CVKMD) eski Özet bölümünde de düzelsin
-- [ ] B3 Grafiği farklı hisselerde gözle denetle (yeni dip, zirve, düşük fiyatlı, yüksek fiyatlı)
+- [x] B3 Grafiği farklı hisselerde gözle denetle (yeni dip, zirve, düşük fiyatlı, yüksek fiyatlı)
 - [ ] B4 Yorum cümlelerini ham veriden denetleyen betiği kalıcı teste çevir
 - [ ] B5 Telefon görünümü: Teknik, Temel, tablolar
 - [ ] C1 UZAK DUR ve yön sözleri ABD hisselerinde de tutuyor mu (önce şart, sonra ölçüm)
@@ -96,4 +96,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: İşlenmemiş bölünme düzeltmesi hisse sayfasının ana verisinde de çalışıyor (eski Özet dahil).
 - Test/hata durumu: 52 test geçti; CVKMD ve TUPRS ekranı temiz.
 - Sonraki 1 adım: B3: grafiği uç durumlarda gözle denetle.
+- Durum: CONTINUE
+
+### Tur 11 (09:08)
+- Yapılan iş: Grafik 6 uç durumda gözle denetlendi (1,30 TL'lik hisse, zirve, dip, bölünmüş hisse, ABD, altın); ekrandan taşan ok, 'belli değil' yazısı ve altındaki hacim şartı düzeldi.
+- Test/hata durumu: 92 test geçti; konsol hatası yok.
+- Sonraki 1 adım: B4: yorum cümlelerini ham fiyattan denetleyen kalıcı test.
 - Durum: CONTINUE

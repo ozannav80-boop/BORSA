@@ -69,7 +69,7 @@ def _yol(a: dict, plan: str | None, n: int = 0) -> dict | None:
         y[0] = a["yollar"][plan]
         y[1] = next((q for q in (a["ikincil"], a["birincil"]) if q and q["yon"] != y[0]["yon"]), None)
     q = y[n]
-    return q and {k: q[k] for k in ("yon", "tur", "ad", "kosul", "tetik", "hedef", "iptal", "iptal_yon", "giris", "stop", "ro1", "ro", "uygun", "ara", "vade")}
+    return q and {k: pazar.uyarla(q[k]) if k == "kosul" else q[k] for k in ("yon", "tur", "ad", "kosul", "tetik", "hedef", "iptal", "iptal_yon", "giris", "stop", "ro1", "ro", "uygun", "ara", "vade")}
 
 
 def html(a: dict, yukseklik: int = 640, plan: str | None = None) -> str:
