@@ -303,3 +303,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Yeni test; bütün testler 961 geçti, 14 atlandı; 1.339 analizlik taramada sorun 0.
 - Sonraki 1 adım: Öğleden sonra canlı ekranı bir kez daha denetle, sonra D1.
 - Durum: CONTINUE
+
+### Tur 43 (11:49)
+- Yapılan iş: Fiyat adımı tablosu 417 hissenin 20 bin gerçek fiyatıyla sınandı: %99,8 uyuyor (uymayanlar bölünmesi düzeltilmiş hisseler). Canlı cümle artık fiyat günlük taban ya da tavana yaklaşınca söylüyor (BTCIM %8,6 düşükken söylemiyordu).
+- Test/hata durumu: Yeni test; bütün testler 962 geçti, 14 atlandı; THYAO ve KRDMD ekranı temiz.
+- Sonraki 1 adım: Öğleden sonra canlı ekranı bir kez daha denetle, sonra D1.
+- Durum: CONTINUE

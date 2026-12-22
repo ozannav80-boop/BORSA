@@ -535,3 +535,15 @@ def test_plan_metni_yoldaki_direnci_ve_stop_bolgesini_soyler():
                 n["stop"] += bool(ic)
                 assert bool(ic) == ("bölgesinin içinde" in m)
     assert n["yol"] and n["stop"], n
+
+
+def test_seans_icinde_tavan_taban_soylenir():
+    """BTCIM 22.12.2026 11:31: %8,6 düşüşle tabana çok yakındı, canlı cümle söylemiyordu."""
+    from datetime import date
+
+    from kurum import anlik
+    a = coz(seri("yatay", tohum=4))
+    tb, tv = a["islem"]["taban"], a["islem"]["tavan"]
+    k = lambda p: anlik.cumle(a, dict(gun=date(2026, 12, 22), saat="11:30", Close=p))
+    assert tb < a["fiyat"] < tv and "tabanda" in k(tb) and "tavanda" in k(tv)
+    assert "(taban)" in k(round(tb * 1.01, 2)) and "(tavan)" in k(round(tv * .99, 2)) and "taban" not in k(a["fiyat"]) and "tavan" not in k(a["fiyat"])

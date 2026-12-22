@@ -23,4 +23,9 @@ def cumle(a: dict, c: dict | None) -> str | None:
             m.append(f"Fiyat iptal seviyesinin ({f(b['iptal'])}) {'altında' if b['iptal_yon'] < 0 else 'üstünde'}; gün böyle kapanırsa senaryo biter.")
         elif gecti:
             m.append(f"Fiyat {f(b['tetik'])} seviyesini gün içinde geçti; koşul ancak günlük kapanışla tamamlanır" + (f". Gün böyle kapanırsa {'bakılacak yer' if b['yon'] > 0 else 'sonraki destek'} {f(b['hedef'][0])}." if b["hedef"] and (b["hedef"][0] - p) * b["yon"] > 0 else ". Altında kayıtlı yakın bir destek yok." if b["yon"] < 0 and not b["hedef"] else "."))
+    tb, tv = a["islem"]["taban"], a["islem"]["tavan"]                            # günlük %10 sınırı (yalnız BIST'te dolu)
+    if tb and p <= tb * 1.02:
+        m.append(f"Bugün görülebilecek en düşük fiyat (taban) {f(tb)}" + ("; hisse tabanda, satmak isteyen alıcı bulamayabilir." if p <= tb + 1e-9 else ", çok yakın; tabana gelirse satış yapmak zorlaşır."))
+    elif tv and p >= tv * .98:
+        m.append(f"Bugün görülebilecek en yüksek fiyat (tavan) {f(tv)}" + ("; hisse tavanda, alım emri gerçekleşmeyebilir." if p >= tv - 1e-9 else ", çok yakın; buradan kovalamak riskli."))
     return " ".join(m)
