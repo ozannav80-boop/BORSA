@@ -9,9 +9,10 @@ import pandas as pd
 
 AD = {"cift_tepe": "çift tepe", "cift_dip": "çift dip", "obo": "omuz baş omuz", "tobo": "ters omuz baş omuz", "yukselen_ucgen": "yükselen üçgen", "alcalan_ucgen": "alçalan üçgen",
       "simetrik_ucgen": "simetrik üçgen", "yukselen_kanal": "yükselen kanal", "dusen_kanal": "düşen kanal", "yatay_kanal": "yatay kanal", "yukselen_takoz": "yükselen takoz",
-      "dusen_takoz": "düşen takoz", "boga_bayragi": "yükseliş bayrağı", "ayi_bayragi": "düşüş bayrağı", "fincan_kulp": "fincan kulp"}
+      "dusen_takoz": "düşen takoz", "boga_bayragi": "yükseliş bayrağı", "ayi_bayragi": "düşüş bayrağı", "fincan_kulp": "fincan kulp",
+      "boga_flamasi": "yükseliş flaması", "ayi_flamasi": "düşüş flaması"}
 YON = {"cift_tepe": -1, "cift_dip": 1, "obo": -1, "tobo": 1, "yukselen_ucgen": 1, "alcalan_ucgen": -1, "simetrik_ucgen": 0, "yukselen_kanal": 0, "dusen_kanal": 0, "yatay_kanal": 0,
-       "yukselen_takoz": -1, "dusen_takoz": 1, "boga_bayragi": 1, "ayi_bayragi": -1, "fincan_kulp": 1}
+       "yukselen_takoz": -1, "dusen_takoz": 1, "boga_bayragi": 1, "ayi_bayragi": -1, "fincan_kulp": 1, "boga_flamasi": 1, "ayi_flamasi": -1}
 
 
 def _uclar(v: np.ndarray, y: int, n: int) -> list[int]:
@@ -100,6 +101,11 @@ def bul(x: pd.DataFrame, atr: float, n: int = 5) -> list[dict]:
             by = c[i + 1:]
             if dr >= 5 * atr and y * (c[i] - (y * (y * by).min())) <= 0.5 * dr and np.ptp(by) <= 0.5 * dr and y * (by[-1] - c[i]) <= 0.2 * atr and y * c[i] >= (y * c[i - 10:i + 1]).max():
                 b = (h if y > 0 else l)[i:].max() if y > 0 else l[i:].min()
+                if son >= 6:                                                          # flama: tepeler alçalır, dipler yükselir, aralık en az üçte bir daralır
+                    t = np.arange(son)
+                    (eu, bu), (ea, ba) = np.polyfit(t, h[i + 1:], 1), np.polyfit(t, l[i + 1:], 1)
+                    if eu < 0 < ea and bu > ba and (eu - ea) * (son - 1) + bu - ba <= 0.67 * (bu - ba):
+                        kod = "boga_flamasi" if y > 0 else "ayi_flamasi"
                 ekle(kod, "oluşuyor", b, b + y * dr, i - 10, N - 1, [(i - 10, c[i - 10]), (i, c[i]), (N - 1, c[-1])], "sert hareket ardından dar dinlenme")
                 break
     if len(T) >= 2:                                                                 # fincan kulp

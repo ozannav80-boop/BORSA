@@ -1610,6 +1610,8 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **T7 geçer ancak:** doğrulama ve son sınavın ikisinde de Brier, geliştirmenin sabit oranından küçük VE on kutulu ortalama sapma ≤ 5 puan. Geçmezse
       ekranda benzer gün yüzdesi YAZILMAZ. k ve ölçüler oynatılmaz.
     - **Yalnız tarif (geçme şartı yok, motora ayar alınmaz):** aynı AL kuralı haftalık mumlarla; aynı kural en çok 10 ve 40 gün tutularak; yıl yıl R (ileri yürüyen bakış).
+    - **Sonuç (22.12.2026): T7 GEÇMEDİ.** Brier 0,2461 / 0,2475, sabit oran 0,2441 / 0,2442; sapma 3,3 / 5,4 puan. Ekranda benzer gün yüzdesi yok.
+      Tarifler AL kuralını düzeltmedi; kural 9 yılın 3'ünde kontrolden iyi. Ayar alınmadı.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):

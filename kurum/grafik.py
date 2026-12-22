@@ -40,15 +40,18 @@ def veri(a: dict, plan: str | None = None) -> dict:
     sv = [dict(alt=b["alt"], ust=b["ust"], y=b["yon"], s=b["sinif"], guc=b["guc"], don=b["deginde"] and round(100 * b["deginde"]["doner"]), kir=b["deginde"] and round(100 * b["deginde"]["kirar"]),
                i0=g(b["son"]) if b["son"] is not None else max(0, len(x) - 60)) for b in a["seviyeler"]["direnc"] + a["seviyeler"]["destek"]]
     sm = a.get("smc") or dict(fvg=[], blok=[])
-    vw = a.get("vwap")
+    vw, lk, kn = a.get("vwap"), a.get("likidite") or dict(ust=[], alt=[], supurme=None), a["trend"]["kanal"]
     return dict(ad=a["ad"], t=[f"{t:%d.%m.%y}" for t in x.index], o=_l(x["Open"]), h=_l(x["High"]), l=_l(x["Low"]), c=_l(x["Close"]), v=[float(v) for v in x["Volume"]],
                 ort={k: _l(x[k]) for k in ("S20", "K21", "S50", "S100", "S200")}, bbu=_l(x["BBU"]), bbl=_l(x["BBL"]), rsi=_l(x["RSI"]), rsio=_l(x["RSIO"]), macd=_l(x["MACD"]), macds=_l(x["MACDS"]),
-                macdh=_l(x["MACDH"]), sev=sv, yapi=ol, dizi=dz, cizgi=cz, plan=p and dict(ad=p["ad"], tetik=p["tetik"], stop=p["stop"], h1=p["h1"], h2=p["h2"], uygun=p["uygun"]),
+                macdh=_l(x["MACDH"]), sev=sv, yapi=ol, dizi=dz, cizgi=cz, plan=p and dict(ad=p["ad"], tetik=p["tetik"], stop=p["stop"], h1=p["h1"], h2=p["h2"], h3=p.get("h3"), uygun=p["uygun"]),
                 asagi=sn["asagi"] and dict(kayip=sn["asagi"]["kayip"], sonraki=sn["asagi"]["sonraki"] and sn["asagi"]["sonraki"]["ust"]),
                 yukari=sn["kirilim"] and dict(tetik=sn["kirilim"]["tetik"], h1=sn["kirilim"]["h1"]), bant=[a["bant"].get(5), a["bant"].get(20)],
-                profil=a["profil"] and dict(f=a["profil"]["fiyat"], v=a["profil"]["hacim"], poc=a["profil"]["poc"]),
-                vwap=vw and _l(vw["seri"].reindex(x.index).astype(float)), fvg=[dict(alt=z["alt"], ust=z["ust"], y=z["yon"], i=g(z["tarih"])) for z in sm["fvg"] if z["tarih"] >= x.index[0]],
-                blok=[dict(alt=z["alt"], ust=z["ust"], y=z["yon"], i=g(z["tarih"]), ad=z["tur"]) for z in sm["blok"] if z["tarih"] >= x.index[0]],
+                profil=a["profil"] and dict(f=a["profil"]["fiyat"], v=a["profil"]["hacim"], poc=a["profil"]["poc"], vah=a["profil"]["vah"], val=a["profil"]["val"]),
+                kanal=dict(i0=len(x) - kn["gun"], u0=kn["ust0"], a0=kn["alt0"], u1=kn["ust"], a1=kn["alt"]),
+                likit=[dict(i=g(z["ilk"]), f=z["fiyat"], y=y_, n=z["adet"]) for ad, y_ in (("ust", 1), ("alt", -1)) for z in lk[ad]],
+                supurme=lk["supurme"] and dict(i=g(lk["supurme"]["tarih"]), f=lk["supurme"]["fiyat"], y=lk["supurme"]["yon"]),
+                vwap=vw and _l(vw["seri"].reindex(x.index).astype(float)), vwapu=vw and _l(vw["ust"].reindex(x.index).astype(float)), vwapa=vw and _l(vw["alt"].reindex(x.index).astype(float)), fvg=[dict(alt=z["alt"], ust=z["ust"], y=z["yon"], i=g(z["tarih"])) for z in sm["fvg"] if z["tarih"] >= x.index[0]],
+                blok=[dict(alt=z["alt"], ust=z["ust"], y=z["yon"], i=g(z["tarih"]), ad=z["tur"] + (" (sınandı)" if z["sinandi"] else "")) for z in sm["blok"] if z["tarih"] >= x.index[0]],
                 form=[dict(ad=f["ad"], durum=f["durum"], n=[[g(t), q] for t, q in f["noktalar"]], y=f["yon"], cizgi="ucgen" in f["kod"] or "kanal" in f["kod"] or "takoz" in f["kod"]) for f in a["formasyon"][:2]])
 
 

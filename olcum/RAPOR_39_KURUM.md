@@ -96,6 +96,43 @@ Her ayar: ortalama R (kontrol R). Amaç en iyisini seçmek değil, sonucun tek b
 | seviye puanı 1,0 | −0,08 (+0,05) | +0,12 (+0,10) | −0,18 (−0,01) |
 | seviye puanı 2,5 | +0,03 (+0,04) | +0,08 (+0,04) | −0,09 (+0,06) |
 
+## Ek ölçümler (PLAN.md 49, ön kayıt `19614ee`)
+
+**T7 benzer günler: GEÇMEDİ.** Bugüne en çok benzeyen 200 geçmiş günde hissenin endeksi geçme payı, ihtimal olarak kullanılabilir mi?
+
+|  | Doğrulama | Son sınav | Şart |
+|---|---|---|---|
+| Brier (sabit oran) | 0,2461 (0,2441) | 0,2475 (0,2442) | sabit orandan küçük |
+| Ortalama sapma (puan) | 3,3 | 5,4 | ≤ 5 |
+
+Herkese aynı oranı söylemekten iyi değil; bu yüzden ekranda "benzer günlerde yüzde kaç yükseldi" yazılmaz.
+
+**Başka zaman dilimleri (yalnız tarif).** Ortalama R (kontrol R), işlem sayısı:
+
+|  | Geliştirme (2018–2023) | Doğrulama (2024 – 10.12.2025) | Son sınav (11.12.2025+) |
+|---|---|---|---|
+| haftalık mum | +0,40 (+1,06), n=4 | +0,89 (+0,44), n=21 | −0,27 (–), n=5 |
+| en çok 10 gün | −0,11 (+0,01), n=580 | −0,04 (−0,01), n=165 | −0,27 (−0,03), n=104 |
+| en çok 40 gün | −0,02 (+0,03), n=540 | −0,01 (+0,08), n=165 | −0,25 (+0,02), n=101 |
+
+Haftalık mumda işlem sayısı hüküm vermeye yetmez. Tutma süresini değiştirmek sonucu düzeltmedi.
+
+**Yıl yıl (AL kuralı):**
+
+| Yıl | İşlem | R | Kontrol R |
+|---|---|---|---|
+| 2018 | 68 | −0,57 | +0,03 |
+| 2019 | 76 | −0,21 | +0,10 |
+| 2020 | 124 | +0,35 | −0,05 |
+| 2021 | 104 | +0,02 | −0,02 |
+| 2022 | 98 | −0,03 | +0,11 |
+| 2023 | 90 | −0,20 | +0,05 |
+| 2024 | 95 | +0,11 | +0,01 |
+| 2025 | 73 | −0,11 | +0,15 |
+| 2026 | 101 | −0,33 | +0,00 |
+
+Kural 9 yılın yalnız 3 tanesinde (2020, 2021, 2024) rastgele alımdan iyiydi.
+
 ## Tarama: çelişki denetimi
 
 En likit 100 hisse ile BIST 50'nin birleşimi (103 hisse), her birinde bugün ve 12 geçmiş gün: **1.339 analiz**. Her analizde denetlenenler: destek ve dirençlerin sırası ve genişliği, stop/giriş/hedef sırası, risk oranı, yorumdaki her fiyatın motorda karşılığı, karar ile yorumun uyumu, kelime sayısı, "nan/None" yazısı.

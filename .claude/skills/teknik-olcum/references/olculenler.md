@@ -46,6 +46,7 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_34_SEVIYE_TEPKI | İşlem planı seviyelerinin tepki gücü (tür ve güçlü/zayıf), aynı ATR uzaklığında sahte seviyeye karşı; tarihsel likit-50 | GEÇMEDİ: temasların ~yarısı dönüyor, sahte seviyede de aynı (fark +1,5 / −0,4 puan) |
 | RAPOR_36_KAUFMAN | Kaufman 21 (0,666/0,0645): Kaufman + SMA 50'nin üstüne çıkış; 5 gün üstünde kaldıktan sonra altına iniş (uyarı); kontrol SMA 20; 31 BIST hissesi, 10 gün | İkisi de GEÇMEDİ: endekse göre %−0,11 / %−0,49 / %−1,21 ve %+0,28 / %+0,08 / %+0,13 |
 | RAPOR_39_KURUM | KURUM motoru: tek karar (ana yön + göreli güç + seviye tetiği), yarısı hedef 1, yarısı hedef 2; bilanço sürprizi; güç + kazanç + ucuzluk puanı; önce hangi seviye, seviyede dönme payı, olağan hareket alanı; likit 50/100, üç dönem | AL GEÇMEDİ (R −0,05 / −0,04 / −0,29), bilanço ve üç sütun GEÇMEDİ, değme ihtimali GEÇMEDİ. UZAK DUR (endekse göre %−1,2 / %−1,5 / %−2,4), önce hangi seviye, dönme payı ve hareket alanı GEÇTİ. Güçlü seviye zayıftan belirgin iyi değil |
+| RAPOR_39_KURUM (ek) | Benzer gün ihtimali: 7 ölçü, en yakın 200 geçmiş gün, 20 günde endeksi geçme payı (PLAN.md 49) | GEÇMEDİ: Brier sabit orandan kötü (0,2461 / 0,2475; sabit 0,2441 / 0,2442). Ekrana yazılmaz |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.

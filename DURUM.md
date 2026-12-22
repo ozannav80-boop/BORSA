@@ -376,3 +376,6 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Panelde ayrıca: başlıkta veri bugüne ait değilse tarih yazar; uyarı kutusundaki simgeler yazı olarak görünüyordu, düzeldi.
 - Sınır: Yahoo son kapanışı gece boş verebiliyor; Teknik ekranı bunu söyler ve bir önceki güne göre okur.
 - Kendi puanı 73 / 100 (gerekçeleri raporda). Sıradaki iş yeni gösterge değil, canlı defterin dolmasını beklemek.
+- 22.12.2026 şartname denetimi: 252 / 255 madde (tablo `KURUM_SARTNAME.md`). Eklenenler: flama, üçüncü hedef, günlük %10 sınır ve tavan/taban kilidi, sığ hisse uyarısı,
+  "Sorular ve kısa cevaplar" (`kurum/sorular.py`), işlem yapmama nedenleri, grafikte Kanal ve Likidite katmanları, VWAP bandı, değer alanı.
+- Ek ölçüm (PLAN.md 49, `olcum/kurum_ek.py`): benzer gün ihtimali GEÇMEDİ, ekranda yok. Haftalık mum ve 10/40 gün tutma AL kuralını düzeltmedi.

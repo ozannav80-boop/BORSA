@@ -51,7 +51,9 @@ def capali_vwap(x: pd.DataFrame, bas: pd.Timestamp) -> dict | None:
     cv = np.cumsum(v)
     w = np.cumsum(tp * v) / np.where(cv > 0, cv, np.nan)
     s = float(np.sqrt(np.average((tp - w[-1]) ** 2, weights=v)))
-    return dict(bas=g.index[0], deger=float(w[-1]), sapma=s, seri=pd.Series(w, index=g.index))
+    yay = np.sqrt(np.clip(np.cumsum(tp ** 2 * v) / np.where(cv > 0, cv, np.nan) - w ** 2, 0, None))              # her günün, o güne kadarki sapması
+    return dict(bas=g.index[0], deger=float(w[-1]), sapma=s, uzak=float((g["Close"].iloc[-1] - w[-1]) / s) if s > 0 else 0.0, seri=pd.Series(w, index=g.index),
+                ust=pd.Series(w + yay, index=g.index), alt=pd.Series(w - yay, index=g.index))
 
 
 def likidite(x: pd.DataFrame, atr: float, n: int = 5, gun: int = 120) -> dict:

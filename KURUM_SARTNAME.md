@@ -24,3 +24,35 @@ Kurallar: eski motor ve hiçbir özellik silinmez; sahte veri, uydurma yüzde, z
 - [x] 15 100 puanlık denetim: 73 / 100 (RAPOR_39)
 - [x] 16 Arayüz: hisse sayfasında "Teknik" ve "Temel" ayrı görünümler; eski görünümler duruyor
 - [~] 10/10 hedefi: ulaşılmadı. Eksik olan gösterge değil, alım kuralının kanıtı. Canlı defter `kurum_defteri.csv` bunu ölçecek (PLAN.md 48)
+
+## Madde sayımı (22.12.2026)
+
+**252 / 255** madde yapıldı. "Yapıldı" kodda var ve deneniyor demektir; kazandırdığı anlamına gelmez. Sayımı motoru yazan yaptı.
+
+| Bölüm | Yapılan | Not |
+|---|---|---|
+| 3.1 Veri motoru | 8 / 9 | tek ücretsiz kaynak (Yahoo); ikinci kaynakla karşılaştırma yok |
+| 3.2 Piyasa rejimi | 9 / 9 |  |
+| 3.3 Piyasa yapısı | 14 / 14 |  |
+| 3.4 Destek ve direnç | 19 / 19 | hepsi var; ama güçlü seviyenin daha iyi tuttuğu kanıtlanmadı |
+| 3.5 Trend | 11 / 11 |  |
+| 3.6 Momentum | 10 / 10 |  |
+| 3.7 Hacim | 11 / 11 |  |
+| 3.8 Hacim profili | 8 / 8 | yaklaşık hesap, ekranda yazıyor |
+| 3.9 Likidite | 8 / 8 | olası bölge |
+| 3.10 Akıllı para | 8 / 8 | karara girmez |
+| 3.11 Oynaklık | 9 / 9 |  |
+| 3.12 Formasyon | 13 / 13 | flama 22.12.2026'da eklendi |
+| 3.13 Zaman dilimleri | 5 / 5 |  |
+| 3.14 Göreli güç | 6 / 7 | sektör endeksi yerine aynı sektörün BIST 50 hisseleri kullanılıyor |
+| 4 Karar motorunun soruları | 10 / 10 | `sorular.py`, 22.12.2026 |
+| 5 Risk | 14 / 14 | üçüncü hedef, günlük %10 sınır ve satılabilirlik uyarısı 22.12.2026'da eklendi |
+| 6 Olasılık yöntemleri | 10 / 10 | hepsi denendi; benzer günler GEÇMEDİ, ekrana yazılmaz |
+| 7 Yorum | 11 / 11 |  |
+| 9 Ayrıntılı bölümler | 16 / 16 |  |
+| 10 Senaryolar | 4 / 4 | işlem yapmama nedenleri 22.12.2026'da eklendi |
+| 12 Geçmiş test | 22 / 23 | borsadan çıkmış hisselerin verisi yok (hayatta kalma yanlılığı) |
+| 13 Yazılım | 12 / 12 |  |
+| 14 Zorunlu testler | 14 / 14 |  |
+
+Tamamlanamayan üçü de veri ister: ikinci fiyat kaynağı, sektör endeksi, borsadan çıkmış hisselerin geçmişi.

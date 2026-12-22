@@ -4,7 +4,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from kurum import canli, grafik, kiyas, motor, olasilik, temel, temel_yorum, yorum
+from kurum import canli, grafik, kiyas, motor, olasilik, sorular, temel, temel_yorum, yorum
 from kurum.bicim import bolge, f, s, y
 
 RENK = {"AL": "green", "BEKLE": "orange", "UZAK DUR": "red", "GÖZLEM": "blue", "VERİ YETERSİZ": "gray"}
@@ -37,7 +37,7 @@ def _plan_karti(p: dict, sec: bool) -> None:
     with st.container(border=True, height="stretch"):
         durum = ":blue-badge[son kapanışta çalıştı]" if p.get("calisti") else ":green-badge[oran uygun]" if p["uygun"] else ":orange-badge[oran dar]"
         st.markdown(f"**{p['ad']}** {durum}" + ("" if p["yakin"] else " :gray-badge[uzak]"))
-        st.markdown(f"Giriş **{f(p['tetik'])}** · Stop **{f(p['stop'])}**  \nHedefler **{f(p['h1'])}** ve **{f(p['h2'])}**")
+        st.markdown(f"Giriş **{f(p['tetik'])}** · Stop **{f(p['stop'])}**  \nHedefler **{f(p['h1'])}** ve **{f(p['h2'])}**" + (f" · üçüncü **{f(p['h3'])}**" if p.get("h3") else ""))
         ek = f"1 lira riske {s(max(p['ro'], 0))} lira kazanç yeri, masraf dahil."
         if p["lot"]:
             ek += f" En çok {f(p['lot'])} lot; stop çalışırsa kayıp yaklaşık {f(round(p['en_cok_kayip']))} TL."
@@ -128,6 +128,9 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
                     st.markdown(ay[b]["metin"])
                     if ay[b]["kanit"]:
                         st.caption(ay[b]["kanit"])
+    with st.expander("Sorular ve kısa cevaplar", icon=":material/help:", expanded=True):
+        for q_, c_ in sorular.cevaplar(a):
+            st.markdown(f"**{q_}** {c_}")
     with st.expander("Ayrıntılı analiz", icon=":material/article:"):
         for q in ay.values():
             if q["baslik"] not in dict(dort):

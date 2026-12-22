@@ -1,0 +1,55 @@
+"""Yatırımcının soruları ve motorun cevapları (şartname bölüm 1 ve 4). Yalnız motorun nesnesini okur; yeni karar, fiyat ya da yüzde üretmez."""
+from __future__ import annotations
+
+from kurum import yorum
+from kurum.bicim import bolge, f, s, y
+
+AILE = {"yapi": "piyasa yapısı", "trend": "trend", "momentum": "momentum", "hacim": "hacim", "goreli": "endekse göre güç"}
+
+
+def _bas(m: str) -> str:
+    return {"i": "İ", "ı": "I"}.get(m[0], m[0].upper()) + m[1:]
+
+
+def _yalin(m: str) -> str:
+    """Akış içinde yazılmış cümleyi tek başına okunur hale getirir."""
+    for b in ("Buna karşın ", "Ama ", "Üstelik "):
+        m = _bas(m[len(b):]) if m.startswith(b) else m
+    return m.replace("geneli ise ", "geneli ").replace("geneli de ", "geneli ").replace("endeksin de ", "endeksin ")
+
+
+def cevaplar(a: dict) -> list[tuple[str, str]]:
+    if not a["gecerli"]:
+        return []
+    o, k, sn, sv, kn = a["okuma"], a["karar"], a["senaryo"], a["seviyeler"], a["kanit"]
+    ad = lambda q: ", ".join(AILE[z] for z in q)
+    cr, ge, an = yorum._carpici(a), a["gecersizlik"], a["anlik"]
+    u = kn["uyum"]
+    dr = next((b for b in sv["direnc"] if b["sinif"] >= 1), None)
+    p = next((q for q in (sn["cekilme"], sn["kirilim"]) if q and q["uygun"] and q["yakin"]), None) or sn["cekilme"] or sn["kirilim"]
+    out = [("Hisse ne durumda?", f"{_bas(a['rejim']['ad'])}: {a['rejim']['neden']}."),
+           ("Alıcılar mı, satıcılar mı daha güçlü?", "Alıcılar biraz daha güçlü." if 25 <= u < 50 else "Alıcılar belirgin güçlü." if u >= 50 else "Satıcılar belirgin güçlü." if u <= -50 else "Satıcılar biraz daha güçlü." if u <= -25 else "İki taraf dengede."),
+           ("En önemli bulgu ne?", _yalin(cr[0]) if cr else "Bugün öne çıkan özel bir işaret yok."),
+           ("Göstergeler aynı şeyi mi söylüyor?", " ".join(m for m in (f"Yukarıyı destekleyen: {ad(kn['arti'])}." if kn["arti"] else "", f"Aşağıyı destekleyen: {ad(kn['eksi'])}." if kn["eksi"] else "",
+                                                               f"Kararsız: {ad(kn['notr'])}." if kn["notr"] else "", a["celiski"][0] if a["celiski"] else "Belirgin bir çelişki yok.") if m))]
+    if dr:
+        yakin = dr["atr_uzaklik"] <= 1
+        out.append(("Fiyat nerede zorlanabilir?", f"{bolge(dr)} direncinde ({y(dr['uzaklik'], 1, True)}); nedeni: {', '.join(dr['neden'][:3])}." + (" Fiyat şu an tam oraya yakın." if yakin else "")))
+    if a["eksik"] and k["karar"] != "AL":
+        out.append(("Yükseliş için ne eksik?", f"{'; '.join(a['eksik'][:3])}."))
+    if sn["asagi"]:
+        out.append(("Risk hangi fiyatta artar?", f"{f(sn['asagi']['kayip'])} altında günlük kapanışta." + (f" Sonraki destek {bolge(sn['asagi']['sonraki'])}." if sn["asagi"]["sonraki"] else " Altında yakın destek yok.")))
+    if an and p and p.get("calisti"):
+        out.append(("Şu anki fiyat alım için avantajlı mı?", f"İlk hedefe ({f(p['h1'])}) kadar {y(p['h1'] / a['fiyat'] - 1, 1)} yer, stopa ({f(p['stop'])}) kadar {y(1 - p['stop'] / a['fiyat'], 1)} risk var. "
+                    + (f"Yalnız ilk hedefe bakarsan oran dar; plan ancak yarısı {f(p['h2'])} hedefine giderse riskine değer." if p["ro1"] < 1.5 else "Oran rahat, ama bu tek başına alım nedeni değildir.")))
+    elif an:
+        out.append(("Şu anki fiyat alım için avantajlı mı?", f"İlk dirence kadar {y(an['kazanc'], 1)} yer, {f(an['stop'])} fiyatına kadar {y(an['kayip'], 1)} risk var (1 lira riske {s(an['oran'])} lira). "
+                    + ("Oran rahat, ama bu tek başına alım nedeni değildir." if an["oran"] >= 1.5 else "Buradan almak riskine değmez.")))
+    uz = o["uzama"]
+    out.append(("Peşinden koşmak riskli mi?", "Evet: fiyat 20 günlük ortalamasından çok uzaklaştı." if uz > 2.5 else "Biraz: fiyat ortalamasının belirgin üstünde." if uz > 1.5 else "Fiyat ortalamasından kopmuş değil; asıl risk yön ve seviyelerde."))
+    if p:
+        out.append(("Kâr nerede düşünülür?", f"{p['ad']} planında {f(p['h1'])} ve {f(p['h2'])}" + (f", güçlü sürerse {f(p['h3'])}." if p.get("h3") else ".") + " Önce direnç görülür, orada satış gelebilir."))
+    out.append(("Beklemek mi, fırsat kollamak mı?", yorum._durus(a)))
+    if ge:
+        out.append(("Bu görüş ne olursa değişir?", f"{f(ge['fiyat'])} {'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanış gelirse."))
+    return out

@@ -29,12 +29,15 @@ def trend(x: pd.DataFrame) -> dict:
     e20, e20o = float(ema[20].iloc[-1] / ema[20].iloc[-6] - 1), float(ema[20].iloc[-6] / ema[20].iloc[-11] - 1)
     son = [float(ema[n].iloc[-1]) for n in (20, 50, 200)]
     dizilis = 1 if son[0] > son[1] > son[2] else -1 if son[0] < son[1] < son[2] else 0
+    yay = 2 * float(np.std(ly - tah))
+    kanal = dict(gun=len(ly), ust0=float(np.exp(tah[0] + yay)), alt0=float(np.exp(tah[0] - yay)), ust=float(np.exp(tah[-1] + yay)), alt=float(np.exp(tah[-1] - yay)))
+    kanal["yer"] = float((c.iloc[-1] - kanal["alt"]) / (kanal["ust"] - kanal["alt"])) if kanal["ust"] > kanal["alt"] else .5
     p = np.sign(c.iloc[-1] / son[2] - 1) * 0.4 + dizilis * 0.3 + np.clip(b * 60 / 0.15, -1, 1) * r2 * 0.3
     ax = _s(adx.iloc[-1])
     return dict(oy=float(np.clip(p, -1, 1)), adx=ax, di_fark=_s(pdi.iloc[-1] - mdi.iloc[-1]), guc="güçlü" if (ax or 0) >= 25 else "orta" if (ax or 0) >= 18 else "zayıf",
                 egim60=float(np.expm1(b * 60)), r2=float(r2), yas=yas, yas_yon=1 if ust.iloc[-1] else -1, dizilis=dizilis,
                 hiz="hızlanıyor" if abs(e20) > abs(e20o) * 1.15 and e20 * e20o > 0 else "yavaşlıyor" if abs(e20) < abs(e20o) * 0.85 and e20 * e20o > 0 else "yön değiştiriyor" if e20 * e20o < 0 else "sabit",
-                ema={n: float(s.iloc[-1]) for n, s in ema.items()}, kanal=(float(np.exp(tah[-1] + 2 * np.std(ly - tah))), float(np.exp(tah[-1] - 2 * np.std(ly - tah)))))
+                ema={n: float(s.iloc[-1]) for n, s in ema.items()}, kanal=kanal)
 
 
 def uyumsuzluk(x: pd.DataFrame, rsi: pd.Series, n: int = 5, en_yeni: int = 25) -> dict | None:

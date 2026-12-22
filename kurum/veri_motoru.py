@@ -16,6 +16,8 @@ from olcum.maliyet import fiyat_adimi
 KOLON = ["Open", "High", "Low", "Close", "Volume"]
 EN_AZ_GUN = 260            # 200 günlük ortalama ve eğimi için
 KAPANIS = (18, 10)         # BIST kapanış seansı sonu
+FIYAT_SINIRI = 0.10        # Yıldız ve Ana Pazar günlük fiyat marjı, baz fiyat = önceki kapanış, içeri yuvarlanır (borsaistanbul.com pazarlar ve
+                           # piyasa işleyişi sayfaları, 22.12.2026'da okundu; "ikinci bir duyuruya kadar" geçerli). Alt Pazar vb. farklı olabilir.
 
 
 class VeriRaporu(TypedDict):
@@ -38,6 +40,11 @@ def adima_yuvarla(fiyat: float, yon: int = 0) -> float:
     k = fiyat / a
     n = np.ceil(k - 1e-6) if yon > 0 else np.floor(k + 1e-6) if yon < 0 else np.round(k)
     return round(float(n * a), 2)
+
+
+def fiyat_sinirlari(kapanis: float) -> tuple[float, float]:
+    """Ertesi gün görülebilecek en düşük ve en yüksek fiyat (taban, tavan). Temettü ya da bölünme günü baz fiyat değişir."""
+    return adima_yuvarla(kapanis * (1 - FIYAT_SINIRI), 1), adima_yuvarla(kapanis * (1 + FIYAT_SINIRI), -1)
 
 
 def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = True) -> tuple[pd.DataFrame, VeriRaporu]:

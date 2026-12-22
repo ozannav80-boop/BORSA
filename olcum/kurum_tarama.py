@@ -34,7 +34,7 @@ def fiyatlar(a: dict) -> set[float]:
         s |= {b["alt"], b["ust"]}
     for p in (sn["kirilim"], sn["cekilme"], a["karar"]["plan"]):
         if p:
-            s |= {p[k] for k in ("tetik", "giris", "giris_ust", "stop", "h1", "h2") if p.get(k) is not None}
+            s |= {p[k] for k in ("tetik", "giris", "giris_ust", "stop", "h1", "h2", "h3") if p.get(k) is not None}
     if sn["asagi"]:
         s.add(sn["asagi"]["kayip"])
     if a["gecersizlik"]:
@@ -71,6 +71,7 @@ def denetle(a: dict) -> list[str]:
         if not p:
             continue
         ekle(not p["stop"] < p["tetik"] <= p["h1"] <= p["h2"] or (p["uygun"] and p["giris"] >= p["h1"]), f"{ad}: stop/giriş/hedef sırası bozuk {p['stop']}/{p['tetik']}/{p['h1']}/{p['h2']}")
+        ekle(p.get("h3") is not None and p["h3"] <= p["h2"], f"{ad}: üçüncü hedef ikinciden yakın")
         g = p["giris"]
         m = p["masraf"] * g
         ro = (.5 * (p["h1"] + p["h2"]) - g - m) / (g - p["stop"] + m)

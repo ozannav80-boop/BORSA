@@ -13,6 +13,7 @@ import pandas as pd
 
 from kurum import bolgeler, formasyon, gucler, olasilik, piyasa, rejim, risk, seviye, teknik, veri_motoru, yapi, zaman
 from kurum import karar as KR
+from enstruman import profil
 from olcum.maliyet import fiyat_adimi
 from kurum.bicim import bolge, f as F, s as S
 
@@ -66,12 +67,36 @@ def _celiskiler(a: dict) -> list[str]:
     return out
 
 
+def _islem(x: pd.DataFrame, fiyat: float, bist: bool, sembol: str) -> dict:
+    """İşlem yapılabilirlik: ertesi günün fiyat sınırları, günlük işlem tutarı ve tavan/taban kilidi. Karara girmez, uyarır."""
+    ciro = float((x["Close"] * x["Volume"]).tail(20).median())
+    out = dict(taban=None, tavan=None, ciro=ciro, sig=False, kilit=0)
+    if bist:
+        out["taban"], out["tavan"] = veri_motoru.fiyat_sinirlari(fiyat)
+        esik = profil(sembol if sembol.endswith(".IS") else sembol + ".IS").likidite_esik
+        out["sig"] = bool(esik and ciro < esik)
+        alt, ust = veri_motoru.fiyat_sinirlari(float(x["Close"].iloc[-2]))
+        s = x.iloc[-1]
+        out["kilit"] = 1 if fiyat >= ust - 1e-6 and s["Close"] == s["High"] else -1 if fiyat <= alt + 1e-6 and s["Close"] == s["Low"] else 0
+    return out
+
+
+def _anlik(a: dict) -> dict | None:
+    """Bugünkü fiyattan alınsaydı: ilk dirence kadar kazanç yeri, bozulma fiyatına kadar kayıp."""
+    dr, asg, f = next((b for b in a["seviyeler"]["direnc"] if b["sinif"] >= 1), None), a["senaryo"]["asagi"], a["fiyat"]
+    if not dr or not asg or asg["kayip"] >= f:
+        return None
+    return dict(kazanc=dr["alt"] / f - 1, kayip=1 - asg["kayip"] / f, hedef=dr["alt"], stop=asg["kayip"], oran=max(0.0, dr["alt"] - f) / (f - asg["kayip"]))
+
+
 def _senaryolar(a: dict) -> dict:
     o, sv, f, at = a["okuma"], a["seviyeler"], a["okuma"]["fiyat"], a["okuma"]["atr"]
     pl = {k: risk.plan(k, o["plan"][k], f, at, a["sermaye"]) for k in ("yukari", "cekilme") if o["plan"].get(k)}
     k = a["karar"]
     if k["karar"] == "AL":                                                      # bugün çalışan alım yeri "geri çekilme" kartının yerini alır: tek giriş, tek stop
         pl["cekilme"] = {**risk.plan("cekilme", {**k["plan"], "giris": f}, f, at, a["sermaye"]), "ad": "Çalışan alım yeri", "calisti": k["kod"], "yakin": True}
+    for p in pl.values():                                                       # üçüncü hedef yalnız gerçekten bir direnç varsa ve ulaşılabilir uzaklıktaysa; orana girmez
+        p["h3"] = next((b["alt"] for b in sv["direnc"] if b["sinif"] >= 1 and p["h2"] + .5 * at < b["alt"] <= p["giris"] + 8 * at), None)
     if "yukari" in pl and o["plan"]["yukari"]["bolge"] is None:                  # üstte direnç yok: kırılacak yer de yok
         pl.pop("yukari")
     ds = [b for b in sv["destek"] if b["sinif"] >= 1]
@@ -197,6 +222,8 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
         k = {**k, "karar": "BEKLE", "neden": "veri güvenilir değil", "eksik": ["veri güvenilir değil"]}
     a["karar"] = _etiketle(k)
     a["kanit"] = _kanit(dict(yapi=_yapi_oyu(a["yapi"]), trend=a["trend"]["oy"], momentum=a["momentum"]["oy"], hacim=a["hacim"]["oy"], goreli=a["goreli"]["oy"]), a["rejim"]["agirlik"])
+    a["islem"] = _islem(x, o["fiyat"], bist, sembol)
     a["senaryo"] = _senaryolar(a)
+    a["anlik"] = _anlik(a)
     a["gecersizlik"], a["eksik"], a["celiski"] = _gecersizlik(a), _eksik(a), _celiskiler(a)
     return a

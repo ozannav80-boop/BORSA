@@ -46,7 +46,11 @@ def _carpici(a: dict) -> list[str]:
     """O gün söylenmeye değer bulgular, en önemlisi başta. İlki yazılır; yorum kısa kaldıysa sıradakiler eklenir."""
     out: list[str] = []
     o, g, h, e = a["okuma"], a["goreli"], a["hacim"], a["yapi"]["gunluk"]["son"]
-    uy = a["momentum"]["uyumsuzluk"]
+    uy, c = a["momentum"]["uyumsuzluk"], a["x"]["Close"]
+    son, once50, ort50 = float(c.iloc[-1] / c.iloc[-2] - 1), c.iloc[-2] - a["x"]["S50"].iloc[-2], o["ort"]["S50"]
+    if abs(son) * o["fiyat"] >= 1.2 * o["atr"]:                                  # günün kendisi haberse önce o söylenir
+        gecis = " 50 günlük ortalamasının " + ("üstüne çıktı" if son > 0 else "altına indi") if (once50 < 0 < o["fiyat"] - ort50 or once50 > 0 > o["fiyat"] - ort50) else ""
+        out.append(f"Son gün {y(abs(son), 1)} {'yükselip' if son > 0 else 'düşüp'}{gecis}." if gecis else f"Son gün {y(abs(son), 1)} {'yükseldi' if son > 0 else 'düştü'}.")
     if e and e["gun_once"] <= 3 and e["gecerli"]:
         hc = " Hacim de destekliyor." if (e["hacim"] or 0) >= 1.2 else " Ama hacim zayıf kaldı." if e["hacim"] and e["hacim"] < .9 else ""
         out.append(f"{f(e['seviye'])} seviyesini {'yukarı' if e['yon'] > 0 else 'aşağı'} kırdı.{hc}")
@@ -152,7 +156,11 @@ def _plan_metni(p: dict, a: dict) -> str:
     else:
         g = f"Fiyat {f(p['tetik'])} civarına inip o gün yükselerek kapanmalı; yalnız değmesi yetmez. Giriş ertesi açılıştır, {f(p['giris_ust'])} üstünde açılırsa beklenir."
     kr, ro = p["kod"] == "yukari", s(max(p["ro"], 0))
-    ek = f" Stop {f(p['stop'])}, hedefler {f(p['h1'])} ve {f(p['h2'])}. " + (f"Masraf dahil 1 lira riske {ro} lira kazanç yeri var." if kr else f"Masraflar düşülünce riske atılan her liraya {ro} lira kazanç yeri kalıyor.")
+    ek = f" Stop {f(p['stop'])}, hedefler {f(p['h1'])} ve {f(p['h2'])}" + (f"; güçlü sürerse üçüncü yer {f(p['h3'])}. " if p.get("h3") else ". ") + (f"Masraf dahil 1 lira riske {ro} lira kazanç yeri var." if kr else f"Masraflar düşülünce riske atılan her liraya {ro} lira kazanç yeri kalıyor.")
+    if kr or not a["senaryo"]["kirilim"]:                                          # hedeften önceki zayıf dirençler gizlenmez
+        yol = [bolge(b) for b in a["seviyeler"]["direnc"] if b["sinif"] == 0 and p["giris"] < b["alt"] < p["h2"]]
+        if yol:
+            ek += f" Yolda zayıf dirençler de var: {', '.join(yol)}."
     if not p["uygun"]:
         ek += (" Bu oran dar, kırılsa bile iyi bir fırsat sayılmaz." if kr else " Oran yetersiz, bu destekten alım cazip değil.") if p["ro"] < 1.5 and "yakın" not in p["neden"] else (" İlk hedef girişe çok yakın, bu kırılım yer bırakmıyor." if kr else " Hemen üstünde direnç var, bu alım yer bırakmıyor.")
     if not p["yakin"]:
@@ -200,7 +208,8 @@ def ayrinti(a: dict) -> list[dict]:
     ekle("Genel piyasa görünümü", m, f"beta {s(a['risk']['beta'])}" if a["risk"] and a["risk"]["beta"] is not None else "")
     s200 = o["ort"]["S200"]
     ekle("Ana trend", [f"Koşul: {a['rejim']['ad']} ({a['rejim']['neden']}).", f"Fiyat 200 günlük ortalamanın ({f(sn_fiyat(s200))}) {y(abs(o['fiyat'] / s200 - 1), 1)} {'üstünde' if o['fiyat'] > s200 else 'altında'}.",
-                       f"Trend {tr['guc']}, hareket {tr['hiz']}; fiyat {tr['yas']} gündür 50 günlük ortalamanın {'üstünde' if tr['yas_yon'] > 0 else 'altında'}."],
+                       f"Trend {tr['guc']}, hareket {tr['hiz']}; fiyat {tr['yas']} gündür 50 günlük ortalamanın {'üstünde' if tr['yas_yon'] > 0 else 'altında'}.",
+                       f"Son {tr['kanal']['gun']} günün {'yükselen' if tr['egim60'] > .02 else 'alçalan' if tr['egim60'] < -.02 else 'yatay'} kanalında fiyat {'üst kenarın üstüne taşmış' if tr['kanal']['yer'] > 1 else 'alt kenarın altına sarkmış' if tr['kanal']['yer'] < 0 else 'üst kenara yakın' if tr['kanal']['yer'] > .75 else 'alt kenara yakın' if tr['kanal']['yer'] < .25 else 'orta bölgede'} (kanal {f(sn_fiyat(tr['kanal']['alt']))}–{f(sn_fiyat(tr['kanal']['ust']))})." if tr["r2"] >= .4 else ""],
          f"ADX {s(tr['adx'] or 0)} · 60 günlük eğim {y(tr['egim60'], 0, True)} · uyum R² {s(tr['r2'], 2)}")
     e, dz, m = yp["gunluk"]["son"], yp["gunluk"]["dizi"], []
     m.append({"yukselis": "Günlük tepe ve dipler yükseliyor.", "dusus": "Günlük tepe ve dipler alçalıyor.", "yatay": "Günlük tepe ve dipler aynı yöne gitmiyor."}.get(yp["gunluk"]["yapi"], ""))
@@ -229,7 +238,18 @@ def ayrinti(a: dict) -> list[dict]:
         if hc["buyuk"]:
             q = hc["buyuk"][-1]
             m.append(f"{q['tarih']:%d.%m} günü olağan dışı hacim vardı ({s(q['kat'])} kat, {'yükselen' if q['yon'] > 0 else 'düşen'} gün); kimin işlem yaptığını bu veri göstermez.")
-        ekle("Hacim değerlendirmesi", m, f"CMF {s(hc['cmf'] or 0, 2)} · MFI {s(hc['mfi'] or 0, 0)}")
+        if yp["gunluk"]["son"] and yp["gunluk"]["son"]["hacim"]:
+            hk = yp["gunluk"]["son"]["hacim"]
+            m.append(f"Son yapı kırılımı {s(hk)} kat hacimle geldi: {'hacim destekli' if hk >= 1.2 else 'hacmi zayıf' if hk < .9 else 'hacmi olağan'}.")
+        if a["profil"]:
+            pr = a["profil"]
+            m.append(f"Son {pr['gun']} günde en çok işlem {f(sn_fiyat(pr['poc']))} civarında, işlemlerin çoğu {f(sn_fiyat(pr['val']))}–{f(sn_fiyat(pr['vah']))} arasında yapılmış ({pr['yontem']}).")
+        if a["vwap"]:
+            vw = a["vwap"]
+            m.append(f"{vw['bas']:%d.%m.%Y} dibinden beri alanların ortalama maliyeti {f(sn_fiyat(vw['deger']))}; fiyat bunun {'üstünde, o günden beri alan ortalama yatırımcı kârda' if a['fiyat'] >= vw['deger'] else 'altında, o günden beri alan ortalama yatırımcı zararda'}.")
+        ekle("Hacim değerlendirmesi", m, f"CMF {s(hc['cmf'] or 0, 2)} · MFI {s(hc['mfi'] or 0, 0)}"
+             + (" · yoğun işlem yerleri " + ", ".join(f(sn_fiyat(q)) for q in a["profil"]["hvn"][:3]) if a["profil"] and a["profil"]["hvn"] else "")
+             + (" · az işlem görmüş yerler " + ", ".join(f(sn_fiyat(q)) for q in a["profil"]["lvn"][:3]) if a["profil"] and a["profil"]["lvn"] else ""))
     else:
         ekle("Hacim değerlendirmesi", "Hacim verisi yeterli değil; bu yüzden hacimden sonuç çıkarılmadı.")
     m = [f"Hareketin gücü {'alıcılardan yana' if mo['oy'] > .25 else 'satıcılardan yana' if mo['oy'] < -.25 else 'dengede'} ve {mo['degisim']}."]
@@ -238,7 +258,7 @@ def ayrinti(a: dict) -> list[dict]:
     uy = mo["uyumsuzluk"]
     if uy:
         m.append(f"{uy['tarih']:%d.%m} dönüşünde {uy['tur']} uyumsuzluk var: " + ("hareket sürüyor gibi görünse de gücü azalıyor." if not uy["gizli"] else ("ana yönün sürdüğünü düşündüren bir işaret." if uy["yon"] == o["ana"] else f"ana yöne ters, {'yukarı' if uy['yon'] > 0 else 'aşağı'} yönü düşündüren bir işaret." if o["ana"] else f"{'yukarı' if uy['yon'] > 0 else 'aşağı'} yönü düşündüren bir işaret.")) + " Bu işaret ölçümlerimizde kanıtlanmadı.")
-    ekle("Momentum değerlendirmesi", m, f"RSI {s(mo['rsi'])} (ortalaması {s(mo['rsi_ort'])}) · MACD {s(mo['macd'], 2)} / {s(mo['macd_sinyal'], 2)}")
+    ekle("Momentum değerlendirmesi", m, f"RSI {s(mo['rsi'])} (ortalaması {s(mo['rsi_ort'])}) · MACD {s(mo['macd'], 2)} / {s(mo['macd_sinyal'], 2)}" + (f" · Stokastik {s(mo['stok'], 0)}" if mo["stok"] is not None else "") + (f" · 10 günlük değişim {y(mo['roc10'], 1, True)}" if mo["roc10"] is not None else ""))
     fr = a["formasyon"][:2]
     ekle("Formasyonlar", [f"{q['ad'].capitalize()} {q['durum']}" + (f"; belirleyici fiyat {f(sn_fiyat(q['boyun']))}" if q["boyun"] else "") + (f", geometrik hedefi {f(sn_fiyat(q['hedef']))}" if q["hedef"] and q["hedef"] > 0 else "") + "." for q in fr]
          + ["Formasyonların tek başına kazandırdığını ölçümlerimizde göremedik."] if fr else "Kurallara tam uyan bir formasyon yok; zorlama etiket koymuyorum.")
@@ -249,6 +269,11 @@ def ayrinti(a: dict) -> list[dict]:
         m.append(f"{q['tarih']:%d.%m} günü {f(q['fiyat'])} {'altına' if q['yon'] > 0 else 'üstüne'} sarkıp geri döndü; olası bir likidite alımı.")
     if a["smc"]:
         m.append(f"Fiyat son 60 günlük aralığın {a['smc']['yer_ad']}.")
+        if a["smc"]["itki"]:
+            m.append("Son mum sert bir itki: tek günde olağanın çok üstünde yol alındı.")
+        if a["smc"]["fvg"]:
+            q = a["smc"]["fvg"][0]
+            m.append(f"En yakın fiyat boşluğu (FVG: hızlı geçilmiş, az işlem görmüş yer) {f(sn_fiyat(q['alt']))}–{f(sn_fiyat(q['ust']))}; fiyat bazen bu boşlukları doldurmaya döner.")
     ekle("Likidite bölgeleri", m, "Yalnız fiyat ve hacimden tahmindir; gerçek emirlerin yeri bilinmez.")
     dl = z["dilimler"]
     ekle("Zaman dilimleri arasındaki uyum", [z["cumle"]], " · ".join(f"{DILIM_AD[k]} {YON[v['yon']]}" for k, v in dl.items() if v))
@@ -262,12 +287,25 @@ def ayrinti(a: dict) -> list[dict]:
         ekle("Olumsuz senaryo", "Altta güçlü bir destek görünmüyor; düşüşte tutunacak yer belli değil.")
     ol = sn["once"]
     dr1, ds1 = next((b for b in sv["direnc"] if b["sinif"] >= 1), None), next((b for b in sv["destek"] if b["sinif"] >= 1), None)
+    bk = [m_ for k_, m_ in sn["bekle"] if k_ != "arada"]
     ekle("Yatay senaryo", [f"Fiyat {bolge(ds1)} ile {bolge(dr1)} arasında kaldıkça yön çıkmaz; ortada işlem yapmanın getirisi riskine değmez." if dr1 and ds1 else "Net bir aralık yok.",
+                           f"Bugün işlem yapmamak için neden: {'; '.join(bk)}." if bk else "",
                            f"Yalnız uzaklıklara bakan geçmiş tabloya göre 20 gün içinde önce {f(ol['ust_fiyat'])} görülme payı {y(ol['ust'])}, önce {f(ol['alt_fiyat'])} görülme payı {y(ol['alt'])}" + (f", ikisine de değmeme payı {y(ol['hic'])}." if ol["hic"] >= .01 else ".") if ol else "",
                            f"Bu hissenin 20 günlük olağan hareket alanı {f(sn_fiyat(a['bant'][20][0]))}–{f(sn_fiyat(a['bant'][20][1]))}." if 20 in a["bant"] else ""],
          "Bu paylar yön üstünlüğü değildir; yakın olan seviyeye değmek daha kolaydır." if ol else "")
     ekle("İşlem fırsatları (geri çekilme)", _plan_metni(ck, a) if ck else "Altta alım için kullanılabilecek bir destek yok.")
     m = [f"Hissenin günlük olağan oynaması {y(oy['atr_yuzde'], 1)}."]
+    if oy["anormal"]:
+        m.append("Son gün olağanın çok üstünde oynadı; stop ve hedef uzaklıkları yanıltıcı olabilir.")
+    elif oy["sikisma"]:
+        m.append("Fiyat dar bantta sıkışmış; kırılınca hareket sert olabilir.")
+    il = a["islem"]
+    if il["tavan"]:
+        m.append(f"Günlük %10 sınırı yüzünden ertesi gün {f(il['taban'])} altı ve {f(il['tavan'])} üstü görülemez.")
+    if il["kilit"]:
+        m.append("Hisse tavanda kapandı: ertesi gün istediğin fiyattan alamayabilirsin." if il["kilit"] > 0 else "Hisse tabanda kapandı: satmak istesen alıcı bulamayabilirsin, stop çalışmayabilir.")
+    if il["sig"]:
+        m.append("Günlük işlem tutarı düşük; büyük emir fiyatı oynatır, stop kötü fiyattan gerçekleşebilir.")
     if a["risk"]:
         m.append(f"Kötü bir günde (yirmi günde bir) kayıp {y(abs(a['risk']['kotu_gun']), 1)} ya da fazla olmuş; son bir yıldaki en derin geri çekilme {y(abs(a['risk']['dusus']))}.")
     p = next((q for q in (ck, kr) if q and q["uygun"]), None)

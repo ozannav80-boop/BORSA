@@ -166,3 +166,74 @@ def test_calisan_plan_tek_stop_gosterir(monkeypatch):
     c = b["senaryo"]["cekilme"]
     assert c["calisti"] == "yukari" and f"stop {f(c['stop'])}" in yorum.kisa(b)
     assert b["karar"]["etiket"] == ("AL" if b["karar"]["kanitli"] else "GÖZLEM")
+
+
+def test_gunluk_fiyat_siniri():
+    """%10, önceki kapanıştan, içeri yuvarlanır (Borsa İstanbul)."""
+    assert veri_motoru.fiyat_sinirlari(100.0) == (90.0, 110.0)
+    alt, ust = veri_motoru.fiyat_sinirlari(347.50)
+    assert (alt, ust) == (312.75, 382.25) and alt >= 347.5 * .9 and ust <= 347.5 * 1.1
+    d = seri("yukselen", tohum=3)
+    c = float(d["Close"].iloc[-2])
+    d.iloc[-1, :4] = [c, *(veri_motoru.fiyat_sinirlari(c)[1],) * 1, c, veri_motoru.fiyat_sinirlari(c)[1]]
+    a = coz(d)
+    assert a["islem"]["kilit"] == 1 and "tavanda kapandı" in next(q["metin"] for q in yorum.ayrinti(a) if q["baslik"] == "Risk değerlendirmesi")
+
+
+def test_flama_ve_bayrak_ayrilir():
+    from kurum import formasyon
+    n = 60
+    c = np.r_[100 + np.sin(np.arange(40)) * .3, np.linspace(101, 120, 10), np.full(10, 118.5)]
+    dar = np.linspace(2.0, .4, 10)
+    def kur(yari):
+        h, l = c + .3, c - .3
+        h[-10:], l[-10:] = c[-10:] + yari, c[-10:] - yari
+        h[49], l[49] = 120.3, 119
+        return pd.DataFrame(dict(Open=c, High=h, Low=l, Close=c, Volume=1e6), index=pd.bdate_range("2026-01-05", periods=n))
+    kod = lambda d: {q["kod"] for q in formasyon.bul(d, 1.5)}
+    assert "boga_flamasi" in kod(kur(dar)) and "boga_flamasi" not in kod(kur(np.full(10, .8)))
+
+
+@pytest.mark.parametrize("tur", ["yukselen", "dusen", "yatay", "oynak"])
+def test_sorulara_cevap_motorla_ayni(tur):
+    from kurum import sorular
+    from kurum.bicim import f
+    for t in range(1, 6):
+        a = coz(seri(tur, tohum=t))
+        c = dict(sorular.cevaplar(a))
+        assert len(c) >= 7 and all(v and "None" not in v and "nan" not in v for v in c.values())
+        assert c["Beklemek mi, fırsat kollamak mı?"] == yorum._durus(a)
+        if a["gecersizlik"]:
+            assert f(a["gecersizlik"]["fiyat"]) in c["Bu görüş ne olursa değişir?"]
+        for p in (a["senaryo"]["cekilme"], a["senaryo"]["kirilim"]):
+            assert not p or p["h3"] is None or p["h3"] > p["h2"]
+
+
+def test_kanal_ve_vwap_bandi():
+    a = coz(seri("yukselen", tohum=2))
+    k, v, g = a["trend"]["kanal"], a["vwap"], grafik.veri(a)
+    assert k["alt"] < k["ust"] and (v["alt"] <= v["seri"]).all() and (v["ust"] >= v["seri"]).all()
+    assert g["kanal"]["i0"] == len(g["c"]) - 60 and g["profil"]["val"] <= g["profil"]["poc"] <= g["profil"]["vah"]
+
+
+def test_analist_okumasi_kusurlari():
+    """22.12.2026'da TUPRS okunurken bulunan kusurlar geri gelmesin."""
+    from kurum import sorular
+    from kurum.bicim import bolge, f
+    d = seri("oynak", tohum=4)
+    d.iloc[-1, :4] = np.array([1.0, 1.095, .998, 1.09]) * float(d["Close"].iloc[-2])
+    a = coz(d)
+    assert a["okuma"]["atr"] * 1.2 <= .09 * float(d["Close"].iloc[-2]) and "Son gün %9,0 yüksel" in yorum._carpici(a)[0]        # günün haberi önce
+    ana = next(q["metin"] for q in yorum.ayrinti({**a, "trend": {**a["trend"], "r2": .9, "kanal": {**a["trend"]["kanal"], "yer": 1.2}}}) if q["baslik"] == "Ana trend")
+    assert "üstüne taşmış" in ana
+    for tur in ("yukselen", "yatay", "oynak"):
+        for t in range(1, 9):
+            a = coz(seri(tur, tohum=t))
+            kr = a["senaryo"]["kirilim"]
+            if kr:
+                m = next(q["metin"] for q in yorum.ayrinti(a) if q["baslik"].startswith("Olumlu"))
+                for b in a["seviyeler"]["direnc"]:
+                    assert not (b["sinif"] == 0 and kr["giris"] < b["alt"] < kr["h2"]) or bolge(b) in m
+            ck, c = a["senaryo"]["cekilme"], dict(sorular.cevaplar(a))
+            if ck and ck.get("calisti") and ck["ro1"] < 1.5 and a["anlik"]:
+                assert f(ck["h2"]) in c["Şu anki fiyat alım için avantajlı mı?"]
