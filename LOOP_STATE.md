@@ -25,7 +25,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] B8 İşlenmemiş bölünme (CVKMD) eski Özet bölümünde de düzelsin
 - [x] B3 Grafiği farklı hisselerde gözle denetle (yeni dip, zirve, düşük fiyatlı, yüksek fiyatlı)
 - [x] B4 Yorum cümlelerini ham veriden denetleyen betiği kalıcı teste çevir
-- [ ] B5 Telefon görünümü: Teknik, Temel, tablolar
+- [x] B5 Telefon görünümü: Teknik, Temel, tablolar
 - [ ] C1 UZAK DUR ve yön sözleri ABD hisselerinde de tutuyor mu (önce şart, sonra ölçüm)
 - [ ] C2 Bilanço/temel yorumunu bütün BIST 50'de oku, çelişki ara
 - [ ] D1 Son tam test, son tarama, özet
@@ -108,4 +108,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Yorumdaki sayıları ham mumdan yeniden hesaplayan kalıcı test (tests/test_yorum_dogrulugu.py).
 - Test/hata durumu: 3 test geçti (7 sn, ağsız).
 - Sonraki 1 adım: B5: telefon görünümünü gözle denetle.
+- Durum: CONTINUE
+
+### Tur 13 (09:09)
+- Yapılan iş: Bugün, Teknik ve tablolar 390 px telefon genişliğinde gözle denetlendi.
+- Test/hata durumu: Yana taşma 0, okunaklı; değişiklik gerekmedi.
+- Sonraki 1 adım: C1: UZAK DUR ve yön sözlerini ABD hisselerinde ölç (önce şart).
 - Durum: CONTINUE

@@ -1660,6 +1660,16 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       momentum (+0,72 / +1,18 / +2,25) GEÇTİ; hacim, endekse göre güç ve tepe/dip sözü GEÇMEDİ. Yorum dili buna göre değişti. Karar kuralı aynı.
 
 
+53. **KURUM sözleri ABD hisselerinde de tutuyor mu (T11)** (ön kayıt 22.12.2026, sonuç görülmeden; `olcum/kurum_abd_testi.py` → RAPOR_43). Teknik ekranı ABD'de açıldı
+    ama kurallar yalnız BIST'te sınanmıştı.
+    - **Evren:** önbellekteki büyük ABD hisseleri (fonlar hariç; bugünün listesi, hayatta kalma yanlılığı vardır). Kıyas S&P 500. Dönemler BIST ile aynı. Haftada bir gün.
+    - **UZAK DUR (ana yön aşağı):** sonraki 20 günde S&P 500'e göre ortalama getiri üç dönemde de hem 0'dan hem bütün hisselerin ortalamasından küçükse geçer.
+      Göreli güç sıralaması ABD'de hesaplanmadığı için yalnız ana yön kullanılır.
+    - **Yön sözleri** (ana, kısa, momentum, hacim, göreli güç, yapı): "alıcıdan yana" eksi "satıcıdan yana" farkı üç dönemde de en az +0,5 puansa geçer (T10c ile aynı).
+    - **Sonra:** geçen söz ABD ekranında "burada da tuttu" diye yazılır; geçmeyen için "burada tutmadı" yazılır. AL hiçbir durumda yazılmaz. Etiket UZAK DUR ancak
+      bu sınav geçerse kullanılır. Eşik ve ağırlık değişmez.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
