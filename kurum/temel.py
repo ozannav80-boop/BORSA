@@ -247,6 +247,8 @@ def analiz(sembol: str, fiyat: float | None = None, dosya: dict | None = None) -
     bk = bilanco_karnesi(h)
     hedef = dict(ort=h["hedef"], alt=h.get("hedef_alt"), ust=h.get("hedef_ust"), n=int(h["analist"]), fark=h["hedef"] / fiyat - 1) if h.get("hedef") and (h.get("analist") or 0) >= 3 and 1 / 3 < h["hedef"] / fiyat < 3 else None
     uyari = []
+    if o["net_marj"] is not None and o["net_marj"] < 0:                          # en önemli bilgi: kısa yorumda da ilk uyarı olarak çıkar
+        uyari.append("Şirket son 12 ayda zarar yazdı.")
     if o["kur_uyusmaz"]:
         uyari.append(f"Şirket tablolarını {h['tablo_para']} ile yayımlıyor; fiyat çarpanları hesaplanmadı.")
     if dagnik:

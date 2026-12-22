@@ -86,3 +86,8 @@ def test_bozuk_carpanlar_kullanilmaz(hepsi):
         d = {r["kod"]: r["deger"] for r in a["satirlar"]}
         assert d["ileri_fk"] is None or d["ileri_fk"] >= 1.5, s
         assert a["hedef"] is None or 1 / 3 < a["hedef"]["ort"] / a["fiyat"] < 3, s
+
+
+def test_zarar_eden_sirket_kisa_yorumda_soylenir(hepsi):
+    z = [(s, k) for s, a, k, _ in hepsi if next(r["deger"] for r in a["satirlar"] if r["kod"] == "net_marj") is not None and next(r["deger"] for r in a["satirlar"] if r["kod"] == "net_marj") < 0]
+    assert len(z) >= 3 and all("zarar yazdı" in k for _, k in z), [s for s, k in z if "zarar yazdı" not in k]

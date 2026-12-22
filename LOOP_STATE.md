@@ -214,3 +214,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Bütün testler 950 geçti, 14 atlandı.
 - Sonraki 1 adım: E3: seans verisi gelince canlı halini dene.
 - Durum: CONTINUE
+
+### Tur 29 (10:07)
+- Yapılan iş: 50 temel yorumu tek tek okundu; zarar eden 9 şirkette kısa yorum artık ilk uyarı olarak zararı söylüyor (SASA'da söylenmiyordu).
+- Test/hata durumu: 31 ilgili test geçti.
+- Sonraki 1 adım: E3: seans verisi gelince canlı halini dene.
+- Durum: CONTINUE
