@@ -50,3 +50,18 @@ def test_bedelsiz_olcegi(tmp_path):
 def test_taze_veri_yoksa_yazmaz(tmp_path):
     assert D.calis({}, tmp_path / "k.csv", None, yazdir=lambda *_: None) is None
     assert not (tmp_path / "k.csv").exists()
+
+
+def test_bugun_listesi(tmp_path):
+    """Bugün sayfasının listesi motorla aynı kararı yazar; boş akşam dünkü dosyayı ezmez."""
+    from kurum import liste
+    from test_kurum_tutarlilik import coz, seri
+    a = [{**coz(seri(t, tohum=n)), "sembol": f"X{n}.IS"} for n, t in enumerate(("yukselen", "dusen", "yatay", "oynak"), 1)]
+    f = tmp_path / "l.json"
+    d = liste.yaz(a, f)
+    assert liste.oku(f) == d and {z["sembol"]: z["etiket"] for z in d["kararlar"]} == {q["sembol"]: q["karar"]["etiket"] for q in a}
+    for z in d["kararlar"]:
+        m = liste.metin(z)
+        assert z["etiket"] in m and "None" not in m and "nan" not in m
+        assert z["etiket"] != "UZAK DUR" or "İzlenen" not in m
+    assert liste.yaz([], f) == {} and liste.oku(f) == d

@@ -18,7 +18,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] A4 Ons ve gram altında, gümüşte Teknik ekranını aç (hacimsiz ve endekssiz çalışma)
 - [x] A5 Altında eski koçun "[EKSIK VERİ] rejim hesaplanamadı" yazısı sade Türkçe olsun
 - [x] A6 ABD hisselerinde Temel: en azından sade şirket özeti (emsalsiz)
-- [ ] B1 Araçlar, TRADER ve Bugün ekranlarını gerçek veriyle tara
+- [x] B1 Araçlar, TRADER ve Bugün ekranlarını gerçek veriyle tara
+- [x] B6 Bugün sayfası yalnız eski motorun kararını yazıyor; Teknik ile ayrışan hisseler görünsün
+- [ ] B7 Birincil senaryo çok uzak olabiliyor (ENERY %-17): yakın yer yoksa bunu söyle, en yakın gerçek yeri izle
 - [ ] B2 BIST 50'nin tamamında Özet ekranını aç, hata ve bozuk yazı ara
 - [ ] B3 Grafiği farklı hisselerde gözle denetle (yeni dip, zirve, düşük fiyatlı, yüksek fiyatlı)
 - [ ] B4 Yorum cümlelerini ham veriden denetleyen betiği kalıcı teste çevir
@@ -63,4 +65,16 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: ABD hisselerinde Temel açıldı: 80 büyük ABD şirketiyle emsal kıyası; listede olmayan hisse o an çekiliyor; altında neden olmadığı yazıyor.
 - Test/hata durumu: Tam test 930 geçti, 14 atlandı; BIST çıktısı birebir aynı.
 - Sonraki 1 adım: B1: Araçlar (11 alt ekran), TRADER ve Bugün ekranlarını gerçek veriyle tara.
+- Durum: CONTINUE
+
+### Tur 6 (08:54)
+- Yapılan iş: Araçlar (11 ekran, kapalı bölümler dahil), TRADER ve Bugün gerçek veriyle tarandı.
+- Test/hata durumu: 17 ekranda çökme, boş sayı ya da bozuk yazı yok. Tutarsızlık bulundu: Bugün ile Teknik kararı ayrışıyor.
+- Sonraki 1 adım: B6: Bugün listesine yeni motorun kararını ekle.
+- Durum: CONTINUE
+
+### Tur 7 (08:56)
+- Yapılan iş: Bugün sayfasına yeni motorun BIST 50 listesi eklendi (kurum/liste.py, akşam görevi yazar); eski liste altında duruyor; 'temkinli olan esas' ile 'Teknik esas' çelişkisi giderildi.
+- Test/hata durumu: 131 ilgili test geçti; Bugün sayfası temiz.
+- Sonraki 1 adım: B7: uzak birincil senaryo.
 - Durum: CONTINUE

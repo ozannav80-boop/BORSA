@@ -121,11 +121,15 @@ def calis(veri: dict, dosya: Path = DEFTER, cikti: Path | None = KARNE, yazdir=p
         return None
     ham = {s: z[0] for s, z in veri.items()}
     e = ham.pop(ENDEKS)
-    guc, gen, rows = canli.guc_puanlari(ham, e), canli.genislik(ham), []
+    guc, gen, rows, hepsi = canli.guc_puanlari(ham, e), canli.genislik(ham), [], []
     for s in sorted(ham):
         a = motor.analiz(ham[s], e, None, {"guc": guc.get(s)}, s, genislik=gen)
         if a["gecerli"]:
             rows.append(satir(a))
+            hepsi.append(a)
+    if cikti:                                                                  # Bugün sayfasının listesi; denemelerde (cikti=None) yazılmaz
+        from kurum import liste
+        liste.yaz(hepsi)
     yazdir(f"{yaz(rows, dosya)} KURUM kaydı eklendi -> {Path(dosya).name}")
     k = karne(veri, dosya, cikti)
     yazdir(f"KURUM karnesi: alım kuralı {k['gozlem']['n']} sonuç ({k['gozlem']['hukum']}), uzak dur {k['uzak']['n']} sonuç ({k['uzak']['hukum']}).")

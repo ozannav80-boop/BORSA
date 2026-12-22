@@ -4539,6 +4539,24 @@ ESKI_TARAMA = "Eski tarama (ölçülmüş, geçmedi: gözlem)"
 import motor_liste as _ml  # noqa: E402
 
 
+def kurum_listesi_kutusu(d):
+    """BIST 50'nin Teknik kararları (yeni motor): hisse sayfasının üstündeki kararla aynıdır."""
+    from kurum import liste as _kl
+    if not d:
+        return False
+    k = d["kararlar"]
+    g = {e: [z for z in k if z["etiket"] == e] for e in _kl.SIRA}
+    st.markdown(f"**BIST 50 Teknik kararları** · {_kl.tarih(d):%d.%m.%Y} kapanışı")
+    st.markdown(f"{len(k)} hisse: " + ", ".join(f"{len(v)} {e}" for e, v in g.items() if v) + ".")
+    for e, ad in (("AL", "Şartları tamam"), ("GÖZLEM", "Alım yeri çalıştı, yalnız izlenir"), ("BEKLE", "Beklenenler"), ("UZAK DUR", "Uzak dur"), ("VERİ YETERSİZ", "Veri yetersiz")):
+        if g[e]:
+            with st.expander(f"{ad} ({len(g[e])})", expanded=e in ("AL", "GÖZLEM")):
+                for z in g[e]:
+                    st.markdown("- " + _kl.metin(z))
+    st.caption("Hisse sayfasındaki Teknik bölümüyle aynı karardır ve esas alınan budur. Aşağıdaki liste önceki motorundur; kuralları farklı olduğu için bazı hisselerde ayrışabilir. Yatırım tavsiyesi değildir.")
+    return True
+
+
 def motor_listesi_kutusu(d, yer, ac):
     """BIST 50 kararları (analiz_motoru). Bugün sayfası ve BIST 50 tarayıcısı aynı kutuyu gösterir. ac(kod): hisseyi açar."""
     g = _ml.gorunum(d)
@@ -4599,6 +4617,8 @@ def bugun_sayfasi():
 
     # 2) BIST 50 kararları: hisse sayfasındaki motorun aynısı (akşam görevi yazar); eski tarama ayrıntıda, yalnız gözlem
     with st.container(border=True, key="bg_motor"):
+        if ha.guvenli(lambda: kurum_listesi_kutusu(__import__("kurum.liste", fromlist=["oku"]).oku())):
+            st.divider()
         motor_listesi_kutusu(_ml.oku(), "bg", _bugun_ac)
     with st.expander(ESKI_TARAMA, key="bg_tarama", expanded=False):
         if not g["var"]:

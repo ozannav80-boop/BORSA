@@ -1,0 +1,76 @@
+"""BIST 50'nin günlük Teknik kararları: Bugün sayfası bunu gösterir. Hisse sayfasıyla aynı motor, aynı sayılar.
+
+Akşam görevi yazar (olcum/kurum_defteri.calis). Elle: python -m kurum.liste
+"""
+from __future__ import annotations
+
+import json
+from datetime import date, datetime
+from pathlib import Path
+
+from kurum.bicim import f, y
+
+DOSYA = Path(__file__).resolve().parent.parent / "olcum" / "sonuclar" / "kurum_liste.json"
+SIRA = ("AL", "GÖZLEM", "BEKLE", "UZAK DUR", "VERİ YETERSİZ")
+
+
+def satir(a: dict) -> dict:
+    b = a["birincil"]
+    return dict(sembol=a["sembol"], fiyat=a["fiyat"], etiket=a["karar"]["etiket"], neden=a["karar"]["neden"], kosul=b and b["kosul"], yon=b and b["yon"], tetik=b and b["tetik"],
+                hedef=b["hedef"][0] if b and b["hedef"] else None, iptal=b and b["iptal"], uygun=bool(b and b["uygun"]))
+
+
+def yaz(analizler: list[dict], dosya: Path = DOSYA) -> dict:
+    """Boş liste dünkü dosyayı ezmez."""
+    k = [satir(a) for a in analizler if a["gecerli"]]
+    if not k:
+        return {}
+    d = dict(tarih=f"{max(a['tarih'] for a in analizler if a['gecerli']):%Y-%m-%d}", yazildi=f"{datetime.now():%Y-%m-%d %H:%M}", kararlar=sorted(k, key=lambda z: (SIRA.index(z["etiket"]), z["sembol"])))
+    Path(dosya).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    return d
+
+
+def oku(dosya: Path = DOSYA) -> dict | None:
+    try:
+        d = json.loads(Path(dosya).read_text(encoding="utf-8"))
+        return d if d.get("kararlar") else None
+    except (OSError, ValueError):
+        return None
+
+
+def tarih(d: dict) -> date:
+    return date.fromisoformat(d["tarih"])
+
+
+def metin(z: dict) -> str:
+    """Tek satır, sade: karar, neyi bekliyoruz, ne olursa vazgeçilir."""
+    m = f"**{z['sembol'].replace('.IS', '')}** {f(z['fiyat'])} · {z['etiket']}: {z['neden']}."
+    if z["kosul"] and z["etiket"] != "UZAK DUR":
+        m += f" İzlenen: {z['kosul']} ({y(z['tetik'] / z['fiyat'] - 1, 1, True)})" + (f", bakılacak yer {f(z['hedef'])}" if z["hedef"] else "") + ("" if z["uygun"] else "; oran dar") + "."
+    return m
+
+
+def olustur() -> dict:
+    """Güncel veriyi indirip listeyi yazar (deftere dokunmaz)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    import yfinance as yf
+
+    import veri
+    from analiz_motoru import bist50
+    from kurum import canli, motor
+
+    def al(s):
+        return s, veri.canli_ekle(veri.fiyatsiz_satirlari_at(yf.Ticker(s).history(period="5y", auto_adjust=False)), veri.canli_gun(s))
+    with ThreadPoolExecutor(6) as p:
+        v = {s: h for s, h in p.map(al, [*bist50(), "XU100.IS"]) if h is not None and len(h)}
+    e = v.pop("XU100.IS")
+    guc, gen = canli.guc_puanlari(v, e), canli.genislik(v)
+    return yaz([motor.analiz(h, e, None, {"guc": guc.get(s)}, s, genislik=gen) for s, h in v.items()])
+
+
+if __name__ == "__main__":
+    import sys
+    sys.stdout.reconfigure(encoding="utf-8")
+    d = olustur()
+    print(d.get("tarih"), len(d.get("kararlar", [])))
