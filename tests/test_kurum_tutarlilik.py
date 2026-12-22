@@ -327,8 +327,8 @@ def test_saatlik_ayrim():
     """Günlük yükselişte saatlik düşüş: bozan fiyatın üstündeyse düzeltme, altındaysa bozulma."""
     a = coz(seri("yukselen", tohum=2))
     k = lambda alt, yon, bozan: motor._ayrim({**a, "zaman": {**a["zaman"], "alt": alt}, "yapi": {**a["yapi"], "gunluk": {**a["yapi"]["gunluk"], "yon": yon, "bozan": bozan}}})
-    assert "düzeltme: günlük yapı" in k(-1, 1, a["fiyat"] * .9) and "artık düzeltme değil" in k(-1, 1, a["fiyat"] * 1.1)
-    assert "tepki: günlük yapı" in k(1, -1, a["fiyat"] * 1.1) and k(1, 1, 5) is None and k(0, 1, 5) is None
+    assert "bir düzeltme: günlük tepe ve dipler hâlâ yükseliyor" in k(-1, 1, a["fiyat"] * .9) and "artık düzeltme değil" in k(-1, 1, a["fiyat"] * 1.1)
+    assert "bir tepki: günlük tepe ve dipler hâlâ alçalıyor" in k(1, -1, a["fiyat"] * 1.1) and k(1, 1, 5) is None and k(0, 1, 5) is None
 
 
 def test_veri_karsilastirmasi():
