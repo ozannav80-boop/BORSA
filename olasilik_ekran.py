@@ -180,8 +180,8 @@ def olasilik_ekrani(sembol, hist):
                "sayılır, KAP'ı kendin kontrol et.")
 
     with st.container(border=True):
-        st.markdown(f"**{sembol[:-3]}** · son kapanış {_tl(k['fiyat'])} ({k['tarih']:%d.%m.%Y}) · stop {_tl(k['stop'])} "
-                    f"(son 10 gün dibi − 0,5 ATR, fiyattan {_yz(k['R_yuzde'])} aşağıda) · +1R {_tl(k['hedef'])}")
+        st.markdown(f"**{sembol[:-3]}** · son kapanış {_tl(k['fiyat'])} ({k['tarih']:%d.%m.%Y}) · stop {C._fy(k['stop'], -1)} "
+                    f"(son 10 gün dibi − 0,5 ATR, fiyattan {_yz(k['R_yuzde'])} aşağıda) · +1R {C._fy(k['hedef'], 1)}")
         satirlar = C.kart_metni(k)
         for s in satirlar:
             if s.startswith("[ONAYLI]"):

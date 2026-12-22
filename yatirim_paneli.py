@@ -4039,7 +4039,7 @@ def _b50_kart(i, z, kanit_notu, yer, eski=False):
 def bist50_tarayici(yer="trader"):
     """TRADER sekmesinin en üstü ve Araçlar → Tarayıcı: tek düğmeyle BIST 50 taraması."""
     st.markdown("#### BIST 50 tarayıcı")
-    st.caption("BIST 50 hisselerinin kararı; hisse sayfasındaki analiz motorunun aynısı. Yalnızca kapanmış günlük mumlar kullanılır.")
+    st.caption("BIST 50 hisselerinin önceki motorla kararı; hisse sayfasının alttaki Özet bölümüyle aynıdır. Esas alınan Teknik kararları Bugün sayfasında listelenir. Yalnızca kapanmış günlük mumlar kullanılır.")
     if st.button("BIST 50'yi tara", key=f"b50_tara_{yer}", type="primary", icon=":material/radar:", width="stretch"):
         cubuk = st.progress(0.0, text="Başlıyor...")
         try:

@@ -118,13 +118,21 @@ def kart(sembol, d, xu, model, evren_tablo=None, ilk5=False, likit=True, frenk=N
     if not (R > 0):
         neden.append("Yapısal stop fiyatın üstünde: kurulum yok")
     out["islem_yok"] = neden
-    out["senaryo"] = [f"{_tl(hedef)} üstünde kapanış → +1R hedefine ulaşıldı (10 gün içinde olasılık %{p * 100:.0f})",
-                      f"{_tl(stop)} altında kapanış → plan iptal (stop)"]
+    out["senaryo"] = [f"{_fy(hedef, 1)} üstünde kapanış → +1R hedefine ulaşıldı (10 gün içinde olasılık %{p * 100:.0f})",
+                      f"{_fy(stop, -1)} altında kapanış → plan iptal (stop)"]
     return out
 
 
 def _tl(x):
     return f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") + " TL"
+
+
+def _fy(x, yon):
+    """Ekranda yazılan fiyat BIST fiyat adımına oturtulur (302,29 TL'ye emir verilemez). Hesap yuvarlanmamış değerle yapılır."""
+    from kurum.pazar import ayarla
+    from kurum.veri_motoru import adima_yuvarla
+    ayarla("bist")
+    return _tl(adima_yuvarla(float(x), yon))
 
 
 def kart_metni(k):
@@ -133,11 +141,11 @@ def kart_metni(k):
         return [k["hata"]]
     et = "ONAYLI" if k["onayli"] else "HARİTA"
     y = "—" if k["benzer_oran"] is None else f"%{k['benzer_oran'] * 100:.0f}"
-    L = [f"[{et}] 10 günde +1R'ye ({_tl(k['hedef'])}) stoptan ({_tl(k['stop'])}) önce ulaşma olasılığı "
+    L = [f"[{et}] 10 günde +1R'ye ({_fy(k['hedef'], 1)}) stoptan ({_fy(k['stop'], -1)}) önce ulaşma olasılığı "
          f"%{k['p'] * 100:.0f} (benzer geçmiş durumların ortalaması {y}, taban %{k['taban'] * 100:.0f})"]
     if "aralik" in k:
         et2 = "ONAYLI" if k.get("aralik_onayli") else "HARİTA"
-        L.append(f"[{et2}] 5 günlük %80 olası aralık: {_tl(k['aralik'][0])} – {_tl(k['aralik'][1])}")
+        L.append(f"[{et2}] 5 günlük %80 olası aralık: {_fy(k['aralik'][0], -1)} – {_fy(k['aralik'][1], 1)}")
     if "fazla_aralik" in k:
         et3 = "ONAYLI" if k.get("fazla_onayli") else "HARİTA"
         a, b = (f"%{v * 100:+.1f}".replace(".", ",").replace("-", "−") for v in k["fazla_aralik"])

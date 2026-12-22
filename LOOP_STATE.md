@@ -41,7 +41,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] F2 Zirve, dip, dar bant, tavan/taban günlerinde yorum mantığını sına
 - [x] G1 Bugünkü değişikliklerin kod incelemesi (hata avı)
 - [x] H5 Akşam görevini kopyada uçtan uca dene (bu akşamki kayıtlar için)
-- [ ] H2 Olasılık ve TRADER ekranlarının metnini oku
+- [x] H2 Olasılık ve TRADER ekranlarının metnini oku
 - [ ] D1 Son tam test, son tarama, özet
 
 ## Kayıtlar
@@ -272,4 +272,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Akşam görevi projenin kopyasında uçtan uca çalıştırıldı (git, Telegram ve gönderim ayarları olmadan): yeni motorun defterine 50 kayıt yazdı, bütün defterlerde yalnız satır eklendi. Kopya silindi.
 - Test/hata durumu: Çalışma 'basarili' döndü, 2 dk 37 sn sürdü; satır silinmesi 0.
 - Sonraki 1 adım: H2: Olasılık ve TRADER ekranlarını oku.
+- Durum: CONTINUE
+
+### Tur 38 (10:52)
+- Yapılan iş: Olasılık ekranında fiyatlar artık borsada emir verilebilen adıma yuvarlı (302,29 değil 302,25); TRADER sekmesindeki listenin önceki motora ait olduğu yazıyor.
+- Test/hata durumu: Bütün testler 957 geçti, 14 atlandı.
+- Sonraki 1 adım: I3: Bugün listesi ile hisse sayfası aynı kararı veriyor mu.
 - Durum: CONTINUE
