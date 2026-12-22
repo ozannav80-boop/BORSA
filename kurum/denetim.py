@@ -4,12 +4,12 @@ Denetim çökerse liste ve defter yine yazılır; sonuç "yapılamadı" olur, "s
 """
 from __future__ import annotations
 
-from kurum import anlatim, cumle, islem_plani, sorular, yorum
+from kurum import anlatim, cumle, islem_plani, sorular, uzun, yorum
 
 
 def metinler(a: dict) -> list[str]:
     """Hissenin ekrana çıkan bütün metinleri."""
-    return [yorum.kisa(a), *anlatim.anlat(a), *(q["metin"] for q in yorum.ayrinti(a)), *(c for _, c in sorular.cevaplar(a)), *(m for _, l in islem_plani.adimlar(a) for m in l), *(m for _, m in islem_plani.dikkat(a))]
+    return [yorum.kisa(a), *anlatim.anlat(a), *(q["metin"] for q in yorum.ayrinti(a)), *(c for _, c in sorular.cevaplar(a)), *(m for _, l in islem_plani.adimlar(a) for m in l), *(m for _, m in islem_plani.dikkat(a)), *uzun.satirlar(a)]
 
 
 def tara(analizler: list[dict]) -> dict:

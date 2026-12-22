@@ -6451,7 +6451,7 @@ def kurum_teknik(sembol, vturu, hist=None):
     sk = sektor_endeksi(sembol) if bist_hisse(sembol, vturu) else None
     sk = sk and ha.guvenli(lambda: (sk[1], canli_ekle(ham_fiyat(sk[0]), canli_gun(sk[0]))["Close"]))
     ekran.teknik_ekrani(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {},
-                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
+                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, ilk5=ha.guvenli(lambda: _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())) if bist_hisse(sembol, vturu) else None, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
 
 
 def kurum_temel(sembol, vturu, fiyat):
@@ -7610,13 +7610,16 @@ def main():
     daha = st.segmented_control("Görünüm", ["Özet", "Temel", "Analiz", "Olasılık", "TRADER", "Araçlar"], key="gorunum",
                                 format_func=lambda g: "Özet + Teknik" if g == "Özet" else g, label_visibility="collapsed") or "Özet"
     if daha == "Özet":
-        if kurum_kapsar(sembol, vturu):                    # üstte yeni motorun Teknik ekranı, altında önceki Özet (hiçbiri silinmedi)
-            st.caption("Üstte **Teknik**, altında **Özet** var. [Özet'e in](#ozet)")
+        if kurum_kapsar(sembol, vturu):                    # üstte yeni motorun Teknik ekranı, altında kapalı bölümde önceki Özet (hiçbiri silinmedi)
             _guvenli(lambda: kurum_teknik(sembol, vturu, hist), "Teknik analiz")
             st.divider()
-            st.subheader("Özet", anchor="ozet")
-            st.caption("Bu bölüm önceki motorun okumasıdır; kararı ve seviyeleri farklı olabilir. Ayrışırlarsa yukarıdaki Teknik bölümünü esas al.")
-        ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
+            eo = _acilir("Eski Özet: önceki motor, haberler ve eski analizler (yalnız bilgi)", "eski_ozet")      # 22.12.2026, kullanıcı onayı: kapalı durur, hiçbir şey silinmedi
+            with eo:
+                if eo.open:
+                    st.caption("Bu bölüm önceki motorun okumasıdır; temettü düzeltmeli fiyat kullandığı için seviyeleri de farklı olabilir. Karar yukarıdaki Teknik bölümündedir.")
+                    ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
+        else:
+            ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
     elif daha == "Temel":
         _guvenli(lambda: kurum_temel(sembol, vturu, son), "Temel analiz")
     elif daha == "Analiz":

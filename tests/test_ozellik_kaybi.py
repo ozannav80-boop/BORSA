@@ -44,6 +44,11 @@ def ekranlar():
     at = AppTest.from_function(_ekran, args=("TUPRS.IS",), default_timeout=600)
     at.run()
     assert not at.exception, at.exception
+    kapali = _metin(at)
+    assert "Eski Özet" in kapali and "Trader koçu" not in kapali                   # 22.12.2026, kullanıcı onayı: kapalı durur; açılınca aşağıdaki bütün özellikler yerinde olmalı
+    at.session_state["eski_ozet"] = True
+    at.run()
+    assert not at.exception, at.exception
     ozet = _metin(at)
     at.toggle(key="ozet_derin").set_value(True).run()
     assert not at.exception, at.exception

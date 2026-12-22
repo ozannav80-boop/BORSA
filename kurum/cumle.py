@@ -43,6 +43,19 @@ class _Ham:
         d = m - m.ewm(span=9, adjust=False).mean()
         return float(d.iloc[-1] - d.iloc[-4])
 
+    def hafta(self):
+        """Tamamlanmış haftaların kapanışı; hafta sonu da işlem varsa hafta pazar biter."""
+        ix = self.c.index
+        yedi = int((ix[-28:].weekday >= 5).sum()) >= 4
+        w = self.c.groupby(ix.to_period("W-SUN" if yedi else "W-FRI")).last()
+        return w if ix[-1].weekday() == (6 if yedi else 4) else w.iloc[:-1]
+
+    def yedi_sart(self) -> int:
+        c, x = self.c, self.a["x"]
+        o = {n: c.rolling(n).mean() for n in (50, 150, 200)}
+        a5, a15, a20 = (float(o[n].iloc[-1]) for n in (50, 150, 200))
+        return sum((self.f > max(a15, a20), a15 > a20, a20 > float(o[200].iloc[-22]), a5 > max(a15, a20), self.f > a5, self.f >= 1.3 * float(x["Low"].iloc[-252:].min()), self.f >= .75 * float(x["High"].iloc[-252:].max())))
+
     def destek_var(self, alt: float) -> bool:
         """alt fiyatının altında 2,5 günlük olağan hareket içinde kayıtlı destek var mı?"""
         return any(b["ust"] < alt - 1e-9 and alt - b["ust"] <= 2.5 * self.at for b in self.ds)
@@ -66,6 +79,11 @@ def _yakin_mi(h: _Ham, b: list, yon: int) -> bool:
 def _olay(h: _Ham, seviye: float, otede: bool) -> bool:
     e = h.a["yapi"]["gunluk"]["son"]
     return bool(e) and abs(e["seviye"] - seviye) <= h.pay * max(1, seviye) and ((h.f - e["seviye"]) * e["yon"] > 0) == otede
+
+
+def _esit(yazilan: float, gercek: float) -> bool:
+    """Fiyat adımına yuvarlanmış sayı; kuruşluk hissede bir adım binde üçü aşar."""
+    return abs(yazilan - gercek) <= max(.003 * gercek, .0051 if gercek >= .1 else 0)
 
 
 def _plan_stop(h: _Ham, v: float) -> bool:
@@ -133,6 +151,10 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("kırılım beklenir", r"kırılım onayını beklemek", lambda h, m: any(p["kod"] == "yukari" for p in h.plan)),
     ("değer bir yer yok", r"kazancı riskine değen bir (?:yer|plan) yok", lambda h, m: not h.plan),
     ("stop", r"(?<!Bu )[Ss]top " + N + r"(?![\d.,]*–)", lambda h, m: _plan_stop(h, sayi(m[1]))),
+    ("30 haftalık ortalama", r"Son haftalık kapanış " + N + r", 30 haftalık ortalamanın \(" + N + r"\) (üstünde|altında)",
+     lambda h, m: _esit(sayi(m[1]), float(h.hafta().iloc[-1])) and _esit(sayi(m[2]), float(h.hafta().iloc[-30:].mean())) and (h.hafta().iloc[-1] > h.hafta().iloc[-30:].mean()) == (m[3] == "üstünde")),
+    ("uzun vade 7 şart", r"7 şartından (\d) tanesi", lambda h, m: h.yedi_sart() == int(m[1])),
+    ("bir yılın zirvesi ve dibi", r"Son bir yılın zirvesi " + N + r" .*dibi " + N, lambda h, m: _esit(sayi(m[1]), float(h.a["x"]["High"].iloc[-252:].max())) and _esit(sayi(m[2]), float(h.a["x"]["Low"].iloc[-252:].min()))),
     ("Bollinger üstü", r"Bollinger üst bandının .* dışında", lambda h, m: h.f > float((h.sma(20) + 2 * h.c.rolling(20).std(ddof=0)).iloc[-1])),
     ("Bollinger altı", r"Bollinger alt bandının .* dışında", lambda h, m: h.f < float((h.sma(20) - 2 * h.c.rolling(20).std(ddof=0)).iloc[-1])),
     ("yılın zirvesi", r"son bir yılın zirvesinde", lambda h, m: h.f >= .985 * float(h.a["x"]["High"].tail(250).max())),

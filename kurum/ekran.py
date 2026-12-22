@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from kurum import pazar
-from kurum import anlatim, anlik, canli as CN, grafik, islem_plani, kiyas, motor, olasilik, saglama, sorular, temel, temel_yorum, yorum
+from kurum import anlatim, anlik, canli as CN, grafik, islem_plani, kiyas, motor, olasilik, saglama, sorular, temel, temel_yorum, uzun, yorum
 from kurum.bicim import adet, bolge, f, s, y
 
 RENK = {"AL": "green", "BEKLE": "orange", "UZAK DUR": "red", "GÖZLEM": "blue", "VERİ YETERSİZ": "gray"}
@@ -145,7 +145,7 @@ def _yorum_sinavi() -> None:
     st.caption("Fark daha çok 'satıcıdan yana' denen hisselerin geride kalmasından geliyor; 'alıcıdan yana' denenler endeksi belirgin geçmedi. Yani yorum en çok **neden uzak durulacağını** iyi söylüyor. Ayrıntı: olcum/RAPOR_42_YORUM_SINAVI.md")
 
 
-def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None, canli=None, seans: bool = False, sektor: tuple | None = None) -> None:
+def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None, canli=None, seans: bool = False, sektor: tuple | None = None, ilk5: dict | None = None) -> None:
     """Teknik görünüm. ham: temettü düzeltmesiz günlük fiyat. esitle: (işlev, girdiler), para kutusu değişince çağrılır.
     canli: anlık fiyatı veren işlev; seans açıksa durum satırı dakikada bir kendisi yenilenir."""
     an = f"kurum_sermaye_{sembol}"
@@ -221,6 +221,24 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
                     st.markdown(ay[b]["metin"])
                     if ay[b]["kanit"]:
                         st.caption(ay[b]["kanit"])
+    uz = uzun.satirlar(a)
+    sr = uzun.sira_metni(sembol, ilk5) if pz["kod"] == "bist" else []
+    if uz or sr:
+        st.markdown("##### Uzun vade" + (" ve aylık sıralama" if sr else ""))
+        with st.grid("auto", min_column_width=300) as g:
+            if uz:
+                with st.container(border=True):
+                    st.markdown("**Uzun vade (haftalar, aylar)**")
+                    st.markdown(" ".join(uz))
+                    st.caption("Evre ve 7 şart bir tanımdır, geçmişte sınanmadı. Alım yeri vermez; yeni alım kararı yukarıdaki Teknik'tedir.")
+                    with st.expander("7 şart tek tek"):
+                        for ad_, ok_ in uzun.oku(a)["sart"]:
+                            st.markdown(f"{':material/check:' if ok_ else ':material/close:'} {pazar.uyarla(ad_)}")
+            if sr:
+                with st.container(border=True):
+                    st.markdown("**Aylık ilk 5 sıralaması**")
+                    for m_ in sr:
+                        st.markdown(m_)
     with st.expander("Sorular ve kısa cevaplar", icon=":material/help:", expanded=True):
         for q_, c_ in sorular.cevaplar(a):
             st.markdown(f"**{q_}** {c_}")
