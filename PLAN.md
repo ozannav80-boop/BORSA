@@ -1602,6 +1602,15 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       fark > 0; UZAK DUR geçer ancak iki fark da < 0; alan geçer ancak pay %63–%73. Kural değişirse sürüm değişir, eski kayıt kalır.
     - GÖZLEM canlıda geçse bile ekranda AL yazması kullanıcı onayı ister. Karar kuralı değişmez.
 
+49. **KURUM: tarihsel benzerlik (T7) ve iki tarif** (ön kayıt 22.12.2026, sonuç görülmeden; `olcum/kurum_ek.py` → RAPOR_39'a ek). Şartnamenin
+    6. ve 12. bölümünde kalan eksikler.
+    - **T7 benzer günler:** her likit-50 hissesinde haftada bir gün. Yedi ölçü: 200 günlük ortalamadan uzaklık, 20 günlük ortalamadan ATR uzaklığı, RSI,
+      ATR yüzdesi, 60 günde endekse göre fark, hacim oranı (log), 60 günlük aralıktaki yer. Geliştirme döneminin ortalama ve sapmasıyla ölçeklenir.
+      En yakın 200 geliştirme günü bulunur; ihtimal = bu günlerin kaçında hisse sonraki 20 günde endeksi geçti.
+    - **T7 geçer ancak:** doğrulama ve son sınavın ikisinde de Brier, geliştirmenin sabit oranından küçük VE on kutulu ortalama sapma ≤ 5 puan. Geçmezse
+      ekranda benzer gün yüzdesi YAZILMAZ. k ve ölçüler oynatılmaz.
+    - **Yalnız tarif (geçme şartı yok, motora ayar alınmaz):** aynı AL kuralı haftalık mumlarla; aynı kural en çok 10 ve 40 gün tutularak; yıl yıl R (ileri yürüyen bakış).
+
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
