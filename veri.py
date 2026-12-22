@@ -106,6 +106,9 @@ def canli_gun(sembol):
         m = t.history_metadata or {}
         z = m["regularMarketTime"]
         z = z if isinstance(z, pd.Timestamp) else pd.Timestamp(z, unit="s", tz="UTC")
+        if h is None or not len(h):                                             # açılıştan önce "bugün" boş gelir; son işlem günü 5 günlük dakikalardan alınır (yoksa sayfa bir gün geriye düşer)
+            h = fiyatsiz_satirlari_at(t.history(period="5d", interval="1m", auto_adjust=False))
+            h = h[h.index.date == z.tz_convert(h.index.tz).date()]
         z = z.tz_convert(h.index.tz) if len(h) and h.index.tz is not None else z
         son = float(m["regularMarketPrice"])
         if not len(h) or h.index[-1].date() != z.date() or not son > 0:

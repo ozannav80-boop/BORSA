@@ -116,3 +116,21 @@ def test_bolunme_duzelt():
     b.iloc[:-50, 4] /= 3.0
     d = veri.bolunme_duzelt(b)
     assert (d["Close"].iloc[:-50] / h["Close"].iloc[:-50] - 1).abs().max() < .11 and d["Close"].iloc[-1] == h["Close"].iloc[-1]
+
+
+def test_canli_gun_acilistan_once_son_gunu_verir(monkeypatch):
+    """22.12.2026 09:49: '1 günlük dakika' isteği boş geldi, günlük tabloda da 21.12 yoktu; uygulama 18.12'ye geri düşüyordu."""
+    ix = pd.DatetimeIndex([*pd.date_range("2026-12-18 10:00", periods=3, freq="min", tz="Europe/Istanbul"), *pd.date_range("2026-12-21 10:00", periods=3, freq="min", tz="Europe/Istanbul")])
+    tam = pd.DataFrame(dict(Open=[1., 1, 1, 348, 349, 350], High=[1., 1, 1, 349, 354, 351], Low=[1., 1, 1, 347, 348, 349], Close=[1., 1, 1, 349, 350, 350], Volume=[9, 9, 9, 100, 200, 300]), index=ix)
+
+    class T:
+        def __init__(self, s):
+            self.history_metadata = {}
+
+        def history(self, period, interval, auto_adjust):
+            self.history_metadata = dict(regularMarketTime=pd.Timestamp("2026-12-21 18:09", tz="Europe/Istanbul"), regularMarketPrice=351.0, regularMarketDayHigh=354.25,
+                                         regularMarketDayLow=346.75, regularMarketVolume=700, previousClose=347.5 if period == "1d" else 999.0)
+            return tam.iloc[:0] if period == "1d" else tam
+    monkeypatch.setattr(veri.yf, "Ticker", T)
+    c = veri.canli_gun.__wrapped__("X.IS")
+    assert str(c["gun"]) == "2026-12-21" and (c["Open"], c["High"], c["Low"], c["Close"], c["Volume"], c["onceki"]) == (348.0, 354.25, 346.75, 351.0, 700.0, 347.5)

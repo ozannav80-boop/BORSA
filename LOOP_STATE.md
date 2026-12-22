@@ -184,3 +184,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: İlgili testler geçti.
 - Sonraki 1 adım: E3: seans açıkken canlı veriyi gerçek ekranda dene (10:15 sonrası).
 - Durum: CONTINUE
+
+### Tur 24 (09:51)
+- Yapılan iş: Önemli hata bulundu: borsa açılmadan önceki saatlerde son işlem günü kayboluyor, hisse sayfası bir gün eski kapanışa (18.12) dönüyordu. Son gün artık 5 günlük dakikalık veriden tamamlanıyor. Grafiğin Analist ve Hepsi açık halleri dört hissede gözle denetlendi.
+- Test/hata durumu: Yeni test; bütün testler geçti; TUPRS yeniden 21.12 kapanışını gösteriyor.
+- Sonraki 1 adım: E3: seans açılınca canlı halini dene.
+- Durum: CONTINUE
