@@ -206,6 +206,28 @@ def gecerli_yakin(x, i, sure=YAKIN_GUN, planlar=None):
     return None
 
 
+TABAN_GUN, TABAN_ATR, TABAN_N, TABAN_UZAK = (10, 4), 0.5, 4, 0.25     # PLAN.md 55; sonuçtan sonra oynatılmaz
+
+
+def yeni_taban(x, i, ds):
+    """Son günlerde aynı yerde tutunan dipler: tepe/dip onayı beklemeyen, HENÜZ ONAYLANMAMIŞ taban ya da None. ds: haritadaki destekler (zaten varsa yazılmaz).
+    Yalnız i. güne kadarki kapanmış mumları kullanır; plan, stop ve karar buna dayanmaz."""
+    a, c, low = float(x["ATR"].iloc[i]), float(x["Close"].iloc[i]), x["Low"].to_numpy()[:i + 1]
+    if not np.isfinite(a) or a <= 0:
+        return None
+    for n in range(TABAN_GUN[0], TABAN_GUN[1] - 1, -1):
+        d = low[-n:]
+        alt = d.min()
+        ic = d[d <= alt + TABAN_ATR * a]
+        if len(ic) < TABAN_N:
+            continue
+        ust = float(ic.max())
+        if c <= ust or any(max(b["alt"] - ust, alt - b["ust"], 0) < TABAN_UZAK * a for b in ds):
+            return None
+        return dict(alt=float(alt), ust=ust, gun=n, adet=len(ic))
+    return None
+
+
 def planlar(x, i, dr, ds):
     """Üç senaryo: yukarı kırılım, geri çekilme, aşağı kırılım. Fiyatlar yalnız bölgelerden; bölge yoksa ATR hedefi ('acik')."""
     r = x.iloc[i]

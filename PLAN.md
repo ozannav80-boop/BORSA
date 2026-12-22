@@ -1691,6 +1691,15 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Sonuç T12b (22.12.2026): GEÇMEDİ** (RAPOR_44). İşlem 227 / 66 / 43; ortalama R −0,005 / +0,20 / +0,19; kontrol +0,06 / +0,15 / +0,13. Plan ekranda yalnız gözlem.
 
 
+55. **Yeni taban, henüz onaylanmadı (T13)** (ön kayıt 22.12.2026, sonuç görülmeden; `olcum/yeni_taban_testi.py` → RAPOR_45). Kullanıcı onayı: "evet yeni tabanı ekle".
+    Neden: elle çizimle kıyasta motor son 1–2 haftada oluşan tabanı görmedi (TCELL 79–80, EREGL 29,40–29,90); tepe/dip onayı beklediği için geç kalıyor.
+    - **Tanım (`teknik.yeni_taban`, yalnız kapanmış mumlar):** son n günün (n = 10'dan 4'e, ilk uyan) en düşüğü A; en düşüğü A ile A + 0,5 ATR arasında kalan en az 4 gün var; bölge A ile bu günlerin
+      en yüksek dibi arası; fiyat bölgenin üstünde. Haritadaki bir desteğe 0,25 ATR'den yakınsa yazılmaz (zaten var). Sayılar TCELL ve EREGL örneğine bakılarak kuruldu; bu üç hissenin 2026 Aralık günleri kanıt sayılmaz.
+    - **Ölçüm:** T8c ile aynı: değince 10 gün içinde döndü (≥ 1 ATR) mü, kırıldı mı; kontrol = aynı hisse ve dönemden rastgele günde aynı uzaklık ve genişlikte bant. Beş günde bir, BIST likit 50.
+    - **Tuttu denir ancak** üç dönemde de n ≥ 30 ve dönme payı kontrolden en az 2 puan yüksekse.
+    - **Sonra:** sonuç ne olursa olsun yalnız grafikte kesikli kutu ve yorumda "yeni taban, henüz onaylanmadı" olarak görünür. Karar, planlar, stop, hedef, güç puanı ve canlı defter DEĞİŞMEZ. Tanım sonuçtan sonra oynatılmaz.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
