@@ -31,7 +31,7 @@ def kontrol(a: dict, canli: dict | None = None) -> list[dict]:
     ekle("Mumlar geçerli: en yüksek ve en düşük, açılış ve kapanışı kapsıyor", (x["High"].tail(250) >= x[["Open", "Close"]].tail(250).max(axis=1) - 1e-9).all() and (x["Low"].tail(250) <= x[["Open", "Close"]].tail(250).min(axis=1) + 1e-9).all())
     ekle("Yalnız kapanmış günlük mum kullanıldı", a["veri"]["son_gun"] == a["tarih"], "zaman dilimi: günlük" + ("; bugünkü açık mum karara girmedi" if a["veri"]["acik_mum"] else ""))
     dr, ds = sv["direnc"], sv["destek"]
-    ekle("Dirençler fiyatın üstünde, destekler altında ve sıralı", all(b["ust"] > fy for b in dr) and all(b["alt"] <= fy for b in ds) and all(p["ust"] <= q["alt"] for p, q in zip(dr, dr[1:])) and all(p["alt"] >= q["ust"] for p, q in zip(ds, ds[1:])))
+    ekle("Dirençler fiyatın üstünde, destekler altında ve sıralı", all(b["ust"] > fy for b in dr) and all(b["alt"] <= fy + 1e-6 for b in ds) and all(p["ust"] <= q["alt"] for p, q in zip(dr, dr[1:])) and all(p["alt"] >= q["ust"] for p, q in zip(ds, ds[1:])))
     lo, hi = float(x["Low"].tail(260).min()), float(x["High"].tail(260).max())                # ölçek hatası (bölünme, kur) bir yıllık fiyat aralığının dışına taşar
     pl = [p for p in (sn["cekilme"], sn.get("yakin"), sn["kirilim"]) if p]
     fiyat = [v for b in dr + ds if not b["eski"] for v in (b["alt"], b["ust"])] + [p[k] for p in pl for k in ("giris", "stop", "h1", "h2")]

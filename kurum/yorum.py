@@ -162,7 +162,9 @@ def _durus(a: dict) -> str:
         return "Şimdilik acele etmeden alım yerini beklemek daha mantıklı."
     if "güçlü üçte birde" in " ".join(k.get("eksik") or []) and o["ana"] > 0 and not sn["cekilme"]:
         return "Yönü iyi ama BIST 50'nin en güçlüleri arasında değil; beklemek daha mantıklı."
-    return "Şimdilik kırılım onayını beklemek daha mantıklı." if sn["kirilim"] else "Şimdilik beklemek daha mantıklı."
+    if sn["kirilim"] and sn["kirilim"]["uygun"]:
+        return "Şimdilik kırılım onayını beklemek daha mantıklı."
+    return "Şimdilik beklemek daha mantıklı" + ("." if any(p and p["uygun"] for p in (sn["cekilme"], sn.get("yakin"))) else "; kazancı riskine değen bir yer yok.")
 
 
 def sn_fiyat(v: float) -> float:
@@ -195,7 +197,9 @@ def kisa(a: dict) -> str:
         yuk = f"{f(kr['tetik'])} üstünde hacimli kapanış gelirse bakılacak yer {f(kr['h1'])}." if kr else f"İlk engel {f(sv['direnc'][0]['ust'])}; üstünde kapanış gelirse sıradaki ara direnç {f(sv['direnc'][1]['alt'])}." if len(sv["direnc"]) > 1 else f"{f(sv['direnc'][0]['ust'])} üstünde kayıtlı bir direnç yok; orası geçilirse önü açık." if sv["direnc"] else "Üstte kayıtlı bir direnç yok; yükseliş sürerse önü açık."
     asa = None
     if ap:
-        uy_ = "kapanışta risk artar" if asg and abs(ap["tetik"] - asg["kayip"]) < 1e-9 else "kapanış ilk uyarı olur"      # ayrıntıdaki "desteğin kaybı" fiyatıyla aynı söz
+        # fiyat o planın stopunun altındaysa pozisyon zaten kapanmıştır: "ilk uyarı" denmez (ALARK: stop 103,20, 101,50)
+        gec = any(p and p["uygun"] and ap["tetik"] < p["stop"] - 1e-9 for p in (ck, sn.get("yakin"))) and a["karar"]["karar"] != "UZAK DUR" or bool(asg and ap["tetik"] < asg["kayip"] - 1e-9)      # desteğin kaybı daha yukarıdaysa da "ilk" değildir
+        uy_ = "kapanışta tablo bozulur" if gec else "kapanışta risk artar" if asg and abs(ap["tetik"] - asg["kayip"]) < 1e-9 else "kapanış ilk uyarı olur"      # ayrıntıdaki "desteğin kaybı" fiyatıyla aynı söz
         d0 = sv["destek"][0] if sv["destek"] else None
         ilk_ = bolge(d0) if d0 else f(ap["tetik"])
         asa = (f"En yakın destek {ilk_}; {f(ap['tetik'])} altında {uy_}." if d0 and fy - d0["ust"] <= 2.5 * at else f"{bolge(a['yeni_taban'])} yeni taban, henüz onaylanmadı; ilk belirgin destek {ilk_}." if a.get("yeni_taban")

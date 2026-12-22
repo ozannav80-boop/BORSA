@@ -428,3 +428,9 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Metinde düzeltilenler (282 analizde sayı → 0): "görüşüm X üstünde değişir" ama sinyal değişmiyor (71; artık "yumuşar" ve 200 günlük ortalama yazar, `gecersizlik["doner"]`),
   üstte direnç varken "kayıtlı direnç yok" (5), sert gün kısa yorumda yok (4), yakın destek varken "yok" (3), 2,5 kat ve üstü hacim söylenmiyor (3), %10 düşen günde "sıkışıyor" (2).
 - "Arasında sıkışık" cümlesi üç farklı söyleyişle yazılıyor. Test: `test_elli_hisse_okumasinda_bulunan_celiskiler`. Karar kuralı, plan ve eşikler DEĞİŞMEDİ.
+
+## 22.12.2026 · Planlar ile yorumların çakıştırılması (188 plan, 282 analiz)
+- Giriş, stop, satış yeri ve 1,5 oran şartı DEĞİŞMEDİ (sınanan kural). Düzeltilenler: lot artık izin verilen en geç girişe göre (%1 kayıp sözü; önce 69 planda %1,25'i aşıyordu),
+  en geç giriş kazanç/risk 1'in altına inecek kadar yukarı çıkmaz (28), ilk satışı girişe çok yakın planlar "ilk satışta kazanç dar" yazar (39), stopun ya da destek kaybının altındaki fiyata "ilk uyarı" denmez (16+),
+  UZAK DUR'da yorum alım yeri vermez (14), kazancı riskine değen plan yokken "kırılımı bekle" denmez (22). Test: `test_plan_ile_yorum_celismez`.
+- Açık soru: planların 77/188'inde stop bir destek ya da direnç bölgesinin içinde (fiyat değip dönebilir). Kartta yazıyor; stopun yerini değiştirmek yeni ön kayıt ve ölçüm ister.

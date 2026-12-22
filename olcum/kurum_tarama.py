@@ -69,7 +69,7 @@ def denetle(a: dict) -> list[str]:
     ekle(any(x["ust"] > y["alt"] for x, y in zip(dr, dr[1:])), "dirençler sırasız ya da iç içe")
     ekle(any(x["alt"] < y["ust"] for x, y in zip(ds, ds[1:])), "destekler sırasız ya da iç içe")
     ekle(dr and dr[0]["ust"] <= f, "direnç fiyatın altında")
-    ekle(ds and ds[0]["alt"] > f, "destek fiyatın üstünde")
+    ekle(ds and ds[0]["alt"] > f + 1e-6, "destek fiyatın üstünde")
     ekle(dr and ds and ds[0]["ust"] > dr[0]["alt"], "destek ile direnç çakışıyor")
     ekle(any(b["ust"] - b["alt"] > 1.6 * o["atr"] for b in dr + ds), "bölge gereksiz geniş")
     ekle(any(abs(adima_yuvarla(v) - v) > 1e-6 for b in dr + ds for v in (b["alt"], b["ust"])), "seviye fiyat adımına uymuyor")

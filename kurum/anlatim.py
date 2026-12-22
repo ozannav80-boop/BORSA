@@ -113,6 +113,8 @@ def _senaryo(a: dict) -> list[str]:
             out.append(f"{ad_} {f(yk['tetik'])}, bugünkü fiyattan {y(yk['tetik'] / a['fiyat'] - 1, 0)} uzakta" + (f"; ondan önce {once[0]} geçilmeli" if once else "") + f". Oranın üstünde kapanırsa bakacağım yer {f(yk['hedef'][0])}.")
         elif yk["tur"] == "kirilim":
             out.append(f"{ad_} {f(yk['tetik'])}: üstünde hacimli bir günlük kapanış görürsem bakacağım yer {f(yk['hedef'][0])}" + (f", arada {yol[0]} var" if yol else "") + ".")
+        elif yk["tur"] == "cekilme" and a["karar"]["karar"] == "UZAK DUR":            # kartta plan yokken yorum alım yeri vermez
+            out.append(f"{f(yk['tetik'])} civarı alıcı bulabilecek bir yer, ama hisse zayıf grupta olduğu için orada da yeni alım düşünmem.")
         elif yk["tur"] == "cekilme" and yk["dar"]:
             out.append(f"{f(yk['tetik'])} civarı alıcı bulabilecek bir yer ama hemen üstünde {f(yk['hedef'][0])} direnci var; " + (f"orası aşılmadan kazanç yeri dar, asıl yol {f(yk['hedef'][1])} yönünde açılır" if len(yk["hedef"]) > 1 else "kazanç yeri dar") + f". Stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter.")
         elif yk["tur"] == "cekilme":
@@ -128,7 +130,7 @@ def _senaryo(a: dict) -> list[str]:
     if tb:
         out.append(f"Son günlerde dipler {bolge(tb)} arasında tutunuyor; yeni bir taban olabilir ama henüz onaylanmadı.")
     if asg:
-        ayni_ = yk and yk["iptal"] is not None and yk["iptal_yon"] < 0 and abs(yk["iptal"] - asg["tetik"]) < 1e-9 and yk["tur"] != "kirilim"      # aynı fiyat az önce "bu fikir biter" diye söylendi
+        ayni_ = yk and yk["iptal"] is not None and yk["iptal_yon"] < 0 and abs(yk["iptal"] - asg["tetik"]) < 1e-9 and yk["tur"] != "kirilim" and a["karar"]["karar"] != "UZAK DUR"      # aynı fiyat az önce "bu fikir biter" diye söylendi
         ilk = "Orası da kırılırsa " if out and ayni_ else f"{f(asg['tetik'])} altında kapanırsa " if out else f"İzlediğim yer {f(asg['tetik'])}: altında kapanırsa "
         if asg["uzak"]:
             d0 = next(iter(a["seviyeler"]["destek"]), None)

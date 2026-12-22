@@ -59,7 +59,7 @@ def dikkat(a: dict) -> list[tuple[float, str]]:
         ekle(p["stop"], f"{ad} planının stopu (değerse çık)")
     dn, asg, ge = next((q for q in (a["birincil"], a["ikincil"]) if q and q["yon"] < 0), None), a["senaryo"]["asagi"], a["gecersizlik"]
     if dn:
-        ekle(dn["tetik"], "altında günlük kapanış ilk uyarı")
+        ekle(dn["tetik"], "altında günlük kapanışta tablo bozulur" if any(p["kod"] != "yukari" and dn["tetik"] < p["stop"] - 1e-9 for p in pl) or (asg and dn["tetik"] < asg["kayip"] - 1e-9) else "altında günlük kapanış ilk uyarı")
     if asg:
         ekle(asg["kayip"], f"altında günlük kapanışta {bolge(asg['bolge'])} desteği kaybedilmiş sayılır")
     if ge:
@@ -87,10 +87,14 @@ def adimlar(a: dict, bilanco: date | None = None, bugun: date | None = None, bil
         return [("Şimdi", [f"Yeni alım yok: {k['neden']}." if uzak else f"Bekle: kazancı riskine değen bir plan yok.{yer}"]), ("Ne olursa yeniden bakılır?", ne)] + ([("Elinde varsa", el)] if el else []) + bl
     calisan = [p for p in pl if p.get("calisti") or p.get("son_calisti")]
     ad = lambda p: f"**{p['ad']}{'' if p['yakin'] else ' (uzak)'}:**"
-    kayip = lambda p: f" {f(p['lot'])} lotta kayıp yaklaşık {f(round(p['en_cok_kayip']))} TL." if p["lot"] else ""
+    kayip = lambda p: f" En çok {f(p['lot'])} lot; {f(p['giris_ust'])} fiyatından girilse bile kayıp yaklaşık {f(round(p['en_cok_kayip']))} TL." if p["lot"] else ""
+
+    def ic(p):                                                                   # stopun yeri sınanan kuraldır, değiştirilmez; okuyan bilsin
+        b = next((b for b in a["seviyeler"]["destek"] + a["seviyeler"]["direnc"] if b["alt"] < p["stop"] <= b["ust"] < p["giris"]), None)
+        return f" Bu stop {bolge(b)} bölgesinin içinde: fiyat değip geri dönebilir." if b else ""
     return [("Şimdi", [("Bir planın şartı geldi, ama bu kural geçmişte kazandırmadı: yalnız izle." if calisan else "Bekle: hiçbir planın şartı henüz gelmedi.") + yer]),
             ("Alım şartı (hangisi önce gelirse, yalnız biri)", [f"{ad(p)} {_sart(p)}." for p in pl]),
-            ("Stop (fiyat değince çık, kapanışı bekleme)", [f"{ad(p)} {f(p['stop'])}.{kayip(p)}" for p in pl] + ["Fiyat stopun altında açılırsa kayıp bundan büyük olur."]),
-            ("Satış", [f"{ad(p)} yarısı {f(p['h1'])}, kalanı {f(p['h2'])} (1 lira riske {s(p['ro'])} lira kazanç yeri)." for p in pl]
+            ("Stop (fiyat değince çık, kapanışı bekleme)", [f"{ad(p)} {f(p['stop'])}.{kayip(p)}{ic(p)}" for p in pl] + ["Fiyat stopun altında açılırsa kayıp bundan büyük olur."]),
+            ("Satış", [f"{ad(p)} yarısı {f(p['h1'])}, kalanı {f(p['h2'])} (1 lira riske {s(p['ro'])} lira kazanç yeri)." + (f" İlk satış yeri girişe yakın, orada 1 lira riske yalnız {s(max(p['ro1'], 0))} lira var; asıl kazanç ikinci satışa bağlı." if p["ilk_dar"] else "") for p in pl]
              + ["İlk yarı satılınca kalanın stopu yerinde kalır; sınanan kural budur. Stopu yukarı çekmek sınanmadı."]),
             ("Süre", [f"En çok {SURE} işlem günü. Stop ya da satış fiyatı görülmediyse elinde kalanı {SURE}. günün kapanışında sat."])] + bl

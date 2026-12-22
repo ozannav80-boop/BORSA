@@ -39,14 +39,14 @@ def _analiz(sembol: str, gun: str, sermaye: float, _ham, _endeks, _evren, _sekto
 def _plan_karti(p: dict, ol: dict | None = None, uzak_dur: bool = False) -> None:
     pz = pazar.etkin()
     with st.container(border=True, height="stretch"):
-        durum = ":blue-badge[son kapanışta çalıştı]" if p.get("calisti") or p.get("son_calisti") else ":blue-badge[gözlem]" if p["kod"] == "yakin" else ":gray-badge[oran uygun, ama karar UZAK DUR]" if p["uygun"] and uzak_dur else ":green-badge[oran uygun]" if p["uygun"] else ":orange-badge[oran dar]"
+        durum = ":blue-badge[son kapanışta çalıştı]" if p.get("calisti") or p.get("son_calisti") else ":blue-badge[gözlem]" if p["kod"] == "yakin" else ":gray-badge[oran uygun, ama karar UZAK DUR]" if p["uygun"] and uzak_dur else ":orange-badge[ilk satışta kazanç dar]" if p["uygun"] and p["ilk_dar"] else ":green-badge[oran uygun]" if p["uygun"] else ":orange-badge[oran dar]"
         st.markdown(f"**{p['ad']}** {durum}" + ("" if p["yakin"] else " :gray-badge[uzak]"))
         st.markdown(f"Giriş **{f(p['tetik'])}** · Stop **{f(p['stop'])}** (fiyat değerse çık)  \nHedefler **{f(p['h1'])}** ve **{f(p['h2'])}**" + (f" · üçüncü **{f(p['h3'])}**" if p.get("h3") else ""))
         ek = f"Kazanç/risk, masraf dahil: ilk hedefe 1:{s(max(p['ro1'], 0))}, iki hedefe yarı yarıya 1:{s(max(p['ro'], 0))}. Koşul gerçekleşmezse plan yoktur."
         if ol:
             ek += f" Yalnız uzaklığa bakan geçmiş paya göre 20 günde önce ilk hedef {y(ol['ust'])}, önce stop {y(ol['alt'])}."
         if p["lot"]:
-            ek += f" En çok {f(p['lot'])} {'lot' if pz['kod'] == 'bist' else 'adet'}; stop çalışırsa kayıp yaklaşık {f(round(p['en_cok_kayip']))} {pz['para']}."
+            ek += f" En çok {f(p['lot'])} {'lot' if pz['kod'] == 'bist' else 'adet'}; {f(p['giris_ust'])} fiyatından girilse bile stopta kayıp yaklaşık {f(round(p['en_cok_kayip']))} {pz['para']}."
         st.caption(ek)
 
 

@@ -13,6 +13,12 @@ UZAK_ATR, UZAK_YUZDE = 2.0, 0.06             # bundan uzaktaki alım yeri "bugü
 AD = {"yukari": "Kırılım", "cekilme": "Geri çekilme", "yakin": "Yakın geri çekilme"}
 
 
+def _oran(g: float, zk: float, h1: float, h2: float) -> float:
+    """Yarı yarıya satışta masraf dahil kazanç / risk."""
+    k = -float(net_getiri(g, zk))
+    return .5 * (float(net_getiri(g, h1)) + float(net_getiri(g, h2))) / k if k > 0 else 0.0
+
+
 def plan(kod: str, p: dict, fiyat: float, atr: float, sermaye: float = 100_000.0) -> dict:
     """teknik.planlar çıktısı -> ekranda gösterilecek plan. Kapanış şartlıdır; giriş ertesi açılıştır."""
     tetik = adima_yuvarla(p["giris"], 1 if kod == "yukari" else -1)
@@ -21,10 +27,13 @@ def plan(kod: str, p: dict, fiyat: float, atr: float, sermaye: float = 100_000.0
     giris = tetik + fiyat_adimi(tetik) if kod == "yukari" else tetik
     ust = giris + 0.5 * atr                                                        # bunun üstünde açılırsa kovalanmaz; ilk hedef yakınsa yolun yarısı sınırdır
     ust = max(giris, adima_yuvarla(min(ust, (giris + h1) / 2) if h1 > giris else ust, -1))
+    while ust > giris and _oran(ust, zk, h1, h2) < 1:                                # geç girişte kazanç yeri riskin altına inmesin: sınır oradan aşağı çekilir
+        ust = max(giris, adima_yuvarla(ust - fiyat_adimi(ust), -1))
     ka, k1, k2 = (float(net_getiri(giris, z)) for z in (zk, h1, h2))
+    ku = float(net_getiri(ust, zk))                                                  # izin verilen EN GEÇ girişteki kayıp: lot buna göre, %1 sözü her girişte tutar
     ro1, ro2 = k1 / -ka if ka < 0 else 0.0, 0.5 * (k1 + k2) / -ka if ka < 0 else 0.0
     uz = tetik / fiyat - 1
-    lot = max(0, min(math.floor(sermaye * RISK_PAY / (giris * -ka)), math.floor(sermaye * POZ_SINIR / giris))) if ka < 0 else 0
+    lot = max(0, min(math.floor(sermaye * RISK_PAY / (ust * -ku)), math.floor(sermaye * POZ_SINIR / ust))) if ku < 0 else 0
     neden = None
     if not zk < giris < h1:
         neden = "ilk hedef girişe çok yakın"
@@ -32,4 +41,4 @@ def plan(kod: str, p: dict, fiyat: float, atr: float, sermaye: float = 100_000.0
         neden = f"1 lira riske yalnız {max(ro2, 0):.1f} lira kazanç yeri var".replace(".", ",")
     yakin = abs(uz) <= UZAK_YUZDE and abs(tetik - fiyat) <= UZAK_ATR * atr
     return dict(kod=kod, ad=AD[kod], tetik=tetik, giris=giris, giris_ust=ust, stop=zk, h1=h1, h2=h2, ro1=ro1, ro=ro2, uygun=neden is None, neden=neden, yakin=yakin, uzaklik=uz,
-                kayip=ka, kazanc1=k1, kazanc2=k2, masraf=2 * KOMISYON + 2 * fiyat_adimi(giris) / giris, lot=lot, en_cok_kayip=lot * giris * -ka, sermaye=sermaye, h1_ara=bool(p.get("acik")))
+                kayip=ka, kazanc1=k1, kazanc2=k2, masraf=2 * KOMISYON + 2 * fiyat_adimi(giris) / giris, lot=lot, en_cok_kayip=lot * ust * -ku, ilk_dar=ro1 < 1, sermaye=sermaye, h1_ara=bool(p.get("acik")))
