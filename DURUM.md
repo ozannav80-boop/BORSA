@@ -389,10 +389,14 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
   Canlı defter sürümü "kurum-v2". RAPOR_39 v1 seviyeleriyle ölçüldü (`kurum_testi.v1`).
 - Ek ölçüm (PLAN.md 49, `olcum/kurum_ek.py`): benzer gün ihtimali GEÇMEDİ, ekranda yok. Haftalık mum ve 10/40 gün tutma AL kuralını düzeltmedi.
 
-# Otonom tur (22.12.2026, 08:40–): ayrıntısı LOOP_STATE.md'de
+# Otonom tur (22.12.2026, 08:40–15:55, bitti, 51 tur): ayrıntısı LOOP_STATE.md'de
 - Kapsam: `kurum/` artık ABD hisseleri, altın ve gümüşte de çalışır (`kurum/pazar.py`); Bugün sayfasında BIST 50 Teknik listesi (`kurum/liste.py`). ABD sınavı: RAPOR_43, hiçbiri geçmedi → GÖZLEM.
 - Veri: `veri.canli_gun` açılıştan önce son işlem gününü kaybetmiyor, önceki kapanış `chartPreviousClose`; `veri.bolunme_duzelt` kaynağa işlenmemiş bölünmeyi düzeltir; `olcum/analist_defteri._eksik_gun` akşam kaydını eksik günde kurtarır.
 - Temel: büyüme "son çeyrek" (yıllık değil); serbest nakit akışı çeyreklik tablodan (`temel_veri.serbest_nakit`), Yahoo özet alanı kullanılmaz; çelişen kâr/satış rakamı uyarılır.
 - Yorum: kısa ve uzun yorum aynı fiyatı ve aynı yeri söyler; hacim yönü tek kaynaktan (`yorum.hacim_soz`); formasyonlarda öncesinde trend, toplam eğim ve "hedef zaten görüldü" denetimi.
 - Yeni kalıcı testler: test_yorum_dogrulugu, test_plan_hesabi, test_kurum_temel_yorum, test_kurum_pazar.
 - Hacim: Yahoo'nun BIST günlük hacmi 2^30'da taşıyor (SASA, CANTE, HEKTS, ISCTR); `veri.hacim_duzelt` saatlik toplamla geri koyar. Eski ölçümler bu dört hissede bozuk hacimle yapıldı, yeniden koşulmadı.
+- Sermaye artırımı yarım işlenen 10 hisse (`veri.kaynak_duzelt`), taban/tavan yakınlığı (`kurum/anlik.py`), çöken hissede "veri yetersiz", destek kaybı bölgenin alt kenarında.
+- Göreli güç listede, defterde ve sayfada aynı hesap (temettüsü düzeltilmiş). Bugün listesi ile hisse sayfası aynı kararı verir; farklı çıkarsa hata vardır.
+- Son durum: 968 test geçti, 14 atlandı; 1.339 ve 1.668 analizlik iki taramada sorun 0. Karar kuralı, eşik ve seviye ağırlığı DEĞİŞMEDİ; GitHub'a gönderilmedi.
+- Sıradaki: `kurum_defteri.csv` ilk kez 22.12.2026 akşamı yazılacak; ertesi sabah 50 satır var mı bak.

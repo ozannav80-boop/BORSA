@@ -42,7 +42,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] G1 Bugünkü değişikliklerin kod incelemesi (hata avı)
 - [x] H5 Akşam görevini kopyada uçtan uca dene (bu akşamki kayıtlar için)
 - [x] H2 Olasılık ve TRADER ekranlarının metnini oku
-- [ ] D1 Son tam test, son tarama, özet
+- [x] D1 Son tam test, son tarama, özet
 
 ## Kayıtlar
 
@@ -351,3 +351,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Yeni test; bütün testler 968 geçti, 14 atlandı.
 - Sonraki 1 adım: D1: son tam test, son tarama, DURUM ve bellek güncelle, özet, DONE.
 - Durum: CONTINUE
+
+### Tur 51 (15:52)
+- Yapılan iş: Son denetim: tam test, iki geniş tarama, 23 ekran, Bugün listesi ile hisse sayfası uyumu ve akşam kaydı denemesi. DURUM.md ve bellek güncellendi.
+- Test/hata durumu: Bütün testler 968 geçti, 14 atlandı; 1.339 ve 1.668 analizde sorun 0; 23 ekran temiz; 18/18 hisse aynı karar; deneme kaydı 50/50; defterlerde silinen satır 0.
+- Sonraki 1 adım: Yok. Yarın sabah kurum_defteri.csv'de 50 satır var mı bakılacak.
+- Durum: DONE
