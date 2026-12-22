@@ -1,4 +1,5 @@
 """Motor BIST dışındaki pazarlarda da çalışır; BIST'in fiyat adımı ve masrafı değişmez."""
+import re
 from datetime import datetime
 
 import numpy as np
@@ -63,3 +64,19 @@ def test_metin_pazara_uygun(tur):
             assert "BIST" not in m and "100 kerede" not in m and a["karar"]["etiket"] in ("BEKLE", "GÖZLEM") and not a["bant"] and not a["senaryo"]["once"]
             assert s == "GRAM-ALTIN" or ("lira" not in m and " TL" not in m)
             assert s == "AAPL" or "hisse" not in m.lower(), [c for c in m.split(".") if "hisse" in c.lower()][:3]
+
+
+def test_abd_temel():
+    """ABD şirketi ABD emsalleriyle kıyaslanır; metinde lira, BIST ve enflasyon muhasebesi geçmez."""
+    from kurum import temel, temel_yorum
+    hep = temel.oku_abd()["hisseler"]
+    assert len(hep) >= 60
+    n = 0
+    for s in hep:
+        a = temel.analiz(s)
+        if a is None:
+            continue
+        n += 1
+        m = temel_yorum.kisa(a) + " " + " ".join(q["metin"] for q in temel_yorum.bolumler(a))
+        assert "ABD" in a["emsal"] and not re.search(r"lira|\bTL\b|BIST|nflasyon|\bnan\b|None", m), (s, m[:300])
+    assert n >= 60

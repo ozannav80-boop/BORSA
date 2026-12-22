@@ -142,6 +142,7 @@ def temel_tazele(yazdir=print) -> bool:
     if yas < TEMEL_GUN:
         return False
     T.main()
+    T.main(abd=True)
     yazdir("Temel veri yenilendi.")
     return True
 

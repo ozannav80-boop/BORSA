@@ -11,9 +11,12 @@ from datetime import date
 
 import numpy as np
 
-from kurum.temel_veri import DOSYA
+from kurum import pazar
+from kurum.temel_veri import DOSYA, DOSYA_ABD
 from risk.sektor import sektor
 
+SEKTOR_TR = {"Technology": "Teknoloji", "Financial Services": "Finans", "Healthcare": "Sağlık", "Consumer Cyclical": "Tüketim (dönemsel)", "Consumer Defensive": "Temel tüketim",
+             "Communication Services": "İletişim", "Industrials": "Sanayi", "Energy": "Enerji", "Utilities": "Elektrik ve su", "Basic Materials": "Hammadde", "Real Estate": "Gayrimenkul"}
 FIN = {"Banka", "Finans/Sigorta"}
 UCUZ, PAHALI = 0.15, -0.15
 REEL_ISKONTO, REEL_BUYUME = (0.08, 0.10, 0.12), (0.00, 0.02, 0.04)        # varsayım; ekranda varsayım diye yazılır
@@ -31,6 +34,10 @@ BANKALI_HOLDING = {"KCHOL.IS", "SAHOL.IS"}                                      
 
 def oku_dosya() -> dict:
     return json.loads(DOSYA.read_text(encoding="utf-8")) if DOSYA.exists() else {"tarih": None, "hisseler": {}}
+
+
+def oku_abd() -> dict:
+    return json.loads(DOSYA_ABD.read_text(encoding="utf-8")) if DOSYA_ABD.exists() else {"hisseler": {}}
 
 
 def _b(a, b):
@@ -85,8 +92,15 @@ def f_skor(h: dict) -> dict | None:
 
 def emsaller(sembol: str, hepsi: dict) -> tuple[dict, str]:
     """Aynı sektörden en az 3 başka hisse; yoksa finans dışı bütün BIST 50 (bankaysa yalnız finans)."""
-    sk = sektor(sembol)
     fin = olculer(hepsi[sembol])["finansal"]
+    if pazar.bul(sembol) == "abd":                                               # ABD: Yahoo'nun sektör adı
+        sy = hepsi[sembol].get("sektor_y")
+        ay = {s: h for s, h in hepsi.items() if s != sembol and sy and h.get("sektor_y") == sy}
+        if len(ay) >= 3:
+            return ay, f"{SEKTOR_TR.get(sy, sy)} ({len(ay)} büyük ABD şirketi)"
+        ge = {s: h for s, h in hepsi.items() if s != sembol and olculer(h)["finansal"] == fin}
+        return ge, f"büyük ABD şirketleri ({len(ge)})"
+    sk = sektor(sembol)
     ay = {s: h for s, h in hepsi.items() if s != sembol and sektor(s) == sk and sk != "Diğer"}
     if len(ay) >= 3:
         return ay, f"{sk} ({len(ay)} şirket)"
@@ -170,7 +184,9 @@ def _deger_adi(fark, dagnik, oranlar):
 
 def analiz(sembol: str, fiyat: float | None = None, dosya: dict | None = None) -> dict | None:
     """Bütün temel okuma. fiyat: güncel kapanış (çarpanlar ona göre yeniden ölçeklenir)."""
-    dosya = dosya or oku_dosya()
+    abd = pazar.bul(sembol) == "abd"
+    if dosya is None:
+        dosya = oku_abd() if abd else oku_dosya()
     hep = {s: h for s, h in dosya["hisseler"].items() if h.get("piyasa_degeri")}
     if sembol not in hep:
         return None
@@ -230,6 +246,6 @@ def analiz(sembol: str, fiyat: float | None = None, dosya: dict | None = None) -
     if yas > 10:
         uyari.append(f"Temel veri {yas} gün önce alındı.")
     sp = float(np.mean(sag)) if len(sag) >= 2 else None
-    return dict(sembol=sembol, ad=h.get("ad"), fiyat=fiyat, emsal=em_ad, dar_emsal=not em_ad.startswith("BIST 50"), satirlar=satir, gruplar=gp, saglik=sp, saglik_ad=None if sp is None else "güçlü" if sp >= 60 else "zayıf" if sp < 40 else "orta",
+    return dict(pazar=pazar.bul(sembol), sembol=sembol, ad=h.get("ad"), fiyat=fiyat, emsal=em_ad, dar_emsal=not em_ad.startswith(("BIST 50", "büyük ABD")), satirlar=satir, gruplar=gp, saglik=sp, saglik_ad=None if sp is None else "güçlü" if sp >= 60 else "zayıf" if sp < 40 else "orta",
                 bant=bant, orta_deger=ort, deger_fark=fark, deger_ad=_deger_adi(fark, dagnik, [b["fiyat"] / fiyat for b in bant]),
                 f_skor=fs, bilanco=bk, sonraki=h.get("sonraki"), hedef=hedef, nakit=nakit_duyarlilik(h, o), uyari=uyari, cekim=h["cekim"], finansal=o["finansal"], ham=h)

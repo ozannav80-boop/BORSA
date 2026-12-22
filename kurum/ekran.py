@@ -211,10 +211,22 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         _guven()
 
 
+@st.cache_data(ttl=86400, show_spinner="Şirket bilgisi alınıyor...")
+def _tek_temel(sembol: str) -> dict:
+    from kurum.temel_veri import topla
+    return topla(sembol)
+
+
 def temel_ekrani(sembol: str, fiyat: float) -> None:
     a = temel.analiz(sembol, fiyat)
+    if a is None and pazar.bul(sembol) == "abd":                                 # emsal listesinde olmayan ABD hissesi: kendi verisi o an alınır
+        try:
+            a = temel.analiz(sembol, fiyat, {"hisseler": {**temel.oku_abd()["hisseler"], sembol: _tek_temel(sembol)}})
+        except Exception:
+            a = None
+    pz = pazar.PAZAR[pazar.bul(sembol)]
     if a is None:
-        st.info("Bu hisse için temel veri yok. Temel analiz şu an yalnız BIST 50 hisselerini kapsıyor.")
+        st.info("Bu hisse için temel veri yok. Temel analiz BIST 50 hisselerini ve ABD hisselerini kapsıyor."  if pz["kod"] == "bist" else "Bu hisse için temel veri alınamadı; fon ya da yeni hisse olabilir.")
         return
     with st.container(border=True):
         st.markdown(f"#### {'Mali sağlık: ' + a['saglik_ad'] if a['saglik_ad'] else 'Mali sağlık notu yok'}")
@@ -228,7 +240,7 @@ def temel_ekrani(sembol: str, fiyat: float) -> None:
                  hide_index=True, column_config={"Emsaller arasındaki yeri": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f", help="100 en iyi, 0 en kötü. Borç ve fiyat oranlarında düşük olan iyidir.")}, alt="Şirketin mali ölçüleri ve emsal ortası")
     if len(a["bant"]) >= 2:
         st.markdown("##### Benzer şirketler gibi fiyatlansaydı")
-        st.dataframe(pd.DataFrame([{"Yöntem": b["ad"], "Fiyat (TL)": temel_yorum._yak(b["fiyat"]), "Bugüne göre": y(b["fiyat"] / a["fiyat"] - 1, 0, True), "Dayanak": b["nasil"]} for b in a["bant"]]), hide_index=True, alt="Emsal çarpanlarına göre fiyatlar")
+        st.dataframe(pd.DataFrame([{"Yöntem": b["ad"], f"Fiyat ({pz['para']})": temel_yorum._yak(b["fiyat"]), "Bugüne göre": y(b["fiyat"] / a["fiyat"] - 1, 0, True), "Dayanak": b["nasil"]} for b in a["bant"]]), hide_index=True, alt="Emsal çarpanlarına göre fiyatlar")
         st.caption("Hedef fiyat değildir. Sonuçlar birbirinden uzaksa hiçbirine güvenme.")
     if a["nakit"]:
         n = a["nakit"]

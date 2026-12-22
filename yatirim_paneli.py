@@ -6400,8 +6400,8 @@ def kurum_teknik(sembol, vturu, hist=None):
 
 def kurum_temel(sembol, vturu, fiyat):
     """KURUM motorunun temel ekranı: şirketin mali durumu, emsalleriyle. AL/SAT üretmez."""
-    if not bist_hisse(sembol, vturu):
-        st.info("Bu görünüm şimdilik yalnız Borsa İstanbul hisselerini kapsıyor.")
+    if vturu != "hisse":
+        st.info("Temel analiz şirketin bilançosuna bakar; altın, gümüş, döviz ve endekslerin bilançosu olmaz. Bunları etkileyenler Özet'te yazıyor.")
         return
     from kurum import ekran
     ekran.temel_ekrani(sembol, fiyat)
@@ -7082,12 +7082,15 @@ def eski_koc_ekrani(kv, mk, sembol, dtum, vturu, haber_ak=None):
                           sembol.replace(".IS", ""))
     renk = {_oz.KARAR_VAR: UI["poz"], _oz.KARAR_ONAY: "#F59E0B", _oz.KARAR_YOK: "#A5B4FC"}[r["karar"]]
 
+    def sade(m):                                           # motorun iç işareti ekrana sade Türkçe çıkar
+        return str(m).replace("[EKSIK VERİ] rejim hesaplanamadı.", "Bu varlıkta endeksle kıyas yapılmaz." if vturu != "hisse" else "Piyasa verisi alınamadı.").replace("[EKSIK VERİ] ", "Veri yok: ")
+
     def satirlar(liste):
         return "".join(f"<div style='padding:4px 0'><span style='color:#9CA3AF;display:inline-block;min-width:150px'>{_e(a)}</span>"
-                       f"{_e(m)}</div>" for a, m in liste)
+                       f"{_e(sade(m))}</div>" for a, m in liste)
 
     def madde(liste):
-        return "".join(f"<div style='padding:3px 0'>• {_e(m)}</div>" for m in liste)
+        return "".join(f"<div style='padding:3px 0'>• {_e(sade(m))}</div>" for m in liste)
 
     with st.container(border=True):
         st.markdown(f"<div style='color:#9CA3AF;font-size:.8rem'>1 · TRADER KARARI</div>"

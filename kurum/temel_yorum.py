@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from kurum import pazar
 from kurum.bicim import f, s, y
 
 GRUP = {"kalite": "kârlılık", "borc": "borç durumu", "buyume": "büyüme", "deger": "fiyatın ucuzluğu"}
@@ -40,6 +41,7 @@ def _deger(a: dict) -> str:
             "belirsiz": "Değerleme yöntemleri farklı şeyler söylüyor; ucuz ya da pahalı demek doğru olmaz.", None: "Fiyatının ucuz mu pahalı mı olduğunu söyleyecek kadar veri yok."}[a["deger_ad"]]
 
 
+@pazar.metin
 def kisa(a: dict) -> str:
     """Yaklaşık 20 saniye: sağlık, en iyi ve en zayıf yan, değer, son bilanço, en önemli uyarı."""
     n = a["sembol"].replace(".IS", "")
@@ -67,6 +69,7 @@ def kisa(a: dict) -> str:
     return " ".join(m)
 
 
+@pazar.metin
 def bolumler(a: dict) -> list[dict]:
     out = []
 
@@ -79,7 +82,7 @@ def bolumler(a: dict) -> list[dict]:
     ekle("Para kazanma gücü", [r["deger"] is not None and f"Ortakların 100 lirasıyla yılda {s(100 * r['deger'], 0)} lira {'kâr ediyor' if r['deger'] > 0 else 'sonuç üretiyor, yani zarar ediyor'}" + (f"; emsalde {s(100 * r['emsal'], 0)} lira." if r["emsal"] is not None else "."),
                                nm["deger"] is not None and f"Satışının {y(nm['deger'], 1)} kadarı net {'kâra' if nm['deger'] >= 0 else 'zarara'} dönüyor.",
                                fm["deger"] is not None and fm["emsal"] is not None and f"Ana işinin kârlılığı (FAVÖK marjı) {y(fm['deger'], 1)}, emsalde {y(fm['emsal'], 1)}.",
-                               "Yüksek enflasyonda kârlılık rakamları olduğundan yüksek görünebilir; bu yüzden emsalle karşılaştırmak daha doğru." if r["deger"] is not None else ""])
+                               "Yüksek enflasyonda kârlılık rakamları olduğundan yüksek görünebilir; bu yüzden emsalle karşılaştırmak daha doğru." if r["deger"] is not None and a["pazar"] == "bist" else ""])
     if a["finansal"]:
         ekle("Borç", ["Banka ve finans şirketinde borç, işin hammaddesidir; sanayi şirketinin borç ölçüleri burada kullanılmadı."])
     else:
@@ -87,7 +90,7 @@ def bolumler(a: dict) -> list[dict]:
         ekle("Borç", [nb is not None and ("Nakdi borcundan fazla; borç baskısı yok." if nb <= 0 else f"Net borcu, ana işinden kazandığı yıllık paranın (FAVÖK) {s(nb)} katı: {'rahat' if nb < 1.5 else 'yönetilebilir' if nb <= 3 else 'yüksek'}."),
                       fk is not None and (f"Faaliyet kârı faiz giderini {s(fk)} kez karşılıyor." if fk >= 1 else "Faaliyet kârı faiz giderine yetmiyor.")])
     gb, kb = _v("gelir_buyume", a)["deger"], _v("kar_buyume", a)["deger"]
-    ekle("Büyüme", [gb is not None and f"Satışlar bir yılda {_degisim(gb)}.", kb is not None and f"Kâr {_degisim(kb)}.", (gb is not None or kb is not None) and "Enflasyon muhasebesi yıllar arası karşılaştırmayı bozabilir; bu rakamlara tek başına güvenme."])
+    ekle("Büyüme", [gb is not None and f"Satışlar bir yılda {_degisim(gb)}.", kb is not None and f"Kâr {_degisim(kb)}.", a["pazar"] == "bist" and (gb is not None or kb is not None) and "Enflasyon muhasebesi yıllar arası karşılaştırmayı bozabilir; bu rakamlara tek başına güvenme."])
     if a["f_skor"]:
         q = a["f_skor"]
         ek = [TERS[k] for k, v in q["maddeler"].items() if not v]
@@ -96,7 +99,7 @@ def bolumler(a: dict) -> list[dict]:
     h = a["hedef"]
     if h:
         ekle("Analist beklentisi", [f"{h['n']} analistin hedef ortalaması {_yak(h['ort'])} (en düşük {_yak(h['alt'])}, en yüksek {_yak(h['ust'])}); bugünkü fiyata göre {y(h['fark'], 0, True)}." if h["alt"] and h["ust"] else f"{h['n']} analistin hedef ortalaması {_yak(h['ort'])}.",
-                                    "Hedefler yüksek enflasyon nedeniyle çoğu zaman yukarıdadır ve sık değişir; tek başına alım nedeni değildir."])
+                                    "Hedefler yüksek enflasyon nedeniyle çoğu zaman yukarıdadır ve sık değişir; tek başına alım nedeni değildir." if a["pazar"] == "bist" else "Hedefler sık değişir ve çoğu zaman iyimserdir; tek başına alım nedeni değildir."])
     b = a["bilanco"]
     if b:
         ekle("Bilanço karnesi", [f"Beklenti bilinen son {b['n']} açıklamanın {b['ustunde']} tanesinde kâr beklentiyi aştı.", f"Son açıklama {_tarih(b['son']['tarih'])}: beklenen {f(b['son']['beklenen'])}, gelen {f(b['son']['gerceklesen'])} (hisse başı kâr).",

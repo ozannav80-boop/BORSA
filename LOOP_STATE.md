@@ -16,8 +16,8 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] A2 Yorum ve ekran metinlerindeki "TL / lira / BIST 100 / BIST 50" sözleri pazara göre
 - [x] A3 ABD hisselerinde Teknik ekranını aç (kıyas S&P 500); "bu kurallar BIST'te sınandı" uyarısı
 - [x] A4 Ons ve gram altında, gümüşte Teknik ekranını aç (hacimsiz ve endekssiz çalışma)
-- [ ] A5 Altında eski koçun "[EKSIK VERİ] rejim hesaplanamadı" yazısı sade Türkçe olsun
-- [ ] A6 ABD hisselerinde Temel: en azından sade şirket özeti (emsalsiz)
+- [x] A5 Altında eski koçun "[EKSIK VERİ] rejim hesaplanamadı" yazısı sade Türkçe olsun
+- [x] A6 ABD hisselerinde Temel: en azından sade şirket özeti (emsalsiz)
 - [ ] B1 Araçlar, TRADER ve Bugün ekranlarını gerçek veriyle tara
 - [ ] B2 BIST 50'nin tamamında Özet ekranını aç, hata ve bozuk yazı ara
 - [ ] B3 Grafiği farklı hisselerde gözle denetle (yeni dip, zirve, düşük fiyatlı, yüksek fiyatlı)
@@ -51,4 +51,16 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Teknik ekranı ABD hisselerinde (kıyas S&P 500) ve altın/gümüşte açıldı; yanlış saatlik uyarı giderildi; oranı dar senaryo grafikte 'oran dar' diye yazıyor.
 - Test/hata durumu: 7 varlık gerçek veriyle açıldı, çökme yok; 89 test geçti; AAPL gözle görüldü.
 - Sonraki 1 adım: A5: altında eski koçun '[EKSIK VERİ] rejim hesaplanamadı' yazısını sadeleştir.
+- Durum: CONTINUE
+
+### Tur 4 (08:47)
+- Yapılan iş: Eski koçtaki '[EKSIK VERİ]' işaretleri ekrana sade Türkçe çıkıyor; motor ve testler değişmedi.
+- Test/hata durumu: Ons altın ve AAPL Analiz ekranı temiz; ilgili testler geçti.
+- Sonraki 1 adım: A6: ABD hisselerinde Temel görünümüne sade şirket özeti.
+- Durum: CONTINUE
+
+### Tur 5 (08:53)
+- Yapılan iş: ABD hisselerinde Temel açıldı: 80 büyük ABD şirketiyle emsal kıyası; listede olmayan hisse o an çekiliyor; altında neden olmadığı yazıyor.
+- Test/hata durumu: Tam test 930 geçti, 14 atlandı; BIST çıktısı birebir aynı.
+- Sonraki 1 adım: B1: Araçlar (11 alt ekran), TRADER ve Bugün ekranlarını gerçek veriyle tara.
 - Durum: CONTINUE
