@@ -434,3 +434,12 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
   en geç giriş kazanç/risk 1'in altına inecek kadar yukarı çıkmaz (28), ilk satışı girişe çok yakın planlar "ilk satışta kazanç dar" yazar (39), stopun ya da destek kaybının altındaki fiyata "ilk uyarı" denmez (16+),
   UZAK DUR'da yorum alım yeri vermez (14), kazancı riskine değen plan yokken "kırılımı bekle" denmez (22). Test: `test_plan_ile_yorum_celismez`.
 - Açık soru: planların 77/188'inde stop bir destek ya da direnç bölgesinin içinde (fiyat değip dönebilir). Kartta yazıyor; stopun yerini değiştirmek yeni ön kayıt ve ölçüm ister.
+
+## 22.12.2026 · Çelişkilerin kökten çözümü: tek anlam listesi, cümle denetçisi, akşam taraması (kullanıcı onayıyla)
+- `kurum/anlam.py` → `a["anlam"]`: ilk uyarı, stop, destek kaybı, yakın destek, görüş, duruş, planlar, sert gün, satışın hali yalnız burada kararlaştırılır; metin modülleri buradan okur.
+- `kurum/cumle.py`: iddiaları ham fiyatla ayrıca hesaplar; tutmayan cümle ekrana çıkmaz, `a["cumle_hatasi"]` listesine yazılır. `anlam.py`'yi bilerek kullanmaz.
+- `kurum/denetim.py`: akşam görevi 50 hissenin bütün metinlerini denetler, sonucu `kurum_liste.json` "denetim" alanına yazar; Bugün sayfası gösterir. Denetim çökerse liste ve defter yine yazılır.
+- Ekleme kuralı CLAUDE.md'de; `tests/test_anlam.py` metin modülünde ayrı eşik kurulmasını engeller.
+- Bu işte bulunup düzeltilenler: ara desteğin altındaki sıradaki destek atlanıyordu (ASELS, MGROS), UZAK DUR'da olmayan planın stopuna bağlı uzak uyarı (GUBRF), sert düşüşte "satışın hızı kesilmiş" (ASTOR; 40 cümlenin 19'u), kendi fiyatını "kırdı" (CCOLA).
+- Analistin 16 kapanış grafiği: kapanış 24/24, gösterge 152/152, seviye 13/15 (rastgele %71). Karar kuralı, planların giriş, stop, hedef ve oranı DEĞİŞMEDİ.
+- KURUM canlı defteri ilk kez yazıldı: 50 satır (40 UZAK DUR, 10 BEKLE).

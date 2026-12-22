@@ -9,18 +9,14 @@ from datetime import date
 
 import numpy as np
 
-from kurum import pazar, yorum
+from kurum import cumle, pazar, yorum
 from kurum.bicim import bolge, f, s, y
 
 SURE = 20                                                                       # olcum/kurum_testi.SURE ile aynı (tests/test_kurum_islem_plani.py denetler)
 
 
 def planlar(a: dict) -> list[dict]:
-    """Kazancı riskine değen planlar, bugünkü fiyata yakından uzağa. UZAK DUR'da plan yoktur."""
-    if not a["gecerli"] or a["karar"]["karar"] == "UZAK DUR":
-        return []
-    sn = a["senaryo"]
-    return sorted((p for p in (sn.get("yakin"), sn["cekilme"], sn["kirilim"]) if p and p["uygun"]), key=lambda p: (not p.get("calisti"), abs(p["uzaklik"])))
+    return a["anlam"]["planlar"] if a["gecerli"] else []
 
 
 def _sart(p: dict) -> str:
@@ -41,36 +37,21 @@ def _bilanco(tarih: date | None, bugun: date) -> str:
 
 
 @pazar.metin
+@cumle.dogrula
 def dikkat(a: dict) -> list[tuple[float, str]]:
     """Dikkat fiyatları ve anlamları, yukarıdan aşağı. Aynı fiyatın anlamları birleşir."""
     if not a["gecerli"]:
         return []
     out: dict[float, list[str]] = {}
-
-    def ekle(v, m):
-        if v is not None and m not in out.setdefault(round(float(v), 4), []):
-            out[round(float(v), 4)].append(m)
-    pl = planlar(a)
-    for p in pl:
-        ad = p["ad"].lower()
-        ekle(p["tetik"], f"{ad} planının {'şart' if p['kod'] == 'yukari' else 'bekleme'} fiyatı")
-        ekle(p["h1"], f"{ad}: ilk yarının satış yeri")
-        ekle(p["h2"], f"{ad}: kalanın satış yeri")
-        ekle(p["stop"], f"{ad} planının stopu (değerse çık)")
-    dn, asg, ge = next((q for q in (a["birincil"], a["ikincil"]) if q and q["yon"] < 0), None), a["senaryo"]["asagi"], a["gecersizlik"]
-    if dn:
-        ekle(dn["tetik"], "altında günlük kapanışta tablo bozulur" if any(p["kod"] != "yukari" and dn["tetik"] < p["stop"] - 1e-9 for p in pl) or (asg and dn["tetik"] < asg["kayip"] - 1e-9) else "altında günlük kapanış ilk uyarı")
-    if asg:
-        ekle(asg["kayip"], f"altında günlük kapanışta {bolge(asg['bolge'])} desteği kaybedilmiş sayılır")
-    if ge:
-        ekle(ge["fiyat"], f"{'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanışta ana görüş {ge['fiil']}")
-    tb = a.get("yeni_taban")
-    if tb:
-        ekle(tb["alt"], "altında günlük kapanışta yeni taban bozulur")
+    for v, _, m in a["anlam"]["roller"]:
+        l = out.setdefault(round(v, 4), [])
+        if m not in l:
+            l.append(m)
     return [(v, "; ".join(m)) for v, m in sorted(out.items(), reverse=True)]
 
 
 @pazar.metin
+@cumle.dogrula
 def adimlar(a: dict, bilanco: date | None = None, bugun: date | None = None, bilancolu: bool = True) -> list[tuple[str, list[str]]]:
     """[(başlık, satırlar)]. bilanco: sıradaki tahminî bilanço günü; bilancolu=False altın ve gümüş içindir."""
     if not a["gecerli"]:
@@ -80,10 +61,10 @@ def adimlar(a: dict, bilanco: date | None = None, bugun: date | None = None, bil
     bl = [("Bilanço", [_bilanco(bilanco, bugun)])] if bilancolu else []
     yer = f" Bugünkü fiyattan ilk dirence {y(an['kazanc'], 1)} yer, aşağıda {y(an['kayip'], 1)} risk var." if an else ""
     if not pl:
-        dn = next((q for q in (a["birincil"], a["ikincil"]) if q and q["yon"] < 0), None)
+        dn = a["anlam"]["asagi"]
         uzak = k["karar"] == "UZAK DUR"
         ne = [f"{f(ge['fiyat'])} üstünde günlük kapanış ana görüşü " + ("değiştirir." if ge["doner"] else f"yumuşatır; ana yönün dönmesi için 200 günlük ortalama ({f(yorum.sn_fiyat(a['okuma']['ort']['S200']))}) da aşılmalı.")] if ge and ge["yon"] > 0 else ["Kazancı riskine değen bir alım yeri oluşursa burada yazar."]
-        el = [f"{f(dn['tetik'])} altında günlük kapanış risk artışıdır" + (f"; sonraki destek {f(dn['hedef'][0])}." if dn["hedef"] else "; altında kayıtlı destek yok.")] if dn else []
+        el = [f"{f(dn['fiyat'])} altında günlük kapanış risk artışıdır" + (f"; sonraki destek {f(dn['hedef'])}." if dn["hedef"] is not None else "; altında kayıtlı destek yok.")] if dn else []
         return [("Şimdi", [f"Yeni alım yok: {k['neden']}." if uzak else f"Bekle: kazancı riskine değen bir plan yok.{yer}"]), ("Ne olursa yeniden bakılır?", ne)] + ([("Elinde varsa", el)] if el else []) + bl
     calisan = [p for p in pl if p.get("calisti") or p.get("son_calisti")]
     ad = lambda p: f"**{p['ad']}{'' if p['yakin'] else ' (uzak)'}:**"

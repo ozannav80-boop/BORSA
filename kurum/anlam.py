@@ -1,0 +1,110 @@
+"""Anlam listesi: hesaplanan fiyatların ve durumların NE DEMEK olduğu yalnız burada kararlaştırılır.
+
+Kısa yorum, uzun anlatım, sorular, işlem planı kartı ve ekran bu nesneyi (a["anlam"]) okur; kendi eşiği ya da kendi kararı yoktur.
+Aynı soruya iki yerde iki cevap verilmesin diye vardır (22.12.2026 okuması). tests/test_anlam.py metin modüllerinde ayrı eşik kurulmasını engeller.
+"""
+from __future__ import annotations
+
+from kurum.bicim import bolge, f
+from kurum.teknik import UZAMA_ATR
+
+YAKIN = 2.5               # ATR: "yakın destek / direnç" bundan yakın olandır
+DIBINDE = 0.75            # ATR: "hemen altında / hemen üstünde / arasında sıkışık"
+BUYUK_GUN = 1.2           # ATR: günün kendisi haberdir
+BUYUK_HACIM = 2.5         # olağanın katı: söylenmeden geçilmez
+TAZE_GUN, TUTMADI_GUN = 3, 10   # yapı kırılımı bu kadar gün "yeni", bu kadar gün "tutmadı" diye anılır
+UZAMA = (1.5, UZAMA_ATR)   # ATR: 20 günlük ortalamadan uzaklık; üst sınır karar kuralındakiyle aynıdır
+EPS = 1e-9
+
+SOZ = {"ilk_uyari": "kapanış ilk uyarı olur", "destek_kaybi": "kapanışta risk artar", "bozulma": "kapanışta tablo bozulur"}
+KART_SOZ = {"ilk_uyari": "altında günlük kapanış ilk uyarı", "destek_kaybi": "altında günlük kapanış ilk uyarı", "bozulma": "altında günlük kapanışta tablo bozulur"}
+
+
+def planlar(a: dict) -> list[dict]:
+    """Söylenebilecek planlar: kazancı riskine değen, bugünkü fiyata yakından uzağa. UZAK DUR'da plan yoktur; hiçbir metin alım yeri veremez."""
+    if a["karar"]["karar"] == "UZAK DUR":
+        return []
+    sn = a["senaryo"]
+    return sorted((p for p in (sn.get("yakin"), sn["cekilme"], sn["kirilim"]) if p and p["uygun"]), key=lambda p: (not p.get("calisti"), abs(p["uzaklik"])))
+
+
+def _gun(a: dict) -> float:
+    c = a["x"]["Close"]
+    return float(c.iloc[-1] / c.iloc[-2] - 1) if abs(c.iloc[-1] - c.iloc[-2]) >= BUYUK_GUN * a["okuma"]["atr"] else 0.0
+
+
+def _olay(a: dict) -> dict | None:
+    """Son yapı kırılımı ve bugünkü hali. hal: gecerli / tutmadi (fiyat geri döndü) / yeniden (dönmüştü, yeniden geçti) / bitti."""
+    e = a["yapi"]["gunluk"]["son"]
+    if not e:
+        return None
+    otede = (a["fiyat"] - e["seviye"]) * e["yon"] > 0
+    hal = ("yeniden" if otede else "tutmadi") if e["basarisiz"] else "gecerli" if e["gecerli"] else "bitti"
+    return dict(seviye=e["seviye"], yon=e["yon"], hal=hal, hacim=e["hacim"], taze=e["gun_once"] <= TAZE_GUN and hal == "gecerli" and f(e["seviye"]) != f(a["fiyat"]), anilir=e["gun_once"] <= TUTMADI_GUN and hal in ("tutmadi", "yeniden"))
+
+
+def _satis(a: dict, gun: float) -> str:
+    """Düşen hissede satışın hali: 'sertlesti' / 'suruyor' / 'yavas'. 'Hızı kesilmiş' ancak momentum da öyle diyorsa (ASTOR 22.12.2026: iki gün %10 düşerken öyle yazıyordu)."""
+    m = a["momentum"]
+    return "sertlesti" if gun < 0 else "suruyor" if m["oy"] < -.25 and m["degisim"] == "hızlanıyor" else "yavas"
+
+
+def _asagi(a: dict, pl: list[dict]) -> dict | None:
+    """Aşağıda ilk söylenecek fiyat ve rolü. 'İlk uyarı' ancak gerçekten ilkse: hiçbir plan stopunun ve desteğin kaybının altında olamaz."""
+    dn, asg = next((q for q in (a["birincil"], a["ikincil"]) if q and q["yon"] < 0), None), a["senaryo"]["asagi"]
+    if not dn:
+        return None
+    gec = any(p["kod"] != "yukari" and dn["tetik"] < p["stop"] - EPS for p in pl) or bool(asg and dn["tetik"] < asg["kayip"] - EPS)
+    rol = "bozulma" if gec else "destek_kaybi" if asg and abs(dn["tetik"] - asg["kayip"]) < EPS else "ilk_uyari"
+    return dict(fiyat=dn["tetik"], rol=rol, hedef=dn["hedef"][0] if dn["hedef"] else None, uzak=dn["uzak"], bosluk=dn["bosluk"])
+
+
+def _durus(a: dict, pl: list[dict]) -> str:
+    k, o, sn = a["karar"], a["okuma"], a["senaryo"]
+    eksik = k.get("eksik") or [""]
+    if k["karar"] == "AL":
+        return "al"
+    if k["karar"] == "UZAK DUR":
+        return "uzak_zayif" if k["neden"].startswith("hisse") else "uzak_yon"
+    if "uzaklaştı" in eksik[0]:
+        return "kovalama"
+    if any(p["kod"] == "cekilme" and p["yakin"] for p in pl):
+        return "alim_bekle"
+    if "güçlü üçte birde" in " ".join(eksik) and o["ana"] > 0 and not sn["cekilme"]:
+        return "guclu_degil"
+    if any(p["kod"] == "yukari" for p in pl):
+        return "kirilim_bekle"
+    return "bekle" if pl else "plan_yok"
+
+
+def _roller(a: dict, pl: list[dict], asagi: dict | None) -> list[tuple[float, str, str]]:
+    """[(fiyat, rol, ne demek)], yukarıdan aşağı. Aynı fiyat birden çok rol taşıyabilir."""
+    out: list[tuple[float, str, str]] = []
+    for p in pl:
+        ad = p["ad"].lower()
+        out += [(p["tetik"], "sart", f"{ad} planının {'şart' if p['kod'] == 'yukari' else 'bekleme'} fiyatı"), (p["h1"], "satis1", f"{ad}: ilk yarının satış yeri"),
+                (p["h2"], "satis2", f"{ad}: kalanın satış yeri"), (p["stop"], "stop", f"{ad} planının stopu (değerse çık)")]
+    asg, ge, tb = a["senaryo"]["asagi"], a["gecersizlik"], a.get("yeni_taban")
+    if asagi:
+        out.append((asagi["fiyat"], asagi["rol"], KART_SOZ[asagi["rol"]]))
+    if asg:
+        out.append((asg["kayip"], "kayip", f"altında günlük kapanışta {bolge(asg['bolge'])} desteği kaybedilmiş sayılır"))
+    if ge:
+        out.append((ge["fiyat"], "gorus", f"{'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanışta ana görüş {ge['fiil']}"))
+    if tb:
+        out.append((tb["alt"], "taban", "altında günlük kapanışta yeni taban bozulur"))
+    return sorted(((float(v), r, m) for v, r, m in out), key=lambda q: -q[0])
+
+
+def kur(a: dict) -> dict:
+    sv, fy, at, pl = a["seviyeler"], a["fiyat"], a["okuma"]["atr"], planlar(a)
+    dr, ds = sv["direnc"], sv["destek"]
+    r1, r2, d1 = dr[0] if dr else None, dr[1] if len(dr) > 1 else None, ds[0] if ds else None
+    ur, ud = r1 is not None and r1["alt"] - fy <= DIBINDE * at, d1 is not None and fy - d1["ust"] <= DIBINDE * at
+    asagi, hk = _asagi(a, pl), a["okuma"]["hacim"]
+    gun = _gun(a)
+    return dict(planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
+                ilk_direnc=r1, ikinci_direnc=r2, ilk_destek=d1, yakin_destek=d1 if d1 and fy - d1["ust"] <= YAKIN * at else None,
+                uzama="cok" if a["okuma"]["uzama"] > UZAMA[1] else "biraz" if a["okuma"]["uzama"] > UZAMA[0] else "yok",
+                yer="arada" if ur and ud else "direnc" if ur else "destek" if ud else "bos", asagi=asagi, gorus=a["gecersizlik"], durus=_durus(a, pl), roller=_roller(a, pl, asagi),
+                alim=next((p for p in pl if p["kod"] == "cekilme" and p["yakin"] and not p.get("calisti") and a["okuma"]["ana"] >= 0), None), izle=next((p for p in pl if p["kod"] == "yakin"), None))

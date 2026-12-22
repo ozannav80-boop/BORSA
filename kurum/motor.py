@@ -11,7 +11,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from kurum import bolgeler, formasyon, gucler, olasilik, piyasa, rejim, risk, seviye, teknik, veri_motoru, yapi, zaman
+from kurum import anlam, bolgeler, formasyon, gucler, olasilik, piyasa, rejim, risk, seviye, teknik, veri_motoru, yapi, zaman
 from kurum import karar as KR
 from enstruman import profil
 from kurum import pazar
@@ -91,13 +91,18 @@ def _islem(x: pd.DataFrame, fiyat: float, bist: bool, sembol: str) -> dict:
     return out
 
 
+ERKEN = 0.3                                                                      # ATR: bundan yakın desteğin kaybı günlük oynamadır, uyarı sayılmaz
+
+
 def _anlik(a: dict) -> dict | None:
     """Bugünkü fiyattan alınsaydı: ilk dirence kadar kazanç yeri, bozulma fiyatına kadar kayıp."""
     dr, f = next((b for b in a["seviyeler"]["direnc"] if b["sinif"] >= 1), None), a["fiyat"]
     asg = next((q for q in (a["birincil"], a["ikincil"]) if q and q["yon"] < 0), None)
     if not dr or not asg or asg["tetik"] >= f:
         return None
-    st = asg["tetik"]                                                             # yorumdaki ilk uyarı yeri: tek ve aynı fiyat
+    st, at = asg["tetik"], a["okuma"]["atr"]                                      # yorumdaki ilk uyarı yeri: tek ve aynı fiyat
+    if f - st < .6 * at:                                                          # uyarı çok yakınsa riski küçük göstermesin: bir sonraki destek, yoksa bir günlük oynama
+        st = next((b["alt"] for b in a["seviyeler"]["destek"] if f - b["alt"] >= .6 * at), veri_motoru.adima_yuvarla(f - at, -1))
     return dict(kazanc=dr["alt"] / f - 1, kayip=1 - st / f, hedef=dr["alt"], stop=st, oran=max(0.0, dr["alt"] - f) / (f - st))
 
 
@@ -116,13 +121,14 @@ def _senaryolar(a: dict) -> dict:
     asagi = None
     if ds:
         # tek "bozulma" fiyatı: bu desteğe kurulan geri çekilme planının stopu ile aynıdır
-        kayip = min(ds[0]["alt"], pl["cekilme"]["stop"]) if "cekilme" in pl else ds[0]["alt"]
+        # UZAK DUR'da plan yoktur, stop da yoktur: destek kendi alt kenarında kaybedilir (GUBRF 22.12.2026: 244,30 yerine %11 aşağıdaki 232,60 yazıyordu)
+        kayip = min(ds[0]["alt"], pl["cekilme"]["stop"]) if "cekilme" in pl and a["karar"]["karar"] != "UZAK DUR" else ds[0]["alt"]
         alt = [b for b in sv["destek"] if b["ust"] < ds[0]["alt"] - .5 * at]
         erken = bool(alt and alt[0]["ust"] > kayip - .75 * at)                       # stopun hemen altında başka destek var: ilk uyarı bölgenin alt kenarı
         kayip = ds[0]["alt"] if erken else kayip
         # fiyat ile asıl destek arasındaki en yakın ara destek: ilk uyarı orada verilir, uzak desteğe atlanmaz
-        ara = next((b for b in sv["destek"] if b["sinif"] == 0 and b["ust"] <= f and f - b["alt"] >= .6 * at and b["alt"] > ds[0]["ust"] + .25 * at), None)
-        asagi = dict(kayip=kayip, uyari=erken, bolge=ds[0], sonraki=alt[0] if alt else None, ara=ara)
+        ara = next((b for b in sv["destek"] if b["sinif"] == 0 and b["ust"] <= f and f - b["alt"] >= ERKEN * at and b["alt"] > ds[0]["ust"] + .25 * at), None)
+        asagi = dict(kayip=kayip, uyari=erken, bolge=ds[0], sonraki=alt[0] if alt else next((b for b in sv["destek"] if b["ust"] < kayip - 1e-9), None), ara=ara)      # hemen alttaki yer de destektir (EUPWR 16.11.2026: 30,26 altında 30)
     neden = []
     if a["karar"]["karar"] != "AL":
         if dr and ds:
@@ -194,10 +200,11 @@ def _yollar(a: dict) -> tuple[dict | None, dict | None, dict]:
     sn, f, at, k = a["senaryo"], a["fiyat"], a["okuma"]["atr"], a["karar"]
     ck, kr, asg, ge = sn["cekilme"], sn["kirilim"], sn["asagi"], a["gecersizlik"]
     ab = asg and asg["ara"]
-    at_, ah = (ab["alt"], asg["bolge"]["ust"]) if ab else (asg["kayip"], asg["sonraki"]["ust"] if asg["sonraki"] else None) if asg else (None, None)
+    # ara desteğin altında önce GERÇEK sıradaki destek söylenir; asıl desteğe atlanmaz (ASELS 16.03.2026: 300,75 altında 295 vardı, 223,40 yazıyordu)
+    at_, ah = (ab["alt"], next((b["ust"] for b in a["seviyeler"]["destek"] if b["ust"] < ab["alt"] - 1e-9), asg["bolge"]["ust"])) if ab else (asg["kayip"], asg["sonraki"]["ust"] if asg["sonraki"] else None) if asg else (None, None)
     asa = asg and _yol(-1, "asagi", "Destek kaybı", f"{F(at_)} altında günlük kapanış", at_, [ah], ge["fiyat"] if ge and ge["yon"] > 0 else (kr or {}).get("tetik"), 1)
     if not asa:                                                                 # altta orta ya da güçlü destek yok: ara destek, o da yoksa son 20 günün dibi
-        zy = next((b for b in a["seviyeler"]["destek"] if f - b["alt"] >= .6 * at), None)
+        zy = next((b for b in a["seviyeler"]["destek"] if f - b["alt"] >= ERKEN * at), None)
         t_ = zy["alt"] if zy else veri_motoru.adima_yuvarla(min(float(a["x"]["Low"].tail(20).min()), f), -1)
         sr_ = next((b["ust"] for b in a["seviyeler"]["destek"] if b["ust"] < t_), None)
         asa = _yol(-1, "asagi", "Destek kaybı", f"{F(t_)} altında günlük kapanış", t_, [sr_], ge["fiyat"] if ge and ge["yon"] > 0 else (kr or {}).get("tetik"), 1)
@@ -386,4 +393,5 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
         cal = yk["son_calisti"]
         a["yollar"]["yakin"] = _yol(1, "calisan" if cal else "cekilme", yk["ad"], f"ertesi açılış {F(yk['giris_ust'])} üstünde değilse" if cal else f"{F(yk['tetik'])} civarına inip o gün yükselerek kapanış", yk["tetik"], [yk["h1"], yk["h2"]], yk["stop"], -1, yk)
     a["anlik"] = _anlik(a)
+    a["anlam"] = anlam.kur(a)                                                    # bütün metinler anlamı buradan okur
     return a

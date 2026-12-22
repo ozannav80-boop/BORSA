@@ -26,6 +26,11 @@ def yaz(analizler: list[dict], dosya: Path = DOSYA) -> dict:
     if not k:
         return {}
     d = dict(tarih=f"{max(a['tarih'] for a in analizler if a['gecerli']):%Y-%m-%d}", yazildi=f"{datetime.now():%Y-%m-%d %H:%M}", kararlar=sorted(k, key=lambda z: (SIRA.index(z["etiket"]), z["sembol"])))
+    try:                                                                       # denetim çökse de liste yazılır
+        from kurum import denetim
+        d["denetim"] = denetim.tara(analizler)
+    except Exception as h:
+        d["denetim"] = dict(hata=type(h).__name__)
     Path(dosya).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
     return d
 

@@ -1,0 +1,162 @@
+"""Cümle denetçisi: metindeki iddiaları HAM fiyatla karşılaştırır. Tutmayan cümle ekrana çıkmaz, a["cumle_hatasi"] listesine yazılır.
+
+Anlam listesini (kurum/anlam.py) bilerek KULLANMAZ: aynı hatayı iki yerde birden yapmamak için iddiayı mumlardan, seviyelerden ve planlardan kendisi hesaplar.
+Yeni bir iddia yazan herkes buraya kuralını da ekler (CLAUDE.md "Ekleme kuralı").
+"""
+from __future__ import annotations
+
+import re
+from functools import wraps
+from typing import Callable
+
+N = r"(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)"
+BOL = re.compile(r"(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ0-9“\"'*])")
+PAY = 0.006                                                                     # yazılan sayı yuvarlanmıştır
+
+
+def sayi(m: str) -> float:
+    return float(m.replace(".", "").replace(",", "."))
+
+
+class _Ham:
+    """İddiaların karşılaştırıldığı ham veriler."""
+
+    def __init__(self, a: dict):
+        x, self.a = a["x"], a
+        self.c, self.o, self.v = x["Close"], a["okuma"], x["Volume"]
+        self.f, self.at = float(self.c.iloc[-1]), a["okuma"]["atr"]
+        self.ds, self.dr = a["seviyeler"]["destek"], a["seviyeler"]["direnc"]
+        self.uzak_dur = a["karar"]["karar"] == "UZAK DUR"
+        self.plan = [] if self.uzak_dur else [p for p in (a["senaryo"]["kirilim"], a["senaryo"]["cekilme"], a["senaryo"].get("yakin")) if p and p["uygun"]]
+        self.degisim = float(self.c.iloc[-1] / self.c.iloc[-2] - 1)
+
+    def sma(self, n: int):
+        return self.c.rolling(n).mean()
+
+    def sert(self) -> bool:
+        return abs(self.c.iloc[-1] - self.c.iloc[-2]) >= 1.2 * self.at
+
+    def destek_var(self, alt: float) -> bool:
+        """alt fiyatının altında 2,5 günlük olağan hareket içinde kayıtlı destek var mı?"""
+        return any(b["ust"] < alt - 1e-9 and alt - b["ust"] <= 2.5 * self.at for b in self.ds)
+
+
+def _pct(m: re.Match, deger: float, kat: float = 1) -> bool:
+    yazilan = m[1]
+    return abs(sayi(yazilan) - 100 * abs(deger) * kat) <= (.06 if "," in yazilan else .6)
+
+
+def _sure(h: _Ham, n: int, yon: int) -> bool:
+    fark = (h.c - h.sma(50)).dropna()
+    yan = (fark > 0) if yon > 0 else (fark < 0)
+    return abs(int(yan[::-1].cumprod().sum()) - n) <= 1
+
+
+def _yakin_mi(h: _Ham, b: list, yon: int) -> bool:
+    return bool(b) and (b[0]["alt"] - h.f if yon > 0 else h.f - b[0]["ust"]) <= h.at
+
+
+def _olay(h: _Ham, seviye: float, otede: bool) -> bool:
+    e = h.a["yapi"]["gunluk"]["son"]
+    return bool(e) and abs(e["seviye"] - seviye) <= .006 * max(1, seviye) and ((h.f - e["seviye"]) * e["yon"] > 0) == otede
+
+
+def _plan_stop(h: _Ham, v: float) -> bool:
+    pl = [p for p in (h.a["senaryo"]["kirilim"], h.a["senaryo"]["cekilme"], h.a["senaryo"].get("yakin")) if p]
+    return any(abs(p["stop"] - v) < PAY for p in pl)
+
+
+def _ilk_uyari(h: _Ham, v: float) -> bool:
+    asg = h.a["senaryo"]["asagi"]
+    return v < h.f + 1e-6 and not any(p["kod"] != "yukari" and v < p["stop"] - PAY for p in h.plan) and not (asg and v < asg["kayip"] - PAY)
+
+
+def _gorus(h: _Ham, v: float, fiil: str) -> bool:
+    """'Değişir' ancak ana yön kuralı o fiyatta gerçekten dönüyorsa: düşüşte 200 günlük ortalama aşılmalı."""
+    if h.o["ana"] >= 0 or v < h.f:
+        return True
+    s200 = float(h.sma(200).iloc[-1])
+    return (v >= s200 * (1 - 1e-6)) == (fiil == "değişir")
+
+
+# (ad, kalıp, doğru mu?). Kalıp cümlede geçmiyorsa kural susar.
+KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re.compile(k), g) for ad, k, g in (
+    ("altta yakın destek yok", r"^Altta yakın (?:bir )?destek yok", lambda h, m: not h.destek_var(h.f + 1e-6)),
+    ("fiyatın altında destek yok", N + r" altında (?:kapanış|kapanışta)[^;.]*; alt(?:ında|ta) yakın destek yok", lambda h, m: not h.destek_var(sayi(m[1]))),
+    ("en yakın destek", r"En yakın destek " + N, lambda h, m: bool(h.ds) and abs(h.ds[0]["alt"] - sayi(m[1])) < PAY and h.f - h.ds[0]["ust"] <= 2.5 * h.at + 1e-6),
+    ("üstte direnç yok", N + r" üstünde kayıtlı bir direnç yok", lambda h, m: not any(b["alt"] > sayi(m[1]) + PAY for b in h.dr)),
+    ("hiç direnç yok", r"Üstte kayıtlı bir direnç yok", lambda h, m: not h.dr),
+    ("geri döndü", N + r" (?:üstüne çıkış|altına sarkma) tutmadı, fiyat geri döndü", lambda h, m: _olay(h, sayi(m[1]), False)),
+    ("yeniden geçti", N + r" (?:üstüne ilk çıkış|altına ilk sarkma) tutmamıştı, fiyat yeniden", lambda h, m: _olay(h, sayi(m[1]), True)),
+    ("yukarı kırdı", N + r" seviyesini yukarı kırdı", lambda h, m: h.f > sayi(m[1]) + 1e-6),
+    ("aşağı kırdı", N + r" seviyesini aşağı kırdı", lambda h, m: h.f < sayi(m[1]) - 1e-6),
+    ("sıkışıyor", r"gündür dar bir alanda sıkışıyor", lambda h, m: not h.sert()),
+    ("sert gün", r"dar alanın ardından sert (yükseldi|düştü)", lambda h, m: h.sert() and (h.degisim > 0) == (m[1] == "yükseldi")),
+    ("satışın hızı kesilmiş", r"satışın hızı kesilmiş", lambda h, m: not (h.sert() and h.degisim < 0)),
+    ("satış sertleşti", r"satış yeniden sertleşti", lambda h, m: h.sert() and h.degisim < 0),
+    ("son gün yükseldi", r"Son gün %" + N + r" (?:yükseldi|yükselip)", lambda h, m: h.degisim > 0 and _pct(m, h.degisim)),
+    ("son gün düştü", r"Son gün %" + N + r" (?:düştü|düşüp)", lambda h, m: h.degisim < 0 and _pct(m, h.degisim)),
+    ("gün artıda", r"%" + N + r" artıda", lambda h, m: h.degisim > 0 and _pct(m, h.degisim)),
+    ("gün ekside", r"%" + N + r" ekside", lambda h, m: h.degisim < 0 and _pct(m, h.degisim)),
+    ("hacim katı", r"(?:hacim|hacmi) olağanın " + N + r" kat", lambda h, m: abs(h.v.iloc[-1] / h.v.iloc[-21:-1].mean() - sayi(m[1])) <= .06),
+    ("gündür üstünde", r"(\d+) gündür 50 günlük ortalamasının üstünde", lambda h, m: _sure(h, int(m[1]), 1)),
+    ("gündür altında", r"(\d+) gündür 50 günlük ortalamasının altında", lambda h, m: _sure(h, int(m[1]), -1)),
+    ("200 günlüğün altında", r"200 günlük ortalamasının %" + N + r" altında", lambda h, m: _pct(m, h.f / float(h.sma(200).iloc[-1]) - 1) and h.f < float(h.sma(200).iloc[-1])),
+    ("bütün ortalamalar altta", r"^Bütün ortalamaların üstünde", lambda h, m: all(h.f >= v * .999 for k, v in h.o["ort"].items() if k not in ("BBU", "BBL"))),
+    ("bütün ortalamalar tepede", r"ortalamaların hepsi tepesinde", lambda h, m: all(h.f <= v * 1.001 for k, v in h.o["ort"].items() if k not in ("BBU", "BBL"))),
+    ("arada sıkışık", r"arasında sıkışık|arasına sıkışmış|^Hemen altında .* hemen üstünde|iki yana da yeri az", lambda h, m: _yakin_mi(h, h.ds, -1) and _yakin_mi(h, h.dr, 1)),
+    ("direncin dibinde", r"(?:direncinin|dirence)(?: çok yakın| dibinde)", lambda h, m: _yakin_mi(h, h.dr, 1)),
+    ("desteğin üstünde", r"desteğinin hemen üstünde|desteğe çok yakın", lambda h, m: _yakin_mi(h, h.ds, -1)),
+    ("yakında bölge yok", r"^Hemen yanında bir bölge yok", lambda h, m: not (h.ds and h.f - h.ds[0]["ust"] <= .7 * h.at) and not (h.dr and h.dr[0]["alt"] - h.f <= .7 * h.at)),
+    ("ilk uyarı", N + r" altında kapanış ilk uyarı", lambda h, m: _ilk_uyari(h, sayi(m[1]))),
+    ("görüş", r"(?:görüşüm|görüşüm ise) " + N + r" üstünde kapanışla (değişir|yumuşar)", lambda h, m: _gorus(h, sayi(m[1]), m[2])),
+    ("görüşü değiştirir", N + r" üstünde günlük kapanış ana görüşü (değiştirir|yumuşatır)", lambda h, m: _gorus(h, sayi(m[1]), "değişir" if m[2] == "değiştirir" else "yumuşar")),
+    ("yukarı koşul", N + r" üstünde (?:hacimli )?kapanış gelirse bakılacak yer " + N, lambda h, m: h.f < sayi(m[1]) < sayi(m[2])),
+    ("aşağı koşul", N + r" altında kapan[^,.;]*, sonraki destek " + N, lambda h, m: sayi(m[2]) < sayi(m[1]) <= h.f + PAY),
+    ("aşağı koşul (anlatım)", N + r" altında kapanırsa bakacağım sonraki destek " + N, lambda h, m: sayi(m[2]) < sayi(m[1]) <= h.f + PAY),
+    ("alım yeri", r"alım yeri \d|alıcı aranacak yer|Peşinden koşmam|alım yerini beklemek", lambda h, m: any(p["kod"] == "cekilme" for p in h.plan)),
+    ("izlenecek yakın yer", r"izlenecek yakın yer|alıcı çıkar mı diye izlerim", lambda h, m: any(p["kod"] == "yakin" for p in h.plan)),
+    ("kırılım beklenir", r"kırılım onayını beklemek", lambda h, m: any(p["kod"] == "yukari" for p in h.plan)),
+    ("değer bir yer yok", r"kazancı riskine değen bir (?:yer|plan) yok", lambda h, m: not h.plan),
+    ("stop", r"(?<!Bu )[Ss]top " + N + r"(?![\d.,]*–)", lambda h, m: _plan_stop(h, sayi(m[1]))),
+    ("Bollinger üstü", r"Bollinger üst bandının .* dışında", lambda h, m: h.f > float((h.sma(20) + 2 * h.c.rolling(20).std(ddof=0)).iloc[-1])),
+    ("Bollinger altı", r"Bollinger alt bandının .* dışında", lambda h, m: h.f < float((h.sma(20) - 2 * h.c.rolling(20).std(ddof=0)).iloc[-1])),
+    ("yılın zirvesi", r"son bir yılın zirvesinde", lambda h, m: h.f >= .985 * float(h.a["x"]["High"].tail(250).max())),
+)]
+
+
+def hatalar(metin: str, a: dict, h: _Ham | None = None) -> list[tuple[str, str]]:
+    """[(kural adı, cümle)] — ham veriyle uyuşmayan cümleler."""
+    h = h or _Ham(a)
+    out = []
+    for c in BOL.split(metin):
+        for ad, kalip, dogru in KURAL:
+            for m in kalip.finditer(c):
+                if not dogru(h, m):
+                    out.append((ad, c))
+                    break
+    return out
+
+
+def suz(metin: str, a: dict, h: _Ham) -> str:
+    kotu = hatalar(metin, a, h)
+    if not kotu:
+        return metin
+    kayit = a.setdefault("cumle_hatasi", [])
+    kayit += [q for q in ({"kural": ad, "cumle": c} for ad, c in kotu) if q not in kayit]
+    at = {c for _, c in kotu}
+    return " ".join(c for c in BOL.split(metin) if c not in at)
+
+
+def _gez(o, a, h):
+    return suz(o, a, h) if isinstance(o, str) else [_gez(q, a, h) for q in o] if isinstance(o, list) else tuple(_gez(q, a, h) for q in o) if isinstance(o, tuple) \
+        else {k: _gez(v, a, h) for k, v in o.items()} if isinstance(o, dict) else o
+
+
+def dogrula(islev):
+    """Metin üreten işlevin çıktısını denetler: tutmayan cümle atılır ve kaydedilir."""
+    @wraps(islev)
+    def sar(a, *k, **kw):
+        o = islev(a, *k, **kw)
+        return _gez(o, a, _Ham(a)) if a["gecerli"] else o
+    return sar

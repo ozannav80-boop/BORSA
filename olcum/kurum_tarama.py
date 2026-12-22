@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from kurum import anlatim, grafik, motor, saglama, temel, temel_yorum, yorum
+from kurum import anlatim, grafik, islem_plani, motor, saglama, sorular, temel, temel_yorum, yorum
 from kurum.veri_motoru import adima_yuvarla
 
 SAYI = re.compile(r"(?<![\w,.%−+-])(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)(?![\w%.,]*\d)")
@@ -134,6 +134,9 @@ def denetle(a: dict) -> list[str]:
     ekle(a["rejim"]["kod"] == "guclu_yukselis" and k["karar"] == "UZAK DUR" and "ana yön" in k["neden"], "güçlü yükseliş ile ana yön aşağı çelişkisi")
     ekle(o["ana"] > 0 and a["rejim"]["kod"] in ("guclu_dusus", "zayif_dusus", "tepki"), "ana yön yukarı, koşul düşüş")
     ekle(o["ana"] < 0 and a["rejim"]["kod"] in ("guclu_yukselis", "zayif_yukselis", "duzeltme"), "ana yön aşağı, koşul yükseliş")
+    sorular.cevaplar(a), islem_plani.adimlar(a), islem_plani.dikkat(a)
+    for q in a.get("cumle_hatasi", []):                                           # denetçinin ekrandan attığı cümleler (kurum/cumle.py)
+        out.append(f"ham fiyatla uyuşmayan cümle ({q['kural']}): {q['cumle'][:140]}")
     try:
         h = grafik.html(a)
         ekle("NaN" in h.split("const D=")[1].split(",YUK=")[0], "grafikte NaN")

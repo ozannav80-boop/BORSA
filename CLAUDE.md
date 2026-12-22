@@ -16,6 +16,12 @@ Her oturumda SARTNAME.md ve DURUM.md'yi oku, kaldığın yerden devam et.
 - Kullanıcı adıyla onaylamadan hiçbir özellik silinemez, gizlenemez.
 - Veri dosyalarına (defterler, portföy, kayıtlar) yalnızca satır eklenir, satır silinmez.
 
+# Ekleme kuralı: Teknik motorunun metinleri (22.12.2026, kullanıcı onayı)
+- Bir fiyatın ne anlama geldiği (ilk uyarı, stop, destek kaybı, yakın destek, görüş, duruş) yalnız `kurum/anlam.py`'de belirlenir. `yorum.py`, `anlatim.py`, `sorular.py`,
+  `islem_plani.py` kendi eşiğini ya da kararını kurmaz, `a["anlam"]` okur.
+- Yeni bir iddia cümlesi (ör. "destek yok", "geri döndü") yazıldıysa `kurum/cumle.py`'ye onu ham fiyatla sınayan kural da eklenir; `anlam.py` orada kullanılmaz.
+- Eklemeden önce: `python -m pytest -q tests/test_anlam.py` ve `python -m olcum.kurum_tarama --gecmis` (sorun türü 0 olmalı).
+
 # Korunan modüller (20.12.2026, kullanıcı isteği: hiçbir fonksiyon silinmez)
 - `tepki_motoru.py`, `vade_ekran.py`, `uzun_vade.py`, `olcum/kisa_vade_defteri.py`, `olcum/tepki_testi.py` ve hisse sayfasındaki
   analist özeti, Kısa/Uzun vade sekmeleri, sade grafik ile "Grafikte tüm çizgiler" anahtarı silinmez, gizlenmez.

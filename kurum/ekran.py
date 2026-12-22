@@ -233,6 +233,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
                 st.markdown(f"**{q['baslik']}**  \n{q['metin']}")
                 if q["kanit"]:
                     st.caption(q["kanit"])
+    if a.get("cumle_hatasi"):
+        st.warning(f"{len(a['cumle_hatasi'])} cümle ham fiyatla uyuşmadığı için gösterilmedi: " + "; ".join(dict.fromkeys(q["kural"] for q in a["cumle_hatasi"])) + ".", icon=":material/report:")
     with st.expander(f"Veri tutarlılığı kontrolü: {sum(q['tamam'] for q in kt)} / {len(kt)} geçti", icon=":material/rule:"):
         for q in kt:
             st.markdown(f"{':material/check:' if q['tamam'] else ':material/error:'} {q['ad']}" + (f" ({q['detay']})" if q["detay"] else ""))

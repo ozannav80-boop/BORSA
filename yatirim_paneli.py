@@ -1887,7 +1887,8 @@ def a2_dcf_goster(v, info, fiyat, para, sembol, wacc, tl, banka, sonuc):
     z, tx = [], []
     for satir in mat:
         zz, tt = zip(*[a2_izgara_hucre(d, f) for d in satir])
-        z.append(list(zz)), tx.append(list(tt))
+        z.append(list(zz))
+        tx.append(list(tt))
     st.plotly_chart(a2_izgara_grafik(z, tx, [f"%{x * 100:.1f}" for x in gtl], [f"%{r * 100:.1f}" for r in rl],
                                      "Sonsuz büyüme", "WACC", f"Hisse başı DCF değeri ({para}) ve fiyata göre fark: WACC × sonsuz büyüme"),
                     width="stretch", key=f"a2_izg1_{sembol}")
@@ -1900,7 +1901,8 @@ def a2_dcf_goster(v, info, fiyat, para, sembol, wacc, tl, banka, sonuc):
     z2, tx2 = [], []
     for satir in mat2:
         zz, tt = zip(*[a2_izgara_hucre(d, f) for d in satir])
-        z2.append(list(zz)), tx2.append(list(tt))
+        z2.append(list(zz))
+        tx2.append(list(tt))
     st.plotly_chart(a2_izgara_grafik(z2, tx2, [f"%{x * 100:.1f}" for x in gl], [f"%{r * 100:.1f}" for r in rl],
                                      "İlk 5 yıl FCF büyümesi", "WACC", f"Hisse başı DCF değeri ({para}) ve fiyata göre fark: WACC × FCF büyümesi"),
                     width="stretch", key=f"a2_izg2_{sembol}")
@@ -4548,6 +4550,12 @@ def kurum_listesi_kutusu(d):
     g = {e: [z for z in k if z["etiket"] == e] for e in _kl.SIRA}
     st.markdown(f"**BIST 50 Teknik kararları** · {_kl.tarih(d):%d.%m.%Y} kapanışı")
     st.markdown(f"{len(k)} hisse: " + ", ".join(f"{len(v)} {e}" for e, v in g.items() if v) + ".")
+    from kurum import denetim as _dn
+    dm = _dn.metin(d.get("denetim"))
+    if dm and dm[0]:
+        st.caption(f":material/fact_check: {dm[1]}")
+    elif dm:
+        st.warning(dm[1], icon=":material/report:")
     for e, ad in (("AL", "Şartları tamam"), ("GÖZLEM", "Alım yeri çalıştı, yalnız izlenir"), ("BEKLE", "Beklenenler"), ("UZAK DUR", "Uzak dur"), ("VERİ YETERSİZ", "Veri yetersiz")):
         if g[e]:
             with st.expander(f"{ad} ({len(g[e])})", expanded=e in ("AL", "GÖZLEM")):

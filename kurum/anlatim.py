@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import zlib
 
-from kurum import pazar
+from kurum import cumle, pazar
 from kurum import yorum
 from kurum.bicim import bolge, f, s, y
 from kurum.veri_motoru import adima_yuvarla
@@ -71,20 +71,19 @@ def _guc(a: dict) -> str:
             iyi = k > 0
             ters = abs(mo) > .25 and iyi != (mo > 0)
             m += f". {'Yine de üç' if ters else 'Üç'} aydır endeksten {y(abs(k), 0)} {'daha iyi' if iyi else 'geride'}; " + ("para bu hisseyi tercih etmiş" if iyi else "para başka yerde")
-    hk = a["okuma"]["hacim"]
-    return m + "." + (f" Son günün hacmi olağanın {yorum.s(hk)} katı; ama tek gün yön söylemez." if hk and hk >= 2.5 else "")
+    hk = a["anlam"]["hacim_kat"]
+    return m + "." + (f" Son günün hacmi olağanın {yorum.s(hk)} katı; ama tek gün yön söylemez." if hk else "")
 
 
 def _yer(a: dict) -> str:
     """Fiyatın hemen yanındaki bölge ve neden önemli olduğu."""
-    sv, at, fy = a["seviyeler"], a["okuma"]["atr"], a["fiyat"]
-    dr, ds = sv["direnc"][:1], sv["destek"][:1]
-    yakin = [b for b in dr + ds if b["atr_uzaklik"] <= 1]
-    if not yakin:
-        u = [f"üstte {bolge(dr[0])}" if dr else "", f"altta {bolge(ds[0])}" if ds else ""]
-        return f"Hemen yanında bir bölge yok; {_ve([q for q in u if q])} en yakın yerler, yani hareket alanı var."
-    iki = f"Fiyat {bolge(ds[0])} desteği ile {bolge(dr[0])} direnci arasına sıkışmış. " if len(yakin) == 2 else ""
-    b = min(yakin, key=lambda q: (q["yon"] < 0) if a["momentum"]["oy"] > 0 else (q["yon"] > 0))
+    n = a["anlam"]
+    r1, d1 = n["ilk_direnc"], n["ilk_destek"]
+    if n["yer"] == "bos":
+        u = [f"üstte {bolge(r1)}" if r1 else "", f"altta {bolge(d1)}" if d1 else ""]
+        return f"Hemen yanında bir bölge yok; {_ve([q for q in u if q])} en yakın yerler, yani hareket alanı var." if r1 or d1 else "Hemen yanında kayıtlı bir bölge yok."
+    iki = f"Fiyat {bolge(d1)} desteği ile {bolge(r1)} direnci arasına sıkışmış. " if n["yer"] == "arada" else ""
+    b = (d1 if a["momentum"]["oy"] <= 0 else r1) if iki else r1 if n["yer"] == "direnc" else d1
     ad = "dirence" if b["yon"] > 0 else "desteğe"
     ger = yorum.gecmis(b)
     son = ("burayı kapanışla geçmeden acele etmem" if b["yon"] > 0 else "tutunursa alıcı burayı savunuyor derim") if b["tepki"] else ("bu yüzden tek başına bir engel sayılmaz" if b["yon"] > 0 else "bu yüzden buraya tek başına güvenmem")
@@ -113,28 +112,28 @@ def _senaryo(a: dict) -> list[str]:
             out.append(f"{ad_} {f(yk['tetik'])}, bugünkü fiyattan {y(yk['tetik'] / a['fiyat'] - 1, 0)} uzakta" + (f"; ondan önce {once[0]} geçilmeli" if once else "") + f". Oranın üstünde kapanırsa bakacağım yer {f(yk['hedef'][0])}.")
         elif yk["tur"] == "kirilim":
             out.append(f"{ad_} {f(yk['tetik'])}: üstünde hacimli bir günlük kapanış görürsem bakacağım yer {f(yk['hedef'][0])}" + (f", arada {yol[0]} var" if yol else "") + ".")
-        elif yk["tur"] == "cekilme" and a["karar"]["karar"] == "UZAK DUR":            # kartta plan yokken yorum alım yeri vermez
+        elif yk["tur"] == "cekilme" and not a["anlam"]["planlar"] and a["anlam"]["durus"].startswith("uzak"):            # kartta plan yokken yorum alım yeri vermez
             out.append(f"{f(yk['tetik'])} civarı alıcı bulabilecek bir yer, ama hisse zayıf grupta olduğu için orada da yeni alım düşünmem.")
         elif yk["tur"] == "cekilme" and yk["dar"]:
             out.append(f"{f(yk['tetik'])} civarı alıcı bulabilecek bir yer ama hemen üstünde {f(yk['hedef'][0])} direnci var; " + (f"orası aşılmadan kazanç yeri dar, asıl yol {f(yk['hedef'][1])} yönünde açılır" if len(yk["hedef"]) > 1 else "kazanç yeri dar") + f". Stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter.")
         elif yk["tur"] == "cekilme":
-            out.append(f"Peşinden koşmam; {f(yk['tetik'])} civarına gelip orada alıcı bulursa ilk bakacağım yer {f(yk['hedef'][0])}, stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter.")
+            out.append(f"Peşinden koşmam; {f(yk['tetik'])} civarına gelip orada alıcı bulursa ilk bakacağım yer {f(yk['hedef'][0])}, stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter." + (" İlk satışta kazanç yeri dar, asıl iş ikinci hedefe kalıyor." if a["anlam"]["alim"] and a["anlam"]["alim"]["ilk_dar"] else ""))
         else:
             out.append(f"Kuralın alım yeri çalıştı: ilk bakılacak yer {f(yk['hedef'][0])}" + (f" (önce {yol[0]} geçilmeli)" if yol else "") + f", stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter.")
     if son_ and out:
         out[-1] += son_
-    yp = sn.get("yakin")
+    yp = a["anlam"]["izle"]
     if yp:
         out.append((f"Yakındaki {f(yp['tetik'])} desteğinde alıcı göründü:" if yp["son_calisti"] else f"Geri çekilirse {f(yp['tetik'])} civarında alıcı çıkar mı diye izlerim:") + f" satış yerleri {f(yp['h1'])} ve {f(yp['h2'])}, stop {f(yp['stop'])} (sınavı geçmedi, yalnız gözlem).")
     tb = a.get("yeni_taban")
     if tb:
         out.append(f"Son günlerde dipler {bolge(tb)} arasında tutunuyor; yeni bir taban olabilir ama henüz onaylanmadı.")
     if asg:
-        ayni_ = yk and yk["iptal"] is not None and yk["iptal_yon"] < 0 and abs(yk["iptal"] - asg["tetik"]) < 1e-9 and yk["tur"] != "kirilim" and a["karar"]["karar"] != "UZAK DUR"      # aynı fiyat az önce "bu fikir biter" diye söylendi
+        ayni_ = yk and yk["iptal"] is not None and yk["iptal_yon"] < 0 and abs(yk["iptal"] - asg["tetik"]) < 1e-9 and yk["tur"] != "kirilim" and not a["anlam"]["durus"].startswith("uzak")      # aynı fiyat az önce "bu fikir biter" diye söylendi
         ilk = "Orası da kırılırsa " if out and ayni_ else f"{f(asg['tetik'])} altında kapanırsa " if out else f"İzlediğim yer {f(asg['tetik'])}: altında kapanırsa "
         if asg["uzak"]:
-            d0 = next(iter(a["seviyeler"]["destek"]), None)
-            if d0 and a["fiyat"] - d0["ust"] <= 2.5 * a["okuma"]["atr"]:            # yakında destek varken "destek yok" denmez (THYAO 21.12.2026: 325,50–330,25)
+            d0 = a["anlam"]["ilk_destek"]
+            if a["anlam"]["yakin_destek"]:                                       # yakında destek varken "destek yok" denmez (THYAO 21.12.2026: 325,50–330,25)
                 out.append(f"En yakın destek {bolge(d0)}; asıl uyarı {f(asg['tetik'])} altında kapanışta gelir, orası {y(1 - asg['tetik'] / a['fiyat'], 0)} aşağıda.")
             else:
                 yr = d0["ust"] if d0 else asg["tetik"]
@@ -154,6 +153,7 @@ def _yarin(a: dict) -> str:
 
 
 @pazar.metin
+@cumle.dogrula
 def anlat(a: dict) -> list[str]:
     """Paragraflar. 1 dakikada okunur (yaklaşık 110-190 kelime)."""
     if not a["gecerli"]:

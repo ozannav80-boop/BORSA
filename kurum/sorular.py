@@ -1,7 +1,7 @@
 """Yatırımcının soruları ve motorun cevapları (şartname bölüm 1 ve 4). Yalnız motorun nesnesini okur; yeni karar, fiyat ya da yüzde üretmez."""
 from __future__ import annotations
 
-from kurum import pazar
+from kurum import cumle, pazar
 from kurum import yorum
 from kurum.bicim import bolge, f, s, y
 
@@ -20,6 +20,7 @@ def _yalin(m: str) -> str:
 
 
 @pazar.metin
+@cumle.dogrula
 def cevaplar(a: dict) -> list[tuple[str, str]]:
     pazar.ayarla(a)
     if not a["gecerli"]:
@@ -29,14 +30,15 @@ def cevaplar(a: dict) -> list[tuple[str, str]]:
     cr, ge, an = yorum._carpici(a), a["gecersizlik"], a["anlik"]
     u = kn["uyum"]
     dr = next((b for b in sv["direnc"] if b["sinif"] >= 1), None)
-    p = next((q for q in (sn["cekilme"], sn["kirilim"]) if q and q["uygun"] and q["yakin"]), None) or sn["cekilme"] or sn["kirilim"]
+    n = a["anlam"]
+    p = next((q for q in n["planlar"] if q["yakin"]), None) or next(iter(n["planlar"]), None)      # yorumdaki ve karttaki planlarla aynı liste
     out = [("Hisse ne durumda?", f"{_bas(a['rejim']['ad'])}: {a['rejim']['neden']}."),
            ("Alıcılar mı, satıcılar mı daha güçlü?", "Alıcılar biraz daha güçlü." if 25 <= u < 50 else "Alıcılar belirgin güçlü." if u >= 50 else "Satıcılar belirgin güçlü." if u <= -50 else "Satıcılar biraz daha güçlü." if u <= -25 else "İki taraf dengede."),
            ("En önemli bulgu ne?", _yalin(cr[0]) if cr else "Bugün öne çıkan özel bir işaret yok."),
            ("Göstergeler aynı şeyi mi söylüyor?", " ".join(m for m in (f"Yukarıyı destekleyen: {ad(kn['arti'])}." if kn["arti"] else "", f"Aşağıyı destekleyen: {ad(kn['eksi'])}." if kn["eksi"] else "",
                                                                f"Kararsız: {ad(kn['notr'])}." if kn["notr"] else "", a["celiski"][0] if a["celiski"] else "Belirgin bir çelişki yok.") if m))]
     if dr:
-        yakin = dr["atr_uzaklik"] <= 1
+        yakin = n["yer"] in ("arada", "direnc") and n["ilk_direnc"] is dr
         ilk = sv["direnc"][0]
         out.append(("Fiyat nerede zorlanabilir?", (f"Önce {bolge(ilk)} ara direncinde, asıl olarak " if ilk is not dr else "") + f"{bolge(dr)} direncinde ({y(dr['uzaklik'], 1, True)}); {yorum.gecmis(dr)}." + (" Fiyat şu an tam oraya yakın." if yakin else "")))
     if a["eksik"] and k["karar"] != "AL":
@@ -49,10 +51,12 @@ def cevaplar(a: dict) -> list[tuple[str, str]]:
     elif an:
         out.append(("Şu anki fiyat alım için avantajlı mı?", f"İlk dirence kadar {y(an['kazanc'], 1)} yer, {f(an['stop'])} fiyatına kadar {y(an['kayip'], 1)} risk var (1 lira riske {s(an['oran'])} lira). "
                     + ("Oran rahat, ama bu tek başına alım nedeni değildir." if an["oran"] >= 1.5 else "Buradan almak riskine değmez.")))
-    uz = o["uzama"]
-    out.append(("Peşinden koşmak riskli mi?", "Evet: fiyat 20 günlük ortalamasından çok uzaklaştı." if uz > 2.5 else "Biraz: fiyat ortalamasının belirgin üstünde." if uz > 1.5 else "Fiyat ortalamasından kopmuş değil; asıl risk yön ve seviyelerde."))
+    uz = n["uzama"]
+    out.append(("Peşinden koşmak riskli mi?", "Evet: fiyat 20 günlük ortalamasından çok uzaklaştı." if uz == "cok" else "Biraz: fiyat ortalamasının belirgin üstünde." if uz == "biraz" else "Fiyat ortalamasından kopmuş değil; asıl risk yön ve seviyelerde."))
     if p:
         out.append(("Kâr nerede düşünülür?", f"{p['ad']} planında {f(p['h1'])} ve {f(p['h2'])}" + (f", güçlü sürerse {f(p['h3'])}." if p.get("h3") else ".") + " Önce direnç görülür, orada satış gelebilir."))
+    else:
+        out.append(("Kâr nerede düşünülür?", "Bugün kazancı riskine değen bir alım planı yok; bu yüzden satış yeri de yazmıyorum."))
     out.append(("Beklemek mi, fırsat kollamak mı?", yorum._durus(a)))
     if ge:
         out.append(("Bu görüş ne olursa değişir?", f"{f(ge['fiyat'])} {'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanış gelirse {ge['fiil']}." + ("" if ge["doner"] or (ge["yon"] < 0 and a["fiyat"] < o["ort"]["S200"]) else f" Ana yönün dönmesi için 200 günlük ortalama ({f(yorum.sn_fiyat(o['ort']['S200']))}) da {'aşılmalı' if ge['yon'] > 0 else 'kırılmalı'}.")))
