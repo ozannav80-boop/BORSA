@@ -204,7 +204,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Durum: CONTINUE
 
 ### Tur 27 (10:04)
-- Yapılan iş: Temel veride önemli hata: Yahoo'nun özet serbest nakit rakamı 16 şirkette ters işaretliydi (FROTO'da −36 yazıyordu, son dört çeyrek +43 milyar). Artık çeyreklik tablodan hesaplanıyor. Satış rakamı kendi tablosunu tutmayan şirkette (KRDMD) uyarı çıkıyor.
+- Yapılan iş: Temel veride önemli hata: Yahoo'nun özet serbest nakit rakamı 15 şirkette ters işaretliydi (FROTO'da −36 yazıyordu, son dört çeyrek +43 milyar). Artık çeyreklik tablodan hesaplanıyor. Satış rakamı kendi tablosunu tutmayan şirkette (KRDMD) uyarı çıkıyor.
 - Test/hata durumu: Bütün testler geçti; F/K, PD/DD ve piyasa değeri bağımsız hesapla tuttu.
 - Sonraki 1 adım: E3: seans verisi gelince canlı halini dene.
 - Durum: CONTINUE
