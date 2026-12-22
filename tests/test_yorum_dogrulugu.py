@@ -161,3 +161,16 @@ def test_calisan_alim_yeri_ve_zirve_metni():
             n["zirve"] += "zirvesinde" in k
             assert "güç toplamış değil" not in k and not ("direncinin dibinde" in k and "yakın bir direnç yok" in k), s
     assert n["al"] >= 2 and n["zirve"], n
+
+
+def test_bollinger_disinda_kapanis_soylenir(analizler):
+    """22.12.2026 denetimi: 21 kez bandın dışında kapanış vardı, yorum hiçbirinde söylemiyordu. Bant ham kapanıştan yeniden hesaplanır."""
+    n = 0
+    for s, x, _, a, _ in analizler:
+        c = x["Close"].to_numpy(float)[-20:]
+        u, l, t = c.mean() + 2 * c.std(), c.mean() - 2 * c.std(), " ".join(anlatim.anlat(a))
+        assert ("Bollinger üst bandının" in t) == (c[-1] > u) and ("Bollinger alt bandının" in t) == (c[-1] < l), s
+        for f, bek in ((u * 1.001, "üst"), (l * .999, "alt")):                      # örnekte dışarıda kapanış yoksa da cümle sınansın
+            n += 1
+            assert f"Bollinger {bek} bandının" in yorum.bollinger_soz({**a, "fiyat": f})
+    assert n

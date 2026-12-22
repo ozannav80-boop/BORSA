@@ -40,7 +40,7 @@ def veri(a: dict, plan: str | None = None) -> dict:
     for tur, (son, i1, p1, i2, p2) in a["okuma"]["cizgi"].items():
         e = (p2 - p1) / (i2 - i1)
         b = max(0, i1 - n0)
-        cz.append(dict(i0=b, f0=p1 + e * (b + n0 - i1), i1=len(x) - 1, f1=son, egim=e, tur=tur))
+        cz.append(dict(i0=b, f0=p1 + e * (b + n0 - i1), i1=len(x) - 1, f1=son + e * bool(ac), egim=e, tur=tur))      # son = son KAPANMIŞ mumdaki değer; açık mum varsa çizgi bir mum ileri uzar
     sn = a["senaryo"]
     adaylar = [sn[k] for k in (("cekilme", "kirilim") if a["okuma"]["ana"] >= 0 else ("kirilim", "cekilme")) if sn[k]]
     p = sn.get(plan) if plan else next((q for q in adaylar if q["uygun"] and q["yakin"]), None)
@@ -54,7 +54,7 @@ def veri(a: dict, plan: str | None = None) -> dict:
                 asagi=sn["asagi"] and dict(kayip=sn["asagi"]["kayip"], sonraki=sn["asagi"]["sonraki"] and sn["asagi"]["sonraki"]["ust"]),
                 yukari=sn["kirilim"] and dict(tetik=sn["kirilim"]["tetik"], h1=sn["kirilim"]["h1"]), bant=[a["bant"].get(5), a["bant"].get(20)],
                 profil=a["profil"] and dict(f=a["profil"]["fiyat"], v=a["profil"]["hacim"], poc=a["profil"]["poc"], vah=a["profil"]["vah"], val=a["profil"]["val"]),
-                kanal=dict(i0=len(x) - kn["gun"], u0=kn["ust0"], a0=kn["alt0"], u1=kn["ust"], a1=kn["alt"]),
+                kanal=dict(i0=len(x) - bool(ac) - kn["gun"], i1=len(x) - bool(ac) - 1, u0=kn["ust0"], a0=kn["alt0"], u1=kn["ust"], a1=kn["alt"]),
                 likit=[dict(i=g(z["ilk"]), f=z["fiyat"], y=y_, n=z["adet"]) for ad, y_ in (("ust", 1), ("alt", -1)) for z in lk[ad]],
                 supurme=lk["supurme"] and dict(i=g(lk["supurme"]["tarih"]), f=lk["supurme"]["fiyat"], y=lk["supurme"]["yon"]),
                 vwap=vw and _l(vw["seri"].reindex(x.index).astype(float)), vwapu=vw and _l(vw["ust"].reindex(x.index).astype(float)), vwapa=vw and _l(vw["alt"].reindex(x.index).astype(float)), fvg=[dict(alt=z["alt"], ust=z["ust"], y=z["yon"], i=g(z["tarih"])) for z in sm["fvg"] if z["tarih"] >= x.index[0]],

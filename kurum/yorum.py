@@ -66,6 +66,16 @@ def _hacim_ayrinti(h: dict) -> str:
         else "Yükselen ve düşen günlerin hacmi birbirine yakın; hacim yön söylemiyor."
 
 
+def bollinger_soz(a: dict) -> str:
+    """Son kapanış Bollinger bandının dışındaysa ne demek olduğu; içindeyse boş. Yalnız açıklar: bant bu projede tek başına sinyal olarak geçmedi (RAPOR_41), karara girmez."""
+    o, fy = a["okuma"]["ort"], a["fiyat"]
+    if fy > o["BBU"]:
+        return f"Fiyat Bollinger üst bandının ({f(sn_fiyat(o['BBU']))}) dışında kapandı: son 20 günün olağan aralığını yukarı aştı, hareket güçlü ama gergin; dinlenme gelirse şaşırtmaz."
+    if fy < o["BBL"]:
+        return f"Fiyat Bollinger alt bandının ({f(sn_fiyat(o['BBL']))}) dışında kapandı: son 20 günün olağan aralığını aşağı aştı, satış sert; tepki gelebilir ama dip oldu demek değildir."
+    return ""
+
+
 def temettu_payi(a: dict) -> float:
     """Son gün temettü günüyse düşüşün temettüden gelen payı (oran), değilse 0."""
     return sum(q["oran"] for q in a.get("temettu") or [] if q["tarih"] == a["tarih"])
@@ -336,6 +346,8 @@ def ayrinti(a: dict) -> list[dict]:
         ekle("Hacim değerlendirmesi", "Hacim verisi yeterli değil; bu yüzden hacimden sonuç çıkarılmadı.")
     m = ["Satışın hızı kesiliyor ama alıcılar üstünlüğü henüz almadı." if mo["oy"] > .25 and mo["rsi"] < 50 else "Yükselişin hızı kesiliyor ama satıcılar da üstün değil." if mo["oy"] < -.25 and mo["rsi"] > 50
          else f"Hareketin gücü {'alıcılardan yana' if mo['oy'] > .25 else 'satıcılardan yana' if mo['oy'] < -.25 else 'dengede'} ve {mo['degisim']}."]
+    if bollinger_soz(a):
+        m.append("Son kapanış Bollinger bandının dışında; tek başına alım ya da satım nedeni değildir.")
     if mo["asiri"]:
         m.append(f"RSI {s(mo['rsi'], 0)}: {mo['asiri']}, tek başına alım ya da satım nedeni değil.")
     uy = mo["uyumsuzluk"]

@@ -155,7 +155,7 @@ def anlat(a: dict) -> list[str]:
     p1 = f"{gir} Hisse {dur} {_ortalama(a)}"
     gn = a["genislik"]
     pys = "" if not gn or gn["durum"] == "karışık" else _sec(a, "piyasa", " Piyasanın geneli de güçlü; bu hareketi kolaylaştırır.", " Borsanın geneli de destekliyor, rüzgâr arkadan.") if gn["durum"] == "geniş katılım" else _sec(a, "piyasa", " Piyasanın geneli zayıf; böyle ortamda iyi görünen hisse bile zorlanır.", " Borsanın geneli de zayıf, yani rüzgâr karşıdan esiyor.", " Unutmamak lazım: hisselerin çoğu şu an kendi ortalamasının altında, ortam zor.")
-    p2 = _guc(a) + pys + " " + _yer(a)
+    p2 = " ".join(q for q in (_guc(a) + pys, yorum.bollinger_soz(a), _yer(a)) if q)
     an, k = a["anlik"], a["karar"]
     if k["karar"] == "UZAK DUR":
         son = "Yeni alım için bakmam: hisse BIST 50 içinde en zayıf üçte birde." if k["neden"].startswith("hisse") else _sec(a, "uzak", "Ben bu tabloda yeni alım düşünmem; önce hissenin kendini göstermesi gerekir.", "Ana yön aşağıyken dipten almaya çalışmam; dönüşü görmek benim için daha ucuz.", "Ucuz görünmesi alım nedeni değil; yön dönmeden kenarda dururum.")
