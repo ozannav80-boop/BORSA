@@ -153,6 +153,36 @@ def _bolgele(aday, a, yn, esik):
     return sorted(out, key=lambda b: yn * b["alt"])
 
 
+def _hedefler(giris, a, dr):
+    """İlk engel hiç atlanmaz. Engel çok uzaksa 1-4 haftada ulaşılabilecek ara hedef yazılır (3 ve 5 ATR). Dönüş: (h1, h2, açık mı)."""
+    h = [b["alt"] for b in dr if b["alt"] > giris][:2]
+    h1 = min(h[0] if h else giris + 2 * a, giris + 3 * a)
+    h2 = min(h[1] if len(h) > 1 else max(h1 + a, giris + 3 * a), giris + 5 * a)
+    return h1, max(h1, h2), not h or h[0] > giris + 3 * a
+
+
+def _oranlar(p):
+    m = 0.004 * p["giris"]                                           # gidiş-dönüş komisyon ve kayma payı
+    p["ro"] = (p["h1"] - p["giris"] - m) / (p["giris"] - p["stop"] + m)
+    p["ro2"] = (0.5 * (p["h1"] + p["h2"]) - p["giris"] - m) / (p["giris"] - p["stop"] + m)
+    return p
+
+
+YAKIN_ATR = (0.5, 2.0)     # yakın geri çekilme: destek fiyatın bu kadar ATR altında olmalı (PLAN.md 54; sonuçtan sonra oynatılmaz)
+
+
+def yakin_cekilme(c, a, dr, ds):
+    """Asıl plan uzaktayken yakındaki ara desteğe geri çekilme planı ya da None. dr, ds: en düşük eşikle (ESIK[0]) bulunan bütün bölgeler, yakından uzağa.
+    Stop ve hedef formülü asıl planla aynıdır; hedefler yalnız orta ve güçlü dirençlerdir. Kararı değiştirmez (PLAN.md 54)."""
+    orta = ESIK[SURUM][1]
+    b = next((z for z in ds if YAKIN_ATR[0] * a <= c - z["ust"] <= YAKIN_ATR[1] * a), None)
+    if b is None or b["puan"] >= orta or any(z["puan"] >= orta and z["ust"] > b["ust"] for z in ds):
+        return None
+    g = b["ust"]
+    h1, h2, ac = _hedefler(g, a, [z for z in dr if z["puan"] >= orta])
+    return _oranlar(dict(bolge=b, giris=g, stop=max(min(b["alt"] - 0.4 * a, g - a), g - 2 * a), h1=h1, h2=h2, acik=ac))
+
+
 def planlar(x, i, dr, ds):
     """Üç senaryo: yukarı kırılım, geri çekilme, aşağı kırılım. Fiyatlar yalnız bölgelerden; bölge yoksa ATR hedefi ('acik')."""
     r = x.iloc[i]
@@ -160,11 +190,7 @@ def planlar(x, i, dr, ds):
     out = {}
 
     def hedef(giris):
-        """İlk engel hiç atlanmaz. Engel çok uzaksa 1-4 haftada ulaşılabilecek ara hedef yazılır (3 ve 5 ATR)."""
-        h = [b["alt"] for b in dr if b["alt"] > giris][:2]
-        h1 = min(h[0] if h else giris + 2 * a, giris + 3 * a)
-        h2 = min(h[1] if len(h) > 1 else max(h1 + a, giris + 3 * a), giris + 5 * a)
-        return h1, max(h1, h2), not h or h[0] > giris + 3 * a
+        return _hedefler(giris, a, dr)
 
     if dr:
         b = dr[0]
@@ -184,10 +210,7 @@ def planlar(x, i, dr, ds):
                              acik=len(ds) < 2 or ds[1]["ust"] < b["alt"] - 3 * a)
     for k in ("yukari", "cekilme"):
         if k in out:
-            p = out[k]
-            m = 0.004 * p["giris"]                                   # gidiş-dönüş komisyon ve kayma payı
-            p["ro"] = (p["h1"] - p["giris"] - m) / (p["giris"] - p["stop"] + m)
-            p["ro2"] = (0.5 * (p["h1"] + p["h2"]) - p["giris"] - m) / (p["giris"] - p["stop"] + m)
+            _oranlar(out[k])
     return out
 
 

@@ -1683,6 +1683,11 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       Güç kapısı olmadan sonuç yalnız tarif için yazılır, şarta girmez.
     - **Sonra:** plan her durumda ekranda **gözlem** kartı olur, geçmiş sonucu kartta yazar. Karar kuralı (`karar.karar`), canlı defter ve asıl planlar DEĞİŞMEZ; geçse bile AL yazmaz.
       Uzaklık, stop ve hedef sınırları sonuçtan sonra oynatılmaz.
+    - **Sonuç T12 (22.12.2026): KARAR VERİLEMEZ.** İşlem 11 / 5 / 2, ortalama R −0,15 / −0,53 / −1,03 (kontrol +0,26 / −0,15 / +0,47). Yön eksi.
+    - **T12b (ikinci ve SON deneme; ön kayıt, sonucu görülmeden).** İlk tanımda kusur: plan yalnız ertesi gün geçerliydi; fiyat desteğe günler içinde yaklaşınca uzaklık 0,5 ATR'nin
+      altına inip plan kayboluyordu. Kusur işlem sayısından anlaşıldı; T12'nin eksi sonucu biliniyor. Değişen TEK şey: plan kurulduğu günün fiyatlarıyla **10 işlem günü** geçerli kalır
+      (projedeki seviye ölçümlerinin penceresi). O sürede kapanış stopun altına inerse ya da ilk hedef görülürse iptal. Değdiği gün kırmızı kapanırsa beklemek sürer. Aynı gün birden çok
+      plan varsa en son kurulan. Tetik, kapı, stop, hedef, evren, kontrol ve **geçme şartı T12 ile aynı**. Bundan sonra üçüncü tanım denenmez.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
