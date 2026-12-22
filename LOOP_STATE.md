@@ -345,3 +345,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Yeni test; bütün testler 967 geçti, 14 atlandı; 1.339 analizlik taramada sorun 0.
 - Sonraki 1 adım: D1: 16:00 civarında son tam test, son tarama, özet; o zamana kadar her turda bir küçük denetim.
 - Durum: CONTINUE
+
+### Tur 50 (15:19)
+- Yapılan iş: Grafiğin üstündeki senaryo cümlesi bütün senaryo türlerinde okundu; 'üstünde değilse gelirse' ve 'yükselerek kapanış gelirse' gibi bozuk cümleler düzeldi, yukarı yönlü ikincil koşulda hedef yoksa 'altta destek yok' yazmıyor. Dört grafikte gözle doğrulandı.
+- Test/hata durumu: Yeni test; bütün testler 968 geçti, 14 atlandı.
+- Sonraki 1 adım: D1: son tam test, son tarama, DURUM ve bellek güncelle, özet, DONE.
+- Durum: CONTINUE

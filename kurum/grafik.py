@@ -62,6 +62,14 @@ def veri(a: dict, plan: str | None = None) -> dict:
                 form=[dict(ad=f["ad"], durum=f["durum"], n=[[g(t), q] for t, q in f["noktalar"]], y=f["yon"], cizgi="ucgen" in f["kod"] or "kanal" in f["kod"] or "takoz" in f["kod"]) for f in a["formasyon"][:2]])
 
 
+def sartli(q: dict) -> str:
+    """Koşulun cümle içi hali: "... kapanış gelirse", "... yükselerek kapanırsa", "ertesi açılış ... değilse"."""
+    k = q["kosul"]
+    if q["tur"] == "calisan":                                                   # koşul zaten "değilse" ile biter
+        return k
+    return k[:-len("kapanış")] + "kapanırsa" if q["tur"] == "cekilme" and k.endswith("yükselerek kapanış") else k + " gelirse"
+
+
 def _yol(a: dict, plan: str | None, n: int = 0) -> dict | None:
     """Grafikte tek yol. plan verilirse kullanıcının seçtiği plan çizilir ve öyle adlandırılır; ikincil koşul hep ters yöndedir."""
     y = [a["birincil"], a["ikincil"]]
@@ -69,7 +77,7 @@ def _yol(a: dict, plan: str | None, n: int = 0) -> dict | None:
         y[0] = a["yollar"][plan]
         y[1] = next((q for q in (a["ikincil"], a["birincil"]) if q and q["yon"] != y[0]["yon"]), None)
     q = y[n]
-    return q and {k: pazar.uyarla(q[k]) if k == "kosul" else q[k] for k in ("yon", "tur", "ad", "kosul", "tetik", "hedef", "iptal", "iptal_yon", "giris", "stop", "ro1", "ro", "uygun", "ara", "vade")}
+    return q and {"sart": pazar.uyarla(sartli(q))} | {k: pazar.uyarla(q[k]) if k == "kosul" else q[k] for k in ("yon", "tur", "ad", "kosul", "tetik", "hedef", "iptal", "iptal_yon", "giris", "stop", "ro1", "ro", "uygun", "ara", "vade")}
 
 
 def html(a: dict, yukseklik: int = 640, plan: str | None = None) -> str:

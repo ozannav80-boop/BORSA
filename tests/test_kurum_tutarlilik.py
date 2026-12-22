@@ -567,3 +567,22 @@ def test_hedefin_kendisi_yolda_sayilmaz():
                         m = yorum._plan_metni(p, a)
                         assert "Yolda" not in m or bolge(b) not in m.split("Yolda")[1].split(".")[0]
     assert n
+
+
+def test_grafik_kosul_cumlesi_duzgun():
+    """22.12.2026: 'ertesi açılış 353,50 üstünde değilse gelirse' ve 'yükselerek kapanış gelirse' yazıyordu."""
+    s = lambda tur, k: grafik.sartli(dict(tur=tur, kosul=k))
+    assert s("calisan", "ertesi açılış 353,50 üstünde değilse") == "ertesi açılış 353,50 üstünde değilse"
+    assert s("cekilme", "330,25 civarına inip o gün yükselerek kapanış") == "330,25 civarına inip o gün yükselerek kapanırsa"
+    assert s("asagi", "340 altında günlük kapanış") == "340 altında günlük kapanış gelirse"
+    turler = set()
+    for tur in ("yukselen", "yatay", "oynak", "dusen"):
+        for t in range(1, 9):
+            a = coz(seri(tur, tohum=t))
+            for plan in (None, "cekilme", "kirilim"):
+                for n in (0, 1):
+                    q = grafik._yol(a, plan, n)
+                    if q:
+                        turler.add(q["tur"])
+                        assert q["sart"].endswith(("gelirse", "kapanırsa", "değilse")) and "değilse gelirse" not in q["sart"] and "yükselerek kapanış" not in q["sart"]
+    assert {"asagi", "kirilim", "cekilme"} <= turler
