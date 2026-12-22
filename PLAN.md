@@ -1646,6 +1646,18 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       bir yıldan eski haftalık dönüşler ara seviye olarak eklendi (puanı ve planı etkilemez).
 
 
+52. **Yorum cümleleri tutuyor mu (T10)** (ön kayıt 22.12.2026, sonuç görülmeden; `olcum/yorum_testi.py` → RAPOR_42). Seviye ağırlıkları değişmez (madde 51).
+    - **T10a "X üstünde hacimli kapanış gelirse Y gündeme gelir":** haftada bir gün, likit-50, orta/güçlü bölgelerden kurulan kırılım planı. 20 günde eşik üstünde
+      kapanış + 1,2 kat hacim gelirse, sonraki 20 günde hedef 1, iptal fiyatı altında kapanıştan önce görüldü mü. **T10b "X altında kapanırsa Y'ye yer açılır":** aynısı
+      ters yönde; iptal, bölgenin üst kenarının üstünde kapanış. **Kontrol:** aynı hisse ve dönemden rastgele gün, kapanışa göre aynı ATR uzaklıkları.
+      Cümle geçer ancak: üç dönemde de n ≥ 100 ve gerçek pay kontrolden en az 3 puan yüksekse. Geçmezse yorum "olur" demez, "bakılacak yer" der.
+    - **T10a'ya ek tarif:** hacim şartı olmadan aynı pay (hacmin eklediği şey). Geçme şartı değildir.
+    - **T10c yorumdaki sözler:** ana yön, kısa yön, momentum, hacim, endekse göre güç ve yapı (tepe/dip) ailelerinin "alıcıdan yana" (≥ 0,25) ve "satıcıdan yana" (≤ −0,25) dediği
+      günlerin sonraki 20 günlük endekse göre getirisi. Söz geçer ancak: fark üç dönemde de en az +0,5 puansa. Geçmeyen söz yalnız tarif olarak kalır, "bu yüzden yükselir" diye
+      bağlanmaz.
+    - **BOS / CHoCH:** RAPOR_6'da ölçüldü ve kanıtlanmadı; yeniden ölçülmez. Teknik uyum puanından çıkarılır, çizim katmanı ve açıklaması kalır.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
