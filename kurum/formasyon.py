@@ -43,7 +43,11 @@ def bul(x: pd.DataFrame, atr: float, n: int = 5) -> list[dict]:
             if v[i0:i1].sum() > 0:
                 yr = (i0 + i1) // 2
                 hc = bool(v[yr:i1 + 1].mean() < v[i0:yr].mean())
-            out.append(dict(kod=kod, ad=AD[kod], yon=YON[kod], durum=durum, boyun=float(boyun) if boyun else None, hedef=float(hedef) if hedef else None, bas=g.index[i0], bit=g.index[i1],
+            gor = False
+            if hedef and boyun and durum != "oluşuyor":                              # kırılımdan sonra hedef fiyat zaten görüldü mü
+                s_ = 1 if hedef > boyun else -1
+                gor = bool((s_ * (h if s_ > 0 else l)[i1 + 1:] >= s_ * hedef).any())
+            out.append(dict(kod=kod, ad=AD[kod], yon=YON[kod], durum=durum, hedef_goruldu=gor, boyun=float(boyun) if boyun else None, hedef=float(hedef) if hedef else None, bas=g.index[i0], bit=g.index[i1],
                             noktalar=[(g.index[i], float(p)) for i, p in noktalar], hacim_daraldi=hc, neden=neden))
 
     for P, Q, u, a, y, kod in ((T, D, h, l, 1, "cift_tepe"), (D, T, l, h, -1, "cift_dip")):
@@ -63,9 +67,9 @@ def bul(x: pd.DataFrame, atr: float, n: int = 5) -> list[dict]:
             q1, q2 = [q for q in Q if s1 < q < bs], [q for q in Q if bs < q < s2]
             if q1 and q2 and N - s2 <= 30 and y * (u[bs] - u[s1]) >= atr and y * (u[bs] - u[s2]) >= atr and abs(u[s1] - u[s2]) <= 1.2 * atr and 0.5 <= (s2 - bs) / max(bs - s1, 1) <= 2:
                 k1, k2 = min(q1, key=lambda q: y * a[q]), min(q2, key=lambda q: y * a[q])
-                if abs(a[k1] - a[k2]) <= 1.5 * atr:
+                if abs(a[k1] - a[k2]) <= 1.5 * atr and y * (u[s1] - c[max(0, s1 - 30)]) >= 2 * atr:   # dönüş formasyonu: öncesinde trend olmalı (çift tepe/dip ile aynı şart)
                     b = a[k2]
-                    ekle(kod, _durum(c, s2, b, -y, u[bs]), b, b - y * abs(u[bs] - b), s1, s2, [(s1, u[s1]), (k1, a[k1]), (bs, u[bs]), (k2, a[k2]), (s2, u[s2])], "baş iki omuzdan belirgin uzak, omuzlar benzer")
+                    ekle(kod, _durum(c, s2, b, -y, u[s2]), b, b - y * abs(u[bs] - b), s1, s2, [(s1, u[s1]), (k1, a[k1]), (bs, u[bs]), (k2, a[k2]), (s2, u[s2])], "baş iki omuzdan belirgin uzak, omuzlar benzer")
     tt, dd = [i for i in T if i >= N - 90][-4:], [i for i in D if i >= N - 90][-4:]
     if len(tt) >= 2 and len(dd) >= 2 and len(tt) + len(dd) >= 5:
         i0, i1 = min(tt[0], dd[0]), max(tt[-1], dd[-1])
@@ -76,7 +80,7 @@ def bul(x: pd.DataFrame, atr: float, n: int = 5) -> list[dict]:
         disari = ((c[ic] > eu * ic + bu + 0.3 * atr) | (c[ic] < ea * ic + ba - 0.3 * atr)).any()
         g0, g1 = (eu - ea) * i0 + bu - ba, (eu - ea) * i1 + bu - ba
         if i1 - i0 >= 25 and sapma <= 0.6 * atr and not disari and g1 > atr:
-            es = 0.03 * atr                                                          # günlük eğim bundan küçükse yatay
+            es = min(0.03 * atr, 0.25 * g0 / (i1 - i0))                              # yatay: günlük eğim küçük VE çizgi boyunca toplam kayma kanal yüksekliğinin dörtte birini geçmiyor
             su, sa = (0 if abs(eu) < es else np.sign(eu)), (0 if abs(ea) < es else np.sign(ea))
             dar = g1 / g0 < 0.7
             kod = ("yukselen_ucgen" if su == 0 and sa > 0 else "alcalan_ucgen" if su < 0 and sa == 0 else "simetrik_ucgen" if su < 0 < sa else "yukselen_takoz" if su > 0 and sa > 0

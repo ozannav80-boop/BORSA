@@ -29,7 +29,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] C1 UZAK DUR ve yön sözleri ABD hisselerinde de tutuyor mu (önce şart, sonra ölçüm)
 - [x] C2 Bilanço/temel yorumunu bütün BIST 50'de oku, çelişki ara
 - [x] E1 Plan hesaplarını (giriş, stop, hedef, kazanç/risk, lot) ayrı bir hesapla denetle
-- [ ] E2 Haftalık/aylık okuma ve formasyonları ham veriden denetle
+- [x] E2 Haftalık/aylık okuma ve formasyonları ham veriden denetle
 - [ ] E3 Seans açıkken (10:00 sonrası) canlı mumu, açık mum uyarısını ve fiyat tazelenmesini gerçek ekranda dene
 - [ ] E4 Hisse sayfasının ilk açılış hızına bak
 - [ ] D1 Son tam test, son tarama, özet
@@ -136,4 +136,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Plan hesabı (fiyat adımı, stop, hedef, masraf, lot, kazanç/risk) motorun dışında yeniden kuruldu: 744 planın hepsi tuttu. 'Bu fiyatın üstünde açılırsa kovalama' sınırı 7 planda ilk hedefin üstündeydi; artık yolun yarısını geçemez.
 - Test/hata durumu: Yeni kalıcı test tests/test_plan_hesabi.py; ilgili testler geçti.
 - Sonraki 1 adım: E2: haftalık/aylık okuma ve formasyonları ham veriden denetle.
+- Durum: CONTINUE
+
+### Tur 17 (09:23)
+- Yapılan iş: Haftalık, aylık ve günlük yön 535 kez ayrı hesapla karşılaştırıldı, hepsi aynı. Formasyonlar gözle denetlendi: eğimli kanala 'yatay' denmesi, öncesinde trend olmayan omuz baş omuz ve hedefi çoktan görülmüş formasyonun haber gibi yazılması düzeldi.
+- Test/hata durumu: Bütün testler: 942 geçti, 14 atlandı.
+- Sonraki 1 adım: E4: hisse sayfasının ilk açılış hızı (borsa açılınca E3).
 - Durum: CONTINUE

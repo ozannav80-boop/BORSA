@@ -403,3 +403,36 @@ def test_islenmemis_bolunme_duzeltilir():
     c = d.copy()
     c.iloc[-60, :4] *= .5                                                        # tek günlük hatalı fiyat: ertesi gün geri dönüyor, ölçek değiştirilmez
     assert not any("bedelsiz" in n for n in coz(c)["veri"]["notlar"])
+
+
+def test_formasyon_kurallari_gercek_veride():
+    """Gözle bulunan üç yanlış: eğimli kanala 'yatay' denmesi, öncesinde trend olmayan omuz baş omuz, hedefi görülmüş formasyonun haber gibi yazılması."""
+    import numpy as np
+
+    import analiz_motoru as AM
+    from kurum import formasyon
+    ev = {s: d for s in AM.bist50() if (d := AM.onbellek_yukle(s)) is not None}
+    if len(ev) < 20:
+        pytest.skip("önbellek yok")
+    say = dict(yatay=0, obo=0, hedef=0)
+    for s, x in ev.items():
+        for j in range(len(x) - 1, 400, -60):
+            g = x.iloc[:j + 1]
+            at = float((g["High"] - g["Low"]).tail(14).mean())
+            for q in formasyon.bul(g, at):
+                n = q["noktalar"]
+                if q["kod"] == "yatay_kanal":
+                    say["yatay"] += 1
+                    k0 = n[0][1] - n[2][1]
+                    boy = g.index.get_loc(q["bit"]) - g.index.get_loc(q["bas"])
+                    t = g.index.get_loc(n[1][0]) - g.index.get_loc(n[0][0])
+                    assert abs(n[1][1] - n[0][1]) * boy / t <= .26 * k0 and abs(n[3][1] - n[2][1]) * boy / t <= .26 * k0, (s, j)
+                if q["kod"] in ("obo", "tobo"):
+                    say["obo"] += 1
+                    y_, i = -q["yon"], g.index.get_loc(n[0][0])
+                    assert y_ * (n[0][1] - g["Close"].iloc[max(0, i - 30)]) >= 1.99 * at, (s, j)
+                if q["hedef_goruldu"]:
+                    say["hedef"] += 1
+                    z = g.iloc[g.index.get_loc(q["bit"]) + 1:]
+                    assert (z["High"].max() >= q["hedef"]) if q["hedef"] > q["boyun"] else (z["Low"].min() <= q["hedef"]), (s, j)
+    assert say["obo"] and say["hedef"] and np.isfinite(sum(say.values())), say
