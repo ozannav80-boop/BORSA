@@ -174,3 +174,13 @@ def test_bollinger_disinda_kapanis_soylenir(analizler):
             n += 1
             assert f"Bollinger {bek} bandının" in yorum.bollinger_soz({**a, "fiyat": f})
     assert n
+
+
+def test_tutmayan_kirilimin_yonu_soylenir():
+    from kurum import yorum
+    from test_kurum_tutarlilik import coz, seri
+    a, soz = coz(seri("oynak", tohum=1)), {}
+    for yon in (1, -1):
+        a["yapi"]["gunluk"]["son"] = dict(a["yapi"]["gunluk"]["olaylar"][-1], yon=yon, basarisiz=True, gecerli=False, gun_once=3)
+        soz[yon] = " ".join(yorum._carpici(a))
+    assert "üstüne çıkış tutmadı" in soz[1] and "altına sarkma tutmadı" in soz[-1]

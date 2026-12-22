@@ -405,3 +405,9 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Asıl geri çekilme planı uzaktayken yakındaki ara desteğe ayrı plan: `teknik.gecerli_yakin`, `motor._yakin_plan` → `senaryo["yakin"]`, `yollar["yakin"]`. Kart, grafik seçeneği, kısa yorum, anlatım ve "Yakındaki desteğe çekilirse" cümlesi aynı fiyatları yazar.
 - Yalnız BIST'te, ana yön yukarı ve karar BEKLE iken çıkar. Karar kuralı, canlı defter, asıl planlar ve birincil senaryo değişmedi (50 hissede eski çıktı birebir aynı).
 - Ölçüm GEÇMEDİ (RAPOR_44, PLAN.md 54); kartta ve metinde yazıyor. TUPRS: giriş 342,75, stop 330,75, satış 363 ve 391,50.
+
+## 22.12.2026 · Elle çizim ile motor karşılaştırması (18.12 kapanışı, motora bakmadan)
+- SISE, EREGL, TCELL: yön ve "yeni alım yok" sonucu 3/3 aynı. 18 seviyemden 14'ü motorda 0,25 ATR içinde; birebir örtüşme 11/18, rastgele konan bant da yaklaşık %55 örtüşüyor, yani örtüşme kanıt değildir.
+- Motorun kaçırdığı: son 1–2 haftada oluşan taban (TCELL 79–80, EREGL 29,40–29,90). Tepe/dip onayı beklediği için geç görüyor. Henüz değiştirilmedi.
+- Bilinen plan eksikleri: kart stopu "kapanış" diyor, sınav gün içi değmeyle ölçtü; ilk satıştan sonrası, 20 gün sınırı ve bilanço uyarısı kartta yok. Kullanıcıya soruldu.
+- Yorum: tutmayan kırılımın yönü artık yazıyor ("30,16 altına sarkma tutmadı").

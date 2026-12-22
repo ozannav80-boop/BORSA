@@ -103,7 +103,7 @@ def _carpici(a: dict) -> list[str]:
         hc = " Hacim de destekliyor." if (e["hacim"] or 0) >= 1.2 else " Ama hacim zayıf kaldı." if e["hacim"] and e["hacim"] < .9 else ""
         out.append(f"{f(e['seviye'])} seviyesini {'yukarı' if e['yon'] > 0 else 'aşağı'} kırdı.{hc}")
     if e and e["basarisiz"] and e["gun_once"] <= 10:
-        out.append(f"{f(e['seviye'])} kırılımı tutmadı, fiyat geri döndü.")
+        out.append(f"{f(e['seviye'])} {'üstüne çıkış' if e['yon'] > 0 else 'altına sarkma'} tutmadı, fiyat geri döndü.")
     if o["uzama"] > 2.5:
         out.append("Fiyat kısa sürede çok uzaklaştı; buradan kovalamak riskli.")
     if uy and not uy["gizli"] and uy["yon"] * (o["ana"] or o["kisa"]) < 0:
