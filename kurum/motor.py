@@ -73,8 +73,8 @@ def _ayrim(a: dict) -> str | None:
         return None
     b, f = veri_motoru.adima_yuvarla(g["bozan"], -g["yon"]), a["fiyat"]
     if g["yon"] > 0:
-        return f"Saatlik düşüş şimdilik günlük yükselişin içinde bir düzeltme: günlük yapı {F(b)} altında kapanışla bozulur." if f > b else f"Saatlik düşüş artık düzeltme değil: fiyat günlük yapıyı bozan {F(b)} seviyesinin altında."
-    return f"Saatlik yükseliş şimdilik günlük düşüşün içinde bir tepki: günlük yapı {F(b)} üstünde kapanışla döner." if f < b else f"Saatlik yükseliş tepkiden fazlası olabilir: fiyat günlük düşüş yapısını bozan {F(b)} seviyesinin üstünde."
+        return f"Saatlik düşüş şimdilik bir düzeltme: günlük tepe ve dipler hâlâ yükseliyor, bu yapı {F(b)} altında kapanışla bozulur." if f > b else f"Saatlik düşüş artık düzeltme değil: fiyat günlük yapıyı bozan {F(b)} seviyesinin altında."
+    return f"Saatlik yükseliş şimdilik bir tepki: günlük tepe ve dipler hâlâ alçalıyor, bu yapı {F(b)} üstünde kapanışla döner." if f < b else f"Saatlik yükseliş tepkiden fazlası olabilir: fiyat günlük düşüş yapısını bozan {F(b)} seviyesinin üstünde."
 
 
 def _islem(x: pd.DataFrame, fiyat: float, bist: bool, sembol: str) -> dict:

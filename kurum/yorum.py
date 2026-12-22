@@ -341,7 +341,7 @@ def ayrinti(a: dict) -> list[dict]:
     kr, ck, asg = sn["kirilim"], sn["cekilme"], sn["asagi"]
     ekle("Olumlu senaryo (kırılım)", _plan_metni(kr, a) if kr else "Üstte kayıtlı direnç yok; kırılım planı kurulamaz, geri çekilme beklenir.")
     if asg:
-        ekle("Olumsuz senaryo", [f"En yakın ara destek {bolge(asg['ara'])}; altında kapanış, asıl desteğe kadar yol açar." if asg["ara"] else "",
+        ekle("Olumsuz senaryo", [f"İlk izlenecek ara destek {bolge(asg['ara'])}; altında kapanış, asıl desteğe kadar yol açar." if asg["ara"] else "",
                                  f"{f(asg['bolge']['alt'])} altına sarkma {'ikinci' if asg['ara'] else 'ilk'} uyarıdır; {f(asg['kayip'])} altında günlük kapanış {bolge(asg['bolge'])} desteğinin kaybedildiği anlamına gelir."
                                  if asg["kayip"] < asg["bolge"]["alt"] else f"{f(asg['kayip'])} altında günlük kapanış {bolge(asg['bolge'])} desteğinin kaybedildiği anlamına gelir.",
                                  f"Sonraki destek {bolge(asg['sonraki'])} ({y(asg['sonraki']['uzaklik'], 1, True)})." if asg["sonraki"] else "Altında yakın destek yok.", "Elinde varsa bu kapanış, pozisyonu gözden geçirme yeridir."])

@@ -196,3 +196,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Akşam kaydı geçici dosyayla denendi: 50/50 hisse, 50 satır. Bütün testler geçti.
 - Sonraki 1 adım: E3: seans açılınca canlı halini dene (10:15).
 - Durum: CONTINUE
+
+### Tur 26 (09:58)
+- Yapılan iş: TUPRS sayfası (Teknik ve Özet) baştan sona okundu; 'en yakın ara destek' ve 'günlük düşüşün içinde' ifadeleri öteki cümlelerle çelişmeyecek biçimde düzeldi.
+- Test/hata durumu: İlgili testler geçti.
+- Sonraki 1 adım: E3: seans açılınca canlı halini dene (10:15).
+- Durum: CONTINUE
