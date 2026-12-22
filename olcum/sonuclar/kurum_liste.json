@@ -1,10 +1,10 @@
 {
  "tarih": "2026-12-21",
- "yazildi": "2026-12-22 11:06",
+ "yazildi": "2026-12-22 12:54",
  "kararlar": [
   {
    "sembol": "ALARK.IS",
-   "fiyat": 107.3,
+   "fiyat": 107.30000305175781,
    "etiket": "BEKLE",
    "neden": "ana yön henüz yukarı dönmedi",
    "kosul": "106,50 civarına inip o gün yükselerek kapanış",
@@ -46,7 +46,7 @@
   },
   {
    "sembol": "ENERY.IS",
-   "fiyat": 15.81,
+   "fiyat": 15.8100004196167,
    "etiket": "BEKLE",
    "neden": "alım yeri henüz çalışmadı",
    "kosul": "16,57 üstünde günlük kapanış",
@@ -60,7 +60,7 @@
   },
   {
    "sembol": "GARAN.IS",
-   "fiyat": 140.8,
+   "fiyat": 140.8000030517578,
    "etiket": "BEKLE",
    "neden": "ana yön henüz yukarı dönmedi",
    "kosul": "145,20 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
@@ -74,7 +74,7 @@
   },
   {
    "sembol": "PGSUS.IS",
-   "fiyat": 171.3,
+   "fiyat": 171.3000030517578,
    "etiket": "BEKLE",
    "neden": "ana yön henüz yukarı dönmedi",
    "kosul": "175 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
@@ -144,7 +144,7 @@
   },
   {
    "sembol": "AEFES.IS",
-   "fiyat": 14.95,
+   "fiyat": 14.949999809265137,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "14,16 altında günlük kapanış",
@@ -158,7 +158,7 @@
   },
   {
    "sembol": "AKBNK.IS",
-   "fiyat": 58.85,
+   "fiyat": 58.849998474121094,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "57 altında günlük kapanış",
@@ -200,7 +200,7 @@
   },
   {
    "sembol": "ASTOR.IS",
-   "fiyat": 145.9,
+   "fiyat": 145.89999389648438,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "129,80 altında günlük kapanış",
@@ -214,7 +214,7 @@
   },
   {
    "sembol": "BTCIM.IS",
-   "fiyat": 1.62,
+   "fiyat": 1.6200000047683716,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "1,49 altında günlük kapanış",
@@ -228,7 +228,7 @@
   },
   {
    "sembol": "CANTE.IS",
-   "fiyat": 0.77,
+   "fiyat": 0.7699999809265137,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "0,72 altında günlük kapanış",
@@ -256,7 +256,7 @@
   },
   {
    "sembol": "CIMSA.IS",
-   "fiyat": 40.66,
+   "fiyat": 40.65999984741211,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "39,22 altında günlük kapanış",
@@ -270,7 +270,7 @@
   },
   {
    "sembol": "CVKMD.IS",
-   "fiyat": 9.89,
+   "fiyat": 9.890000343322754,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "9,36 altında günlük kapanış",
@@ -284,7 +284,7 @@
   },
   {
    "sembol": "CWENE.IS",
-   "fiyat": 14.63,
+   "fiyat": 14.630000114440918,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "13,92 altında günlük kapanış",
@@ -312,7 +312,7 @@
   },
   {
    "sembol": "ECILC.IS",
-   "fiyat": 42.56,
+   "fiyat": 42.560001373291016,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "40,70 altında günlük kapanış",
@@ -326,7 +326,7 @@
   },
   {
    "sembol": "EKGYO.IS",
-   "fiyat": 15.24,
+   "fiyat": 15.239999771118164,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "14,23 altında günlük kapanış",
@@ -340,7 +340,7 @@
   },
   {
    "sembol": "ENKAI.IS",
-   "fiyat": 80.2,
+   "fiyat": 80.19999694824219,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "76,65 altında günlük kapanış",
@@ -354,7 +354,7 @@
   },
   {
    "sembol": "EREGL.IS",
-   "fiyat": 30.44,
+   "fiyat": 30.440000534057617,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "30,18 altında günlük kapanış",
@@ -368,7 +368,7 @@
   },
   {
    "sembol": "FROTO.IS",
-   "fiyat": 63.2,
+   "fiyat": 63.20000076293945,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "58,55 altında günlük kapanış",
@@ -382,7 +382,7 @@
   },
   {
    "sembol": "GLRMK.IS",
-   "fiyat": 115.7,
+   "fiyat": 115.69999694824219,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "103,50 altında günlük kapanış",
@@ -410,7 +410,7 @@
   },
   {
    "sembol": "HALKB.IS",
-   "fiyat": 36.24,
+   "fiyat": 36.2400016784668,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "33,92 altında günlük kapanış",
@@ -424,7 +424,7 @@
   },
   {
    "sembol": "HEKTS.IS",
-   "fiyat": 1.46,
+   "fiyat": 1.4600000381469727,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "1,35 altında günlük kapanış",
@@ -438,7 +438,7 @@
   },
   {
    "sembol": "ISCTR.IS",
-   "fiyat": 11.42,
+   "fiyat": 11.420000076293945,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "10,78 altında günlük kapanış",
@@ -452,7 +452,7 @@
   },
   {
    "sembol": "KCHOL.IS",
-   "fiyat": 181.3,
+   "fiyat": 181.3000030517578,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "174,10 altında günlük kapanış",
@@ -466,7 +466,7 @@
   },
   {
    "sembol": "KRDMD.IS",
-   "fiyat": 35.32,
+   "fiyat": 35.31999969482422,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "32,96 altında günlük kapanış",
@@ -480,7 +480,7 @@
   },
   {
    "sembol": "MAVI.IS",
-   "fiyat": 25.92,
+   "fiyat": 25.920000076293945,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "24,44 altında günlük kapanış",
@@ -508,7 +508,7 @@
   },
   {
    "sembol": "OYAKC.IS",
-   "fiyat": 17.55,
+   "fiyat": 17.549999237060547,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "16,30 altında günlük kapanış",
@@ -522,7 +522,7 @@
   },
   {
    "sembol": "PETKM.IS",
-   "fiyat": 14.65,
+   "fiyat": 14.649999618530273,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "13,59 altında günlük kapanış",
@@ -536,7 +536,7 @@
   },
   {
    "sembol": "SAHOL.IS",
-   "fiyat": 75.7,
+   "fiyat": 75.69999694824219,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "71,10 altında günlük kapanış",
@@ -550,7 +550,7 @@
   },
   {
    "sembol": "SASA.IS",
-   "fiyat": 1.3,
+   "fiyat": 1.2999999523162842,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "1,26 altında günlük kapanış",
@@ -564,7 +564,7 @@
   },
   {
    "sembol": "SISE.IS",
-   "fiyat": 31.38,
+   "fiyat": 31.3799991607666,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "30,76 altında günlük kapanış",
@@ -578,7 +578,7 @@
   },
   {
    "sembol": "TCELL.IS",
-   "fiyat": 83.2,
+   "fiyat": 83.19999694824219,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "72,40 altında günlük kapanış",
@@ -592,7 +592,7 @@
   },
   {
    "sembol": "TRALT.IS",
-   "fiyat": 32.88,
+   "fiyat": 32.880001068115234,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "31,96 altında günlük kapanış",
@@ -606,7 +606,7 @@
   },
   {
    "sembol": "TRMET.IS",
-   "fiyat": 99.9,
+   "fiyat": 99.9000015258789,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "95,25 altında günlük kapanış",
@@ -620,7 +620,7 @@
   },
   {
    "sembol": "TSKB.IS",
-   "fiyat": 8.46,
+   "fiyat": 8.460000038146973,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "8,15 altında günlük kapanış",
@@ -634,7 +634,7 @@
   },
   {
    "sembol": "TTKOM.IS",
-   "fiyat": 41.68,
+   "fiyat": 41.68000030517578,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "39,14 altında günlük kapanış",
@@ -648,7 +648,7 @@
   },
   {
    "sembol": "TURSG.IS",
-   "fiyat": 2.59,
+   "fiyat": 2.5899999141693115,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "2,40 altında günlük kapanış",
@@ -662,7 +662,7 @@
   },
   {
    "sembol": "ULKER.IS",
-   "fiyat": 57.3,
+   "fiyat": 57.29999923706055,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "56,25 altında günlük kapanış",
@@ -676,7 +676,7 @@
   },
   {
    "sembol": "VAKBN.IS",
-   "fiyat": 26.74,
+   "fiyat": 26.739999771118164,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "25,68 altında günlük kapanış",
@@ -690,7 +690,7 @@
   },
   {
    "sembol": "YKBNK.IS",
-   "fiyat": 31.6,
+   "fiyat": 31.600000381469727,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "30,42 altında günlük kapanış",

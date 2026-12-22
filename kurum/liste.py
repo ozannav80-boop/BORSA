@@ -74,7 +74,7 @@ def olustur() -> dict:
     from kurum import canli, motor
 
     def al(s):
-        return s, veri.canli_ekle(veri.fiyatsiz_satirlari_at(yf.Ticker(s).history(period="5y", auto_adjust=False)), veri.canli_gun(s))
+        return s, veri.hacim_duzelt(veri.canli_ekle(veri.fiyatsiz_satirlari_at(yf.Ticker(s).history(period="5y", auto_adjust=False)), veri.canli_gun(s)), s if s != "XU100.IS" else "")
     with ThreadPoolExecutor(6) as p:
         v = {s: h for s, h in p.map(al, [*bist50(), "XU100.IS"]) if h is not None and len(h)}
     e = v.pop("XU100.IS")

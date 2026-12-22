@@ -165,3 +165,19 @@ def test_bosluk_yalniz_gerekince(monkeypatch):
     monkeypatch.setattr(veri, "canli_gun", lambda x: (_ for _ in ()).throw(AssertionError("çağrılmamalı")))
     t = {"A.IS": h, "AAPL": h.iloc[:1]}
     assert veri.bosluk_doldur(t, s("2026-12-22 09:50")) is t
+
+
+def test_tasan_hacim_duzeltilir(monkeypatch):
+    """SASA 21.12.2026: günlük 36.249.848, saatlik toplam 1.066 milyon; gerçek 36,2 milyon + 2^30 = 1.110 milyon."""
+    T = 2 ** 30
+    assert veri.hacim_tasma(36249848.0, 1065945995 * .82 / .96) == 36249848.0 + T and veri.hacim_tasma(7e8, 6e8) == 7e8 and veri.hacim_tasma(5e8, 0) == 5e8
+    for v in (1.2e9, 3.4e9, 5.6e9, 7.7e9):                                          # birden çok kez taşan
+        assert veri.hacim_tasma(v % T, v * .82) == pytest.approx(v)
+    h = _gunluk(["2026-12-17", "2026-12-18", "2026-12-21"], [1.3, 1.28, 1.3])
+    h["Volume"] = [7e8, 8e8, 36249848.0]
+    monkeypatch.setattr(veri, "_saatlik_hacim", lambda s: {"2026-12-18": 6.5e8, "2026-12-21": 9.1e8})
+    x = veri.hacim_duzelt(h, "SASA.IS")
+    assert x["Volume"].tolist() == [7e8, 8e8, 36249848.0 + T] and h["Volume"].iloc[-1] == 36249848.0
+    monkeypatch.setattr(veri, "_saatlik_hacim", lambda s: (_ for _ in ()).throw(AssertionError("çağrılmamalı")))
+    k = h.assign(Volume=1e6)
+    assert veri.hacim_duzelt(k, "TUPRS.IS") is k and veri.hacim_duzelt(h, "AAPL") is h

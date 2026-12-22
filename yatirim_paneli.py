@@ -37,7 +37,7 @@ import hisse_analiz as ha
 from gostergeler import _tr, adx, atr, gostergeler, macd, obv, rsi, stoch  # noqa: E402,F401
 
 # ======================= VERİ (veri.py) =======================
-from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, bolunme_duzelt, canli_ekle, canli_gun, sentetik_gram, varlik_turu,  # noqa: E402,F401
+from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, bolunme_duzelt, canli_ekle, hacim_duzelt, canli_gun, sentetik_gram, varlik_turu,  # noqa: E402,F401
                   veri_kontrol, yukle, yukle_varlik)
 
 
@@ -6420,6 +6420,9 @@ def kurum_teknik(sembol, vturu, hist=None):
     ham = hist.tail(1260) if sembol in SENTETIK and hist is not None else ha.guvenli(lambda: canli_ekle(ham_fiyat(sembol), can))
     if ham is None and sembol not in SENTETIK:
         ham = ha.guvenli(lambda: ham_fiyat(sembol))        # canlı ekleme hata verirse son tabloyla sür
+    if ham is not None and sembol not in SENTETIK:
+        _hc = ha.guvenli(lambda: hacim_duzelt(ham, sembol))
+        ham = ham if _hc is None else _hc
     if ham is None or not len(ham):
         st.warning("Teknik analiz için fiyat alınamadı; biraz sonra yeniden dene.")
         return
@@ -7532,6 +7535,8 @@ def main():
     if vturu == "hisse":                                   # günlük tablo son günü geç ya da boş verirse anlık veriden tamamlanır
         _dolu = ha.guvenli(lambda: canli_ekle(hist, canli_gun(sembol)))
         hist = hist if _dolu is None else _dolu
+        _hc = ha.guvenli(lambda: hacim_duzelt(hist, sembol))      # günde 1 milyarı aşan hacim Yahoo'da taşıyor (SASA)
+        hist = hist if _hc is None else _hc
     if tur_sec.startswith("Hisse"):
         st.session_state["son_sembol"] = st.session_state.get("sembol_girdi", "")
     # Şirket bilgisine bağlı olanlar: Google haber sorguları, dış etkenlerin fiyatları, ana etkenin haberleri

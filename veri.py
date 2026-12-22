@@ -215,6 +215,44 @@ def canli_ekle(h, c):
     return x
 
 
+HACIM_TASMA = 2 ** 30                                      # Yahoo'nun BIST günlük hacmi bu sayıda taşıp sıfırdan başlıyor (22.12.2026: SASA'da 250 günün 219'u)
+SAATLIK_PAY = 0.82                                         # sağlam günlerde saatlik mumların toplamı günlük hacmin ortanca bu kadarı (kapanış seansı saatlikte yok)
+
+
+@st.cache_data(ttl=3600, max_entries=60, show_spinner=False)
+def _saatlik_hacim(sembol):
+    """{'YYYY-AA-GG': saatlik mumların hacim toplamı}, son bir yıl. Veri gelmezse hata verir ki boş sonuç saklanmasın."""
+    h = yf.Ticker(sembol).history(period="1y", interval="60m", auto_adjust=False)
+    if h is None or not len(h):
+        raise ValueError("saatlik veri boş")
+    return h["Volume"].groupby([str(t)[:10] for t in h.index]).sum().to_dict()
+
+
+def hacim_tasma(gunluk, saatlik):
+    """Taşmış günlük hacmin gerçeği: günlük + n x 2^30. n, saatlik toplamın olağan payına (0,82) en yakın düşen tam sayı. Taşma yoksa günlük aynen döner."""
+    if not saatlik or saatlik <= gunluk * 1.02:
+        return gunluk
+    n0 = int(-(-(saatlik - gunluk) // HACIM_TASMA))
+    return min((gunluk + n * HACIM_TASMA for n in range(max(n0, 1), n0 + 3)), key=lambda v: abs(saatlik / v - SAATLIK_PAY))
+
+
+def hacim_duzelt(h, sembol):
+    """BIST: günde 1 milyar lotu aşan hisselerde (SASA, CANTE, HEKTS, ISCTR) taşmış günlük hacmi düzeltir. Ötekilerde ağa çıkmaz, tablo aynen döner."""
+    if h is None or not len(h) or not str(sembol).endswith(".IS") or not float(h["Volume"].tail(250).max()) > .6 * HACIM_TASMA:
+        return h
+    try:
+        k = _saatlik_hacim(sembol)
+    except Exception as ex:
+        _hata("saatlik hacim", sembol, ex)
+        return h
+    son = [str(t)[:10] for t in h.index[-260:]]
+    yeni = [hacim_tasma(float(v), float(k.get(g, 0) or 0)) for g, v in zip(son, h["Volume"].iloc[-260:])]
+    x = h.copy()
+    x["Volume"] = x["Volume"].astype(float)
+    x.iloc[-len(yeni):, x.columns.get_loc("Volume")] = yeni
+    return x
+
+
 def bosluk_var(h, simdi=None):
     """BIST günlük tablosunun sonunda kayıp işlem günü olabilir mi? (iki satır arasında ya da son satırla bugün arasında tam bir iş günü yok). Tatilde de True döner; doldurma o zaman bir şey bulmaz."""
     import numpy as np
@@ -226,19 +264,21 @@ def bosluk_var(h, simdi=None):
 
 
 def bosluk_doldur(tablolar, simdi=None):
-    """{sembol: günlük tablo} -> aynı sözlük; yalnız sonunda boşluk olan BIST tabloları anlık ve dakikalık veriden tamamlanır, ötekiler aynen kalır."""
+    """{sembol: günlük tablo} -> aynı sözlük; sonunda boşluk olan BIST tabloları anlık ve dakikalık veriden tamamlanır, taşmış hacimler düzeltilir; ötekiler aynen kalır."""
     from concurrent.futures import ThreadPoolExecutor
     eksik = [s for s, h in tablolar.items() if s.endswith(".IS") and bosluk_var(h, simdi)]
-    if not eksik:
+    tasan = [s for s, h in tablolar.items() if s.endswith(".IS") and h is not None and len(h) and s != "XU100.IS" and float(h["Volume"].tail(250).max()) > .6 * HACIM_TASMA]
+    if not eksik and not tasan:
         return tablolar
 
     def al(s):
         try:
-            return s, canli_ekle(tablolar[s], canli_gun(s))
+            h = canli_ekle(tablolar[s], canli_gun(s)) if s in eksik else tablolar[s]
+            return s, hacim_duzelt(h, s) if s in tasan else h
         except Exception:
             return s, tablolar[s]
     with ThreadPoolExecutor(12) as p:
-        return {**tablolar, **dict(p.map(al, eksik))}
+        return {**tablolar, **dict(p.map(al, sorted({*eksik, *tasan})))}
 
 
 def varlik_turu(sembol):

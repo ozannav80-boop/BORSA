@@ -315,3 +315,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Yeni test; bütün testler 963 geçti, 14 atlandı.
 - Sonraki 1 adım: Öğleden sonra canlı ekranı bir kez daha denetle, sonra D1.
 - Durum: CONTINUE
+
+### Tur 45 (12:54)
+- Yapılan iş: Öğle denetimi: Yahoo eksik günü geri koydu; sabah doldurulan gün 50 hissede dört fiyatta da resmîyle birebir çıktı. Yeni bulgu: Yahoo'nun günlük hacmi 1,07 milyarda taşıp sıfırlanıyor, SASA'da 250 günün 219'u bozuktu (CANTE, HEKTS, ISCTR'de de birkaç gün); saatlik toplamla düzeltiliyor. Seans içi cümlede 'ilk yer' ile 'sonraki destek' artık aynı yeri söylüyor.
+- Test/hata durumu: 2 yeni/güncel test; bütün testler geçti; defter denemesi 50/50.
+- Sonraki 1 adım: D1: 16:00 civarında son tam test, son tarama, özet; o zamana kadar her turda bir küçük denetim.
+- Durum: CONTINUE

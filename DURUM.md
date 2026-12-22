@@ -395,3 +395,4 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Temel: büyüme "son çeyrek" (yıllık değil); serbest nakit akışı çeyreklik tablodan (`temel_veri.serbest_nakit`), Yahoo özet alanı kullanılmaz; çelişen kâr/satış rakamı uyarılır.
 - Yorum: kısa ve uzun yorum aynı fiyatı ve aynı yeri söyler; hacim yönü tek kaynaktan (`yorum.hacim_soz`); formasyonlarda öncesinde trend, toplam eğim ve "hedef zaten görüldü" denetimi.
 - Yeni kalıcı testler: test_yorum_dogrulugu, test_plan_hesabi, test_kurum_temel_yorum, test_kurum_pazar.
+- Hacim: Yahoo'nun BIST günlük hacmi 2^30'da taşıyor (SASA, CANTE, HEKTS, ISCTR); `veri.hacim_duzelt` saatlik toplamla geri koyar. Eski ölçümler bu dört hissede bozuk hacimle yapıldı, yeniden koşulmadı.

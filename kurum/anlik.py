@@ -22,7 +22,10 @@ def cumle(a: dict, c: dict | None) -> str | None:
         if b["tur"] not in ("kirilim", "asagi") and iptal:
             m.append(f"Fiyat iptal seviyesinin ({f(b['iptal'])}) {'altında' if b['iptal_yon'] < 0 else 'üstünde'}; gün böyle kapanırsa senaryo biter.")
         elif gecti:
-            m.append(f"Fiyat {f(b['tetik'])} seviyesini gün içinde geçti; koşul ancak günlük kapanışla tamamlanır" + (f". Gün böyle kapanırsa {'bakılacak yer' if b['yon'] > 0 else 'sonraki destek'} {f(b['hedef'][0])}." if b["hedef"] and (b["hedef"][0] - p) * b["yon"] > 0 else ". Altında kayıtlı yakın bir destek yok." if b["yon"] < 0 and not b["hedef"] else "."))
+            yer = ust["alt"] if b["yon"] > 0 and ust else alt["ust"] if b["yon"] < 0 and alt else None      # az önce "ilk yer" denen bölge: iki cümle aynı yeri söylesin
+            hdf = [q for q in (yer, b["hedef"][0] if b["hedef"] else None) if q is not None and (q - p) * b["yon"] > 0]
+            hdf = min(hdf, key=lambda q: abs(q - p)) if hdf else None
+            m.append(f"Fiyat {f(b['tetik'])} seviyesini gün içinde geçti; koşul ancak günlük kapanışla tamamlanır" + (f". Gün böyle kapanırsa {'bakılacak yer' if b['yon'] > 0 else 'sonraki destek'} {f(hdf)}." if hdf is not None else ". Altında kayıtlı yakın bir destek yok." if b["yon"] < 0 else "."))
     tb, tv = a["islem"]["taban"], a["islem"]["tavan"]                            # günlük %10 sınırı (yalnız BIST'te dolu)
     if tb and p <= tb * 1.02:
         m.append(f"Bugün görülebilecek en düşük fiyat (taban) {f(tb)}" + ("; hisse tabanda, satmak isteyen alıcı bulamayabilir." if p <= tb + 1e-9 else ", çok yakın; tabana gelirse satış yapmak zorlaşır."))

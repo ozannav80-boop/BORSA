@@ -500,7 +500,11 @@ def test_seans_ici_gecis_cumlesi():
     c = dict(gun=date(2026, 12, 22), saat="11:00", Close=round(b["tetik"] * .998, 2))
     t = anlik.cumle(a, c)
     assert "gün içinde geçti" in t and "günlük kapanışla tamamlanır" in t and ("sonraki destek" in t or "destek yok" in t or b["hedef"][0] >= c["Close"])
-    assert anlik.cumle({**a, "birincil": {**b, "hedef": []}}, c).endswith("Altında kayıtlı yakın bir destek yok.")
+    bos = {**a, "birincil": {**b, "hedef": []}, "seviyeler": {**a["seviyeler"], "destek": []}}
+    assert "Altında kayıtlı yakın bir destek yok." in anlik.cumle(bos, c)
+    yer = dict(alt=c["Close"] * .97, ust=c["Close"] * .98)                          # SISE: "altta ilk yer 30,16" deyip "sonraki destek 29,38" demesin
+    iki = anlik.cumle({**bos, "birincil": {**b, "hedef": [c["Close"] * .9]}, "seviyeler": {**a["seviyeler"], "destek": [yer]}}, c)
+    assert f"sonraki destek {f(yer['ust'])}" in iki
     assert f(b["tetik"]) in t and anlik.cumle(a, {**c, "gun": a["tarih"].date()}) is None
 
 
