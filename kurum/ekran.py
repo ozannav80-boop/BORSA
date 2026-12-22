@@ -7,8 +7,8 @@ import pandas as pd
 import streamlit as st
 
 from kurum import pazar
-from kurum import anlatim, anlik, canli as CN, grafik, islem_plani, kiyas, motor, olasilik, saglama, sorular, temel, temel_yorum, uzun, yorum
-from kurum.bicim import adet, bolge, f, s, y
+from kurum import anlatim, anlik, canli as CN, grafik, islem_plani, kilit, kiyas, motor, olasilik, saglama, sorular, temel, temel_yorum, uzun, yorum
+from kurum.bicim import adet, bolge, f, oran, s, y
 
 RENK = {"AL": "green", "BEKLE": "orange", "UZAK DUR": "red", "GÖZLEM": "blue", "VERİ YETERSİZ": "gray"}
 SIMGE = {"AL": ":material/check_circle:", "BEKLE": ":material/hourglass_empty:", "UZAK DUR": ":material/block:", "GÖZLEM": ":material/visibility:", "VERİ YETERSİZ": ":material/help:"}
@@ -36,13 +36,19 @@ def _analiz(sembol: str, gun: str, sermaye: float, _ham, _endeks, _evren, _sekto
     return motor.analiz(_ham, _endeks, sa, {"guc": guc.get(sembol)}, sembol, sektor_kapanis=CN.sektor_kapanis(sembol, _evren), sektor_endeks=_sektor, genislik=gen, sermaye=sermaye, bist=pazar.bul(sembol) == "bist")
 
 
+@st.cache_data(ttl=900, max_entries=60, show_spinner=False)
+def _dun(sembol: str, gun: str, _a, _ham, _endeks) -> dict | None:
+    """Bir önceki kapanışın analizi: 'düne göre ne değişti' satırı için."""
+    return kilit.dunku(_a, _ham, _endeks, _a.get("puanlar") or {})
+
+
 def _plan_karti(p: dict, ol: dict | None = None, uzak_dur: bool = False) -> None:
     pz = pazar.etkin()
     with st.container(border=True, height="stretch"):
         durum = ":blue-badge[son kapanışta çalıştı]" if p.get("calisti") or p.get("son_calisti") else ":blue-badge[gözlem]" if p["kod"] == "yakin" else ":gray-badge[oran uygun, ama karar UZAK DUR]" if p["uygun"] and uzak_dur else ":orange-badge[ilk satışta kazanç dar]" if p["uygun"] and p["ilk_dar"] else ":green-badge[oran uygun]" if p["uygun"] else ":orange-badge[oran dar]"
         st.markdown(f"**{p['ad']}** {durum}" + ("" if p["yakin"] else " :gray-badge[uzak]"))
         st.markdown(f"Giriş **{f(p['tetik'])}** · Stop **{f(p['stop'])}** (fiyat değerse çık)  \nHedefler **{f(p['h1'])}** ve **{f(p['h2'])}**" + (f" · üçüncü **{f(p['h3'])}**" if p.get("h3") else ""))
-        ek = f"Kazanç/risk, masraf dahil: ilk hedefe 1:{s(max(p['ro1'], 0))}, iki hedefe yarı yarıya 1:{s(max(p['ro'], 0))}. Koşul gerçekleşmezse plan yoktur."
+        ek = f"Kazanç/risk, masraf dahil: ilk hedefe 1:{s(max(p['ro1'], 0))}, iki hedefe yarı yarıya 1:{oran(p['ro'])}. Koşul gerçekleşmezse plan yoktur."
         if ol:
             ek += f" Yalnız uzaklığa bakan geçmiş paya göre 20 günde önce ilk hedef {y(ol['ust'])}, önce stop {y(ol['alt'])}."
         if p["lot"]:
@@ -178,7 +184,16 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     with st.container(border=True):
         st.badge(k["etiket"], icon=SIMGE[k["etiket"]], color=RENK[k["etiket"]])
         st.markdown(f"#### {k['neden'][0].upper() + k['neden'][1:]}" if a["gecerli"] else "#### Analiz yapılamadı")
+        kl = kilit.satirlar(a)
+        if kl:
+            try:
+                dn_ = kilit.dunden(a, _dun(sembol, f"{a['tarih']:%Y-%m-%d}|{a['fiyat']:.6g}|{endeks is not None}", a, ham, endeks))
+            except Exception:                                                  # yardımcı satır: hata verirse sayfa sürer
+                dn_ = ""
+            st.markdown("\n".join(f"- {m}" for m in kl))      # ilk görülen: iki fiyat; açıklaması altındaki paragrafta
         st.markdown(yorum.kisa(a).replace("$", "\\$"))
+        if kl and dn_:
+            st.markdown(dn_)
         if k["not"]:
             st.caption(k["not"])
         if a["gecerli"]:

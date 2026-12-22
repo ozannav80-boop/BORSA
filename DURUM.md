@@ -478,3 +478,14 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
   Alım kuralı geçmiş veride bir daha denenmez; sıradaki kanıt `kurum_defteri.csv`.
 - Yeni sınav satırları "Bu motora ne kadar güvenebilirim?" tablosunda; kripto ekranında "Kriptoda ne oldu?".
 - Test: `tests/test_kurum_uzun.py`, `tests/test_plan_deneme.py`. Tam paket: 1.049 geçti, 14 atlandı, 0 kaldı. GitHub'a gönderilmedi.
+
+## 22.12.2026 gece · Sağlamlık turu (kullanıcı isteği: "devam et, mükemmelleştir")
+- Canlı kayıt provası: geçmişte 100 akşam, 24 hisse, 2.400 satır canlandırıldı; karne ayrı hesapla aynı, aynı gün iki kez yazılmıyor. Yeni kodla akşam görevi kopyada 50 satır yazdı, denetim 1.095 iddiada sorun 0.
+  Provada UZAK DUR denenler öteki hisselerden geride kalmadı (fark −0,04 puan, 24 büyük hisse, 22 hafta). Resmî sınav değildir ama canlı defterde bakılacak ilk şey budur.
+- Bağımsız kaynak: BIST 50'nin 14.350 hisse-gününde Yahoo kapanışı İş Yatırım'dan 7 kez ayrıştı (%0,05); en yüksek/en düşükteki 169 farkın 163'ünde Yahoo haklı (saatlik veri hakem). Kripto Binance ile 250 günde %1'i aşan kapanış farkı 0.
+  Kıyas bir kez elle yapıldı; uygulamaya ikinci kaynak bağlanmadı.
+- Kararlılık: kapanış ±0,1 ATR oynatılınca karar %0,32 değişiyor (2.184 deneme). İzlenen fiyat ise sakin günlerin %9–12'sinde bir günlük oynamadan fazla kayıyor; kural değiştirilmedi, nedeni ekranda yazılıyor.
+- `kurum/kilit.py`: kartın başında iki kilit fiyat (yorum ve grafikle aynı sayı) ve "Düne göre" satırı. Değişimin nedeni `anlam.kilit_neden`: geçildi / araya girdi / yaklaştı / duruyor / kalmadı. Yeni fiyat ya da karar üretmez.
+- Bozuk veri: 32 durumda çökme yok. Üçü sessiz geçiyordu, artık söyleniyor: 12 günden uzun boşluk, 5+ gün hiç oynamayan fiyat (10+ günde "veri yetersiz"), eski endeks (kıyas yapılmaz).
+- Düzeltilen metinler: sınırın altındaki oran "1,5" değil "1,48" yazar (`bicim.oran`); oranı yetmeyen geri çekilme alım yeri gibi anlatılmaz; kuruşluk hissede hedef eşikle aynı kademeye düşmez.
+- Test: `tests/test_kurum_kilit.py`. Tam paket: 1.057 geçti, 14 atlandı, 0 kaldı. GitHub'a gönderilmedi.

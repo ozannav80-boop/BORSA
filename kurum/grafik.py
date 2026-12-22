@@ -82,7 +82,7 @@ def _yol(a: dict, plan: str | None, n: int = 0) -> dict | None:
         y[1] = next((q for q in (a["ikincil"], a["birincil"]) if q and q["yon"] != y[0]["yon"]), None)
     q = y[n]
     bas = q and (a["fiyat"] if q["tur"] == "calisan" else q["tetik"])
-    ar = next((b for b in a["seviyeler"]["direnc"] if q["yon"] > 0 and q["hedef"] and bas < b["alt"] and b["ust"] < q["hedef"][0]), None) if q else None      # çizimde görünen ara direnç cümlede de geçer
+    ar = next((b for b in a["seviyeler"]["direnc"] if q["yon"] > 0 and q["hedef"] and bas - 1e-9 <= b["alt"] and bas + 1e-9 < b["ust"] < q["hedef"][0]), None) if q else None      # çizimde görünen ara direnç cümlede de geçer
     return q and {"arada": bolge(ar) if ar else None, "sart": pazar.uyarla(sartli(q))} | {k: pazar.uyarla(q[k]) if k in ("kosul", "vade") else q[k] for k in ("yon", "tur", "ad", "kosul", "tetik", "hedef", "iptal", "iptal_yon", "giris", "stop", "ro1", "ro", "uygun", "ara", "vade")}
 
 

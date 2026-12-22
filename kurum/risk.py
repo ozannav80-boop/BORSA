@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 
+from kurum.bicim import oran
 from kurum.teknik import RO_MIN
 from kurum.veri_motoru import adima_yuvarla
 from kurum.pazar import etkin, fiyat_adimi, net_getiri
@@ -41,7 +42,7 @@ def plan(kod: str, p: dict, fiyat: float, atr: float, sermaye: float = 100_000.0
     if not zk < giris < h1:
         neden = "ilk hedef girişe çok yakın"
     elif ro2 < RO_MIN:
-        neden = f"1 lira riske yalnız {max(ro2, 0):.1f} lira kazanç yeri var".replace(".", ",")
+        neden = f"1 lira riske yalnız {oran(ro2, RO_MIN)} lira kazanç yeri var"
     yakin = abs(uz) <= UZAK_YUZDE and abs(tetik - fiyat) <= UZAK_ATR * atr
     return dict(kod=kod, ad=AD[kod], tetik=tetik, giris=giris, giris_ust=ust, stop=zk, h1=h1, h2=h2, ro1=ro1, ro=ro2, uygun=neden is None, neden=neden, yakin=yakin, uzaklik=uz,
                 kayip=ka, kazanc1=k1, kazanc2=k2, masraf=2 * KOMISYON + 2 * fiyat_adimi(giris) / giris, lot=lot, en_cok_kayip=lot * mal * -ku, ilk_dar=ro1 < 1, sermaye=sermaye, h1_ara=bool(p.get("acik")))

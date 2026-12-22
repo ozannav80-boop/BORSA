@@ -173,7 +173,7 @@ def _yakin_plan(a: dict) -> dict | None:
 
 def _yol(yon: int, tur: str, ad: str, kosul: str, tetik: float, hedef: list, iptal: float | None, iptal_yon: int, p: dict | None = None, ol: dict | None = None) -> dict:
     """Koşullu yol: EĞER koşul olursa hedefe bakılır; iptal: stopu olan yolda fiyatın değmesi, stopu olmayan yolda günlük kapanış yolu bitirir. Kesin tahmin değildir."""
-    return dict(yon=yon, tur=tur, ad=ad, kosul=kosul, tetik=tetik, hedef=[h for h in hedef if h is not None], iptal=iptal, iptal_yon=iptal_yon, giris=p and p["giris"], stop=p and p["stop"],
+    return dict(yon=yon, tur=tur, ad=ad, kosul=kosul, tetik=tetik, hedef=[h for h in hedef if h is not None and (tur == "calisan" or (h - tetik) * yon > 1e-9)], iptal=iptal, iptal_yon=iptal_yon, giris=p and p["giris"], stop=p and p["stop"],
                 ro1=p and p["ro1"], ro=p and p["ro"], uygun=bool(p and p["uygun"]), olasilik=ol, yolda=[], dar=False, uzak=False, bosluk=False, ara=False, asil=None, vade="günlük mum, en çok 20 işlem günü")
 
 
@@ -333,6 +333,9 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
         e.index = (ix.tz_localize(None) if ix.tz is not None else ix).normalize()
         e = e[(e.index <= x.index[-1]) & e["Close"].notna()]
         e = e[~e.index.duplicated(keep="last")]
+        if not len(e) or (x.index[-1] - e.index[-1]).days > 7:                   # eski endeksle kıyas yanlış olur: hiç yapılmaz
+            vr["notlar"].append(f"{pz['endeks'] or 'Endeks'} verisi güncel değil; endeksle kıyas yapılmadı.")
+            e = None
     if saatlik is not None and len(saatlik):
         s = saatlik.copy()
         ix = pd.DatetimeIndex(s.index)

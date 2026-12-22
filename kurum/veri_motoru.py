@@ -17,6 +17,7 @@ from olcum.veri_duzelt import buyuk_sicramalar
 
 KOLON = ["Open", "High", "Low", "Close", "Volume"]
 EN_AZ_GUN = 260            # 200 günlük ortalama ve eğimi için
+BOSLUK_GUN, DONUK_GUN = 12, 5   # takvim günü / işlem günü
 KAPANIS = (18, 10)         # BIST kapanış seansı sonu
 FIYAT_SINIRI = 0.10        # Yıldız ve Ana Pazar günlük fiyat marjı, baz fiyat = önceki kapanış, içeri yuvarlanır (borsaistanbul.com pazarlar ve
                            # piyasa işleyişi sayfaları, 22.12.2026'da okundu; "ikinci bir duyuruya kadar" geçerli). Alt Pazar vb. farklı olabilir.
@@ -143,6 +144,19 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
         notlar.append("Olağan dışı fiyat sıçraması: " + ", ".join(f"{t:%d.%m.%Y} (%{v * 100:+.0f})" for t, v in sic.tail(3).items())
                       + ". Bölünme ya da veri hatası olabilir; eski seviyelere temkinli bak.")
         ceza += 2
+    ara = pd.Series(x.index[-EN_AZ_GUN:]).diff().dt.days
+    if len(ara) and ara.max() > (2 if etkin()["kod"] == "kripto" else BOSLUK_GUN):                 # en uzun bayram tatili sığar; fazlası kaynakta kayıp gündür
+        j = int(ara.idxmax())
+        notlar.append(f"Kaynakta {x.index[-EN_AZ_GUN:][j - 1]:%d.%m.%Y} ile {x.index[-EN_AZ_GUN:][j]:%d.%m.%Y} arasında fiyat yok; o aralığı kapsayan ortalama ve seviyeler eksik veriyle hesaplandı.")
+        ceza += 1
+    s60 = x.tail(60)
+    don = (s60["High"] == s60["Low"]) & (s60["Close"] == s60["Close"].shift(1))
+    seri = int(don.groupby((~don).cumsum()).sum().max()) if len(don) else 0
+    if etkin()["kod"] == "kripto":                                               # yuvarlanmış coin fiyatını motor ayrıca ve doğru nedeniyle söyler
+        seri = 0
+    if seri >= DONUK_GUN:
+        notlar.append(f"Fiyat son 60 günde {seri} gün üst üste hiç oynamadı: işlem durdurulmuş ya da kaynak donmuş olabilir. Ortalamalar ve günlük oynama yanıltıcıdır.")
+        ceza += 3
     hv = x["Volume"].tail(60)
     hacim_var = bool((hv > 0).mean() >= 0.8)
     if not hacim_var:
@@ -155,5 +169,5 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
     if len(x) < EN_AZ_GUN:
         notlar.append(f"Yalnız {len(x)} günlük geçmiş var; en az {EN_AZ_GUN} gün gerekir.")
         ceza += 2
-    return x, dict(yeterli=len(x) >= EN_AZ_GUN and gecen <= 10, kalite="iyi" if ceza == 0 else "orta" if ceza <= 2 else "zayıf", notlar=notlar,
+    return x, dict(yeterli=len(x) >= EN_AZ_GUN and gecen <= 10 and seri < 2 * DONUK_GUN, kalite="iyi" if ceza == 0 else "orta" if ceza <= 2 else "zayıf", notlar=notlar,
                    acik_mum=acik, acik_gun=acik_gun, son_gun=x.index[-1], gun=len(x), hacim_var=hacim_var)

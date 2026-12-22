@@ -100,7 +100,7 @@ def _senaryo(a: dict) -> list[str]:
         ad_ = "Asıl kapı" if b is yk else ("Fikrimi değiştirecek yer" if ge["doner"] else "Fikrimi yumuşatacak yer") if ge and ge["yon"] > 0 and ayni else "İlk toparlanma işareti"
         son_ = "" if ayni or b is yk else f" Ana görüşüm ise {f(ge['fiyat'])} üstünde kapanışla {ge['fiil']}."
         bas = a["fiyat"] if yk["tur"] == "calisan" else yk["tetik"]
-        yol = [bolge(z) for z in a["seviyeler"]["direnc"] if bas < z["alt"] and z["ust"] < yk["hedef"][0]] if yk["hedef"] else []
+        yol = [bolge(z) for z in a["seviyeler"]["direnc"] if bas - 1e-9 <= z["alt"] and bas + 1e-9 < z["ust"] < yk["hedef"][0]] if yk["hedef"] else []
         if yk["ara"]:
             hd = f"bakacağım yer {f(yk['hedef'][0])}" if yk["hedef"] else "üstte kayıtlı bir engel yok, önü açılır"
             ilk_ = f"İlk engel {f(yk['tetik'])}: üstünde günlük kapanış {'görürsem ' + hd if yk['hedef'] else 'gelirse önü açılır, üstte kayıtlı bir engel yok'}" if yk["tur"] == "kirilim" else f"Yakındaki yer {f(yk['tetik'])}: oraya gelip alıcı bulursa {hd}"
@@ -114,6 +114,8 @@ def _senaryo(a: dict) -> list[str]:
             out.append(f"{ad_} {f(yk['tetik'])}: üstünde hacimli bir günlük kapanış görürsem bakacağım yer {f(yk['hedef'][0])}" + (f", arada {yol[0]} var" if yol else "") + ".")
         elif yk["tur"] == "cekilme" and not a["anlam"]["planlar"] and a["anlam"]["durus"].startswith("uzak"):            # kartta plan yokken yorum alım yeri vermez
             out.append(f"{f(yk['tetik'])} civarı alıcı bulabilecek bir yer, ama hisse zayıf grupta olduğu için orada da yeni alım düşünmem.")
+        elif yk["tur"] == "cekilme" and not any(p["kod"] == "cekilme" for p in a["anlam"]["planlar"]):      # kazancı riskine değmeyen yer alım yeri gibi anlatılmaz (SPY 16.09.2025: oran 1,48)
+            out.append(f"{f(yk['tetik'])} civarı alıcı bulabilecek bir yer, ama oradan alımın kazancı riskine değmiyor; yalnız izlerim.")
         elif yk["tur"] == "cekilme" and yk["dar"]:
             out.append(f"{f(yk['tetik'])} civarı alıcı bulabilecek bir yer ama hemen üstünde {f(yk['hedef'][0])} direnci var; " + (f"orası aşılmadan kazanç yeri dar, asıl yol {f(yk['hedef'][1])} yönünde açılır" if len(yk["hedef"]) > 1 else "kazanç yeri dar") + f". Stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter.")
         elif yk["tur"] == "cekilme":

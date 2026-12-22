@@ -7,7 +7,7 @@ from __future__ import annotations
 import numpy as np
 
 from kurum import pazar
-from kurum.bicim import f, s
+from kurum.bicim import f, oran
 from kurum.veri_motoru import adima_yuvarla
 
 
@@ -41,7 +41,7 @@ def kontrol(a: dict, canli: dict | None = None) -> list[dict]:
     for p in pl:
         m = p["masraf"] * p["giris"]
         fark.append(abs((.5 * (p["h1"] + p["h2"]) - p["giris"] - m) / (p["giris"] - p["stop"] + m) - p["ro"]))
-    ekle("Kazanç / risk oranı elle hesapla aynı", all(v < .12 for v in fark), " · ".join(f"{p['ad']} 1:{s(max(p['ro'], 0))}" for p in pl))
+    ekle("Kazanç / risk oranı elle hesapla aynı", all(v < .12 for v in fark), " · ".join(f"{p['ad']} 1:{oran(p['ro'])}" for p in pl))
     ekle("Tek birincil senaryo var ve kararla aynı yönde", b1 is not None and not (o["ana"] < 0 and b1["yon"] > 0) and not (b2 and b2["yon"] == b1["yon"]), f"birincil: {b1['ad'].lower()}" if b1 else "")
     ekle("Birincil senaryonun iptal fiyatı doğru yanda", b1 is None or b1["iptal"] is None or (b1["tetik"] - b1["iptal"]) * b1["yon"] > 0, f"iptal {f(b1['iptal'])}" if b1 and b1["iptal"] else "iptal fiyatı yok")
     pay = [v for q in (sn["once"], b1 and b1["olasilik"]) if q for v in [q["ust"] + q["alt"] + q["hic"]]]

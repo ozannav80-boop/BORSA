@@ -100,6 +100,36 @@ def _roller(a: dict, pl: list[dict], asagi: dict | None) -> list[tuple[float, st
     return sorted(((float(v), r, m) for v, r, m in out), key=lambda q: -q[0])
 
 
+KILIT_OYNA = 0.25         # ATR: izlenen fiyat bundan az kaydıysa "değişti" denmez
+
+
+def _oynadi(eski: float, yeni: float, atr: float) -> bool:
+    return abs(eski - yeni) > KILIT_OYNA * atr
+
+
+def kilit_neden(a: dict, eski: float, yon: int, yeni: float | None = None) -> str:
+    """Dün izlenen fiyat bugün neden izlenmiyor? gecildi: kapanış öbür yanına geçti; araya: fiyata daha yakın bir yer oluştu; yaklasti: hâlâ bir bölgenin kenarı ama fiyat dibinde, bir sonrakine bakılır;
+    duruyor: bölge haritada, öne çıkan yer değişti; kalmadi: yeni mumla o kenar bölge olmaktan çıktı."""
+    fy, at = a["fiyat"], a["okuma"]["atr"]
+    if (fy - eski) * yon > EPS:
+        return "gecildi"
+    if yeni is not None and abs(yeni - fy) < abs(eski - fy):
+        return "araya"
+    kenar = [v for q in ("direnc", "destek") for b in a["seviyeler"][q] for v in (b["alt"], b["ust"])]
+    if not any(abs(v - eski) <= KILIT_OYNA * at for v in kenar):
+        return "kalmadi"
+    return "yaklasti" if abs(fy - eski) <= DIBINDE * at else "duruyor"
+
+
+def _kilit(a: dict, asagi: dict | None) -> dict:
+    """İki kilit fiyat: yorumdaki, karttaki ve grafikteki yukarı kırılım fiyatı ile aşağıdaki ilk fiyat. ust: {fiyat, hedef, arada}; alt: {fiyat, rol, hedef}."""
+    kp = next((q for q in (a["birincil"], a["ikincil"], a["yollar"].get("kirilim")) if q and q["tur"] == "kirilim"), None)
+    dr = a["seviyeler"]["direnc"]
+    ust = dict(fiyat=kp["tetik"], hedef=kp["hedef"][0] if kp["hedef"] else None) if kp else dict(fiyat=dr[0]["ust"], hedef=dr[1]["alt"] if len(dr) > 1 else None) if dr else None
+    ust = ust and {**ust, "arada": next((b for b in dr if ust["hedef"] is not None and ust["fiyat"] - EPS <= b["alt"] and b["ust"] < ust["hedef"] and b["ust"] > ust["fiyat"] + EPS), None)}
+    return dict(ust=ust, alt=asagi and dict(fiyat=asagi["fiyat"], rol=asagi["rol"], hedef=asagi["hedef"]))
+
+
 def kur(a: dict) -> dict:
     sv, fy, at, pl = a["seviyeler"], a["fiyat"], a["okuma"]["atr"], planlar(a)
     dr, ds = sv["direnc"], sv["destek"]
@@ -109,7 +139,7 @@ def kur(a: dict) -> dict:
     gun = _gun(a)
     c = a["x"]["Close"]
     ara = a["anlik"] and a["anlik"]["ara"]
-    return dict(sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= DIBINDE * at), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
+    return dict(kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= DIBINDE * at), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
                 ilk_direnc=r1, ikinci_direnc=r2, ilk_destek=d1, yakin_destek=d1 if d1 and fy - d1["ust"] <= YAKIN * at else None,
                 uzama="cok" if a["okuma"]["uzama"] > UZAMA[1] else "biraz" if a["okuma"]["uzama"] > UZAMA[0] else "yok",
                 yer="arada" if ur and ud else "direnc" if ur else "destek" if ud else "bos", asagi=asagi, gorus=a["gecersizlik"], durus=_durus(a, pl), roller=_roller(a, pl, asagi),

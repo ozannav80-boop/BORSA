@@ -10,7 +10,7 @@ import zlib
 from kurum import cumle, olasilik, pazar
 from kurum.olasilik import seviye_rastgeleden_iyi
 from kurum.anlam import SOZ
-from kurum.bicim import adet, bolge, f, s, y
+from kurum.bicim import adet, bolge, f, oran, s, y
 from kurum.motor import AILE
 from kurum.yapi import AD as YAPI_AD, cumle as yapi_cumle
 from kurum.zaman import AD as DILIM_AD
@@ -198,8 +198,9 @@ def kisa(a: dict) -> str:
     elif kr and kp and kp["dar"]:
         yuk = f"{f(kr['tetik'])} aşılsa bile hemen üstünde {f(kr['h1'])} var; yeri dar."
     else:
-        arada = [b for b in a["seviyeler"]["direnc"] if kr and kr["tetik"] < b["alt"] and b["ust"] < kr["h1"]]      # eşik ile hedef arasındaki dirençler gizlenmez
-        yuk = f"{f(kr['tetik'])} üstünde hacimli kapanış gelirse bakılacak yer {f(kr['h1'])}" + (f", arada {bolge(arada[0])} direnci var." if arada else ".") if kr else f"İlk engel {f(n['ilk_direnc']['ust'])}; üstünde kapanış gelirse sıradaki ara direnç {f(n['ikinci_direnc']['alt'])}." if n["ikinci_direnc"] else f"{f(n['ilk_direnc']['ust'])} üstünde kayıtlı bir direnç yok; orası geçilirse önü açık." if n["ilk_direnc"] else "Üstte kayıtlı bir direnç yok; yükseliş sürerse önü açık."
+        hd = kp["hedef"][0] if kp and kr and not kp["ara"] and kp["hedef"] else kr["h1"] if kr else None      # kuruşluk hissede ilk hedef eşikle aynı kademeye düşebilir
+        arada = [b for b in a["seviyeler"]["direnc"] if kr and kr["tetik"] - 1e-9 <= b["alt"] and b["ust"] > kr["tetik"] + 1e-9 and b["ust"] < hd]      # eşik ile hedef arasındaki dirençler gizlenmez
+        yuk = f"{f(kr['tetik'])} üstünde hacimli kapanış gelirse bakılacak yer {f(hd)}" + (f", arada {bolge(arada[0])} direnci var." if arada else ".") if kr else f"İlk engel {f(n['ilk_direnc']['ust'])}; üstünde kapanış gelirse sıradaki ara direnç {f(n['ikinci_direnc']['alt'])}." if n["ikinci_direnc"] else f"{f(n['ilk_direnc']['ust'])} üstünde kayıtlı bir direnç yok; orası geçilirse önü açık." if n["ilk_direnc"] else "Üstte kayıtlı bir direnç yok; yükseliş sürerse önü açık."
     ag, asa = n["asagi"], None
     if ag:
         uy_, d1 = SOZ[ag["rol"]], n["ilk_destek"]
@@ -251,7 +252,7 @@ def _plan_metni(p: dict, a: dict) -> str:
              f"Kaçırılırsa fiyatın {f(p['tetik'])} civarına dönüp tutunması ikinci fırsattır.")
     else:
         g = f"Fiyat {f(p['tetik'])} civarına inip o gün yükselerek kapanmalı; yalnız değmesi yetmez. Giriş ertesi açılıştır, {f(p['giris_ust'])} üstünde açılırsa beklenir."
-    kr, ro = p["kod"] == "yukari", s(max(p["ro"], 0))
+    kr, ro = p["kod"] == "yukari", oran(p["ro"])
     ek = f" Stop {f(p['stop'])} (fiyat değerse çıkılır), hedefler {f(p['h1'])} ve {f(p['h2'])}" + (f"; güçlü sürerse üçüncü yer {f(p['h3'])}. " if p.get("h3") else ". ") + (f"Masraf dahil 1 lira riske {ro} lira kazanç yeri var." if kr else f"Masraflar düşülünce riske atılan her liraya {ro} lira kazanç yeri kalıyor.")
     # hedeften önceki zayıf dirençler gizlenmez; kırılım planı da varsa geri çekilmede yalnız ilk hedefe kadar olanlar yazılır (gerisi orada yazıyor)
     son_ = p["h2"] if kr or not a["senaryo"]["kirilim"] else p["h1"]

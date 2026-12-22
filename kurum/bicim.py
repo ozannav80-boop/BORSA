@@ -26,5 +26,11 @@ def s(v: float, n: int = 1) -> str:
     return f"{v:.{n}f}".replace(".", ",").replace("-", "−")
 
 
+def oran(v: float, sinir: float = 1.5) -> str:
+    """Kazanç/risk oranı. Sınırın altındaki oran yuvarlanıp sınıra eşit görünmesin: 1,48 -> "1,48", 1,42 -> "1,4"."""
+    v = max(v, 0)
+    return s(v, 2) if v < sinir <= round(v, 1) else s(v)
+
+
 def bolge(b: dict) -> str:
     return f(b["alt"]) if b["alt"] == b["ust"] else f"{f(b['alt'])}–{f(b['ust'])}"
