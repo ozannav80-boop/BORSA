@@ -37,6 +37,8 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] E7 ABD ve altın metinlerini son değişikliklerden sonra yeniden oku
 - [x] E8 Bugün sayfasını baştan sona oku
 - [x] C3 Aylık ilk 5 ile UZAK DUR ayrışınca hangisi haklı: ön kayıtlı ölçüm
+- [ ] F1 Göreli güç, sektör ve piyasa genişliği rakamlarını ham veriden denetle
+- [ ] F2 Zirve, dip, dar bant, tavan/taban günlerinde yorum mantığını sına
 - [ ] D1 Son tam test, son tarama, özet
 
 ## Kayıtlar
@@ -231,4 +233,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Canlı ekranda fiyatın dakikada bir tazelendiği görüldü; grafikte 'iptal' fiyatı kırılım planında artık 'koşul geldikten sonra iptal' diye yazıyor (fiyat zaten altındayken yanıltıyordu).
 - Test/hata durumu: İlgili testler geçti, konsol hatası yok.
 - Sonraki 1 adım: Seans açıkken bütün ekranları tara.
+- Durum: CONTINUE
+
+### Tur 32 (10:28)
+- Yapılan iş: Seans açıkken Bugün, TRADER ve 11 araç ekranı tarandı, hepsi temiz. Kayıp günü doldurma hızlandı (50 hissede 16 sn → 7-11 sn), geçmiş gün bir kez çekiliyor.
+- Test/hata durumu: Bütün testler geçti.
+- Sonraki 1 adım: F1: göreli güç ve piyasa genişliği cümlelerini ham veriden denetle.
 - Durum: CONTINUE

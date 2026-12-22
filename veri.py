@@ -96,21 +96,26 @@ def saatlik_yukle(sembol):
     return _gecmis("60 dakikalık veri", sembol, period="5d", interval="60m")
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
+@st.cache_data(ttl=43200, max_entries=400, show_spinner=False)
+def _onceki_gun(sembol, gun):
+    """onceki_gun'ün ağ kısmı. Geçmiş gün değişmez, uzun saklanır; veri gelmezse hata verir ki boş sonuç saklanmasın."""
+    t, g = yf.Ticker(sembol), pd.Timestamp(gun)
+    h = fiyatsiz_satirlari_at(t.history(start=str((g - pd.Timedelta(days=7)).date()), end=str(g.date()), interval="1m", auto_adjust=False))
+    if h is None or not len(h):
+        raise ValueError("dakikalık veri boş")
+    gunler = sorted(set(h.index.date))
+    x, d = h[h.index.date == gunler[-1]], gunler[-1]
+    t.history(start=str(d), end=str(d + pd.Timedelta(days=1)), interval="1m", auto_adjust=False)
+    return dict(gun=d, Open=float(x["Open"].iloc[0]), High=float(x["High"].max()), Low=float(x["Low"].min()), Close=float(x["Close"].iloc[-1]), Volume=float(x["Volume"].sum()),
+                onceki=float((t.history_metadata or {}).get("chartPreviousClose") or 0) or None, gunler=gunler)
+
+
 def onceki_gun(sembol, gun):
     """gun'den önceki son işlem gününün mumu, dakikalık veriden: {gun, Open, High, Low, Close, Volume, onceki, gunler} ya da None.
     Yahoo bir günü günlük tablodan saatlerce eksik bırakabiliyor (22.12.2026'da 21.12 yoktu). Açılış, en yüksek, en düşük günlük mumla aynıdır; hacim kapanış
     seansı olmadığı için %4-11 eksiktir. Close dakikanın son fiyatıdır: resmî kapanış canli_gun'un 'onceki' alanındadır."""
     try:
-        t, g = yf.Ticker(sembol), pd.Timestamp(gun)
-        h = fiyatsiz_satirlari_at(t.history(start=str((g - pd.Timedelta(days=7)).date()), end=str(g.date()), interval="1m", auto_adjust=False))
-        if h is None or not len(h):
-            return None
-        gunler = sorted(set(h.index.date))
-        x, d = h[h.index.date == gunler[-1]], gunler[-1]
-        t.history(start=str(d), end=str(d + pd.Timedelta(days=1)), interval="1m", auto_adjust=False)
-        return dict(gun=d, Open=float(x["Open"].iloc[0]), High=float(x["High"].max()), Low=float(x["Low"].min()), Close=float(x["Close"].iloc[-1]), Volume=float(x["Volume"].sum()),
-                    onceki=float((t.history_metadata or {}).get("chartPreviousClose") or 0) or None, gunler=gunler)
+        return _onceki_gun(sembol, gun)
     except Exception as ex:
         _hata("önceki gün", sembol, ex)
         return None
@@ -232,7 +237,7 @@ def bosluk_doldur(tablolar, simdi=None):
             return s, canli_ekle(tablolar[s], canli_gun(s))
         except Exception:
             return s, tablolar[s]
-    with ThreadPoolExecutor(6) as p:
+    with ThreadPoolExecutor(12) as p:
         return {**tablolar, **dict(p.map(al, eksik))}
 
 
