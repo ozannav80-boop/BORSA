@@ -34,10 +34,10 @@ def _analiz(sembol: str, gun: str, sermaye: float, _ham, _endeks, _evren, _sekto
     return motor.analiz(_ham, _endeks, sa, {"guc": guc.get(sembol)}, sembol, sektor_kapanis=CN.sektor_kapanis(sembol, _evren), sektor_endeks=_sektor, genislik=gen, sermaye=sermaye, bist=pazar.bul(sembol) == "bist")
 
 
-def _plan_karti(p: dict, ol: dict | None = None) -> None:
+def _plan_karti(p: dict, ol: dict | None = None, uzak_dur: bool = False) -> None:
     pz = pazar.etkin()
     with st.container(border=True, height="stretch"):
-        durum = ":blue-badge[son kapanışta çalıştı]" if p.get("calisti") else ":green-badge[oran uygun]" if p["uygun"] else ":orange-badge[oran dar]"
+        durum = ":blue-badge[son kapanışta çalıştı]" if p.get("calisti") else ":gray-badge[oran uygun, ama karar UZAK DUR]" if p["uygun"] and uzak_dur else ":green-badge[oran uygun]" if p["uygun"] else ":orange-badge[oran dar]"
         st.markdown(f"**{p['ad']}** {durum}" + ("" if p["yakin"] else " :gray-badge[uzak]"))
         st.markdown(f"Giriş **{f(p['tetik'])}** · Stop **{f(p['stop'])}** (altında günlük kapanış planı iptal eder)  \nHedefler **{f(p['h1'])}** ve **{f(p['h2'])}**" + (f" · üçüncü **{f(p['h3'])}**" if p.get("h3") else ""))
         ek = f"Kazanç/risk, masraf dahil: ilk hedefe 1:{s(max(p['ro1'], 0))}, iki hedefe yarı yarıya 1:{s(max(p['ro'], 0))}. Koşul gerçekleşmezse plan yoktur."
@@ -162,7 +162,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         st.markdown("##### Alım ve satım yerleri")
         for c, p in zip(st.columns(len(pl)), pl.values()):
             with c:
-                _plan_karti(p, a["birincil"]["olasilik"] if p.get("calisti") and a["birincil"] else None)
+                _plan_karti(p, a["birincil"]["olasilik"] if p.get("calisti") and a["birincil"] else None, k["karar"] == "UZAK DUR")
         if not olasilik.kural_gecti("al"):
             st.caption(":material/info: Bu yerler grafiğe göre hesaplandı, kazandırdığı kanıtlanmadı: geçmişte bu kuralla yapılan alımlar rastgele alımdan iyi çıkmadı. Gözlem ve öğrenme için kullan.")
         st.session_state.setdefault(an, 100_000)

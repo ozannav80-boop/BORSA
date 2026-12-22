@@ -532,7 +532,7 @@ def test_plan_metni_yoldaki_direnci_ve_stop_bolgesini_soyler():
                 if not p:
                     continue
                 m = yorum._plan_metni(p, a)
-                if [b for b in sv["direnc"] if b["sinif"] == 0 and p["giris"] < b["alt"] < p["h1"]]:
+                if [b for b in sv["direnc"] if b["sinif"] == 0 and p["giris"] < b["alt"] < p["h1"] - 1e-6]:
                     n["yol"] += 1
                     assert "Yolda zayıf dirençler" in m
                 ic = [b for b in sv["destek"] + sv["direnc"] if b["alt"] < p["stop"] <= b["ust"] < p["giris"]]
@@ -551,3 +551,19 @@ def test_seans_icinde_tavan_taban_soylenir():
     k = lambda p: anlik.cumle(a, dict(gun=date(2026, 12, 22), saat="11:30", Close=p))
     assert tb < a["fiyat"] < tv and "tabanda" in k(tb) and "tavanda" in k(tv)
     assert "(taban)" in k(round(tb * 1.01, 2)) and "(tavan)" in k(round(tv * .99, 2)) and "taban" not in k(a["fiyat"]) and "tavan" not in k(a["fiyat"])
+
+
+def test_hedefin_kendisi_yolda_sayilmaz():
+    """CANTE 22.12.2026: ilk hedef 1,02 iken 'yolda 1,02–1,04' yazıyordu."""
+    from kurum.bicim import bolge
+    n = 0
+    for tur in ("yukselen", "yatay", "oynak", "dusen"):
+        for t in range(1, 13):
+            a = coz(seri(tur, tohum=t))
+            for p in (a["senaryo"]["cekilme"], a["senaryo"]["kirilim"]):
+                for b in a["seviyeler"]["direnc"]:
+                    if p and abs(b["alt"] - p["h1"]) < 1e-6:
+                        n += 1
+                        m = yorum._plan_metni(p, a)
+                        assert "Yolda" not in m or bolge(b) not in m.split("Yolda")[1].split(".")[0]
+    assert n

@@ -209,7 +209,7 @@ def _plan_metni(p: dict, a: dict) -> str:
     ek = f" Stop {f(p['stop'])}, hedefler {f(p['h1'])} ve {f(p['h2'])}" + (f"; güçlü sürerse üçüncü yer {f(p['h3'])}. " if p.get("h3") else ". ") + (f"Masraf dahil 1 lira riske {ro} lira kazanç yeri var." if kr else f"Masraflar düşülünce riske atılan her liraya {ro} lira kazanç yeri kalıyor.")
     # hedeften önceki zayıf dirençler gizlenmez; kırılım planı da varsa geri çekilmede yalnız ilk hedefe kadar olanlar yazılır (gerisi orada yazıyor)
     son_ = p["h2"] if kr or not a["senaryo"]["kirilim"] else p["h1"]
-    yol = [bolge(b) for b in a["seviyeler"]["direnc"] if b["sinif"] == 0 and p["giris"] < b["alt"] < son_]
+    yol = [bolge(b) for b in a["seviyeler"]["direnc"] if b["sinif"] == 0 and p["giris"] < b["alt"] < son_ and abs(b["alt"] - p["h1"]) > 1e-6]      # hedefin kendisi "yolda" sayılmaz
     if yol:
         ek += f" Yolda zayıf dirençler de var: {', '.join(yol)}."
     ic = next((b for b in a["seviyeler"]["destek"] + a["seviyeler"]["direnc"] if b["alt"] < p["stop"] <= b["ust"] < p["giris"]), None)
