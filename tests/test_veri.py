@@ -106,3 +106,13 @@ def test_canli_ekle():
     assert len(y) == 3 and y["Close"].iloc[-1] == 352.0
     assert len(veri.canli_ekle(h, {**c, "onceki": 173.75})) == 2                 # bölünme ya da eksik gün
     assert veri.canli_ekle(h, None) is h and len(veri.canli_ekle(h, {**c, "gun": date(2026, 12, 16)})) == 2
+
+
+def test_bolunme_duzelt():
+    h = sabit_ohlcv()[["Open", "High", "Low", "Close", "Volume"]].astype(float)
+    assert veri.bolunme_duzelt(h) is h or veri.bolunme_duzelt(h).equals(h)
+    b = h.copy()
+    b.iloc[:-50, :4] *= 3.0
+    b.iloc[:-50, 4] /= 3.0
+    d = veri.bolunme_duzelt(b)
+    assert (d["Close"].iloc[:-50] / h["Close"].iloc[:-50] - 1).abs().max() < .11 and d["Close"].iloc[-1] == h["Close"].iloc[-1]

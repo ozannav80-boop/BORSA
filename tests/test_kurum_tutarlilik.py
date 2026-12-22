@@ -389,3 +389,17 @@ def test_birincil_yol_uzakta_kalmaz():
             n += b["ara"]
             assert not b["ara"] or (b["ro"] is None and not b["uygun"] and denetle(a) == [])
     assert n >= 1
+
+
+def test_islenmemis_bolunme_duzeltilir():
+    """CVKMD 03.08.2026: Yahoo bedelsizi işlememiş (tek günde %-62); 200 günlük ortalama ve seviyeler yanlış çıkıyordu."""
+    d = seri("yatay", tohum=3)
+    b = d.copy()
+    b.iloc[:-90, :4] *= 2.6                                                      # 90 gün önce 1'e 2,6 bölünme, kaynak düzeltmemiş
+    b.iloc[:-90, 4] /= 2.6
+    a, k = coz(b), coz(d)
+    assert any("bedelsiz" in n for n in a["veri"]["notlar"]) and not any("bedelsiz" in n for n in k["veri"]["notlar"])
+    assert a["okuma"]["ort"]["S200"] == pytest.approx(k["okuma"]["ort"]["S200"], rel=.03) and a["okuma"]["ana"] == k["okuma"]["ana"]
+    c = d.copy()
+    c.iloc[-60, :4] *= .5                                                        # tek günlük hatalı fiyat: ertesi gün geri dönüyor, ölçek değiştirilmez
+    assert not any("bedelsiz" in n for n in coz(c)["veri"]["notlar"])

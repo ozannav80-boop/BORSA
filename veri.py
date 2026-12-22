@@ -118,6 +118,24 @@ def canli_gun(sembol):
         return None
 
 
+def bolunme_duzelt(h):
+    """BIST: kaynağa işlenmemiş bedelsiz/bölünme (tek günde kalıcı %35+ değişim; günlük sınır %10) varsa önceki fiyatlar orana göre ölçeklenir.
+    Kural ölçüm verisiyle aynıdır (olcum/veri_duzelt.py). Sıçrama yoksa tablo olduğu gibi döner."""
+    if h is None or len(h) < 2:
+        return h
+    from olcum.veri_duzelt import buyuk_sicramalar
+    kalici = [(t, oran) for t, _, k, oran in buyuk_sicramalar(h.dropna(subset=["Close"])) if k]
+    if not kalici:
+        return h
+    x = h.copy()
+    for t, oran in kalici:
+        o = x.index < t
+        x.loc[o, ["Open", "High", "Low", "Close"]] *= oran
+        x["Volume"] = x["Volume"].astype(float)
+        x.loc[o, "Volume"] /= oran
+    return x
+
+
 def canli_ekle(h, c):
     """Günlük tabloya anlık günü ekler ya da o günün satırını tazeler. Arada eksik gün, bölünme ya da başka bir uyumsuzluk varsa dokunmaz."""
     if h is None or not len(h) or not c:

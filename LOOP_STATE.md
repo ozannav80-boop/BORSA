@@ -21,7 +21,8 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] B1 Araçlar, TRADER ve Bugün ekranlarını gerçek veriyle tara
 - [x] B6 Bugün sayfası yalnız eski motorun kararını yazıyor; Teknik ile ayrışan hisseler görünsün
 - [x] B7 Birincil senaryo çok uzak olabiliyor (ENERY %-17): yakın yer yoksa bunu söyle, en yakın gerçek yeri izle
-- [ ] B2 BIST 50'nin tamamında Özet ekranını aç, hata ve bozuk yazı ara
+- [x] B2 BIST 50'nin tamamında Özet ekranını aç, hata ve bozuk yazı ara
+- [x] B8 İşlenmemiş bölünme (CVKMD) eski Özet bölümünde de düzelsin
 - [ ] B3 Grafiği farklı hisselerde gözle denetle (yeni dip, zirve, düşük fiyatlı, yüksek fiyatlı)
 - [ ] B4 Yorum cümlelerini ham veriden denetleyen betiği kalıcı teste çevir
 - [ ] B5 Telefon görünümü: Teknik, Temel, tablolar
@@ -83,4 +84,16 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Asıl plan 2,5 günlük olağan hareketten uzaksa en yakın gerçek seviye izleniyor; uzak yer yalnız not (ENERY %-17 yerine %+4,8).
 - Test/hata durumu: 102 test geçti; 1.339 analizlik taramada sorun 0.
 - Sonraki 1 adım: B2: BIST 50'nin tamamında Özet ve Temel ekranını gerçek veriyle aç.
+- Durum: CONTINUE
+
+### Tur 9 (09:05)
+- Yapılan iş: 50 hissenin Özet ve Temel ekranı gerçek veriyle açıldı. CVKMD'de kaynağa işlenmemiş bölünme bulundu; Teknik motor artık eski fiyatları orana göre düzeltiyor.
+- Test/hata durumu: 100 ekranda çökme yok; 82 test geçti; taramada sorun 0.
+- Sonraki 1 adım: B8: aynı düzeltmeyi hisse sayfasının ana verisine uygula.
+- Durum: CONTINUE
+
+### Tur 10 (09:06)
+- Yapılan iş: İşlenmemiş bölünme düzeltmesi hisse sayfasının ana verisinde de çalışıyor (eski Özet dahil).
+- Test/hata durumu: 52 test geçti; CVKMD ve TUPRS ekranı temiz.
+- Sonraki 1 adım: B3: grafiği uç durumlarda gözle denetle.
 - Durum: CONTINUE

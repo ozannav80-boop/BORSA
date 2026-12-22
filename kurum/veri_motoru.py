@@ -13,6 +13,7 @@ import pandas as pd
 
 from enstruman import son_mum_kesin
 from kurum.pazar import etkin, fiyat_adimi
+from olcum.veri_duzelt import buyuk_sicramalar
 
 KOLON = ["Open", "High", "Low", "Close", "Volume"]
 EN_AZ_GUN = 260            # 200 günlük ortalama ve eğimi için
@@ -98,6 +99,14 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
         notlar.append("Bugünkü mum henüz kapanmadı; karar dünkü kapanışa göredir.")
     if not len(x):
         return x, {**bos, "acik_mum": acik}
+    if bist:                                                                     # günlük sınır %10: kalıcı %35+ sıçrama, kaynağa işlenmemiş bedelsiz/bölünmedir (ölçüm verisiyle aynı kural)
+        for t, _, kalici, oran in buyuk_sicramalar(x):
+            if kalici:
+                once = x.index < t
+                x.loc[once, ["Open", "High", "Low", "Close"]] *= oran
+                x.loc[once, "Volume"] /= oran
+                if once.sum() and (x.index[-1] - t).days <= 400:
+                    notlar.append(f"{t:%d.%m.%Y} günündeki bedelsiz ya da bölünme kaynağa işlenmemiş; önceki fiyatlar orana göre düzeltildi.")
     sic = x["Close"].pct_change().tail(EN_AZ_GUN)
     sic = sic[sic.abs() > (0.105 if bist else 0.35)]
     if len(sic):

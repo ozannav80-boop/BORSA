@@ -37,7 +37,7 @@ import hisse_analiz as ha
 from gostergeler import _tr, adx, atr, gostergeler, macd, obv, rsi, stoch  # noqa: E402,F401
 
 # ======================= VERİ (veri.py) =======================
-from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, canli_ekle, canli_gun, sentetik_gram, varlik_turu,  # noqa: E402,F401
+from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, bolunme_duzelt, canli_ekle, canli_gun, sentetik_gram, varlik_turu,  # noqa: E402,F401
                   veri_kontrol, yukle, yukle_varlik)
 
 
@@ -7505,6 +7505,8 @@ def main():
         st.error(f"'{sembol}' için veri bulunamadı. " + (f"Neden: {neden}. " if neden else "")
                  + "Sembolü kontrol et (BIST için sonuna .IS ekle) ya da biraz sonra yeniden dene. Kaynak: Yahoo Finance.")
         st.stop()
+    if bist_hisse(sembol, vturu):                          # kaynağa işlenmemiş bölünme ortalamaları ve seviyeleri bozmasın (CVKMD 03.08.2026)
+        hist = ha.guvenli(lambda: bolunme_duzelt(hist)) if hist is not None else hist
     if vturu == "hisse":                                   # günlük tablo son günü geç ya da boş verirse anlık veriden tamamlanır
         hist = ha.guvenli(lambda: canli_ekle(hist, canli_gun(sembol))) if ha.guvenli(lambda: canli_gun(sembol)) else hist
     if tur_sec.startswith("Hisse"):
