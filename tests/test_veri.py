@@ -181,3 +181,16 @@ def test_tasan_hacim_duzeltilir(monkeypatch):
     monkeypatch.setattr(veri, "_saatlik_hacim", lambda s: (_ for _ in ()).throw(AssertionError("çağrılmamalı")))
     k = h.assign(Volume=1e6)
     assert veri.hacim_duzelt(k, "TUPRS.IS") is k and veri.hacim_duzelt(h, "AAPL") is h
+
+
+def test_yarim_islenmis_sermaye_artirimi(monkeypatch):
+    """CANTE 26.01.2026: günlük tabloda %-15,9, saatlikte %+0,5 → önceki fiyatlar 0,837 ile çarpılır. Düşüş iki kaynakta da varsa (BUCIM) dokunulmaz."""
+    h = _gunluk(["2026-01-22", "2026-01-23", "2026-01-26", "2026-01-27"], [2.10, 2.08, 1.75, 1.80])
+    g = lambda *v: {"hacim": {}, "kapanis": dict(zip(("2026-01-22", "2026-01-23", "2026-01-26", "2026-01-27"), v))}
+    monkeypatch.setattr(veri, "_saatlik_gun", lambda s: g(2.10, 2.08, 2.09, 2.14))
+    x = veri.kaynak_duzelt(h, "CANTE.IS")
+    assert x["Close"].iloc[1] == pytest.approx(2.08 * (1.75 / 2.08) / (2.09 / 2.08)) and x["Close"].iloc[2:].tolist() == [1.75, 1.80] and abs(x["Close"].pct_change().iloc[2]) < .01
+    monkeypatch.setattr(veri, "_saatlik_gun", lambda s: g(2.10, 2.08, 1.74, 1.80))
+    assert veri.kucuk_bolunmeler(h, "BUCIM.IS") == [] and veri.kaynak_duzelt(h, "BUCIM.IS") is h
+    monkeypatch.setattr(veri, "_saatlik_gun", lambda s: 1 / 0)
+    assert veri.kaynak_duzelt(h, "X.IS") is h                                    # saatlik gelmezse tablo aynen kalır

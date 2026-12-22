@@ -321,3 +321,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: 2 yeni/güncel test; bütün testler geçti; defter denemesi 50/50.
 - Sonraki 1 adım: D1: 16:00 civarında son tam test, son tarama, özet; o zamana kadar her turda bir küçük denetim.
 - Durum: CONTINUE
+
+### Tur 46 (13:21)
+- Yapılan iş: Günlük fiyatlar bir yıl boyunca saatlikle karşılaştırıldı (12.550 gün): neredeyse hepsi uyuyor. 10 hissede (BIST 50'den CANTE) sermaye artırımı kaynağa yarım işlenmiş, sahte %16–35 düşüş görünüyordu; saatlik veriye bakılarak düzeltiliyor. İki kaynakta da olan düşüşlere dokunulmuyor.
+- Test/hata durumu: 2 yeni test; bütün testler geçti; taramada sorun 0; defter denemesi 50/50.
+- Sonraki 1 adım: D1: 16:00 civarında son tam test, son tarama, özet; o zamana kadar her turda bir küçük denetim.
+- Durum: CONTINUE

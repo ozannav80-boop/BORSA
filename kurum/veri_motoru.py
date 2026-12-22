@@ -128,7 +128,7 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
                 x.loc[once, "Volume"] /= oran
                 if once.sum() and (x.index[-1] - t).days <= 400:
                     notlar.append(f"{t:%d.%m.%Y} günündeki bedelsiz ya da bölünme kaynağa işlenmemiş; önceki fiyatlar orana göre düzeltildi.")
-    sic = x["Close"].pct_change().tail(EN_AZ_GUN)
+    sic = temettulu(x, temettuler(d, x.index[-1]))["Close"].pct_change().tail(EN_AZ_GUN)      # büyük temettü günü "olağan dışı" değildir
     sic = sic[sic.abs() > (0.105 if bist else 0.35)]
     if len(sic):
         notlar.append("Olağan dışı fiyat sıçraması: " + ", ".join(f"{t:%d.%m.%Y} (%{v * 100:+.0f})" for t, v in sic.tail(3).items())

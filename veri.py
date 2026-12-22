@@ -220,12 +220,56 @@ SAATLIK_PAY = 0.82                                         # sağlam günlerde s
 
 
 @st.cache_data(ttl=3600, max_entries=60, show_spinner=False)
-def _saatlik_hacim(sembol):
-    """{'YYYY-AA-GG': saatlik mumların hacim toplamı}, son bir yıl. Veri gelmezse hata verir ki boş sonuç saklanmasın."""
-    h = yf.Ticker(sembol).history(period="1y", interval="60m", auto_adjust=False)
+def _saatlik_gun(sembol):
+    """{'hacim': {'YYYY-AA-GG': toplam}, 'kapanis': {...: son fiyat}}, saatlik mumlardan son 730 gün. Veri gelmezse hata verir ki boş sonuç saklanmasın."""
+    h = yf.Ticker(sembol).history(period="730d", interval="60m", auto_adjust=False)
     if h is None or not len(h):
         raise ValueError("saatlik veri boş")
-    return h["Volume"].groupby([str(t)[:10] for t in h.index]).sum().to_dict()
+    g = h.groupby([str(t)[:10] for t in h.index])
+    return dict(hacim=g["Volume"].sum().to_dict(), kapanis=g["Close"].last().to_dict())
+
+
+def _saatlik_hacim(sembol):
+    return _saatlik_gun(sembol)["hacim"]
+
+
+def _kucuk_aday(h):
+    """Günlük %10 sınırını aşan ama %35'in altında kalan (bolunme_duzelt'e takılmayan) günler: [(tarih, önceki tarih, oran)]."""
+    c = h["Close"].dropna().tail(480)
+    r = c / c.shift(1)
+    return [(t, c.index[i - 1], float(v)) for i, (t, v) in enumerate(r.items()) if i and (.65 <= v < .895 or 1.105 < v <= 1.5)]
+
+
+def kucuk_bolunmeler(h, sembol):
+    """Yarım işlenmiş sermaye artırımı: günlük tabloda sınırı aşan sıçrama var, aynı gün saatlik veride yok (CANTE 26.01.2026: %−15,9 / %+0,5). [(tarih, çarpan)].
+    Sıçrama iki kaynakta da varsa (BUCIM 10.12.2026, temettü günleri) gerçek sayılır ve dokunulmaz."""
+    if h is None or not len(h) or not str(sembol).endswith(".IS") or sembol.startswith("XU"):
+        return []
+    aday = _kucuk_aday(h)
+    if not aday:
+        return []
+    try:
+        k = _saatlik_gun(sembol)["kapanis"]
+    except Exception as ex:
+        _hata("saatlik kapanış", sembol, ex)
+        return []
+    out = []
+    for t, p, v in aday:
+        a, b = k.get(str(t)[:10]), k.get(str(p)[:10])
+        if a and b and .895 <= a / b <= 1.105 and not .9 <= v / (a / b) <= 1.12:
+            out.append((t, v / (a / b)))
+    return out
+
+
+def kaynak_duzelt(h, sembol):
+    """BIST günlük tablosunun iki kaynak hatası: yarım işlenmiş sermaye artırımı ve taşan hacim. Hata yoksa tablo aynen döner."""
+    for t, carpan in kucuk_bolunmeler(h, sembol):
+        h = h.copy()
+        once = h.index < t
+        h.loc[once, [k for k in ("Open", "High", "Low", "Close", "Adj Close") if k in h.columns]] *= carpan
+        h["Volume"] = h["Volume"].astype(float)
+        h.loc[once, "Volume"] /= carpan
+    return hacim_duzelt(h, sembol)
 
 
 def hacim_tasma(gunluk, saatlik):
@@ -267,14 +311,14 @@ def bosluk_doldur(tablolar, simdi=None):
     """{sembol: günlük tablo} -> aynı sözlük; sonunda boşluk olan BIST tabloları anlık ve dakikalık veriden tamamlanır, taşmış hacimler düzeltilir; ötekiler aynen kalır."""
     from concurrent.futures import ThreadPoolExecutor
     eksik = [s for s, h in tablolar.items() if s.endswith(".IS") and bosluk_var(h, simdi)]
-    tasan = [s for s, h in tablolar.items() if s.endswith(".IS") and h is not None and len(h) and s != "XU100.IS" and float(h["Volume"].tail(250).max()) > .6 * HACIM_TASMA]
+    tasan = [s for s, h in tablolar.items() if s.endswith(".IS") and h is not None and len(h) and s != "XU100.IS" and (float(h["Volume"].tail(250).max()) > .6 * HACIM_TASMA or _kucuk_aday(h))]
     if not eksik and not tasan:
         return tablolar
 
     def al(s):
         try:
             h = canli_ekle(tablolar[s], canli_gun(s)) if s in eksik else tablolar[s]
-            return s, hacim_duzelt(h, s) if s in tasan else h
+            return s, kaynak_duzelt(h, s) if s in tasan else h
         except Exception:
             return s, tablolar[s]
     with ThreadPoolExecutor(12) as p:

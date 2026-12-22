@@ -37,7 +37,7 @@ import hisse_analiz as ha
 from gostergeler import _tr, adx, atr, gostergeler, macd, obv, rsi, stoch  # noqa: E402,F401
 
 # ======================= VERİ (veri.py) =======================
-from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, bolunme_duzelt, canli_ekle, hacim_duzelt, canli_gun, sentetik_gram, varlik_turu,  # noqa: E402,F401
+from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, bolunme_duzelt, canli_ekle, kaynak_duzelt, kucuk_bolunmeler, canli_gun, sentetik_gram, varlik_turu,  # noqa: E402,F401
                   veri_kontrol, yukle, yukle_varlik)
 
 
@@ -6421,7 +6421,9 @@ def kurum_teknik(sembol, vturu, hist=None):
     if ham is None and sembol not in SENTETIK:
         ham = ha.guvenli(lambda: ham_fiyat(sembol))        # canlı ekleme hata verirse son tabloyla sür
     if ham is not None and sembol not in SENTETIK:
-        _hc = ha.guvenli(lambda: hacim_duzelt(ham, sembol))
+        for _t, _ in ha.guvenli(lambda: kucuk_bolunmeler(ham, sembol)) or []:
+            st.caption(f":material/build: {pd.Timestamp(_t):%d.%m.%Y} günündeki sermaye işlemi kaynağa eksik işlenmiş; önceki fiyatlar saatlik veriye bakılarak düzeltildi.")
+        _hc = ha.guvenli(lambda: kaynak_duzelt(ham, sembol))
         ham = ham if _hc is None else _hc
     if ham is None or not len(ham):
         st.warning("Teknik analiz için fiyat alınamadı; biraz sonra yeniden dene.")
@@ -7535,7 +7537,7 @@ def main():
     if vturu == "hisse":                                   # günlük tablo son günü geç ya da boş verirse anlık veriden tamamlanır
         _dolu = ha.guvenli(lambda: canli_ekle(hist, canli_gun(sembol)))
         hist = hist if _dolu is None else _dolu
-        _hc = ha.guvenli(lambda: hacim_duzelt(hist, sembol))      # günde 1 milyarı aşan hacim Yahoo'da taşıyor (SASA)
+        _hc = ha.guvenli(lambda: kaynak_duzelt(hist, sembol))     # taşan hacim (SASA) ve yarım işlenmiş sermaye artırımı (CANTE)
         hist = hist if _hc is None else _hc
     if tur_sec.startswith("Hisse"):
         st.session_state["son_sembol"] = st.session_state.get("sembol_girdi", "")
