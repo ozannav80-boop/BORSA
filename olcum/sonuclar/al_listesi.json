@@ -1,62 +1,62 @@
 {
- "veri_gunu": "2026-12-21",
+ "veri_gunu": "2026-12-22",
  "rejim": "negatif",
- "endeks": 11098.0,
- "sma200": 13173.81,
+ "endeks": 10929.59,
+ "sma200": 13163.74,
  "n_hisse": 50,
  "sinyal": [],
  "yakin": [
   {
    "sembol": "ENERY.IS",
-   "kapanis": 15.81,
+   "kapanis": 16.2,
    "fiyat": 15.55,
    "fiyat_tamam": true,
    "uzaklik": 0,
-   "hacim": 1.75,
-   "hacim_tamam": true,
-   "oynak": false
-  },
-  {
-   "sembol": "THYAO.IS",
-   "kapanis": 339.5,
-   "fiyat": 337.75,
-   "fiyat_tamam": true,
-   "uzaklik": 0,
-   "hacim": 0.68,
+   "hacim": 1.22,
    "hacim_tamam": false,
    "oynak": false
   },
   {
-   "sembol": "BIMAS.IS",
-   "kapanis": 397.75,
-   "fiyat": 418.5,
+   "sembol": "THYAO.IS",
+   "kapanis": 333.5,
+   "fiyat": 337.75,
    "fiyat_tamam": false,
-   "uzaklik": 0.052,
-   "hacim": 0.65,
+   "uzaklik": 0.0127,
+   "hacim": 0.79,
    "hacim_tamam": false,
    "oynak": false
   },
   {
    "sembol": "ALARK.IS",
-   "kapanis": 107.3,
+   "kapanis": 106.9,
    "fiyat": 113.9,
    "fiyat_tamam": false,
-   "uzaklik": 0.0616,
-   "hacim": 1.02,
+   "uzaklik": 0.0655,
+   "hacim": 0.72,
+   "hacim_tamam": false,
+   "oynak": false
+  },
+  {
+   "sembol": "BIMAS.IS",
+   "kapanis": 391.5,
+   "fiyat": 418.5,
+   "fiyat_tamam": false,
+   "uzaklik": 0.0688,
+   "hacim": 0.74,
    "hacim_tamam": false,
    "oynak": false
   },
   {
    "sembol": "BRSAN.IS",
-   "kapanis": 695.5,
+   "kapanis": 681.5,
    "fiyat": 749.5,
    "fiyat_tamam": false,
-   "uzaklik": 0.0777,
-   "hacim": 0.78,
+   "uzaklik": 0.0999,
+   "hacim": 0.58,
    "hacim_tamam": false,
    "oynak": false
   }
  ],
- "yazildi": "2026-12-21 19:26",
+ "yazildi": "2026-12-22 19:00",
  "canli": {}
 }

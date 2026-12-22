@@ -1,0 +1,51 @@
+﻿kayit,veri_gunu,sembol,fiyat,etiket,neden,kod,stop,hedef1,hedef2,guc,rejim,alan_alt,alan_ust,surum
+2026-12-22 19:01,2026-12-22,AEFES.IS,14.2200,UZAK DUR,ana yön aşağı,,,,,76.0000,guclu_dusus,12.7970,15.8013,kurum-v2
+2026-12-22 19:01,2026-12-22,AKBNK.IS,57.6500,UZAK DUR,ana yön aşağı,,,,,83.0000,guclu_dusus,52.6060,63.1776,kurum-v2
+2026-12-22 19:01,2026-12-22,AKSEN.IS,61.6000,UZAK DUR,ana yön aşağı,,,,,51.0000,sikisma,53.5201,70.8997,kurum-v2
+2026-12-22 19:01,2026-12-22,ALARK.IS,106.9000,BEKLE,ana yön henüz yukarı dönmedi,,,,,54.0000,yukari_aday,95.9725,119.0717,kurum-v2
+2026-12-22 19:01,2026-12-22,ASELS.IS,360.2500,UZAK DUR,ana yön aşağı,,,,,72.0000,tepki,321.4754,403.7013,kurum-v2
+2026-12-22 19:01,2026-12-22,ASTOR.IS,131.4000,UZAK DUR,ana yön aşağı,,,,,28.0000,zayif_dusus,103.0540,167.5429,kurum-v2
+2026-12-22 19:01,2026-12-22,BIMAS.IS,391.5000,BEKLE,alım yeri henüz çalışmadı,,,,,92.0000,zayif_yukselis,358.3814,427.6791,kurum-v2
+2026-12-22 19:01,2026-12-22,BRSAN.IS,681.5000,BEKLE,ana yön henüz yukarı dönmedi,,,,,89.0000,yatay,611.4731,759.5465,kurum-v2
+2026-12-22 19:01,2026-12-22,BTCIM.IS,1.4800,UZAK DUR,ana yön aşağı,,,,,2.0000,zayif_dusus,1.1847,1.8489,kurum-v2
+2026-12-22 19:01,2026-12-22,CANTE.IS,0.7600,UZAK DUR,ana yön aşağı,,,,,14.0000,guclu_dusus,0.6865,0.8414,kurum-v2
+2026-12-22 19:01,2026-12-22,CCOLA.IS,75.8000,UZAK DUR,ana yön aşağı,,,,,83.0000,zayif_dusus,68.1061,84.3631,kurum-v2
+2026-12-22 19:01,2026-12-22,CIMSA.IS,39.9000,UZAK DUR,ana yön aşağı,,,,,38.0000,zayif_dusus,36.6883,43.3928,kurum-v2
+2026-12-22 19:01,2026-12-22,CVKMD.IS,9.4400,UZAK DUR,ana yön aşağı,,,,,6.0000,guclu_dusus,7.8904,11.2940,kurum-v2
+2026-12-22 19:01,2026-12-22,CWENE.IS,14.2200,UZAK DUR,ana yön aşağı,,,,,4.0000,zayif_dusus,11.6275,17.3905,kurum-v2
+2026-12-22 19:01,2026-12-22,DOAS.IS,97.7000,UZAK DUR,ana yön aşağı,,,,,56.0000,guclu_dusus,85.7595,111.3029,kurum-v2
+2026-12-22 19:01,2026-12-22,ECILC.IS,39.8600,UZAK DUR,ana yön aşağı,,,,,17.0000,guclu_dusus,35.1086,45.2545,kurum-v2
+2026-12-22 19:01,2026-12-22,EKGYO.IS,14.5500,UZAK DUR,ana yön aşağı,,,,,32.0000,guclu_dusus,13.1278,16.1262,kurum-v2
+2026-12-22 19:01,2026-12-22,ENERY.IS,16.2000,BEKLE,alım yeri henüz çalışmadı,,,,,97.0000,zayif_yukselis,14.3755,18.2560,kurum-v2
+2026-12-22 19:01,2026-12-22,ENKAI.IS,77.9500,UZAK DUR,ana yön aşağı,,,,,78.0000,zayif_dusus,71.0354,85.5377,kurum-v2
+2026-12-22 19:01,2026-12-22,EREGL.IS,30.6800,UZAK DUR,ana yön aşağı,,,,,66.0000,zayif_dusus,27.2692,34.5174,kurum-v2
+2026-12-22 19:01,2026-12-22,FROTO.IS,61.0000,UZAK DUR,ana yön aşağı,,,,,20.0000,zayif_dusus,54.8864,67.7945,kurum-v2
+2026-12-22 19:01,2026-12-22,GARAN.IS,140.0000,BEKLE,ana yön henüz yukarı dönmedi,,,,,89.0000,sikisma,129.3790,151.4929,kurum-v2
+2026-12-22 19:01,2026-12-22,GLRMK.IS,114.5000,UZAK DUR,ana yön aşağı,,,,,10.0000,sikisma,97.4693,134.5065,kurum-v2
+2026-12-22 19:01,2026-12-22,GUBRF.IS,261.0000,UZAK DUR,ana yön aşağı,,,,,24.0000,guclu_dusus,225.1380,302.5744,kurum-v2
+2026-12-22 19:01,2026-12-22,HALKB.IS,37.2200,UZAK DUR,ana yön aşağı,,,,,64.0000,guclu_dusus,33.2875,41.6170,kurum-v2
+2026-12-22 19:01,2026-12-22,HEKTS.IS,1.4200,UZAK DUR,ana yön aşağı,,,,,8.0000,zayif_dusus,1.2255,1.6454,kurum-v2
+2026-12-22 19:01,2026-12-22,ISCTR.IS,11.2300,UZAK DUR,ana yön aşağı,,,,,70.0000,guclu_dusus,10.3360,12.2014,kurum-v2
+2026-12-22 19:01,2026-12-22,KCHOL.IS,178.2000,UZAK DUR,ana yön aşağı,,,,,100.0000,guclu_dusus,164.6811,192.8286,kurum-v2
+2026-12-22 19:01,2026-12-22,KRDMD.IS,34.5800,UZAK DUR,ana yön aşağı,,,,,80.0000,zayif_dusus,30.6579,39.0038,kurum-v2
+2026-12-22 19:01,2026-12-22,MAVI.IS,24.9800,UZAK DUR,ana yön aşağı,,,,,60.0000,guclu_dusus,22.1555,28.1646,kurum-v2
+2026-12-22 19:01,2026-12-22,MGROS.IS,403.0000,UZAK DUR,ana yön aşağı,,,,,42.0000,guclu_dusus,365.9086,443.8512,kurum-v2
+2026-12-22 19:01,2026-12-22,OYAKC.IS,17.0000,UZAK DUR,ana yön aşağı,,,,,40.0000,zayif_dusus,15.2192,18.9891,kurum-v2
+2026-12-22 19:01,2026-12-22,PETKM.IS,14.4700,UZAK DUR,ana yön aşağı,,,,,58.0000,guclu_dusus,13.0464,16.0489,kurum-v2
+2026-12-22 19:01,2026-12-22,PGSUS.IS,164.8000,BEKLE,ana yön henüz yukarı dönmedi,,,,,46.0000,yatay,147.4045,184.2484,kurum-v2
+2026-12-22 19:01,2026-12-22,SAHOL.IS,73.8500,UZAK DUR,ana yön aşağı,,,,,86.0000,guclu_dusus,68.0073,80.1947,kurum-v2
+2026-12-22 19:01,2026-12-22,SASA.IS,1.2500,UZAK DUR,ana yön aşağı,,,,,12.0000,guclu_dusus,1.1030,1.4166,kurum-v2
+2026-12-22 19:01,2026-12-22,SISE.IS,30.3200,UZAK DUR,ana yön aşağı,,,,,48.0000,guclu_dusus,27.3673,33.5913,kurum-v2
+2026-12-22 19:01,2026-12-22,TAVHL.IS,279.7500,BEKLE,ana yön henüz yukarı dönmedi,,,,,62.0000,sikisma,253.9190,308.2088,kurum-v2
+2026-12-22 19:01,2026-12-22,TCELL.IS,81.1000,UZAK DUR,ana yön aşağı,,,,,74.0000,guclu_dusus,72.6945,90.4774,kurum-v2
+2026-12-22 19:01,2026-12-22,THYAO.IS,333.5000,BEKLE,alım yeri henüz çalışmadı,,,,,94.0000,guclu_yukselis,301.3639,369.0629,kurum-v2
+2026-12-22 19:01,2026-12-22,TOASO.IS,290.7500,BEKLE,ana yön henüz yukarı dönmedi,,,,,34.0000,yukari_aday,253.5176,333.4505,kurum-v2
+2026-12-22 19:01,2026-12-22,TRALT.IS,32.3600,UZAK DUR,ana yön aşağı,,,,,30.0000,guclu_dusus,28.0529,37.3283,kurum-v2
+2026-12-22 19:01,2026-12-22,TRMET.IS,98.0000,UZAK DUR,ana yön aşağı,,,,,44.0000,guclu_dusus,84.4515,113.7221,kurum-v2
+2026-12-22 19:01,2026-12-22,TSKB.IS,8.0900,UZAK DUR,ana yön aşağı,,,,,36.0000,guclu_dusus,7.3726,8.8773,kurum-v2
+2026-12-22 19:01,2026-12-22,TTKOM.IS,40.0000,UZAK DUR,ana yön aşağı,,,,,26.0000,guclu_dusus,36.2605,44.1251,kurum-v2
+2026-12-22 19:01,2026-12-22,TUPRS.IS,352.2500,BEKLE,alım yeri henüz çalışmadı,,,,,97.0000,zayif_yukselis,313.1061,396.2876,kurum-v2
+2026-12-22 19:01,2026-12-22,TURSG.IS,2.5000,UZAK DUR,ana yön aşağı,,,,,17.0000,guclu_dusus,2.1368,2.9250,kurum-v2
+2026-12-22 19:01,2026-12-22,ULKER.IS,55.6000,UZAK DUR,ana yön aşağı,,,,,22.0000,guclu_dusus,49.5007,62.4508,kurum-v2
+2026-12-22 19:01,2026-12-22,VAKBN.IS,26.1000,UZAK DUR,ana yön aşağı,,,,,51.0000,guclu_dusus,23.7082,28.7330,kurum-v2
+2026-12-22 19:01,2026-12-22,YKBNK.IS,31.4200,UZAK DUR,ana yön aşağı,,,,,68.0000,guclu_dusus,28.9257,34.1294,kurum-v2

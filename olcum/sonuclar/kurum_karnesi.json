@@ -1,0 +1,27 @@
+{
+ "kayit": 50,
+ "ilk_gun": "2026-12-22",
+ "son_gun": "2026-12-22",
+ "acik": 0,
+ "gozlem": {
+  "n": 0,
+  "hafta": 0,
+  "ort_R": null,
+  "fark": null,
+  "hukum": "karar verilmez"
+ },
+ "uzak": {
+  "n": 0,
+  "hafta": 0,
+  "fark": null,
+  "evren": null,
+  "hukum": "karar verilmez"
+ },
+ "alan": {
+  "n": 0,
+  "hafta": 0,
+  "pay": null,
+  "hukum": "karar verilmez"
+ },
+ "guncelleme": "2026-12-22 19:01"
+}

@@ -1,10 +1,10 @@
 {
- "kayit": 110,
+ "kayit": 165,
  "ilk_gun": "2026-12-18",
- "son_gun": "2026-12-21",
+ "son_gun": "2026-12-22",
  "sonuclandi": 0,
- "acik": 2,
- "bekliyor": 108,
+ "acik": 3,
+ "bekliyor": 162,
  "tetiklenmedi": 0,
  "ort_R": null,
  "isabet": null,
@@ -18,6 +18,6 @@
    "ort_R": null
   }
  },
- "metin": "Canlı defter (2026-12-18'den beri): 110 plan; 0 sonuçlandı; 2 açık, 108 şart bekliyor, 0 tetiklenmedi. En az 30 sonuç olmadan karar verilmez.",
- "guncelleme": "2026-12-21 22:22"
+ "metin": "Canlı defter (2026-12-18'den beri): 165 plan; 0 sonuçlandı; 3 açık, 162 şart bekliyor, 0 tetiklenmedi. En az 30 sonuç olmadan karar verilmez.",
+ "guncelleme": "2026-12-22 19:01"
 }
