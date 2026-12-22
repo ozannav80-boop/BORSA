@@ -40,7 +40,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] F1 Göreli güç, sektör ve piyasa genişliği rakamlarını ham veriden denetle
 - [x] F2 Zirve, dip, dar bant, tavan/taban günlerinde yorum mantığını sına
 - [x] G1 Bugünkü değişikliklerin kod incelemesi (hata avı)
-- [ ] H5 Akşam görevini kopyada uçtan uca dene (bu akşamki kayıtlar için)
+- [x] H5 Akşam görevini kopyada uçtan uca dene (bu akşamki kayıtlar için)
 - [ ] H2 Olasılık ve TRADER ekranlarının metnini oku
 - [ ] D1 Son tam test, son tarama, özet
 
@@ -266,4 +266,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Endeks verisi gelmezse Teknik bölümü tümden kayboluyordu; artık çalışıyor ve eksik olanı söylüyor. BIST 50 dışındaki hissede hesaplanmamış göreli güç 'güçlü değil' diye yazılmıyor.
 - Test/hata durumu: Arızalar bilerek denendi; bütün testler 957 geçti; taramada sorun 0.
 - Sonraki 1 adım: H5: akşam görevini projenin kopyasında uçtan uca dene.
+- Durum: CONTINUE
+
+### Tur 37 (10:50)
+- Yapılan iş: Akşam görevi projenin kopyasında uçtan uca çalıştırıldı (git, Telegram ve gönderim ayarları olmadan): yeni motorun defterine 50 kayıt yazdı, bütün defterlerde yalnız satır eklendi. Kopya silindi.
+- Test/hata durumu: Çalışma 'basarili' döndü, 2 dk 37 sn sürdü; satır silinmesi 0.
+- Sonraki 1 adım: H2: Olasılık ve TRADER ekranlarını oku.
 - Durum: CONTINUE
