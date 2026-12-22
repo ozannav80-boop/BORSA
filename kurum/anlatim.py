@@ -146,6 +146,8 @@ def anlat(a: dict) -> list[str]:
     c = a["x"]["Close"]
     d, z = float(c.iloc[-1] / c.iloc[-2] - 1), zlib.crc32(f"{a['sembol']}{a['tarih']:%Y%m%d}".encode()) % 3
     gun = f"{y(abs(d), 1)} {'artıda' if d > 0 else 'ekside'}" if abs(d) >= .001 else "yerinde"
+    tp = yorum.temettu_payi(a)
+    gun += f" ({y(tp, 1)} kadarı temettü)" if tp >= .01 and d < 0 else ""
     gir = [f"{a['ad']} günü {f(a['fiyat'])} liradan, {gun} kapattı.", f"{a['ad']}: son kapanış {f(a['fiyat'])}, gün {gun}.", f"{a['ad']} tarafında kapanış {f(a['fiyat'])}, {gun}."][z]
     dur = yorum._durum(a)
     dur = dur[len(a["ad"]) + 1:] if dur.startswith(a["ad"] + " ") else dur

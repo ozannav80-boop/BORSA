@@ -295,12 +295,14 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
         return {**temel, "gecerli": False, "karar": dict(karar="VERİ YETERSİZ", etiket="VERİ YETERSİZ", kanitli=None, **{"not": ""}, neden=m, kod=None, plan=None, eksik=[])}
     o, once = teknik.oku(h), teknik.oku(h, len(h) - 2)
     a = {**temel, "gecerli": True, "x": h, "okuma": o, "tarih": o["tarih"], "fiyat": o["fiyat"], "endeks": e, "puanlar": puanlar or {}}
+    a["temettu"] = _guvenli("Temettü", ht, lambda: veri_motoru.temettuler(gunluk, x.index[-1]), [])
+    xt = veri_motoru.temettulu(x, a["temettu"])                                # yalnız endeksle kıyasta kullanılır; seviyeler ekrandaki fiyattan
     a["yapi"] = yapi.oku(x)
     a["trend"], a["oynaklik"] = gucler.trend(x), gucler.oynaklik(x)
     a["rejim"] = rejim.belirle(o["ana"], o["kisa"], a["trend"], a["yapi"], a["oynaklik"])
     a["momentum"] = gucler.momentum(x, o["ana"])
     a["hacim"] = gucler.hacim(x, vr["hacim_var"])
-    a["goreli"] = _guvenli("Göreli güç", ht, lambda: gucler.goreli(x, e, sektor_kapanis, sektor_endeks), dict(oy=None, var=False))
+    a["goreli"] = _guvenli("Göreli güç", ht, lambda: gucler.goreli(xt, e, sektor_kapanis, sektor_endeks), dict(oy=None, var=False))
     a["zaman"] = zaman.oku(x, saatlik)
     a["zaman"]["ayrim"] = _ayrim(a)
     vr["capraz"] = _guvenli("Veri karşılaştırması", ht, lambda: veri_motoru.capraz(x, saatlik) if pz["endeks"] else None, None)       # ons altında gün sınırı farklıdır, karşılaştırılmaz
@@ -317,8 +319,8 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     for b in a["seviyeler"]["direnc"] + a["seviyeler"]["destek"]:
         b["degme"], b["deginde"] = (olasilik.degme(b["atr_uzaklik"], b["yon"]), olasilik.deginde(b["sinif"], b["yon"])) if pz["olculdu"] else (None, None)
     a["bant"] = {g: piyasa.bant(x["Close"], g) for g in (5, 20) if pz["olculdu"] and olasilik.bant_gecti(g)}
-    a["rotasyon"] = _guvenli("Rotasyon", ht, lambda: piyasa.rotasyon(x["Close"], e["Close"]), None) if e is not None and len(e) > 70 else None
-    a["risk"] = _guvenli("Beta", ht, lambda: piyasa.risk_ozeti(x["Close"], e["Close"]), None) if e is not None and len(e) > 70 else None
+    a["rotasyon"] = _guvenli("Rotasyon", ht, lambda: piyasa.rotasyon(xt["Close"], e["Close"]), None) if e is not None and len(e) > 70 else None
+    a["risk"] = _guvenli("Beta", ht, lambda: piyasa.risk_ozeti(xt["Close"], e["Close"]), None) if e is not None and len(e) > 70 else None
     a["genislik"] = genislik
     a["puan"] = KR.motor_puani(puanlar or {})
     k = KR.karar(o, once, a["puan"])

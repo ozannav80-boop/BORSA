@@ -61,6 +61,27 @@ def capraz(x: pd.DataFrame, saatlik: pd.DataFrame | None, gun: int = 20) -> dict
     return dict(gun=len(o), uyusan=int((f <= .015).sum()), kotu=[f"{t:%d.%m.%Y}" for t in f.index[f > .015]])
 
 
+def temettuler(d: pd.DataFrame | None, son: pd.Timestamp) -> list[dict]:
+    """Son bir yılın temettüleri: [{tarih, tutar, oran}]. oran = tutar / önceki kapanış. Kaynakta 'Dividends' sütunu yoksa boş."""
+    if d is None or "Dividends" not in d.columns:
+        return []
+    ix = pd.DatetimeIndex(d.index)
+    ix = (ix.tz_localize(None) if ix.tz is not None else ix).normalize()
+    v, c = d["Dividends"].fillna(0).to_numpy(float), d["Close"].ffill().to_numpy(float)
+    return [dict(tarih=ix[i], tutar=float(v[i]), oran=float(v[i] / c[i - 1])) for i in np.flatnonzero(v > 0)
+            if i and son - pd.Timedelta(days=370) <= ix[i] <= son and c[i - 1] > 0 and v[i] / c[i - 1] < .5]
+
+
+def temettulu(x: pd.DataFrame, tm: list[dict]) -> pd.DataFrame:
+    """Getiri kıyası için: temettüden önceki fiyatlar temettü kadar aşağı çekilir (ölçümlerdeki düzeltilmiş fiyatla aynı)."""
+    if not tm:
+        return x
+    x = x.copy()
+    for q in tm:
+        x.loc[x.index < q["tarih"], ["Open", "High", "Low", "Close"]] *= 1 - q["oran"]
+    return x
+
+
 def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = True, sembol: str = "") -> tuple[pd.DataFrame, VeriRaporu]:
     """Dönüş: (yalnız kapanmış ve geçerli mumlar, rapor). Hatalı satır düzeltilmez, atılır ve yazılır."""
     simdi = simdi or simdi_tr()

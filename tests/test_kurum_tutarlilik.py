@@ -437,3 +437,20 @@ def test_formasyon_kurallari_gercek_veride():
                     z = g.iloc[g.index.get_loc(q["bit"]) + 1:]
                     assert (z["High"].max() >= q["hedef"]) if q["hedef"] > q["boyun"] else (z["Low"].min() <= q["hedef"]), (s, j)
     assert say["obo"] and say["hedef"] and np.isfinite(sum(say.values())), say
+
+
+def test_temettu_satis_sayilmaz():
+    """TCELL 09.12.2026: %6,6 düşüşün %4,9'u temettüydü; motor satış diye okuyor, endeksle kıyasta hisseyi geride gösteriyordu."""
+    from kurum import anlatim
+    d = seri("yatay", tohum=5)
+    e = seri("yatay", tohum=9)
+    p = float(d["Close"].iloc[-2])
+    d.iloc[-1, :4] = [p * .95, p * .955, p * .93, p * .935]
+    b = d.assign(Dividends=0.0)
+    b.iloc[-1, b.columns.get_loc("Dividends")] = p * .05
+    k = dict(simdi=SIMDI, puanlar={"guc": 50}, sembol="X.IS")
+    a, c = motor.analiz(b, e, None, **{q: v for q, v in k.items()}), motor.analiz(d, e, None, **k)
+    assert a["temettu"][0]["oran"] == pytest.approx(.05) and c["temettu"] == []
+    assert a["goreli"]["fark"][60] > c["goreli"]["fark"][60] + .03
+    assert a["seviyeler"]["destek"][0]["alt"] == c["seviyeler"]["destek"][0]["alt"] and a["karar"]["karar"] == c["karar"]["karar"]      # seviyeler ve karar ekrandaki fiyattan
+    assert "%5,0 kadarı temettü" in anlatim.anlat(a)[0] and any(q["baslik"] == "Temettü" for q in yorum.ayrinti(a)) and "temettü" not in " ".join(anlatim.anlat(c))

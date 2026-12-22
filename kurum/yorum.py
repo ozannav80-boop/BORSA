@@ -64,6 +64,18 @@ def _hacim_ayrinti(h: dict) -> str:
         else "Yükselen ve düşen günlerin hacmi birbirine yakın; hacim yön söylemiyor."
 
 
+def temettu_payi(a: dict) -> float:
+    """Son gün temettü günüyse düşüşün temettüden gelen payı (oran), değilse 0."""
+    return sum(q["oran"] for q in a.get("temettu") or [] if q["tarih"] == a["tarih"])
+
+
+def temettu_notu(a: dict, gun: int = 60) -> str:
+    """Yakın zamanda %1 ve üstü temettü ödendiyse açıklama; yoksa boş."""
+    son = a["x"].index[-gun:][0]
+    l = [q for q in a.get("temettu") or [] if q["tarih"] >= son and q["oran"] >= .01]
+    return " ".join(f"{q['tarih']:%d.%m.%Y} günü hisse başına {f(round(q['tutar'], 2))} lira temettü ödendi ({y(q['oran'], 1)}); o günkü düşüşün bu kadarı satış değildir." for q in l) + (" Endeksle kıyas temettü eklenerek yapıldı." if l else "")
+
+
 def _carpici(a: dict) -> list[str]:
     """O gün söylenmeye değer bulgular, en önemlisi başta. İlki yazılır; yorum kısa kaldıysa sıradakiler eklenir."""
     out: list[str] = []
@@ -72,7 +84,9 @@ def _carpici(a: dict) -> list[str]:
     son, once50, ort50 = float(c.iloc[-1] / c.iloc[-2] - 1), c.iloc[-2] - a["x"]["S50"].iloc[-2], o["ort"]["S50"]
     if abs(son) * o["fiyat"] >= 1.2 * o["atr"]:                                  # günün kendisi haberse önce o söylenir
         gecis = " 50 günlük ortalamasının " + ("üstüne çıktı" if son > 0 else "altına indi") if (once50 < 0 < o["fiyat"] - ort50 or once50 > 0 > o["fiyat"] - ort50) else ""
-        out.append(f"Son gün {y(abs(son), 1)} {'yükselip' if son > 0 else 'düşüp'}{gecis}." if gecis else f"Son gün {y(abs(son), 1)} {'yükseldi' if son > 0 else 'düştü'}.")
+        tp = temettu_payi(a)
+        ek = f"; {y(tp, 1)} kadarı temettü" if tp >= .01 and son < 0 else ""
+        out.append(f"Son gün {y(abs(son), 1)} {'yükselip' if son > 0 else 'düşüp'}{gecis}{ek}." if gecis else f"Son gün {y(abs(son), 1)} {'yükseldi' if son > 0 else 'düştü'}{ek}.")
     if e and e["gun_once"] <= 3 and e["gecerli"]:
         hc = " Hacim de destekliyor." if (e["hacim"] or 0) >= 1.2 else " Ama hacim zayıf kaldı." if e["hacim"] and e["hacim"] < .9 else ""
         out.append(f"{f(e['seviye'])} seviyesini {'yukarı' if e['yon'] > 0 else 'aşağı'} kırdı.{hc}")
@@ -272,6 +286,8 @@ def ayrinti(a: dict) -> list[dict]:
                        f"Trend {tr['guc']}, 20 günlük ortalamanın eğimi {EGIM[tr['hiz']]}; fiyat {tr['yas']} gündür 50 günlük ortalamanın {'üstünde' if tr['yas_yon'] > 0 else 'altında'}.",
                        f"Son {tr['kanal']['gun']} günün {'yükselen' if tr['egim60'] > .02 else 'alçalan' if tr['egim60'] < -.02 else 'yatay'} kanalında fiyat {'üst kenarın üstüne taşmış' if tr['kanal']['yer'] > 1 else 'alt kenarın altına sarkmış' if tr['kanal']['yer'] < 0 else 'üst kenara yakın' if tr['kanal']['yer'] > .75 else 'alt kenara yakın' if tr['kanal']['yer'] < .25 else 'orta bölgede'} (kanal {f(sn_fiyat(tr['kanal']['alt']))}–{f(sn_fiyat(tr['kanal']['ust']))})." if tr["r2"] >= .4 else ""],
          f"ADX {s(tr['adx'] or 0)} · 60 günlük eğim {y(tr['egim60'], 0, True)} · uyum R² {s(tr['r2'], 2)}")
+    if temettu_notu(a):
+        ekle("Temettü", temettu_notu(a))
     e, dz, m = yp["gunluk"]["son"], yp["gunluk"]["dizi"], []
     m.append(yapi_cumle(dz))
     m.append({1: "Haftalık yapı yukarı.", -1: "Haftalık yapı aşağı.", 0: "Haftalık yapı kararsız."}[yp["haftalik"]["yon"]])

@@ -240,3 +240,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Bütün testler geçti.
 - Sonraki 1 adım: F1: göreli güç ve piyasa genişliği cümlelerini ham veriden denetle.
 - Durum: CONTINUE
+
+### Tur 33 (10:31)
+- Yapılan iş: Temettü günü düşüşü artık satış sayılmıyor: günün yorumunda payı yazıyor, endeksle kıyas temettü eklenerek yapılıyor (TCELL'in üç aylık farkı −%2,4'ten +%1,9'a döndü). Seviyeler ekrandaki fiyattan, karar kuralı aynı.
+- Test/hata durumu: Yeni test; bütün testler geçti.
+- Sonraki 1 adım: F2 devam: zirve, tavan/taban ve az geçmişli hisseler.
+- Durum: CONTINUE
