@@ -28,7 +28,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] B5 Telefon görünümü: Teknik, Temel, tablolar
 - [x] C1 UZAK DUR ve yön sözleri ABD hisselerinde de tutuyor mu (önce şart, sonra ölçüm)
 - [x] C2 Bilanço/temel yorumunu bütün BIST 50'de oku, çelişki ara
-- [ ] E1 Plan hesaplarını (giriş, stop, hedef, kazanç/risk, lot) ayrı bir hesapla denetle
+- [x] E1 Plan hesaplarını (giriş, stop, hedef, kazanç/risk, lot) ayrı bir hesapla denetle
 - [ ] E2 Haftalık/aylık okuma ve formasyonları ham veriden denetle
 - [ ] E3 Seans açıkken (10:00 sonrası) canlı mumu, açık mum uyarısını ve fiyat tazelenmesini gerçek ekranda dene
 - [ ] E4 Hisse sayfasının ilk açılış hızına bak
@@ -130,4 +130,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Temel yorumu 130 şirkette okundu. Büyüme rakamı 'bir yılda' diye yazılıyordu, oysa son çeyreğe ait; düzeldi. Zarar eden şirkette 'kâr arttı', borcu hem 'rahat' hem 'en zayıf yanı' denmesi gibi çelişkilerin nedeni artık yazıyor. EKGYO ve MGROS'ta kaynağın birbirini tutmayan kâr rakamı kullanılmıyor.
 - Test/hata durumu: Bütün testler: 940 geçti, 14 atlandı; 1.339 analizlik taramada sorun 0.
 - Sonraki 1 adım: E1: plan hesaplarını ayrı bir hesapla denetle.
+- Durum: CONTINUE
+
+### Tur 16 (09:18)
+- Yapılan iş: Plan hesabı (fiyat adımı, stop, hedef, masraf, lot, kazanç/risk) motorun dışında yeniden kuruldu: 744 planın hepsi tuttu. 'Bu fiyatın üstünde açılırsa kovalama' sınırı 7 planda ilk hedefin üstündeydi; artık yolun yarısını geçemez.
+- Test/hata durumu: Yeni kalıcı test tests/test_plan_hesabi.py; ilgili testler geçti.
+- Sonraki 1 adım: E2: haftalık/aylık okuma ve formasyonları ham veriden denetle.
 - Durum: CONTINUE

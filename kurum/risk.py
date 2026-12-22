@@ -19,7 +19,8 @@ def plan(kod: str, p: dict, fiyat: float, atr: float, sermaye: float = 100_000.0
     zk = adima_yuvarla(p["stop"], -1)
     h1, h2 = adima_yuvarla(p["h1"], -1), adima_yuvarla(p["h2"], -1)
     giris = tetik + fiyat_adimi(tetik) if kod == "yukari" else tetik
-    ust = adima_yuvarla(giris + 0.5 * atr, -1)                                     # bunun üstünde açılırsa kovalanmaz
+    ust = giris + 0.5 * atr                                                        # bunun üstünde açılırsa kovalanmaz; ilk hedef yakınsa yolun yarısı sınırdır
+    ust = max(giris, adima_yuvarla(min(ust, (giris + h1) / 2) if h1 > giris else ust, -1))
     ka, k1, k2 = (float(net_getiri(giris, z)) for z in (zk, h1, h2))
     ro1, ro2 = k1 / -ka if ka < 0 else 0.0, 0.5 * (k1 + k2) / -ka if ka < 0 else 0.0
     uz = tetik / fiyat - 1
