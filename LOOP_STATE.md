@@ -35,7 +35,8 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] E5 Analist anlatımını hisse hisse oku, bozuk ya da tekrarlı cümleleri düzelt
 - [x] E6 Ayrıntı bölümleri, soru-cevap ve gerekçe zincirini oku
 - [x] E7 ABD ve altın metinlerini son değişikliklerden sonra yeniden oku
-- [ ] E8 Bugün sayfasını baştan sona oku
+- [x] E8 Bugün sayfasını baştan sona oku
+- [ ] C3 Aylık ilk 5 ile UZAK DUR ayrışınca hangisi haklı: ön kayıtlı ölçüm
 - [ ] D1 Son tam test, son tarama, özet
 
 ## Kayıtlar
@@ -170,4 +171,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: ABD ve altın metinleri yeniden okundu: gümüşte %37 uzaktaki direnç 'ilk işaret' olmaktan çıktı, en yakın engel söyleniyor; endeksten geri kalan hisseye 'güçlü duruyor' denmiyor; trendin eğimi ile günlük güç ayrı adlandırıldı; '1 kez denendi' cümlesi düzeldi.
 - Test/hata durumu: Bütün testler 944 geçti, 14 atlandı; taramada sorun 0.
 - Sonraki 1 adım: E8: Bugün sayfasını baştan sona oku; 10:15 sonrası E3.
+- Durum: CONTINUE
+
+### Tur 22 (09:48)
+- Yapılan iş: Bugün sayfası baştan sona okundu. 'Aylık ilk 5' listesinde olup Teknik'te UZAK DUR denen hisseler (KCHOL, KRDMD) için iki kutunun neden ayrıştığı yazıyor.
+- Test/hata durumu: Bütün testler 945 geçti, 14 atlandı.
+- Sonraki 1 adım: C3: aylık listede ana yönü aşağı olan hisse geride mi kalıyor, ölç (önce şart).
 - Durum: CONTINUE

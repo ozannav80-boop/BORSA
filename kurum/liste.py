@@ -42,6 +42,19 @@ def tarih(d: dict) -> date:
     return date.fromisoformat(d["tarih"])
 
 
+def ilk5_notu(kodlar: list[str], d: dict | None) -> str | None:
+    """Aylık listedeki bir hisse Teknik'te UZAK DUR ise neden ayrıştıklarını söyler; iki kutu birbirini yalanlıyor sanılmasın."""
+    if not d:
+        return None
+    et = {z["sembol"].removesuffix(".IS"): z["etiket"] for z in d["kararlar"]}
+    u = [k for k in kodlar if et.get(k) == "UZAK DUR"]
+    if not u:
+        return None
+    ad = u[0] if len(u) == 1 else ", ".join(u[:-1]) + " ve " + u[-1]
+    return (f"{ad} için Teknik kararı UZAK DUR. İki kutu farklı soruya bakar: bu liste hisseleri birbiriyle kıyaslar (hangisi daha güçlü), "
+            "Teknik ise hissenin kendi yönüne bakar. Ayrıştıklarında hangisinin haklı çıktığı ölçülmedi; temkinli olan UZAK DUR kararıdır.")
+
+
 def metin(z: dict) -> str:
     """Tek satır, sade: karar, neyi bekliyoruz, ne olursa vazgeçilir."""
     m = f"**{z['sembol'].replace('.IS', '')}** {f(z['fiyat'])} · {z['etiket']}: {z['neden']}."

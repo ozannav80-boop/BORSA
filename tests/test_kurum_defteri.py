@@ -65,3 +65,10 @@ def test_bugun_listesi(tmp_path):
         assert z["etiket"] in m and "None" not in m and "nan" not in m
         assert z["etiket"] != "UZAK DUR" or "İzlenen" not in m
     assert liste.yaz([], f) == {} and liste.oku(f) == d
+
+
+def test_ilk5_notu():
+    from kurum import liste
+    d = dict(kararlar=[dict(sembol="KCHOL.IS", etiket="UZAK DUR"), dict(sembol="BIMAS.IS", etiket="BEKLE"), dict(sembol="KRDMD.IS", etiket="UZAK DUR")])
+    assert liste.ilk5_notu(["KCHOL", "BIMAS", "KRDMD"], d).startswith("KCHOL ve KRDMD için Teknik kararı UZAK DUR")
+    assert liste.ilk5_notu(["BIMAS"], d) is None and liste.ilk5_notu(["KCHOL"], None) is None

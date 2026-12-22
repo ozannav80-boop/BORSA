@@ -4660,6 +4660,9 @@ def bugun_sayfasi():
                         + ("o güne kadar değişmez." if i5["kesin"] else "değişebilir, şimdi işlem yapma."))
             if i5["eski"]:
                 st.caption(f":orange[Liste {_bg.tarih_yaz(i5['tarih'])} kapanışına göre, güncel değil.]")
+            _in = ha.guvenli(lambda: __import__("kurum.liste", fromlist=["x"]).ilk5_notu(i5["kodlar"], __import__("kurum.liste", fromlist=["x"]).oku()))
+            if _in:
+                st.caption(f":material/info: {_in}")
             st.caption(f":orange[{_bg.ILK5_NOTU}] Ayrıntı: Araçlar → Sıralama.")
 
     # altında: arama ve verinin tarihi
