@@ -33,7 +33,7 @@ def kontrol(a: dict, canli: dict | None = None) -> list[dict]:
     dr, ds = sv["direnc"], sv["destek"]
     ekle("Dirençler fiyatın üstünde, destekler altında ve sıralı", all(b["ust"] > fy for b in dr) and all(b["alt"] <= fy for b in ds) and all(p["ust"] <= q["alt"] for p, q in zip(dr, dr[1:])) and all(p["alt"] >= q["ust"] for p, q in zip(ds, ds[1:])))
     lo, hi = float(x["Low"].tail(260).min()), float(x["High"].tail(260).max())                # ölçek hatası (bölünme, kur) bir yıllık fiyat aralığının dışına taşar
-    pl = [p for p in (sn["cekilme"], sn["kirilim"]) if p]
+    pl = [p for p in (sn["cekilme"], sn.get("yakin"), sn["kirilim"]) if p]
     fiyat = [v for b in dr + ds if not b["eski"] for v in (b["alt"], b["ust"])] + [p[k] for p in pl for k in ("giris", "stop", "h1", "h2")]
     ekle("Bütün seviyeler aynı ölçekte ve geçerli fiyat adımında", all(.6 * lo < v < 1.6 * hi and abs(adima_yuvarla(v) - v) < 1e-6 for v in fiyat))
     ekle("Sıra doğru: stop < giriş, hedef 1 ≤ hedef 2 < hedef 3", all(p["stop"] < p["giris"] and p["h1"] <= p["h2"] and (p["h3"] is None or p["h2"] < p["h3"]) for p in pl))

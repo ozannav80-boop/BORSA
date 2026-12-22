@@ -32,9 +32,11 @@ def fiyatlar(a: dict) -> set[float]:
     s = {a["fiyat"], *o["ort"].values()}
     for b in sv["direnc"] + sv["destek"]:
         s |= {b["alt"], b["ust"]}
-    for p in (sn["kirilim"], sn["cekilme"], a["karar"]["plan"]):
+    for p in (sn["kirilim"], sn["cekilme"], sn.get("yakin"), a["karar"]["plan"]):
         if p:
             s |= {p[k] for k in ("tetik", "giris", "giris_ust", "stop", "h1", "h2", "h3") if p.get(k) is not None}
+    if sn.get("yakin"):
+        s |= set(sn["yakin"]["bolge"].values())
     for q in (a["birincil"], a["ikincil"]):
         if q:
             s |= {q["tetik"], *q["hedef"], *([q["iptal"]] if q["iptal"] is not None else [])}
@@ -69,8 +71,8 @@ def denetle(a: dict) -> list[str]:
     ekle(dr and ds and ds[0]["ust"] > dr[0]["alt"], "destek ile direnç çakışıyor")
     ekle(any(b["ust"] - b["alt"] > 1.6 * o["atr"] for b in dr + ds), "bölge gereksiz geniş")
     ekle(any(abs(adima_yuvarla(v) - v) > 1e-6 for b in dr + ds for v in (b["alt"], b["ust"])), "seviye fiyat adımına uymuyor")
-    for ad in ("kirilim", "cekilme"):
-        p = sn[ad]
+    for ad in ("kirilim", "cekilme", "yakin"):
+        p = sn.get(ad)
         if not p:
             continue
         ekle(not p["stop"] < p["tetik"] <= p["h1"] <= p["h2"] or (p["uygun"] and p["giris"] >= p["h1"]), f"{ad}: stop/giriş/hedef sırası bozuk {p['stop']}/{p['tetik']}/{p['h1']}/{p['h2']}")
@@ -101,7 +103,7 @@ def denetle(a: dict) -> list[str]:
     n = yorum._kelime(ks)
     ekle(not 38 <= n <= 58, f"kısa yorum {n} kelime")
     ekle("yatırım tavsiyesi değildir" not in ay[-1]["kanit"].lower(), "uyarı cümlesi yok")
-    ay = [q for q in ay if q["baslik"] != "Temettü"]                              # yalnız yakında temettü ödendiyse çıkan ek bölüm
+    ay = [q for q in ay if q["baslik"] not in ("Temettü", "Yakın geri çekilme planı")]       # yalnız varsa çıkan ek bölümler
     ekle(len(ay) != 16, f"ayrıntıda {len(ay)} bölüm var: " + ",".join(q["baslik"] for q in ay) if len(ay) < 16 else f"{len(ay)} bölüm")
     ta = ks + " " + " ".join(q["metin"] + " " + q["kanit"] for q in ay)
     ekle(re.search(r"(?<!\w)[−%]*(nan|inf)(?!\w)", ta), "metinde boş sayı (nan)")
@@ -118,7 +120,7 @@ def denetle(a: dict) -> list[str]:
             ekle(not any(abs(v - q) < .006 for q in fy), f"kısa yorumda motorda olmayan fiyat {m}")
     an = " ".join(anlatim.anlat(a))
     nk = yorum._kelime(an)
-    ekle(not 80 <= nk <= 200, f"anlatım {nk} kelime")
+    ekle(not 80 <= nk <= (215 if sn.get("yakin") else 200), f"anlatım {nk} kelime")
     ekle(re.search(r"(?<!\w)[−%]*(nan|inf|None)(?!\w)|  |\.\.| ,", an), "anlatımda bozuk yazı")
     for m in SAYI.findall(re.sub(r"\d+ gün(?:lük|dür)|%[−+]?[\d,]+", "", an)):
         v = _sayi(m)

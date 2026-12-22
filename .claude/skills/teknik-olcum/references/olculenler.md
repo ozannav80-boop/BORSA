@@ -51,6 +51,7 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_41_KAYNAKLAR | 19 seviye kaynağı tek tek (SMA 20/50/100/200, Kaufman 21, Bollinger, dönüşler, hacim profili, trend çizgisi, yuvarlak sayı, geri alma oranı...) sahte çizgiye karşı (PLAN.md 51) | 0 / 19 GEÇTİ. Kaufman +0,4 / −1,0 / −2,2 puan. Seviye ağırlıklarıyla bir daha oynanmaz |
 | RAPOR_42_YORUM_SINAVI | Yorum cümleleri: "X üstünde hacimli kapanış → Y", "X altında → Y" (rastgele güne karşı) ve yön sözleri (ana, kısa, momentum, hacim, göreli güç, yapı; 20 gün, endekse göre) (PLAN.md 52) | Koşullu cümleler GEÇMEDİ (yukarı kıl payı). Ana yön, kısa yön, momentum sözü GEÇTİ; fark "satıcıdan yana" denenlerin geride kalmasından. BOS yeniden ölçülmedi, uyum puanından çıktı |
 | RAPOR_43_ABD | KURUM UZAK DUR kararı ve altı yön sözü 101 büyük ABD hissesinde, S&P 500'e göre 20 gün (PLAN.md 53) | HİÇBİRİ GEÇMEDİ; BIST'te geçen ana yön, kısa yön, momentum ABD'de geçmedi. ABD ekranında GÖZLEM kalır |
+| RAPOR_44_YAKIN_CEKILME | Yakın geri çekilme: ara (zayıf) desteğe iniş + yeşil kapanış, 10 gün geçerli plan (PLAN.md 54) | GEÇMEDİ: R −0,005 / +0,20 / +0,19, rastgele gün +0,06 / +0,15 / +0,13. Gözlem kartı; iki tanım denendi, üçüncüsü denenmez |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.

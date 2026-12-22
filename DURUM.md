@@ -400,3 +400,8 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Göreli güç listede, defterde ve sayfada aynı hesap (temettüsü düzeltilmiş). Bugün listesi ile hisse sayfası aynı kararı verir; farklı çıkarsa hata vardır.
 - Son durum: 968 test geçti, 14 atlandı; 1.339 ve 1.668 analizlik iki taramada sorun 0. Karar kuralı, eşik ve seviye ağırlığı DEĞİŞMEDİ; GitHub'a gönderilmedi.
 - Sıradaki: `kurum_defteri.csv` ilk kez 22.12.2026 akşamı yazılacak; ertesi sabah 50 satır var mı bak.
+
+## 22.12.2026 · Yakın geri çekilme planı (kullanıcı isteği)
+- Asıl geri çekilme planı uzaktayken yakındaki ara desteğe ayrı plan: `teknik.gecerli_yakin`, `motor._yakin_plan` → `senaryo["yakin"]`, `yollar["yakin"]`. Kart, grafik seçeneği, kısa yorum, anlatım ve "Yakındaki desteğe çekilirse" cümlesi aynı fiyatları yazar.
+- Yalnız BIST'te, ana yön yukarı ve karar BEKLE iken çıkar. Karar kuralı, canlı defter, asıl planlar ve birincil senaryo değişmedi (50 hissede eski çıktı birebir aynı).
+- Ölçüm GEÇMEDİ (RAPOR_44, PLAN.md 54); kartta ve metinde yazıyor. TUPRS: giriş 342,75, stop 330,75, satış 363 ve 391,50.

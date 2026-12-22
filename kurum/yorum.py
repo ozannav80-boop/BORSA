@@ -5,7 +5,7 @@ Cümleler rejime, en çarpıcı bulguya ve fiyatın yerine göre seçilir. Yatı
 """
 from __future__ import annotations
 
-from kurum import pazar
+from kurum import olasilik, pazar
 from kurum.olasilik import seviye_rastgeleden_iyi
 from kurum.bicim import bolge, f, s, y
 from kurum.motor import AILE
@@ -187,6 +187,9 @@ def kisa(a: dict) -> str:
     secmeli = [("carpici", cr[0] if cr else None)]
     if ck_ok:
         secmeli.insert(0, ("alim", f"Geri çekilirse alıcı aranacak yer {f(ck['tetik'])}, stop {f(ck['stop'])}; ama kazanç yeri dar." if (a["yollar"].get("cekilme") or {}).get("dar") else f"Daha rahat alım yeri {f(ck['tetik'])} civarı, stop {f(ck['stop'])}."))
+    yk = sn.get("yakin")
+    if yk and not ck_ok:
+        secmeli.insert(0, ("alim", f"{'Yakın destek çalıştı, yalnız gözlem:' if yk['son_calisti'] else 'Geri çekilirse izlenecek yakın yer'} {f(yk['tetik'])}, stop {f(yk['stop'])}."))
     dr, ds = sv["direnc"], sv["destek"]
     if dr and ds and (dr[0]["alt"] - fy) <= .75 * at and (fy - ds[0]["ust"]) <= .75 * at:
         secmeli.insert(0, ("yer", f"Şu an {bolge(ds[0])} desteği ile {bolge(dr[0])} direnci arasında sıkışık."))
@@ -232,6 +235,16 @@ def _plan_metni(p: dict, a: dict) -> str:
     if not p["yakin"]:
         ek += f" Kırılım yeri bugünkü fiyatın {y(abs(p['uzaklik']))} üstünde; yakın bir plan değil." if kr else f" Alım yeri bugünkü fiyatın {y(abs(p['uzaklik']))} altında; şimdilik uzak."
     return g + ek
+
+
+def _yakin_metni(p: dict, a: dict) -> str:
+    """Yakın geri çekilme planının kartı: nerede, ne olunca, stop, satış, ne zaman biter, geçmişte ne yaptı."""
+    g = f"Bu alım yeri son kapanışta çalıştı: fiyat {f(p['tetik'])} desteğine inip yükselerek kapandı; giriş ertesi açılıştır" if p["son_calisti"] else f"Fiyat {bolge(p['bolge'])} desteğine inip aynı gün yükselerek {f(p['tetik'])} üstünde kapanırsa alım yeri sayılır; giriş ertesi açılıştır"
+    m = f"{g}, {f(p['giris_ust'])} üstünde açılırsa beklenir. Stop {f(p['stop'])} altında günlük kapanış. Satışın yarısı {f(p['h1'])}, kalanı {f(p['h2'])}; masraf dahil 1 lira riske {s(p['ro'])} lira kazanç yeri var."
+    yol = [bolge(b) for b in a["seviyeler"]["direnc"] if b["sinif"] == 0 and p["giris"] < b["alt"] < p["h1"] - 1e-6]
+    if yol:
+        m += f" Önce şu ara yerlerde satış gelebilir: {', '.join(yol)}."
+    return m + ("" if p["son_calisti"] else f" Fiyat buraya gelmeden {f(p['h1'])} görülürse ya da {p['kalan']} işlem günü geçerse plan biter.")
 
 
 def _olasilik(b: dict) -> str:
@@ -390,6 +403,8 @@ def ayrinti(a: dict) -> list[dict]:
                            f"Bu hissenin 20 günlük olağan hareket alanı {f(sn_fiyat(a['bant'][20][0]))}–{f(sn_fiyat(a['bant'][20][1]))}." if 20 in a["bant"] else ""],
          "Bu paylar yön üstünlüğü değildir; yakın olan seviyeye değmek daha kolaydır." if ol else "")
     ekle("İşlem fırsatları (geri çekilme)", _plan_metni(ck, a) if ck else "Altta alım için kullanılabilecek bir destek yok.")
+    if sn.get("yakin"):
+        ekle("Yakın geri çekilme planı", _yakin_metni(sn["yakin"], a), olasilik.yakin_sonuc())
     m = [f"Hissenin günlük olağan oynaması {y(oy['atr_yuzde'], 1)}."]
     if oy["anormal"]:
         m.append("Son gün olağanın çok üstünde oynadı; stop ve hedef uzaklıkları yanıltıcı olabilir.")

@@ -10,7 +10,7 @@ from olcum.maliyet import KOMISYON
 
 RISK_PAY, POZ_SINIR = 0.01, 0.20             # işlem başına sermayenin %1'i; tek hisseye en çok %20
 UZAK_ATR, UZAK_YUZDE = 2.0, 0.06             # bundan uzaktaki alım yeri "bugünün planı" sayılmaz
-AD = {"yukari": "Kırılım", "cekilme": "Geri çekilme"}
+AD = {"yukari": "Kırılım", "cekilme": "Geri çekilme", "yakin": "Yakın geri çekilme"}
 
 
 def plan(kod: str, p: dict, fiyat: float, atr: float, sermaye: float = 100_000.0) -> dict:

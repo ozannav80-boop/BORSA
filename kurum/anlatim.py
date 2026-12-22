@@ -120,6 +120,9 @@ def _senaryo(a: dict) -> list[str]:
             out.append(f"Kuralın alım yeri çalıştı: ilk bakılacak yer {f(yk['hedef'][0])}" + (f" (önce {yol[0]} geçilmeli)" if yol else "") + f", {f(yk['iptal'])} altında kapanış olursa bu fikir biter.")
     if son_ and out:
         out[-1] += son_
+    yp = sn.get("yakin")
+    if yp:
+        out.append((f"Yakındaki {f(yp['tetik'])} desteğinde alıcı göründü:" if yp["son_calisti"] else f"Geri çekilirse {f(yp['tetik'])} civarında alıcı çıkar mı diye izlerim:") + f" satış yerleri {f(yp['h1'])} ve {f(yp['h2'])}, {f(yp['stop'])} altında biter (sınavı geçmedi, yalnız gözlem).")
     if asg:
         ayni_ = yk and yk["iptal"] is not None and yk["iptal_yon"] < 0 and abs(yk["iptal"] - asg["tetik"]) < 1e-9 and yk["tur"] != "kirilim"      # aynı fiyat az önce "bu fikir biter" diye söylendi
         ilk = "Orası da kırılırsa " if out and ayni_ else f"{f(asg['tetik'])} altında kapanırsa " if out else f"İzlediğim yer {f(asg['tetik'])}: altında kapanırsa "

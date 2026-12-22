@@ -1,9 +1,9 @@
 """Yakın geri çekilme planı (PLAN.md 54)."""
 import numpy as np
+import pandas as pd
 import pytest
 
 from kurum import teknik as T
-from olcum.yakin_cekilme_testi import gecerli_plan, plan_dun
 from yardimci import sabit_ohlcv
 
 
@@ -27,7 +27,7 @@ def test_gelecegi_gormez():
     x = sabit_ohlcv()[["Open", "High", "Low", "Close", "Volume"]].astype(float)
     tam, n = T.hazirla(x), 0
     for i in range(300, len(x) - 10, 17):
-        a, k = plan_dun(tam, i), plan_dun(T.hazirla(x.iloc[:i + 1]), i)
+        a, k = T.yakin_gun(tam, i), T.yakin_gun(T.hazirla(x.iloc[:i + 1]), i)
         assert (a is None) == (k is None)
         if a:
             n += 1
@@ -36,16 +36,45 @@ def test_gelecegi_gormez():
 
 
 def test_plan_on_gun_gecerli_kalir():
-    import pandas as pd
     n = 30
     x = pd.DataFrame(dict(High=[101.0] * n, Close=[100.0] * n))
     pl = {k: None for k in range(n)}
     pl[10] = dict(giris=97.0, stop=94.0, h1=110.0)
-    assert gecerli_plan(x, 11, 1, dict(pl)) and gecerli_plan(x, 20, 10, dict(pl)) and gecerli_plan(x, 21, 10, dict(pl)) is None and gecerli_plan(x, 12, 1, dict(pl)) is None
+    assert T.gecerli_yakin(x, 11, 1, dict(pl)) and T.gecerli_yakin(x, 20, 10, dict(pl)) and T.gecerli_yakin(x, 21, 10, dict(pl)) is None and T.gecerli_yakin(x, 12, 1, dict(pl)) is None
     y = x.copy()
     y.loc[14, "Close"] = 93.0
     z = x.copy()
     z.loc[14, "High"] = 111.0
-    assert gecerli_plan(y, 14, 10, dict(pl)) and gecerli_plan(y, 15, 10, dict(pl)) is None and gecerli_plan(z, 15, 10, dict(pl)) is None      # iptal ertesi günden geçerli
+    assert T.gecerli_yakin(y, 14, 10, dict(pl)) and T.gecerli_yakin(y, 15, 10, dict(pl)) is None and T.gecerli_yakin(z, 15, 10, dict(pl)) is None      # iptal ertesi günden geçerli
     pl[12] = dict(giris=98.0, stop=95.0, h1=109.0)
-    assert gecerli_plan(x, 16, 10, dict(pl))["giris"] == 98.0
+    assert T.gecerli_yakin(x, 16, 10, dict(pl))["giris"] == 98.0
+
+
+def _analizler():
+    from test_kurum_tutarlilik import coz, seri
+    for t in range(1, 9):
+        for tur in ("yukselen", "oynak"):
+            d = seri(tur, tohum=t)
+            for i in range(620, 700, 16):
+                yield coz(d.iloc[:i], simdi=(d.index[i - 1] + pd.Timedelta(days=1, hours=8)).to_pydatetime())
+
+
+def test_motorda_yalniz_gozlemdir_ve_metin_kartla_ayni():
+    from kurum import anlatim, grafik, yorum
+    from kurum.bicim import f
+    n = 0
+    for a in _analizler():
+        assert a["gecerli"] and a["hatalar"] == []
+        p = a.get("senaryo") and a["senaryo"].get("yakin")
+        if not p:
+            continue
+        n += 1
+        assert a["karar"]["karar"] == "BEKLE" and a["okuma"]["ana"] >= 1                       # kararı değiştirmez, yalnız sınandığı yönde çıkar
+        assert p["stop"] < p["giris"] < a["fiyat"] and p["giris"] < p["h1"] <= p["h2"] and p["ro"] >= 1.5 and 0 < p["kalan"] <= T.YAKIN_GUN
+        assert a["birincil"] is not a["yollar"]["yakin"]
+        m = next(q for q in yorum.ayrinti(a) if q["baslik"] == "Yakın geri çekilme planı")
+        assert all(f(p[k]) in m["metin"] for k in ("tetik", "stop", "h1", "h2")) and "Yalnız gözlem" in m["kanit"]
+        assert any(f(p["tetik"]) in s_ and f(p["stop"]) in s_ for s_ in anlatim.anlat(a))
+        y = grafik._yol(a, "yakin")
+        assert (y["tetik"], y["stop"], y["hedef"]) == (p["tetik"], p["stop"], [p["h1"], p["h2"]])
+    assert n >= 3

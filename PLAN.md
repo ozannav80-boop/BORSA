@@ -1688,6 +1688,7 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       altına inip plan kayboluyordu. Kusur işlem sayısından anlaşıldı; T12'nin eksi sonucu biliniyor. Değişen TEK şey: plan kurulduğu günün fiyatlarıyla **10 işlem günü** geçerli kalır
       (projedeki seviye ölçümlerinin penceresi). O sürede kapanış stopun altına inerse ya da ilk hedef görülürse iptal. Değdiği gün kırmızı kapanırsa beklemek sürer. Aynı gün birden çok
       plan varsa en son kurulan. Tetik, kapı, stop, hedef, evren, kontrol ve **geçme şartı T12 ile aynı**. Bundan sonra üçüncü tanım denenmez.
+    - **Sonuç T12b (22.12.2026): GEÇMEDİ** (RAPOR_44). İşlem 227 / 66 / 43; ortalama R −0,005 / +0,20 / +0,19; kontrol +0,06 / +0,15 / +0,13. Plan ekranda yalnız gözlem.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):

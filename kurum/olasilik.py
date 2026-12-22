@@ -21,6 +21,19 @@ def sonuc() -> dict:
     return json.loads(DOSYA.read_text(encoding="utf-8")) if DOSYA.exists() else {}
 
 
+@lru_cache(maxsize=1)
+def yakin_sonuc() -> str:
+    """Yakın geri çekilme planının geçmiş sınavı, tek cümle (RAPOR_44). Sayılar sonuç dosyasından gelir."""
+    d = DOSYA.with_name("yakin_cekilme.json")
+    k = json.loads(d.read_text(encoding="utf-8")).get("t12b", {}).get("kapili", {}) if d.exists() else {}
+    q, g = k.get("son_sinav", {}), k.get("gelistirme", {})
+    if not q.get("n") or not g.get("n"):
+        return "Bu plan türü geçmişte sınanmadı; yalnız gözlem."
+    v = lambda z: f"{z:+.2f}".replace(".", ",").replace("-", "−").replace("+0,00", "0").replace("−0,00", "0")
+    return (f"Bu plan türü geçmiş sınavını geçmedi. 1 lira riske ortalama sonuç: 2018–2023'te {v(g['ort'])} lira (rastgele günde alım {v(g['kontrol'])}), "
+            f"son bir yılda {v(q['ort'])} lira (rastgele {v(q['kontrol'])}); son yılda {q['n']} işlemin yaklaşık %{100 * q['isabet']:.0f} kadarı kazandı. Sınav güçlü hisselerde yapıldı. Yalnız gözlem.")
+
+
 def _kutu(u: float) -> int:
     k = np.array([0, .25, .5, 1, 1.5, 2, 3, 4, 6, 99.0])
     return int(np.clip(np.digitize(u, k) - 1, 0, len(k) - 2))

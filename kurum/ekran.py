@@ -37,7 +37,7 @@ def _analiz(sembol: str, gun: str, sermaye: float, _ham, _endeks, _evren, _sekto
 def _plan_karti(p: dict, ol: dict | None = None, uzak_dur: bool = False) -> None:
     pz = pazar.etkin()
     with st.container(border=True, height="stretch"):
-        durum = ":blue-badge[son kapanışta çalıştı]" if p.get("calisti") else ":gray-badge[oran uygun, ama karar UZAK DUR]" if p["uygun"] and uzak_dur else ":green-badge[oran uygun]" if p["uygun"] else ":orange-badge[oran dar]"
+        durum = ":blue-badge[son kapanışta çalıştı]" if p.get("calisti") or p.get("son_calisti") else ":blue-badge[gözlem]" if p["kod"] == "yakin" else ":gray-badge[oran uygun, ama karar UZAK DUR]" if p["uygun"] and uzak_dur else ":green-badge[oran uygun]" if p["uygun"] else ":orange-badge[oran dar]"
         st.markdown(f"**{p['ad']}** {durum}" + ("" if p["yakin"] else " :gray-badge[uzak]"))
         st.markdown(f"Giriş **{f(p['tetik'])}** · Stop **{f(p['stop'])}** (altında günlük kapanış planı iptal eder)  \nHedefler **{f(p['h1'])}** ve **{f(p['h2'])}**" + (f" · üçüncü **{f(p['h3'])}**" if p.get("h3") else ""))
         ek = f"Kazanç/risk, masraf dahil: ilk hedefe 1:{s(max(p['ro1'], 0))}, iki hedefe yarı yarıya 1:{s(max(p['ro'], 0))}. Koşul gerçekleşmezse plan yoktur."
@@ -151,7 +151,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         for p_ in anlatim.anlat(a):
             st.markdown(p_.replace("$", "\\$"))
     sn = a["senaryo"]
-    pl = {k_: sn[k_] for k_ in ("cekilme", "kirilim") if sn[k_]}
+    pl = {k_: sn[k_] for k_ in ("yakin", "cekilme", "kirilim") if sn.get(k_)}
     sec = None
     if pl:
         sec = st.segmented_control("Grafikte gösterilecek plan", ["motor", *pl], format_func=lambda q: "Motorun seçimi" if q == "motor" else pl[q]["ad"], default="motor", key=f"kurum_plan_{sembol}")
@@ -177,7 +177,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
                    "Aynı uzaklığa rastgele konan çizgilerde de pay aynı çıktı; bu yüzden yüzde o seviyeye özgü bir üstünlük değildir ve grafikte yazılmaz.")
     st.markdown("##### Ne olursa ne yaparım?")
     ay = {q["baslik"]: q for q in yorum.ayrinti(a)}
-    dort = [("Olumlu senaryo (kırılım)", "Direnci kırarsa"), ("İşlem fırsatları (geri çekilme)", "Çalışan alım yeri" if (sn["cekilme"] or {}).get("calisti") else "Desteğe çekilirse"), ("Olumsuz senaryo", "Desteği kaybederse"), ("Yatay senaryo", "Arada kalırsa")]
+    dort = [("Olumlu senaryo (kırılım)", "Direnci kırarsa"), ("İşlem fırsatları (geri çekilme)", "Çalışan alım yeri" if (sn["cekilme"] or {}).get("calisti") else "Desteğe çekilirse"), ("Yakın geri çekilme planı", "Yakındaki desteğe çekilirse"), ("Olumsuz senaryo", "Desteği kaybederse"), ("Yatay senaryo", "Arada kalırsa")]
     with st.grid("auto", min_column_width=300) as g:
         for b, ad in dort:
             if b in ay:

@@ -183,6 +183,29 @@ def yakin_cekilme(c, a, dr, ds):
     return _oranlar(dict(bolge=b, giris=g, stop=max(min(b["alt"] - 0.4 * a, g - a), g - 2 * a), h1=h1, h2=h2, acik=ac))
 
 
+YAKIN_GUN = 10             # yakın geri çekilme planı kurulduğu günün fiyatlarıyla bu kadar işlem günü geçerlidir (PLAN.md 54, T12b)
+
+
+def yakin_gun(x, k):
+    """k. günün kapanışında kurulan yakın geri çekilme planı (yalnız geçmişi kullanır) ya da None."""
+    dr, ds, _ = seviyeler(x, k, ESIK[SURUM][0])
+    return yakin_cekilme(float(x["Close"].iloc[k]), float(x["ATR"].iloc[k]), dr, ds)
+
+
+def gecerli_yakin(x, i, sure=YAKIN_GUN, planlar=None):
+    """i. gün hâlâ geçerli olan en son plan: son `sure` günde kurulmuş, arada stop altında kapanış ya da ilk hedef görülmemiş. planlar: hesaplananları saklar.
+    Dönüş plana 'kuruldu' (kaçıncı gün) ekler. i = len(x) yarın için geçerli planı verir."""
+    planlar = {} if planlar is None else planlar
+    h, c = x["High"].to_numpy(), x["Close"].to_numpy()
+    for k in range(i - 1, max(i - 1 - sure, 0), -1):
+        if k not in planlar:
+            planlar[k] = yakin_gun(x, k)
+        p = planlar[k]
+        if p and not (c[k + 1:i] <= p["stop"]).any() and not (h[k + 1:i] >= p["h1"]).any():
+            return {**p, "kuruldu": k}
+    return None
+
+
 def planlar(x, i, dr, ds):
     """Üç senaryo: yukarı kırılım, geri çekilme, aşağı kırılım. Fiyatlar yalnız bölgelerden; bölge yoksa ATR hedefi ('acik')."""
     r = x.iloc[i]

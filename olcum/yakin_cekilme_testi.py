@@ -18,25 +18,7 @@ from kurum import karar as KR
 from kurum import teknik as T
 
 CIKTI = KT.SONUC.with_name("yakin_cekilme.json")
-BEKLE_GUN = 10
-
-
-def plan_dun(x: pd.DataFrame, i: int) -> dict | None:
-    """i. günün kapanışında bilinen plan (yalnız geçmiş)."""
-    dr, ds, _ = T.seviyeler(x, i, T.ESIK[T.SURUM][0])
-    return T.yakin_cekilme(float(x["Close"].iloc[i]), float(x["ATR"].iloc[i]), dr, ds)
-
-
-def gecerli_plan(x: pd.DataFrame, i: int, sure: int, planlar: dict) -> dict | None:
-    """i. gün hâlâ geçerli olan en son plan: son `sure` günde kurulmuş, arada stop altında kapanış ya da ilk hedef görülmemiş. planlar: hesaplananları saklar."""
-    h, c = x["High"].to_numpy(), x["Close"].to_numpy()
-    for k in range(i - 1, max(i - 1 - sure, 0), -1):
-        if k not in planlar:
-            planlar[k] = plan_dun(x, k)
-        p = planlar[k]
-        if p and not (c[k + 1:i] <= p["stop"]).any() and not (h[k + 1:i] >= p["h1"]).any():
-            return p
-    return None
+BEKLE_GUN = T.YAKIN_GUN
 
 
 def _is(arg):
@@ -52,7 +34,7 @@ def _is(arg):
     for i in ol:
         if not c[i] > o[i] or (c[i] - s20[i]) / a[i] > KR.UZAMA_ATR or rsi[i] >= KR.RSI_SICAK or sup[i + 1:i + KT.SURE + 1].any() or T.yon(x, i)[0] < 1:
             continue
-        p = gecerli_plan(x, i, sure, sakla)
+        p = T.gecerli_yakin(x, i, sure, sakla)
         if not p or not l[i] <= p["giris"] < c[i] or p["h1"] <= c[i]:
             continue
         m = .004 * c[i]

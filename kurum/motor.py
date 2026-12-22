@@ -139,6 +139,24 @@ def _senaryolar(a: dict) -> dict:
     return dict(kirilim=pl.get("yukari"), cekilme=pl.get("cekilme"), asagi=asagi, bekle=neden, once=ol)
 
 
+def _yakin_plan(a: dict) -> dict | None:
+    """Asıl geri çekilme planı uzaktayken yakındaki ara desteğe kurulan plan (PLAN.md 54). Yalnız gözlem: sınavı geçmedi, kararı ve birincil senaryoyu değiştirmez.
+    Sınandığı koşulda gösterilir: BIST, ana yön yukarı, karar UZAK DUR ya da AL değil."""
+    o, x, ck = a["okuma"], a["x"], a["senaryo"]["cekilme"]
+    if a["pazar"] != "bist" or o["ana"] < 1 or a["karar"]["karar"] != "BEKLE" or (ck and ck["yakin"] and ck["uygun"]):
+        return None
+    n, sakla = len(x), {}
+    p, dun = teknik.gecerli_yakin(x, n, planlar=sakla), teknik.gecerli_yakin(x, n - 1, planlar=sakla)
+    if not p or not p["giris"] < o["fiyat"]:
+        return None
+    r = risk.plan("yakin", p, o["fiyat"], o["atr"], a["sermaye"])
+    if not r["uygun"]:
+        return None
+    calisti = bool(dun and o["dusuk"] <= dun["giris"] < o["fiyat"] and o["yesil"] and abs(dun["giris"] - p["giris"]) < 1e-9)
+    return {**r, "h3": None, "kuruldu": x.index[p["kuruldu"]], "kalan": teknik.YAKIN_GUN - (n - 1 - p["kuruldu"]), "son_calisti": calisti,
+            "bolge": dict(alt=veri_motoru.adima_yuvarla(p["bolge"]["alt"], -1), ust=veri_motoru.adima_yuvarla(p["bolge"]["ust"], 1))}
+
+
 def _yol(yon: int, tur: str, ad: str, kosul: str, tetik: float, hedef: list, iptal: float | None, iptal_yon: int, p: dict | None = None, ol: dict | None = None) -> dict:
     """Koşullu yol: EĞER koşul olursa hedefe bakılır; iptal fiyatının ötesinde günlük kapanış yolu geçersiz kılar. Kesin tahmin değildir."""
     return dict(yon=yon, tur=tur, ad=ad, kosul=kosul, tetik=tetik, hedef=[h for h in hedef if h is not None], iptal=iptal, iptal_yon=iptal_yon, giris=p and p["giris"], stop=p and p["stop"],
@@ -341,7 +359,12 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["kanit"] = _kanit(dict(yapi=_yapi_oyu(a["yapi"]), trend=a["trend"]["oy"], momentum=a["momentum"]["oy"], hacim=a["hacim"]["oy"], goreli=a["goreli"]["oy"]), a["rejim"]["agirlik"])
     a["islem"] = _islem(x, o["fiyat"], bist, sembol)
     a["senaryo"] = _senaryolar(a)
+    a["senaryo"]["yakin"] = _guvenli("Yakın geri çekilme", ht, lambda: _yakin_plan(a), None)
     a["gecersizlik"], a["eksik"], a["celiski"] = _gecersizlik(a), _eksik(a), _celiskiler(a)
     a["birincil"], a["ikincil"], a["yollar"] = _yollar(a)
+    yk = a["senaryo"]["yakin"]
+    if yk:                                                                      # yalnız grafikte seçilebilen ek yol; birincil senaryo değişmez
+        cal = yk["son_calisti"]
+        a["yollar"]["yakin"] = _yol(1, "calisan" if cal else "cekilme", yk["ad"], f"ertesi açılış {F(yk['giris_ust'])} üstünde değilse" if cal else f"{F(yk['tetik'])} civarına inip o gün yükselerek kapanış", yk["tetik"], [yk["h1"], yk["h2"]], yk["stop"], -1, yk)
     a["anlik"] = _anlik(a)
     return a
