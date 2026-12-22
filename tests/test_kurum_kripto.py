@@ -70,7 +70,7 @@ def test_motor_her_fiyat_buyuklugunde(tur, olcek):
         assert [q["ad"] for q in saglama.kontrol(a) if not q["tamam"]] == []
         m = _hepsi(a) + " ".join(x for _, l in islem_plani.adimlar(a, bilancolu=False) for x in l)
         for y in ("lira", " TL", "hisse", "BIST 50", "BIST 100", "işlem günü", "ertesi açılış", "seans", "bir yıl", "Altın", " lot"):
-            assert y not in m.replace("yalnız BIST'te sınandı", ""), (y, [c for c in m.split(". ") if y in c][:2])
+            assert y not in m, (y, [c for c in m.split(". ") if y in c][:2])
         assert not a.get("cumle_hatasi")
         for p in (a["senaryo"][k] for k in ("kirilim", "cekilme") if a["senaryo"][k]):
             al = (p["giris_ust"] + pazar.fiyat_adimi(p["giris_ust"])) * 1.0015
@@ -106,3 +106,24 @@ def test_yuvarlanmis_kaynakta_yorum_yok():
     d[["Open", "High", "Low", "Close"]] = d[["Open", "High", "Low", "Close"]].round(6)
     a = _coz(d, "SHIB-USD")
     assert not a["gecerli"] and "yuvarlayarak" in a["karar"]["neden"]
+
+
+def test_sinav_sonucu_ekranda_gercegi_yazar():
+    """RAPOR_47: hiçbiri tutmadı. Sonuç dosyası değişirse yazı da değişmeli; tutmayan okuma karar gibi gösterilemez."""
+    from kurum import olasilik
+    r = olasilik.kripto_sinavi()
+    n = sum(v["ort"] >= 0 for v in r["uzak"].values())
+    assert not r["uzak_gecti"] and not r["al_gecti"] and not any(q["gecti"] for q in r["soz"].values())
+    a = _coz(_kripto("dusen"))
+    assert n == 2 and "üç dönemin ikisinde geride kalmadı" in a["karar"]["not"] and f"{len(r['coin'])} coinde" in a["karar"]["not"] and a["karar"]["etiket"] == "GÖZLEM"
+
+
+def test_gecmeyen_denemeler_plana_girmedi():
+    """RAPOR_46: iki değişiklik de geçmedi; motorun planı bugünkü kuralla aynı kalmalı."""
+    from kurum import olasilik, teknik
+    from olcum import plan_deneme_testi as PD
+    s = olasilik.plan_denemesi()["sonuc"]
+    assert not any(s[k]["plan_degisir"] or s[k]["al_yazar"] for k in s)
+    x = teknik.hazirla(seri("oynak", tohum=4))
+    p, m = PD.dunku(x, len(x) - 1)["mevcut"], teknik.oku(x)["plan"]
+    assert p and all(p[k][q] == pytest.approx(m[k][q]) for k in p for q in ("giris", "stop", "h1", "h2"))

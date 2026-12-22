@@ -85,6 +85,20 @@ def yorum_sinavi() -> dict:
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
+@lru_cache(maxsize=1)
+def plan_denemesi() -> dict:
+    """Zayıf direnci orana katmak ve stopu bölgenin dışına almak (olcum/plan_deneme_testi.py, PLAN.md 56-57). Dosya yoksa boş."""
+    f = DOSYA.with_name("plan_deneme.json")
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+@lru_cache(maxsize=1)
+def kripto_sinavi() -> dict:
+    """Okumaların kriptodaki sınavı (olcum/kurum_kripto_testi.py, PLAN.md 58). Dosya yoksa boş."""
+    f = DOSYA.with_name("kurum_kripto.json")
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
 def seviye_rastgeleden_iyi() -> bool:
     """T8c: gerçek bölge, aynı uzaklıktaki sahte bölgeden belirgin daha çok mu döndü."""
     return bool(sonuc().get("t8c", {}).get("gecti"))

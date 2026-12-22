@@ -469,3 +469,12 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Açık mum artık kendi gününe çizilir (`veri["acik_gun"]`); canlı fiyatın saati her pazarda Türkiye saatidir. Eski Özet'te çok küçük fiyat sıfıra yuvarlanıp sayfayı düşürüyordu, düzeldi.
 - Kontrol: 650 kripto analizinde bağımsız hesapla fark 0, 1.500 coin-gününde hatalı tetik 0; kripto dışı 570 analizde metin ve grafik birebir aynı. Test: `tests/test_kurum_kripto.py`. Tam paket: 1.038 geçti, 14 atlandı, 0 kaldı. Commit edilmedi.
 - Seviye bölgeleri ve grafiğe giden veri (mum, ortalama, bölge, BOS/CHoCH, trend çizgisi, ok) ayrı bir kodla sıfırdan kuruldu: 630 analizin 628'i birebir aynı. XOM: iki bölgenin puanı tam eşit, seçim keyfî; CANTE 2021: çizimde üç hane yuvarlama.
+
+## 22.12.2026 · Tek ana karar, uzun vade bölümü ve üç sınav (kullanıcı onayı: "hepsini sen yap")
+- Hisse sayfasında tek karar Teknik'tir. Eski Özet silinmedi: "Eski Özet" kapalı bölümünde, açılınca hesaplanır. Dövizde ve endekste tek içerik olduğu için açık kalır. TUPRS sayfası yaklaşık 4.600 kelimeden 2.400'e indi.
+- `kurum/uzun.py`: evre, 7 şart, bir yıllık konum ve aylık ilk 5 sırası Teknik'in altında açıkta. Teknik ile aynı fiyat ölçeği; alım yeri vermez. Eski uzun vade kartı temettü düzeltmeli fiyat kullandığı için farklı seviye yazıyordu.
+  Aylık ilk 5'in kanıtı KISMİDİR (2023–2024'te endeksi geçemedi, RAPOR_30); ekranda yazar.
+- Sınavlar (ön kayıt `66f8518`): zayıf direnci orana katmak KARAR VERİLEMEZ, stopu bölge dışına almak GEÇMEDİ (RAPOR_46), kriptoda okumalar TUTMADI (RAPOR_47). Plan, stop, hedef, oran ve karar kuralı DEĞİŞMEDİ.
+  Alım kuralı geçmiş veride bir daha denenmez; sıradaki kanıt `kurum_defteri.csv`.
+- Yeni sınav satırları "Bu motora ne kadar güvenebilirim?" tablosunda; kripto ekranında "Kriptoda ne oldu?".
+- Test: `tests/test_kurum_uzun.py`, `tests/test_plan_deneme.py`. Tam paket: 1.049 geçti, 14 atlandı, 0 kaldı. GitHub'a gönderilmedi.

@@ -89,6 +89,28 @@ def _seviye_tablosu(a: dict) -> pd.DataFrame:
     return pd.DataFrame(r)
 
 
+def _deneme_satirlari() -> list[dict]:
+    """Plan kuralında denenip eklenmeyen iki değişiklik (RAPOR_46)."""
+    r = olasilik.plan_denemesi()
+    if not r:
+        return []
+    o = lambda k: " / ".join(s(r[k][d]["ort"], 2) for d in ("gelistirme", "dogrulama", "son_sinav"))
+    g = lambda k: "tuttu" if r["sonuc"][k]["plan_degisir"] else "karar verilemez" if "VERİLEMEZ" in r["sonuc"][k]["hukum"] else "tutmadı"
+    return [{"Soru": "Zayıf direnci de orana katmak planı düzeltir mi?", "Sonuç": g("ara"), "Açıklama": f"1 lira riske {o('ara')} lira (bugünkü kural {o('mevcut')}); son yılda işlem az, plana eklenmedi"},
+            {"Soru": "Stopu bölgenin dışına almak planı düzeltir mi?", "Sonuç": g("disi"), "Açıklama": f"1 lira riske {o('disi')} lira; bugünkü stoptan iyi değil"}]
+
+
+def _kripto_sinavi() -> None:
+    r = olasilik.kripto_sinavi()
+    if not r:
+        return
+    d3 = ("gelistirme", "dogrulama", "son_sinav")
+    st.markdown(f"**Kriptoda ne oldu?** {len(r['coin'])} coinde, 20 günde coinlerin ortalamasına göre (puan):")
+    st.dataframe(pd.DataFrame([{"Okuma": "ana yön aşağı denenler", **{n: s(100 * r["uzak"][d]["ort"]) for n, d in zip(("2018-2023", "2024-2025", "Son bir yıl"), d3)}, "Sonuç": "tuttu" if r["uzak_gecti"] else "tutmadı"}]
+                              + [{"Okuma": f"{q['ad']}: yukarı eksi aşağı", **{n: s(100 * q["donem"][d]["fark"]) for n, d in zip(("2018-2023", "2024-2025", "Son bir yıl"), d3)}, "Sonuç": "tuttu" if q["gecti"] else "tutmadı"} for q in r["soz"].values()]), hide_index=True, alt="Okumaların kriptodaki sınav sonuçları")
+    st.caption("Alım planı da rastgele günden iyi çıkmadı. Ayrıntı: olcum/RAPOR_47_KRIPTO.md")
+
+
 def _guven() -> None:
     r = olasilik.sonuc()
     if not r:
@@ -104,6 +126,7 @@ def _guven() -> None:
         {"Soru": "Seviyede dönme / kırma yüzdesi doğru mu?", "Sonuç": g(t5["sonuc_gecti"]), "Açıklama": f"son dönemde ortalama sapma {s(100 * t5['donemler']['son_sinav']['son_sapma'])} puan"},
         {"Soru": "Güçlü seviye zayıftan belirgin daha çok tutuyor mu?", "Sonuç": g(t5["guclu_daha_cok_doner"]), "Açıklama": "fark " + " / ".join(s(100 * q) for q in t5["guclu_farki"]) + " puan; güç, tutma ihtimalini belirgin artırmadı"},
         *([{"Soru": "Seviyeler aynı uzaklıktaki rastgele çizgiden iyi mi?", "Sonuç": g(r["t8c"]["gecti"]), "Açıklama": "dönme payı " + " / ".join(f"{y(q['gercek'], 1)} (rastgele {y(q['sahte'], 1)})" for q in r["t8c"]["donemler"].values())}] if "t8c" in r else []),
+        *_deneme_satirlari(),
         {"Soru": "20 günlük olağan hareket alanı doğru mu?", "Sonuç": g(r["t6"]["gecti20"]), "Açıklama": f"fiyat {y(r['t6']['pay']['son_sinav']['z20'])} oranında alanın içinde kaldı (beklenen %68)"},
         {"Soru": "Bilanço ve ucuzluk puanı seçime katkı veriyor mu?", "Sonuç": g(r["t2"]["gecti"]), "Açıklama": "yalnız göreli güçten iyi değildi; kararda kullanılmıyor"},
     ]), hide_index=True, alt="Motorun geçmiş sınav sonuçları")
@@ -259,7 +282,9 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         for q in kt:
             st.markdown(f"{':material/check:' if q['tamam'] else ':material/error:'} {q['ad']}" + (f" ({q['detay']})" if q["detay"] else ""))
     if not pz["olculdu"]:
-        st.caption("Aşağıdaki üç bölümdeki sınavlar BIST hisselerinde yapıldı. " + ("Aynı yön sözleri ABD hisselerinde tutmadı (olcum/RAPOR_43_ABD.md)." if pz["kod"] == "abd" else "Kriptoda sınanmadı." if pz["kod"] == "kripto" else "Altın ve gümüşte sınanamadı."))
+        st.caption("Aşağıdaki üç bölümdeki sınavlar BIST hisselerinde yapıldı. " + ("Aynı yön sözleri ABD hisselerinde tutmadı (olcum/RAPOR_43_ABD.md)." if pz["kod"] == "abd" else "Aynı okumalar kriptoda tutmadı." if pz["kod"] == "kripto" else "Altın ve gümüşte sınanamadı."))
+    if pz["kod"] == "kripto":
+        _kripto_sinavi()
     with st.expander("Bu yorumlar geçmişte ne kadar tuttu?", icon=":material/fact_check:"):
         _yorum_sinavi()
     with st.expander("Hangi çizgiye ne kadar güvenilir? (Kaufman, ortalamalar, Bollinger...)", icon=":material/rule_settings:"):

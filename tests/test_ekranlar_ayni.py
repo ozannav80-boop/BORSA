@@ -123,6 +123,7 @@ def _ekran(sembol, gorunum, kip):
         ML.oku = lambda *a, **k: None
     st.session_state.setdefault("sembol_girdi", sembol.replace(".IS", ""))
     st.session_state.setdefault("gorunum", gorunum)
+    st.session_state.setdefault("eski_ozet", kip != "kapali")                       # eski Özet kapalı bölümde (22.12.2026); testler içini açıp arar
     P.main()
 
 
@@ -181,6 +182,18 @@ def test_ozet_ve_teknik_ayni_sayfada(ekran, monkeypatch):
     k[0].set_value(250_000).run()
     assert not at.exception
     assert [x.value for x in at.number_input if x.label.startswith("Borsaya ayırdığın")] == [250_000, 250_000]
+
+
+def test_eski_ozet_kapaliyken_tek_karar_gorunur(ekran, monkeypatch):
+    """22.12.2026 kullanıcı onayı: açılışta yalnız Teknik kararı ve tek para kutusu görünür; ikinci bir karar kartı yoktur."""
+    import kurum.ekran as KE
+    import yatirim_paneli as P
+    monkeypatch.setattr(P, "ham_fiyat", AM.onbellek_yukle)
+    monkeypatch.setattr(KE, "_saatlik", lambda s: None)
+    at, m = ekran(gorunum="Özet", kip="kapali")
+    assert "Destekler ve dirençler" in m and "Uzun vade" in m and "Eski Özet" in m
+    assert "ALIM YERİ" not in m and "Trader koçu" not in m
+    assert len([x for x in at.number_input if x.label.startswith("Borsaya ayırdığın")]) == 1
 
 
 def test_bayat_veride_karar_uretilmez(ekran):

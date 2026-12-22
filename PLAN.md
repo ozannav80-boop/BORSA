@@ -1709,12 +1709,14 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Plan değişir ancak** üç dönemde de n ≥ 30, ortalama R bugünkü kuraldan en az 0,05 yüksek ve kontrolden düşük değilse. n yetmezse "karar verilemez" ve plan değişmez.
     - **Ekranda AL yazar ancak** T3 şartı (üç dönemde n ≥ 30, R > 0, kontrolden en az 0,10 iyi) sağlanırsa.
     - **Geçmezse:** plan ve oran aynen kalır; ara direnç bugünkü gibi yalnız metinde söylenir.
+    - **Sonuç T14 (22.12.2026): KARAR VERİLEMEZ, plan değişmedi** (RAPOR_46). İşlem 105 / 35 / 24; R +0,03 / +0,39 / −0,29, kontrol +0,10 / −0,00 / −0,11. Geliştirmede kontrolden kötü, son yılda eksi: sayı yetseydi de geçmezdi.
 
 57. **Stopu bölgenin dışına almak (T15)** (ön kayıt 22.12.2026, sonuç görülmeden; aynı betik → RAPOR_46). Neden: önceki sayımda 188 planın 77'sinde stop bir bölgenin içindeydi.
     - **Değişen TEK şey:** bugünkü formülün stopu girişin altındaki herhangi bir bölgenin (ara dahil, destek ya da direnç, dünkü harita) içindeyse stop o bölgenin alt kenarının 0,25 ATR altına iner (0,25: projede "bölge kırıldı"
       sayılma payı). Yeni yer de bir bölgenin içindeyse bir kez daha uygulanır. Giriş–stop uzaklığı 3 ATR'yi aşarsa plan yok sayılır. Hedefler aynı; oran ≥ 1,5 yeni stopla aranır.
     - İşlem, evren, kontrol ve **geçme şartları T14 ile aynı**. Yalnız stopu değişen işlemlerin eski ve yeni sonucu tarif için ayrıca yazılır, şarta girmez.
     - T14 ve T15 ayrı ayrı sınanır; birleşimi ve başka uzaklık değerleri DENENMEZ. Bu alım kuralının geçmiş veride son denemesidir: aynı dönemler defalarca kullanıldı, bundan sonrası canlı defterin işidir.
+    - **Sonuç T15 (22.12.2026): GEÇMEDİ** (RAPOR_46). İşlem 308 / 90 / 61; R −0,06 / −0,06 / −0,35, bugünkü kural −0,04 / −0,05 / −0,34. Stop yeri değişmedi.
 
 58. **KURUM okumaları kriptoda tutuyor mu (T16)** (ön kayıt 22.12.2026, sonuç görülmeden; `olcum/kurum_kripto_testi.py` → RAPOR_47). Kripto Teknik ekranına bugün bağlandı; kurallar orada sınanmadı.
     - **Evren (sabit):** 2018 başının büyük coinleri: BTC ETH XRP BCH ADA LTC XEM XLM IOTA DASH NEO XMR TRX EOS ETC QTUM BTG LSK ICX XVG BNB STEEM ZEC SC OMG WAVES DOGE DCR ZRX BAT; panelde olduğu için SOL LINK AVAX.
@@ -1725,6 +1727,7 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **(c) Alım planı:** aynı tetik ve kapılar, göreli güç kapısı olmadan (kriptoda güç puanı yok). **Tuttu ancak** T3 şartıyla.
     - Dönemler BIST ile aynı takvimde. Mum gün sonu 00:00 UTC, hafta pazar.
     - **Sonra:** sonuç kripto ekranında açıkça yazar. (a) tutarsa kriptoda etiket UZAK DUR olabilir; (c) ne çıkarsa çıksın kripto AL yazmaz, canlı kayıt olmadan. Tutmayan "sınandı, tutmadı" diye yazılır. Eşikler oynatılmaz.
+    - **Sonuç T16 (22.12.2026): HİÇBİRİ TUTMADI** (RAPOR_47). UZAK DUR +0,11 / −1,07 / +0,14 puan; alım R +0,12 / −0,14 / +0,05, işlem 407 / 192 / 20. Kripto GÖZLEM kalır.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):

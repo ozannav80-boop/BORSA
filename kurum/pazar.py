@@ -21,7 +21,7 @@ PAZAR = {
     "gram": dict(kod="gram", para="TL", birim="lira", endeks=None, evren=None, olculdu=False),
     # 7/24 piyasa: hafta pazar biter, gün 03.00'te (00:00 UTC) kapanır, adet kesirli olabilir; günlük hacim vardır ama saatlik hacim güvenilmez
     "kripto": dict(kod="kripto", para="dolar", birim="dolar", endeks=None, evren=None, olculdu=False, hacim=True, kesirli=True,
-                   not_="Bu motorun kuralları yalnız BIST'te sınandı, kriptoda sınanmadı. Yalnız grafik okumasıdır."),
+                   not_="Bu motorun yön sözleri ve alım planı 33 coinde sınandı ve tutmadı: aşağı yönlü denen coinler üç dönemin ikisinde geride kalmadı. Yalnız grafik okumasıdır."),
 }
 SINANMADI = "Bu motorun kuralları yalnız BIST'te sınandı, burada sınanmadı. Yalnız grafik okumasıdır."
 _ETKIN: ContextVar[str] = ContextVar("kurum_pazar", default="bist")
