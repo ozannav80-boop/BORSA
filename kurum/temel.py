@@ -44,6 +44,21 @@ def _b(a, b):
     return a / b if a is not None and b else None
 
 
+def carpanlar(h: dict) -> tuple[float | None, float | None]:
+    """(F/K, beklenen F/K), yalnız akla uygunsa. Yahoo bölünen hissede eski hisse başı kârı bırakabiliyor: FROTO beklenen F/K 0,3, YKBNK F/K 527 görünüyordu.
+    F/K, piyasa değeri / son 12 ay kârıyla (net marj × satış) iki kattan fazla ayrışıyorsa atılır. Beklenen F/K en az 1,5 ve bugünkünün beşte biri ile 5 katı arasında olmalı."""
+    fk = h.get("fk") if h.get("fk") and h["fk"] > 0 else None
+    kar = h["net_marj"] * h["gelir"] if h.get("net_marj") and h.get("gelir") and h["net_marj"] > 0 else None
+    if fk and h.get("piyasa_degeri") and h.get("tablo_para") == h.get("para"):
+        if not kar or not .5 < fk / (h["piyasa_degeri"] / kar) < 2:
+            fk = None
+    i = h.get("ileri_fk") if h.get("ileri_fk") and h["ileri_fk"] >= 1.5 else None
+    yakin = bool(i and fk and .2 < i / fk < 5)
+    if i and not yakin and (i > 100 or (fk and fk <= 100)):                 # bugünkü F/K'ya yakınsa yüksek olabilir (TSLA); değilse 100 üstü bozuk sayılır
+        i = None
+    return fk, i
+
+
 def olculer(h: dict) -> dict:
     """Ham kayıttan ölçüler. Tablo parası TL değilse fiyat çarpanları güvenilmez sayılır."""
     fin = sektor(h["sembol"]) in FIN or h.get("sektor_y") == "Financial Services"
@@ -54,8 +69,7 @@ def olculer(h: dict) -> dict:
     o["kar_celiski"] = bool(t is not None and o["kar_buyume"] is not None and t * o["kar_buyume"] < 0 and abs(t - o["kar_buyume"]) > .05)
     if o["kar_celiski"]:
         o["kar_buyume"] = None
-    o["fk"] = h.get("fk") if h.get("fk") and h["fk"] > 0 else None
-    o["ileri_fk"] = h.get("ileri_fk") if h.get("ileri_fk") and h["ileri_fk"] > 0 else None
+    o["fk"], o["ileri_fk"] = carpanlar(h)
     o["pddd"] = h.get("pddd") if h.get("pddd") and h["pddd"] > 0 else None
     o["fd_favok"] = h.get("fd_favok") if h.get("fd_favok") and h["fd_favok"] > 0 else None
     nb = h["borc"] - h["nakit"] if h.get("borc") is not None and h.get("nakit") is not None else None
@@ -142,15 +156,15 @@ def deger_bandi(sembol: str, h: dict, o: dict, em: dict, genis: dict, fiyat: flo
             if b > 0 and x.min() * .8 <= o["roe"] <= x.max() * 1.2:
                 ekle("Özkaynak kârlılığına göre PD/DD", (a + b * o["roe"]) * h["defter"], f"{len(n)} finans şirketinde kârlılık arttıkça ödenen PD/DD çizgisi")
     if (o["finansal"] or sk in ("Holding", "Gayrimenkul (GYO)")) and med("pddd") and h.get("defter"):
-        ekle("Emsal PD/DD", med("pddd") * h["defter"], f"emsal ortancası {med('pddd'):.2f}")
-    if med("fk") and h.get("eps") and h["eps"] > 0:
-        ekle("Emsal F/K", med("fk") * h["eps"], f"emsal ortancası {med('fk'):.1f}")
-    if med("ileri_fk") and h.get("ileri_eps") and h["ileri_eps"] > 0:
-        ekle("Emsal beklenen F/K", med("ileri_fk") * h["ileri_eps"], f"emsal ortancası {med('ileri_fk'):.1f}")
+        ekle("Emsal PD/DD", med("pddd") * h["defter"], f"emsal ortancası {med('pddd'):.2f}".replace(".", ","))
+    if med("fk") and o["fk"] and h.get("eps") and h["eps"] > 0:
+        ekle("Emsal F/K", med("fk") * h["eps"], f"emsal ortancası {med('fk'):.1f}".replace(".", ","))
+    if med("ileri_fk") and o["ileri_fk"] and h.get("ileri_eps") and h["ileri_eps"] > 0:
+        ekle("Emsal beklenen F/K", med("ileri_fk") * h["ileri_eps"], f"emsal ortancası {med('ileri_fk'):.1f}".replace(".", ","))
     if not o["finansal"] and sk not in ("Holding", "Gayrimenkul (GYO)") and med("fd_favok") and h.get("favok") and h["favok"] > 0 and o["net_borc"] is not None and h.get("piyasa_degeri") and h.get("fd"):
         # azınlık payı gibi kalemler Yahoo'nun firma değerinde: köprü = FD - piyasa değeri
         kopru = h["fd"] - h["piyasa_degeri"]
-        ekle("Emsal FD/FAVÖK", (med("fd_favok") * h["favok"] - kopru) / (h["piyasa_degeri"] / (h.get("fiyat") or fiyat)), f"emsal ortancası {med('fd_favok'):.1f}")
+        ekle("Emsal FD/FAVÖK", (med("fd_favok") * h["favok"] - kopru) / (h["piyasa_degeri"] / (h.get("fiyat") or fiyat)), f"emsal ortancası {med('fd_favok'):.1f}".replace(".", ","))
     return out
 
 
@@ -231,7 +245,7 @@ def analiz(sembol: str, fiyat: float | None = None, dosya: dict | None = None) -
     fark = ort / fiyat - 1 if ort else None
     dagnik = bool(ort and max(b["fiyat"] for b in bant) > 2.5 * min(b["fiyat"] for b in bant))
     bk = bilanco_karnesi(h)
-    hedef = dict(ort=h["hedef"], alt=h.get("hedef_alt"), ust=h.get("hedef_ust"), n=int(h["analist"]), fark=h["hedef"] / fiyat - 1) if h.get("hedef") and (h.get("analist") or 0) >= 3 else None
+    hedef = dict(ort=h["hedef"], alt=h.get("hedef_alt"), ust=h.get("hedef_ust"), n=int(h["analist"]), fark=h["hedef"] / fiyat - 1) if h.get("hedef") and (h.get("analist") or 0) >= 3 and 1 / 3 < h["hedef"] / fiyat < 3 else None
     uyari = []
     if o["kur_uyusmaz"]:
         uyari.append(f"Şirket tablolarını {h['tablo_para']} ile yayımlıyor; fiyat çarpanları hesaplanmadı.")
@@ -239,7 +253,7 @@ def analiz(sembol: str, fiyat: float | None = None, dosya: dict | None = None) -
         uyari.append("Değerleme yöntemleri birbirinden çok farklı sonuç veriyor; ucuz ya da pahalı denemez.")
     if o["kar_buyume"] is not None and o["kar_buyume"] > 1:
         uyari.append("Son çeyreğin kârı geçen yılın aynı çeyreğinin iki katından fazla: geçici gelir olabilir, F/K olduğundan ucuz görünebilir.")
-    if h.get("fk") and h.get("ileri_fk") and h["ileri_fk"] > 1.8 * h["fk"]:
+    if o["fk"] and o["ileri_fk"] and o["ileri_fk"] > 1.8 * o["fk"]:
         uyari.append("Analistler kârın düşmesini bekliyor (beklenen F/K bugünkünden çok yüksek).")
     if h.get("nakit_akisi") is not None and h["nakit_akisi"] < 0 and not o["finansal"]:
         uyari.append(f"Serbest nakit akışı eksi{' (' + h['nakit_kaynak'] + ')' if h.get('nakit_kaynak') else ''}: kâr nakde dönmüyor ya da yatırım yükü ağır.")
@@ -249,6 +263,8 @@ def analiz(sembol: str, fiyat: float | None = None, dosya: dict | None = None) -
         uyari.append("Holdingin banka ve finans iştirakleri var: borç oranı ve kâr marjı sanayi şirketleriyle bire bir karşılaştırılamaz.")
     if h.get("gelir") and h.get("gelir_4c") and not o["finansal"] and not o["kur_uyusmaz"] and not .6 < h["gelir"] / h["gelir_4c"] < 1.6:
         uyari.append("Kaynağın yıllık satış rakamı kendi çeyreklik tablosuyla uyuşmuyor; bu şirketin kârlılık ve borç oranlarına temkinli bak.")
+    if h.get("hedef") and not 1 / 3 < h["hedef"] / fiyat < 3:
+        uyari.append("Kaynaktaki analist hedefi bugünkü fiyattan çok kopuk (bölünmeden önceki fiyat olabilir); gösterilmedi.")
     if o["kar_celiski"]:
         uyari.append("Kâr büyümesinde kaynağın iki rakamı birbirini tutmuyor; bu yüzden kullanılmadı. Doğrusu için şirketin " + ("resmî bilançosuna bak." if abd else "KAP bildirimine bak."))
     yas = (date.today() - date.fromisoformat(h["cekim"])).days

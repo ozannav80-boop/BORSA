@@ -73,3 +73,16 @@ def test_nakit_uyarisi_rakamla_ayni(hepsi):
             n += eksi
             assert eksi == (a["ham"]["nakit_akisi"] < 0), s
     assert n >= 5
+
+
+def test_bozuk_carpanlar_kullanilmaz(hepsi):
+    """FROTO beklenen F/K 0,3 ve '100/100 ucuz', YKBNK F/K 527 görünüyordu (bölünmeden önceki hisse başı kâr)."""
+    t = dict(piyasa_degeri=1000.0, gelir=1000.0, net_marj=.1, tablo_para="TRY", para="TRY")                   # gerçek F/K 10
+    assert temel.carpanlar({**t, "fk": 10.0, "ileri_fk": 7.0}) == (10.0, 7.0)
+    assert temel.carpanlar({**t, "fk": 10.0, "ileri_fk": .34}) == (10.0, None) and temel.carpanlar({**t, "fk": 10.0, "ileri_fk": 540.0}) == (10.0, None)
+    assert temel.carpanlar({**t, "fk": 527.0, "ileri_fk": 3.3}) == (None, 3.3)
+    assert temel.carpanlar({**t, "net_marj": .0025, "fk": 400.0, "ileri_fk": 180.0}) == (400.0, 180.0)
+    for s, a, _, b in hepsi:
+        d = {r["kod"]: r["deger"] for r in a["satirlar"]}
+        assert d["ileri_fk"] is None or d["ileri_fk"] >= 1.5, s
+        assert a["hedef"] is None or 1 / 3 < a["hedef"]["ort"] / a["fiyat"] < 3, s

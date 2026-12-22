@@ -208,3 +208,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Bütün testler geçti; F/K, PD/DD ve piyasa değeri bağımsız hesapla tuttu.
 - Sonraki 1 adım: E3: seans verisi gelince canlı halini dene.
 - Durum: CONTINUE
+
+### Tur 28 (10:07)
+- Yapılan iş: Temel ekranı gözle denetlendi: imkânsız beklenen F/K (FROTO 0,3; GUBRF 774) ve F/K (YKBNK 527) artık kullanılmıyor, bölünmeden kalan analist hedefi gösterilmiyor; KRDMD'deki yanlış 'kâr düşecek' uyarısı kalktı.
+- Test/hata durumu: Bütün testler 950 geçti, 14 atlandı.
+- Sonraki 1 adım: E3: seans verisi gelince canlı halini dene.
+- Durum: CONTINUE
