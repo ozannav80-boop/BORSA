@@ -291,3 +291,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Yeni test; bütün testler geçti.
 - Sonraki 1 adım: Öğleden sonra canlı ekranı yeniden denetle, sonra D1.
 - Durum: CONTINUE
+
+### Tur 41 (11:06)
+- Yapılan iş: Canlı ekran seans içinde yeniden denetlendi. DOAS ve ULKER fiyat desteğin içindeyken 'destek kaybedildi' diyordu; aşağı yönlü koşulların %11'inde aynı kusur vardı (831'de 94). Destek kaybı artık bölgenin alt kenarının altında (94 → 0). Bugün listesi yenilendi.
+- Test/hata durumu: Yeni test; bütün testler 960 geçti, 14 atlandı; 1.339 analizlik taramada sorun 0.
+- Sonraki 1 adım: Öğleden sonra canlı ekranı bir kez daha denetle, sonra D1.
+- Durum: CONTINUE

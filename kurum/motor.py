@@ -185,6 +185,11 @@ def _yollar(a: dict) -> tuple[dict | None, dict | None, dict]:
         if min(yk) < f and f - min(yk) <= 2.5 * at:
             t_ = min(yk)
             asa = {**asa, "tetik": t_, "kosul": f"{F(t_)} altında günlük kapanış", "hedef": [next((b["ust"] for b in a["seviyeler"]["destek"] if b["ust"] <= t_ - .5 * at), asa["tetik"])]}
+    ic = next((b for b in a["seviyeler"]["destek"] if b["alt"] < asa["tetik"] <= b["ust"]), None)
+    if ic:                                                                      # tetik desteğin içindeyse kayıp sayılmaz: bölgenin alt kenarı beklenir (DOAS 22.12.2026: 101,30–103 içindeyken 102,90)
+        t_ = ic["alt"]
+        sr_ = next((b["ust"] for b in a["seviyeler"]["destek"] if b["ust"] < t_ - .25 * at), None)
+        asa = {**asa, "tetik": t_, "kosul": f"{F(t_)} altında günlük kapanış", "hedef": [sr_] if sr_ is not None else []}
     for q in (asa, kir):
         if q and q["hedef"]:
             q["dar"] = abs(q["hedef"][0] - q["tetik"]) < .5 * at                 # eşiğin hemen ötesinde yeni engel var

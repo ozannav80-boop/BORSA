@@ -502,3 +502,17 @@ def test_seans_ici_gecis_cumlesi():
     assert "gün içinde geçti" in t and "günlük kapanışla tamamlanır" in t and ("sonraki destek" in t or "destek yok" in t or b["hedef"][0] >= c["Close"])
     assert anlik.cumle({**a, "birincil": {**b, "hedef": []}}, c).endswith("Altında kayıtlı yakın bir destek yok.")
     assert f(b["tetik"]) in t and anlik.cumle(a, {**c, "gun": a["tarih"].date()}) is None
+
+
+def test_destek_kaybi_bolgenin_altinda():
+    """DOAS 22.12.2026: fiyat 101,30–103 desteğinin içindeyken '102,90 altında destek kaybı, altında destek yok' yazıyordu."""
+    n = 0
+    for tur in ("dusen", "yatay", "oynak", "yukselen"):
+        for t in range(1, 13):
+            a = coz(seri(tur, tohum=t))
+            for q in (a["birincil"], a["ikincil"]):
+                if q and q["tur"] == "asagi":
+                    n += 1
+                    assert not [b for b in a["seviyeler"]["destek"] if b["alt"] < q["tetik"] <= b["ust"]], (tur, t, q["tetik"])
+                    assert not q["hedef"] or q["hedef"][0] < q["tetik"]
+    assert n >= 20
