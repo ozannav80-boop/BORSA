@@ -103,7 +103,11 @@ def _carpici(a: dict) -> list[str]:
         hc = " Hacim de destekliyor." if (e["hacim"] or 0) >= 1.2 else " Ama hacim zayıf kaldı." if e["hacim"] and e["hacim"] < .9 else ""
         out.append(f"{f(e['seviye'])} seviyesini {'yukarı' if e['yon'] > 0 else 'aşağı'} kırdı.{hc}")
     if e and e["basarisiz"] and e["gun_once"] <= 10:
-        out.append(f"{f(e['seviye'])} {'üstüne çıkış' if e['yon'] > 0 else 'altına sarkma'} tutmadı, fiyat geri döndü.")
+        yan = "üstünde" if e["yon"] > 0 else "altında"
+        if (o["fiyat"] - e["seviye"]) * e["yon"] > 0:                            # geri dönmüştü ama sonra yeniden geçti: "geri döndü" demek yanlış olur (PGSUS 21.12.2026: 165,20, fiyat 171,30)
+            out.append(f"{f(e['seviye'])} ilk denemede tutmamıştı, fiyat yeniden {yan}.")
+        else:
+            out.append(f"{f(e['seviye'])} {'üstüne çıkış' if e['yon'] > 0 else 'altına sarkma'} tutmadı, fiyat geri döndü.")
     if o["uzama"] > 2.5:
         out.append("Fiyat kısa sürede çok uzaklaştı; buradan kovalamak riskli.")
     if uy and not uy["gizli"] and uy["yon"] * (o["ana"] or o["kisa"]) < 0:
@@ -326,7 +330,7 @@ def ayrinti(a: dict) -> list[dict]:
     m.append(yapi_cumle(dz))
     m.append({1: "Haftalık yapı yukarı.", -1: "Haftalık yapı aşağı.", 0: "Haftalık yapı kararsız."}[yp["haftalik"]["yon"]])
     if e:
-        m.append(f"Son olay {e['tarih']:%d.%m} tarihinde {f(e['seviye'])} seviyesinde {YON[e['yon']]} yönlü {YAPI_AD[e['tur']]}" + (", ama tutmadı" if e["basarisiz"] else ", hâlâ geçerli" if e["gecerli"] else ", artık geçerli değil")
+        m.append(f"Son olay {e['tarih']:%d.%m} tarihinde {f(e['seviye'])} seviyesinde {YON[e['yon']]} yönlü {YAPI_AD[e['tur']]}" + (((f", ilk denemede tutmadı ama fiyat şimdi yeniden {'üstünde' if e['yon'] > 0 else 'altında'}" if (o["fiyat"] - e["seviye"]) * e["yon"] > 0 else ", ama tutmadı")) if e["basarisiz"] else ", hâlâ geçerli" if e["gecerli"] else ", artık geçerli değil")
                  + (f"; {e['geri_test']:%d.%m} günü seviyeye dönüp tutundu" if e["geri_test"] is not None and e["gecerli"] else "") + ".")
     if yp["gunluk"]["olusan"]:
         q = yp["gunluk"]["olusan"]

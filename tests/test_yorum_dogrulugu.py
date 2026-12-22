@@ -177,10 +177,14 @@ def test_bollinger_disinda_kapanis_soylenir(analizler):
 
 
 def test_tutmayan_kirilimin_yonu_soylenir():
+    """'Geri döndü' yalnız fiyat gerçekten geri dönmüşse yazılır; yeniden geçtiyse o söylenir (PGSUS 21.12.2026)."""
     from kurum import yorum
     from test_kurum_tutarlilik import coz, seri
-    a, soz = coz(seri("oynak", tohum=1)), {}
+    a = coz(seri("oynak", tohum=1))
     for yon in (1, -1):
-        a["yapi"]["gunluk"]["son"] = dict(a["yapi"]["gunluk"]["olaylar"][-1], yon=yon, basarisiz=True, gecerli=False, gun_once=3)
-        soz[yon] = " ".join(yorum._carpici(a))
-    assert "üstüne çıkış tutmadı" in soz[1] and "altına sarkma tutmadı" in soz[-1]
+        for geri in (True, False):
+            sv = a["fiyat"] * (1 + .02 * yon * (1 if geri else -1))
+            a["yapi"]["gunluk"]["son"] = dict(a["yapi"]["gunluk"]["olaylar"][-1], yon=yon, seviye=sv, basarisiz=True, gecerli=False, gun_once=3)
+            m, u = " ".join(yorum._carpici(a)), " ".join(q["metin"] for q in yorum.ayrinti(a))
+            assert (("üstüne çıkış tutmadı" if yon > 0 else "altına sarkma tutmadı") in m) == geri and ("geri döndü" in m) == geri
+            assert (("yeniden üstünde" if yon > 0 else "yeniden altında") in m) == (not geri) and ("ilk denemede tutmadı" in u) == (not geri)

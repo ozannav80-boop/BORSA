@@ -417,3 +417,8 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - İşlem planı kartı: `kurum/islem_plani.py` (kökteki eski `islem_plani.py` ayrı motordur, dokunulmadı). Adımlar: şimdi, alım şartı, stop, satış, süre, bilanço; altında dikkat fiyatlarının anlamı. Yeni fiyat ya da kural üretmez.
 - Stop dili sınavla aynı oldu: plan stopunda "fiyat değerse çık". Desteğin kaybı ve ana görüşün değişmesi hâlâ günlük kapanışla.
 - Bilanço günü Yahoo tahminidir; kartta "KAP'tan doğrula" yazar. Test: `tests/test_kurum_islem_plani.py`, `tests/test_yeni_taban.py`.
+
+## 22.12.2026 · Analistin 10 grafiğiyle kıyas (öğle fiyatı aynı verildi)
+- 9 BIST hissesinde okunan 87 gösterge değerinin 87'si tuttu. Ons altında fark %0,1–0,7: analist spot fiyat, motor vadeli fiyat (GC=F) kullanıyor.
+- 12 yatay seviyenin 12'si motorun bir bölgesine 0,25 ATR içinde; rastgele fiyat da yaklaşık %67 tutar. ASELS eğik çizgi: analist 366,3, motor 371.
+- Düzeltildi: fiyat yeniden geçtiği halde "tutmadı, fiyat geri döndü" yazıyordu (PGSUS); 282 analizin kısa yorumunda 35 cümlenin 8'i yanlıştı, artık 0.
