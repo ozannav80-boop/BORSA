@@ -309,3 +309,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Yeni test; bütün testler 962 geçti, 14 atlandı; THYAO ve KRDMD ekranı temiz.
 - Sonraki 1 adım: Öğleden sonra canlı ekranı bir kez daha denetle, sonra D1.
 - Durum: CONTINUE
+
+### Tur 44 (12:18)
+- Yapılan iş: 80 ABD şirketinin Temel yorumu okundu: 'beklentinin %0 üstünde' yazısı, küçük özkaynaktan gelen şişkin kârlılık (CL, MA, AAPL) ve finansman kolu olan şirketlerin borcu (F, GM, DE, CAT) artık açıklanıyor.
+- Test/hata durumu: Yeni test; bütün testler 963 geçti, 14 atlandı.
+- Sonraki 1 adım: Öğleden sonra canlı ekranı bir kez daha denetle, sonra D1.
+- Durum: CONTINUE

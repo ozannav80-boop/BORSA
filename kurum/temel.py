@@ -29,6 +29,7 @@ OLCU = {"roe": ("Özkaynak kârlılığı", 1, "y", "kalite"), "net_marj": ("Net
 FIN_DISI = {"favok_marj", "net_borc_favok", "cari", "faiz_karsilama", "fd_favok", "nakit_verimi"}
 
 
+FINANSMAN_KOLU = {"F", "GM", "DE", "CAT"}                                       # müşteriye kredi veren iştirak (Ford Credit, GM Financial, John Deere Financial, Cat Financial) borcu büyütür
 BANKALI_HOLDING = {"KCHOL.IS", "SAHOL.IS"}                                       # Yapı Kredi ve Akbank iştirakleri tabloya karışır
 
 
@@ -261,6 +262,8 @@ def analiz(sembol: str, fiyat: float | None = None, dosya: dict | None = None) -
         uyari.append(f"Serbest nakit akışı eksi{' (' + h['nakit_kaynak'] + ')' if h.get('nakit_kaynak') else ''}: kâr nakde dönmüyor ya da yatırım yükü ağır.")
     if (o["net_borc_favok"] or 0) > 3:
         uyari.append("Net borç, yıllık FAVÖK'ün 3 katından fazla.")
+    if sembol in FINANSMAN_KOLU:
+        uyari.append("Borcun önemli bölümü müşteriye kredi veren finansman koluna ait; borç oranı öteki sanayi şirketleriyle bire bir karşılaştırılamaz.")
     if sembol in BANKALI_HOLDING:
         uyari.append("Holdingin banka ve finans iştirakleri var: borç oranı ve kâr marjı sanayi şirketleriyle bire bir karşılaştırılamaz.")
     if h.get("gelir") and h.get("gelir_4c") and not o["finansal"] and not o["kur_uyusmaz"] and not .6 < h["gelir"] / h["gelir_4c"] < 1.6:

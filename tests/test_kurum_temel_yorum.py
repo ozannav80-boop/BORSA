@@ -91,3 +91,16 @@ def test_bozuk_carpanlar_kullanilmaz(hepsi):
 def test_zarar_eden_sirket_kisa_yorumda_soylenir(hepsi):
     z = [(s, k) for s, a, k, _ in hepsi if next(r["deger"] for r in a["satirlar"] if r["kod"] == "net_marj") is not None and next(r["deger"] for r in a["satirlar"] if r["kod"] == "net_marj") < 0]
     assert len(z) >= 3 and all("zarar yazdı" in k for _, k in z), [s for s, k in z if "zarar yazdı" not in k]
+
+
+def test_abd_okumasinda_bulunanlar(hepsi):
+    n = 0
+    for s, a, k, b in hepsi:
+        assert "%0 üstünde" not in k and "%0 altında" not in k, s
+        roe = next(r["deger"] for r in a["satirlar"] if r["kod"] == "roe")
+        if roe is not None and roe > .8:
+            n += 1
+            assert "özkaynağı kârına göre çok küçük" in b["Para kazanma gücü"], s
+        if s in ("F", "GM", "DE"):
+            assert any("finansman koluna" in u for u in a["uyari"])
+    assert n
