@@ -34,7 +34,8 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] E4 Hisse sayfasının ilk açılış hızına bak
 - [x] E5 Analist anlatımını hisse hisse oku, bozuk ya da tekrarlı cümleleri düzelt
 - [x] E6 Ayrıntı bölümleri, soru-cevap ve gerekçe zincirini oku
-- [ ] E7 ABD ve altın metinlerini son değişikliklerden sonra yeniden oku
+- [x] E7 ABD ve altın metinlerini son değişikliklerden sonra yeniden oku
+- [ ] E8 Bugün sayfasını baştan sona oku
 - [ ] D1 Son tam test, son tarama, özet
 
 ## Kayıtlar
@@ -163,4 +164,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: 16 bölümlük ayrıntı, 12 soru-cevap ve gerekçe zinciri baştan sona okundu; beş çelişki düzeldi: hacmin yönü her yerde aynı, 'risk' ve 'görüş' aynı desteğin aynı fiyatını söylüyor, 'alçalıyor/kararsız' ayrışması bitti, tepki vermeyen 'güçlü' destek için uyarı var, zorlanacağı yer önce yakındakini söylüyor.
 - Test/hata durumu: Yeni çelişki testi; bütün testler 944 geçti, 14 atlandı; taramada sorun 0.
 - Sonraki 1 adım: E7: ABD ve altın metinlerini yeniden oku; 10:15 sonrası E3.
+- Durum: CONTINUE
+
+### Tur 21 (09:46)
+- Yapılan iş: ABD ve altın metinleri yeniden okundu: gümüşte %37 uzaktaki direnç 'ilk işaret' olmaktan çıktı, en yakın engel söyleniyor; endeksten geri kalan hisseye 'güçlü duruyor' denmiyor; trendin eğimi ile günlük güç ayrı adlandırıldı; '1 kez denendi' cümlesi düzeldi.
+- Test/hata durumu: Bütün testler 944 geçti, 14 atlandı; taramada sorun 0.
+- Sonraki 1 adım: E8: Bugün sayfasını baştan sona oku; 10:15 sonrası E3.
 - Durum: CONTINUE

@@ -59,9 +59,10 @@ def _celiskiler(a: dict) -> list[str]:
         out.append("Fiyat yeni uç yaptı ama güç göstergesi yapmadı: hareket hız kaybediyor.")
     g = a["goreli"]
     if g["var"] and g["fark"][60] > .05 and g["endeks_yon"] < 0:
-        out.append("Endeks zayıfken hisse güçlü duruyor: iyi işaret, ama endeks bozulursa hisseyi de aşağı çekebilir.")
+        out.append("Hisse son üç ayda endeksten güçlü ama son bir ayda geri kaldı: üstünlüğü azalıyor." if g["fark"][20] < -.02 else
+                   "Endeksin uzun vadeli yönü aşağıyken hisse ondan güçlü duruyor: iyi işaret, ama endeks bozulursa hisseyi de aşağı çekebilir.")
     if g["var"] and g["fark"][60] < -.05 and g["endeks_yon"] > 0:
-        out.append("Endeks yükselirken hisse geride kalıyor: para başka hisselere gidiyor.")
+        out.append("Hisse son üç ayda endeksin gerisinde ama son bir ayda arayı kapatıyor." if g["fark"][20] > .02 else "Endeksin yönü yukarıyken hisse geride kalıyor: para başka hisselere gidiyor.")
     return out
 
 
@@ -191,7 +192,14 @@ def _yollar(a: dict) -> tuple[dict | None, dict | None, dict]:
             q["bosluk"] = abs(q["hedef"][0] - q["tetik"]) > 4 * at                # sonraki yer çok uzakta: arada tutunacak bölge yok
     if a["okuma"]["ana"] < 0:
         ters = ck and _yol(1, "cekilme", "Geri çekilme", f"{F(ck['tetik'])} civarına inip o gün yükselerek kapanış", ck["tetik"], [ck["h1"], ck["h2"], ck["h3"]], ck["stop"], -1, ck)
-        return asa, kir, {"cekilme": ters, "kirilim": kir}
+        ik = kir
+        if kir and kir["tetik"] - f > UZAK_YOL * at:                            # %37 yukarıdaki direnç "ilk toparlanma işareti" olamaz: en yakın direnç izlenir
+            q = _yakin_yol(a, kir)
+            if q and q["tur"] == "kirilim":
+                ik = q
+                if not (ge and ge["yon"] > 0):
+                    asa["iptal"] = q["tetik"]
+        return asa, ik, {"cekilme": ters, "kirilim": kir}
     geri = None
     if ck and ck.get("calisti"):
         ol = olasilik.once_hangisi((ck["h1"] - f) / at, (f - ck["stop"]) / at)

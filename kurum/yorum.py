@@ -12,6 +12,7 @@ from kurum.motor import AILE
 from kurum.yapi import AD as YAPI_AD, cumle as yapi_cumle
 from kurum.zaman import AD as DILIM_AD
 
+EGIM = {"hızlanıyor": "dikleşiyor", "yavaşlıyor": "yatıklaşıyor", "yön değiştiriyor": "dönüyor", "sabit": "aynı"}      # trendin hızı ortalamanın eğimidir; günlük alım satım gücü (momentum) ayrı yazılır
 YON = {1: "yukarı", 0: "kararsız", -1: "aşağı"}
 
 
@@ -142,7 +143,9 @@ def kisa(a: dict) -> str:
     uzak = kr and kr["uzaklik"] > .12
     b1, b2 = a["birincil"], a["ikincil"]
     kp, ap = next((q for q in (b1, b2, a["yollar"].get("kirilim")) if q and q["tur"] == "kirilim"), None), next((q for q in (b1, b2) if q and q["yon"] < 0), None)
-    if uzak:
+    if kr and kp and kp["ara"]:
+        yuk = f"İlk engel {f(kp['tetik'])}" + (f"; üstünde kapanış gelirse bakılacak yer {f(kp['hedef'][0])}" if kp["hedef"] else "") + f". Asıl direnç {f(kr['tetik'])}, uzakta ({y(kr['uzaklik'], 0, True)})."
+    elif uzak:
         yuk = f"Yukarıdaki ilk ciddi direnç {f(kr['tetik'])}, bugünkü fiyata uzak ({y(kr['uzaklik'], 0, True)})."
     elif kr and kp and kp["dar"]:
         yuk = f"{f(kr['tetik'])} aşılsa bile hemen üstünde {f(kr['h1'])} var; yeri dar."
@@ -217,7 +220,12 @@ def gecmis(b: dict) -> str:
     if not b["gelis"]:
         m = f"son bir yılda {'alttan' if ust else 'üstten'} sınanmadı"
     else:
-        m = f"son bir yılda {'alttan' if ust else 'üstten'} {b['gelis']} kez denendi, " + (f"{b['tepki']} kez {'satış' if ust else 'alıcı'} bulup döndü" if b["tepki"] else f"hiçbirinde belirgin {'satış yemedi' if ust else 'alıcı bulmadı'}")
+        kim, yok = ("satış", "satış yemedi") if ust else ("alıcı", "alıcı bulmadı")
+        if b["gelis"] == 1:
+            son = f" ve {kim} bulup döndü" if b["tepki"] else f", belirgin {yok}"
+        else:
+            son = f", {b['tepki']} kez {kim} bulup döndü" if b["tepki"] else f", hiçbirinde belirgin {yok}"
+        m = f"son bir yılda {'alttan' if ust else 'üstten'} {b['gelis']} kez denendi{son}"
         m += "; son denemenin sonucu henüz belli değil" if b["bekleyen"] else ""
     return m + (f"; fiyat buradan {b['delik']} kez geçti, keskin bir çizgi değil" if b["delik"] >= 8 else "")
 
@@ -261,7 +269,7 @@ def ayrinti(a: dict) -> list[dict]:
     ekle("Genel piyasa görünümü", m, f"beta {s(a['risk']['beta'])}" if a["risk"] and a["risk"]["beta"] is not None else "")
     s200 = o["ort"]["S200"]
     ekle("Ana trend", [f"Koşul: {a['rejim']['ad']} ({a['rejim']['neden']}).", f"Fiyat 200 günlük ortalamanın ({f(sn_fiyat(s200))}) {y(abs(o['fiyat'] / s200 - 1), 1)} {'üstünde' if o['fiyat'] > s200 else 'altında'}.",
-                       f"Trend {tr['guc']}, hareket {tr['hiz']}; fiyat {tr['yas']} gündür 50 günlük ortalamanın {'üstünde' if tr['yas_yon'] > 0 else 'altında'}.",
+                       f"Trend {tr['guc']}, 20 günlük ortalamanın eğimi {EGIM[tr['hiz']]}; fiyat {tr['yas']} gündür 50 günlük ortalamanın {'üstünde' if tr['yas_yon'] > 0 else 'altında'}.",
                        f"Son {tr['kanal']['gun']} günün {'yükselen' if tr['egim60'] > .02 else 'alçalan' if tr['egim60'] < -.02 else 'yatay'} kanalında fiyat {'üst kenarın üstüne taşmış' if tr['kanal']['yer'] > 1 else 'alt kenarın altına sarkmış' if tr['kanal']['yer'] < 0 else 'üst kenara yakın' if tr['kanal']['yer'] > .75 else 'alt kenara yakın' if tr['kanal']['yer'] < .25 else 'orta bölgede'} (kanal {f(sn_fiyat(tr['kanal']['alt']))}–{f(sn_fiyat(tr['kanal']['ust']))})." if tr["r2"] >= .4 else ""],
          f"ADX {s(tr['adx'] or 0)} · 60 günlük eğim {y(tr['egim60'], 0, True)} · uyum R² {s(tr['r2'], 2)}")
     e, dz, m = yp["gunluk"]["son"], yp["gunluk"]["dizi"], []

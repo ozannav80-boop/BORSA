@@ -187,7 +187,7 @@ def zincir(a: dict) -> list[dict]:
            ("Üst zaman dilimi", "aylık ve haftalık " + yon[z["ust"]], {1: "+", 0: "=", -1: "-"}[z["ust"]]),
            ("Ana piyasa yapısı", f"haftalık {yon[a['yapi']['haftalik']['yon']]}, günlük {gy}" + (f"; son olay {YAPI_AD[e['tur']].split(':')[0]}, {yon[e['yon']]}" if e else ""), isr(kn.get("yapi"))),
            ("Destek ve dirençler", " · ".join(q for q in (f"destek {bolge(ds)}" if ds else "", f"direnç {bolge(dr)}" if dr else "") if q) or "belirgin bölge yok", "="),
-           ("Trend", f"{a['trend']['guc']}, {a['trend']['hiz']}", isr(kn.get("trend"))),
+           ("Trend", f"{a['trend']['guc']}, eğimi {yorum.EGIM[a['trend']['hiz']]}", isr(kn.get("trend"))),
            ("Momentum", f"RSI {s(a['momentum']['rsi'], 0)}, {a['momentum']['degisim']}", isr(kn.get("momentum"))),
            ("Hacim", "veri yetersiz" if kn.get("hacim") is None else "alıcıdan yana" if kn["hacim"] >= .25 else "satıcıdan yana" if kn["hacim"] <= -.25 else "iki tarafa yakın", isr(kn.get("hacim"))),
            ("Likidite", f"üstte {len(lk['ust'])}, altta {len(lk['alt'])} olası emir yeri; karara girmez", "="),
