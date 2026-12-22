@@ -13,9 +13,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 ## Yapılacaklar
 - [x] Hattı tara: 2 BIST, 3 ABD hissesi, 3 altın/gümüş x 4 görünüm gerçek veriyle açıldı; çökme yok
 - [x] A1 Yeni motor her pazarda çalışsın: fiyat adımı, para birimi, masraf pazara göre (`kurum/pazar.py`)
-- [ ] A2 Yorum ve ekran metinlerindeki "TL / lira / BIST 100 / BIST 50" sözleri pazara göre
-- [ ] A3 ABD hisselerinde Teknik ekranını aç (kıyas S&P 500); "bu kurallar BIST'te sınandı" uyarısı
-- [ ] A4 Ons ve gram altında, gümüşte Teknik ekranını aç (hacimsiz ve endekssiz çalışma)
+- [x] A2 Yorum ve ekran metinlerindeki "TL / lira / BIST 100 / BIST 50" sözleri pazara göre
+- [x] A3 ABD hisselerinde Teknik ekranını aç (kıyas S&P 500); "bu kurallar BIST'te sınandı" uyarısı
+- [x] A4 Ons ve gram altında, gümüşte Teknik ekranını aç (hacimsiz ve endekssiz çalışma)
 - [ ] A5 Altında eski koçun "[EKSIK VERİ] rejim hesaplanamadı" yazısı sade Türkçe olsun
 - [ ] A6 ABD hisselerinde Temel: en azından sade şirket özeti (emsalsiz)
 - [ ] B1 Araçlar, TRADER ve Bugün ekranlarını gerçek veriyle tara
@@ -39,4 +39,16 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Motor pazara duyarlı oldu (kurum/pazar.py): fiyat adımı, masraf, açık mum saati.
 - Test/hata durumu: 86 ilgili test geçti; 50 BIST hissesinin çıktısı birebir aynı (parmak izi).
 - Sonraki 1 adım: A2: metinlerdeki TL, lira, BIST 100, BIST 50 sözleri pazara göre.
+- Durum: CONTINUE
+
+### Tur 2 (08:45)
+- Yapılan iş: Metinler pazara göre uyarlanıyor (para birimi, endeks, altında 'fiyat' sözü, hacimsiz cümleler); BIST'te ölçülen yüzdeler başka pazarda yazılmıyor.
+- Test/hata durumu: 118 kurum testi geçti; BIST çıktısı birebir aynı.
+- Sonraki 1 adım: A3+A4: Teknik ekranını ABD hisselerinde ve altın/gümüşte aç.
+- Durum: CONTINUE
+
+### Tur 3 (08:46)
+- Yapılan iş: Teknik ekranı ABD hisselerinde (kıyas S&P 500) ve altın/gümüşte açıldı; yanlış saatlik uyarı giderildi; oranı dar senaryo grafikte 'oran dar' diye yazıyor.
+- Test/hata durumu: 7 varlık gerçek veriyle açıldı, çökme yok; 89 test geçti; AAPL gözle görüldü.
+- Sonraki 1 adım: A5: altında eski koçun '[EKSIK VERİ] rejim hesaplanamadı' yazısını sadeleştir.
 - Durum: CONTINUE

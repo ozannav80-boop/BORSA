@@ -112,6 +112,7 @@ def _kelime(m: str) -> int:
     return len([w for w in m.split() if any(c.isalnum() for c in w)])
 
 
+@pazar.metin
 def kisa(a: dict) -> str:
     """Zorunlu: durum, yukarı, aşağı, duruş. Yer kaldıkça: çarpıcı bulgu, geri çekilme yeri, engelin yakınlığı."""
     pazar.ayarla(a)
@@ -206,6 +207,7 @@ def _seviye_cumlesi(b: dict) -> str:
     return f"{bolge(b)} ({b['guc']} {ad}, {y(b['uzaklik'], 1, True)}): {gc}" + (f"; dayanağı: {', '.join(nd)}" if nd else "") + ("; hem destek hem direnç olarak çalışmış" if b["rol_degisti"] else "") + (f"; {b['igne']} kez iğneyle aşılıp geri dönülmüş" if b["igne"] else "") + "."
 
 
+@pazar.metin
 def ayrinti(a: dict) -> list[dict]:
     """[{baslik, metin, kanit}] — şartname bölüm 9'daki sıra."""
     pazar.ayarla(a)

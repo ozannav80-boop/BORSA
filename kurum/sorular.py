@@ -19,6 +19,7 @@ def _yalin(m: str) -> str:
     return m.replace("geneli ise ", "geneli ").replace("geneli de ", "geneli ").replace("endeksin de ", "endeksin ")
 
 
+@pazar.metin
 def cevaplar(a: dict) -> list[tuple[str, str]]:
     pazar.ayarla(a)
     if not a["gecerli"]:

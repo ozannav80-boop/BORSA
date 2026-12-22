@@ -4,7 +4,9 @@ Etkin pazar iş parçacığına özeldir (Streamlit'te iki kullanıcı birbirini
 """
 from __future__ import annotations
 
+import re
 from contextvars import ContextVar
+from functools import wraps
 
 from olcum.maliyet import KOMISYON
 from olcum.maliyet import fiyat_adimi as _bist_adimi
@@ -46,3 +48,40 @@ def net_getiri(giris: float, cikis: float) -> float:
     if _ETKIN.get() == "bist":
         return float(_bist_net(giris, cikis))
     return (cikis - fiyat_adimi(cikis)) * (1 - KOMISYON) / ((giris + fiyat_adimi(giris)) * (1 + KOMISYON)) - 1
+
+
+# BIST için yazılmış cümleler öteki pazarlarda bu karşılıklarla okunur; BIST metni hiç değişmez
+_PARA = [("liradan", "dolardan"), ("liraya", "dolara"), ("lirası", "doları"), ("lira", "dolar"), (" TL", " dolar")]
+_HACIMSIZ = [("hacimli bir günlük kapanış", "günlük kapanış"), ("hacimli bir kapanış", "kapanış"), ("hacimli kapanış", "kapanış"), (" ve ortalamanın en az 1,2 katı hacim", "")]
+VARLIK_AD = {"GC=F": "Ons altın", "SI=F": "Ons gümüş", "GRAM-ALTIN": "Gram altın", "GRAM-GUMUS": "Gram gümüş"}
+_ALTIN = [("Hissenin ", "Fiyatın "), ("bu hissenin", "bunun"), ("Bu hissenin", "Bunun"), ("hissenin", "fiyatın"), ("Hisse ", "Fiyat "), ("hisseyi", "bunu"), ("hisselerin", "varlıkların"), ("hisseler", "varlıklar"), ("hisse ", "varlık "), ("hisse", "varlık")]
+
+
+def uyarla(m: str) -> str:
+    p = etkin()
+    if p["kod"] == "bist" or not m:
+        return m
+    m = re.sub(r" lot\b", " adet", m)
+    m = m.replace("Yönü iyi ama BIST 50'nin en güçlüleri arasında değil; beklemek", "Yönü iyi; yine de beklemek")
+    if p["birim"] == "dolar":
+        for a, b in _PARA:
+            m = re.sub(rf"{a}(?!\w)", b, m)
+    if p["endeks"]:
+        m = m.replace("BIST 100", p["endeks"])
+    else:
+        for a, b in _HACIMSIZ + _ALTIN:                                           # altın ve gümüşte güvenilir hacim yok
+            m = m.replace(a, b)
+    return m
+
+
+def _gez(o):
+    return uyarla(o) if isinstance(o, str) else [_gez(q) for q in o] if isinstance(o, list) else tuple(_gez(q) for q in o) if isinstance(o, tuple) else {k: _gez(v) for k, v in o.items()} if isinstance(o, dict) else o
+
+
+def metin(islev):
+    """Analiz nesnesinden metin üreten işlevler için: pazarı seçer, çıkan yazıyı o pazara uyarlar."""
+    @wraps(islev)
+    def sar(a, *k, **kw):
+        ayarla(a)
+        return _gez(islev(a, *k, **kw))
+    return sar

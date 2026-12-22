@@ -11,6 +11,8 @@ from pathlib import Path
 
 import numpy as np
 
+from kurum import pazar
+
 DOSYA = Path(__file__).resolve().parent.parent / "olcum" / "sonuclar" / "kurum_v2.json"
 
 
@@ -27,7 +29,7 @@ def _kutu(u: float) -> int:
 def once_hangisi(u: float, d: float) -> dict | None:
     """u, d: üst ve alt seviyeye ATR uzaklığı."""
     t = sonuc().get("t4", {})
-    if not t.get("gecti"):
+    if not t.get("gecti") or not pazar.etkin()["olculdu"]:                       # tablo BIST'ten; başka pazarda yazılmaz
         return None
     p = t["tablo"][_kutu(u)][_kutu(d)]
     return dict(ust=p[0], alt=p[1], hic=p[2])

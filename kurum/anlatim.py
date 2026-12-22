@@ -52,7 +52,9 @@ def _guc(a: dict) -> str:
     al, sat = mo > .25, mo < -.25
     hiz = {"hızlanıyor": "artıyor", "yavaşlıyor": "azalıyor"}.get(a["momentum"]["degisim"], "dengede")
     if hc is None:
-        m = f"Hareketin gücü {'alıcıda' if al else 'satıcıda' if sat else 'ortada'}; hacim verisi yetersiz olduğu için bunu doğrulayamıyorum"
+        r_ = a["momentum"]["rsi"]
+        m = ("Satışın hızı kesiliyor ama alıcı üstünlüğü henüz almadı" if al and r_ < 50 else "Yükselişin hızı kesiliyor ama satıcı da üstün değil" if sat and r_ > 50
+             else f"Hareketin gücü {'alıcıda' if al else 'satıcıda' if sat else 'ortada'}") + "; hacim verisi yetersiz olduğu için bunu doğrulayamıyorum"
     elif al and a["momentum"]["rsi"] < 50:                                         # hız iyileşiyor ama üstünlük hâlâ satıcıda: "güç alıcıda" denmez
         m = "Satışın hızı kesiliyor ama alıcı üstünlüğü henüz almadı" + (", hacim de hâlâ satıcıdan yana" if hc < -.25 else ", hacim alıcıya dönmeye başlamış" if hc > .25 else "")
     elif sat and a["momentum"]["rsi"] > 50:
@@ -125,9 +127,9 @@ def _yarin(a: dict) -> str:
     return f"Sonraki seansta ilk bakacağım şey: {f(ds[0]['alt'])} altına inmeden kapanabiliyor mu?" if ds else "Sonraki seansta ilk bakacağım şey: satış yavaşlıyor mu?"
 
 
+@pazar.metin
 def anlat(a: dict) -> list[str]:
     """Paragraflar. 1 dakikada okunur (yaklaşık 110-190 kelime)."""
-    pazar.ayarla(a)
     if not a["gecerli"]:
         return [yorum.kisa(a)]
     c = a["x"]["Close"]
@@ -149,11 +151,12 @@ def anlat(a: dict) -> list[str]:
         son = f"Bugünkü fiyattan ilk dirence {y(an['kazanc'], 1)} yer, aşağıda {y(an['kayip'], 1)} risk var; oran fena değil ama şart gelmeden işlem yok."
     else:
         son = "Şart gelmeden işlem yok; beklemek de bir karardır."
-    if k["etiket"] == "GÖZLEM":
+    if k["karar"] == "AL" and not k["kanitli"]:
         son += " Bu kural geçmişte kazandırmadı, o yüzden al demiyorum, izliyorum."
     return [p1, p2, " ".join(_senaryo(a)), f"{son} {_yarin(a)}"]
 
 
+@pazar.metin
 def zincir(a: dict) -> list[dict]:
     """Şartname bölüm 4'teki sırayla 13 adım: ne bulundu, karara ne yaptı. etki: '+', '-', '=' (nötr) ya da '!' (kararı belirledi)."""
     pazar.ayarla(a)

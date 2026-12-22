@@ -6372,22 +6372,29 @@ def yirmi_saniye_karti(a, dtum, sembol):
     return True
 
 
-def kurum_teknik(sembol, vturu):
-    """KURUM motorunun teknik ekranı (kurum/). Eski motorlardan bağımsızdır, onları değiştirmez."""
-    if not bist_hisse(sembol, vturu):
-        st.info("Bu görünüm şimdilik yalnız Borsa İstanbul hisselerini kapsıyor.")
+def kurum_kapsar(sembol, vturu):
+    """Yeni motorun Teknik ekranı: BIST ve ABD hisseleri, altın ve gümüş (ons, gram)."""
+    from kurum.pazar import VARLIK_AD
+    return vturu == "hisse" or sembol in VARLIK_AD
+
+
+def kurum_teknik(sembol, vturu, hist=None):
+    """KURUM motorunun teknik ekranı (kurum/). Eski motorlardan bağımsızdır, onları değiştirmez. hist: gram altın gibi hesaplanan seriler için."""
+    if not kurum_kapsar(sembol, vturu):
+        st.info("Bu görünüm hisseleri, altını ve gümüşü kapsıyor.")
         return
     from kurum import ekran
-    can = ha.guvenli(lambda: canli_gun(sembol))
-    ham = ha.guvenli(lambda: canli_ekle(ham_fiyat(sembol), can))
+    can = None if sembol in SENTETIK else ha.guvenli(lambda: canli_gun(sembol))
+    ham = hist.tail(1260) if sembol in SENTETIK and hist is not None else ha.guvenli(lambda: canli_ekle(ham_fiyat(sembol), can))
     if ham is None or not len(ham):
         st.warning("Teknik analiz için fiyat alınamadı; biraz sonra yeniden dene.")
         return
-    endeks = ha.guvenli(lambda: canli_ekle(ham_fiyat("XU100.IS"), canli_gun("XU100.IS")))
+    kiyas = MOTOR_ENDEKS[sembol.endswith(".IS")] if vturu == "hisse" else None
+    endeks = ha.guvenli(lambda: canli_ekle(ham_fiyat(kiyas), canli_gun(kiyas))) if kiyas else None
     from kurum.canli import sektor_endeksi
-    sk = sektor_endeksi(sembol)
+    sk = sektor_endeksi(sembol) if bist_hisse(sembol, vturu) else None
     sk = sk and ha.guvenli(lambda: (sk[1], canli_ekle(ham_fiyat(sk[0]), canli_gun(sk[0]))["Close"]))
-    ekran.teknik_ekrani(sembol, ham, endeks, ha.guvenli(_analiz_evren) or {},
+    ekran.teknik_ekrani(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {},
                         canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
 
 
@@ -7538,9 +7545,9 @@ def main():
     daha = st.segmented_control("Görünüm", ["Özet", "Temel", "Analiz", "Olasılık", "TRADER", "Araçlar"], key="gorunum",
                                 format_func=lambda g: "Özet + Teknik" if g == "Özet" else g, label_visibility="collapsed") or "Özet"
     if daha == "Özet":
-        if bist_hisse(sembol, vturu):                      # üstte yeni motorun Teknik ekranı, altında önceki Özet (hiçbiri silinmedi)
+        if kurum_kapsar(sembol, vturu):                    # üstte yeni motorun Teknik ekranı, altında önceki Özet (hiçbiri silinmedi)
             st.caption("Üstte **Teknik**, altında **Özet** var. [Özet'e in](#ozet)")
-            _guvenli(lambda: kurum_teknik(sembol, vturu), "Teknik analiz")
+            _guvenli(lambda: kurum_teknik(sembol, vturu, hist), "Teknik analiz")
             st.divider()
             st.subheader("Özet", anchor="ozet")
             st.caption("Bu bölüm önceki motorun okumasıdır; kararı ve seviyeleri farklı olabilir. Ayrışırlarsa yukarıdaki Teknik bölümünü esas al.")

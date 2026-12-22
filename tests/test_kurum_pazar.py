@@ -46,3 +46,20 @@ def test_abd_acik_mum_new_york_saatiyle():
     k = lambda s: motor.analiz(d, None, None, {}, "AAPL", simdi=s, bist=False)
     assert k(datetime(2026, 12, 21, 20, 0))["veri"]["acik_mum"] and not k(datetime(2026, 12, 22, 9, 0))["veri"]["acik_mum"]
     assert np.isfinite(k(datetime(2026, 12, 22, 9, 0))["fiyat"])
+
+
+def _hepsi(a):
+    from kurum import anlatim, sorular, yorum
+    return " ".join([yorum.kisa(a), a["karar"]["not"], *anlatim.anlat(a), *(q["bulgu"] for q in anlatim.zincir(a)), *(q["metin"] + " " + q["kanit"] for q in yorum.ayrinti(a)), *(q + " " + c for q, c in sorular.cevaplar(a))])
+
+
+@pytest.mark.parametrize("tur", ["yukselen", "dusen", "yatay"])
+def test_metin_pazara_uygun(tur):
+    """ABD'de lira ve BIST 100, altında 'hisse' yazmaz; ölçülmemiş pazarda yüzde ve kanıtlı karar sözü yoktur."""
+    for t in range(1, 5):
+        for s, e in (("AAPL", ENDEKS), ("GC=F", None), ("GRAM-ALTIN", None)):
+            a = motor.analiz(seri(tur, tohum=t), e, None, {}, s, simdi=datetime(2026, 12, 22, 9, 0), bist=False)
+            m = _hepsi(a).replace("yalnız BIST'te sınandı", "")
+            assert "BIST" not in m and "100 kerede" not in m and a["karar"]["etiket"] in ("BEKLE", "GÖZLEM") and not a["bant"] and not a["senaryo"]["once"]
+            assert s == "GRAM-ALTIN" or ("lira" not in m and " TL" not in m)
+            assert s == "AAPL" or "hisse" not in m.lower(), [c for c in m.split(".") if "hisse" in c.lower()][:3]

@@ -5,9 +5,9 @@ from kurum import pazar
 from kurum.bicim import bolge, f, y
 
 
+@pazar.metin
 def cumle(a: dict, c: dict | None) -> str | None:
     """c: veri.canli_gun çıktısı. Canlı gün motorun son kapanışından yeni değilse None (söylenecek yeni şey yok)."""
-    pazar.ayarla(a)
     if not a["gecerli"] or not c or c["gun"] <= a["tarih"].date():
         return None
     p, sv, b = c["Close"], a["seviyeler"], a["birincil"]

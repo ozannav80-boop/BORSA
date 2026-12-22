@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from enstruman import son_mum_kesin
-from kurum.pazar import fiyat_adimi
+from kurum.pazar import etkin, fiyat_adimi
 
 KOLON = ["Open", "High", "Low", "Close", "Volume"]
 EN_AZ_GUN = 260            # 200 günlük ortalama ve eğimi için
@@ -107,8 +107,8 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
     hv = x["Volume"].tail(60)
     hacim_var = bool((hv > 0).mean() >= 0.8)
     if not hacim_var:
-        notlar.append("Hacim verisi eksik; hacme dayalı okuma yapılmadı.")
-        ceza += 1
+        notlar.append("Hacim verisi eksik; hacme dayalı okuma yapılmadı." if etkin()["endeks"] else "Altın ve gümüşte güvenilir hacim verisi yok; okuma yalnız fiyata dayanır.")
+        ceza += bool(etkin()["endeks"])
     gecen = (simdi.date() - x.index[-1].date()).days
     if gecen > 5:
         notlar.append(f"Son veri {x.index[-1]:%d.%m.%Y} tarihli: güncel değil.")

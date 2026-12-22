@@ -218,7 +218,10 @@ def _eksik(a: dict) -> list[str]:
 
 
 def _etiketle(k: dict) -> dict:
-    """Ekrana çıkan ad. Sınavı geçmeyen kural AL diyemez; şartlar tamamsa 'GÖZLEM' yazılır (CLAUDE.md, PLAN 47 T3)."""
+    """Ekrana çıkan ad. Kurallar yalnız BIST'te sınandı: başka pazarda karar sözü yerine 'GÖZLEM' yazılır. Sınavı geçmeyen kural AL diyemez; şartlar tamamsa 'GÖZLEM' yazılır (CLAUDE.md, PLAN 47 T3)."""
+    if not pazar.etkin()["olculdu"]:
+        return {**k, "kanitli": False, "etiket": "BEKLE" if k["karar"] == "BEKLE" else "GÖZLEM", "eksik": [e for e in k.get("eksik", []) if "üçte birde" not in e],
+                "neden": "alım yeri henüz çalışmadı" if "üçte birde" in k["neden"] else k["neden"], "not": "Bu motorun kuralları yalnız BIST'te sınandı, burada sınanmadı. Yalnız grafik okumasıdır."}
     if k["karar"] == "AL":
         gecti = olasilik.kural_gecti("al")
         return {**k, "kanitli": gecti, "etiket": "AL" if gecti else "GÖZLEM", "neden": k["neden"] if gecti else "alım yeri çalıştı ama kural kanıtlanmadı",
@@ -235,8 +238,10 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     """gunluk: OHLCV (bölünme düzeltilmiş). puanlar: {guc, kazanc, deger} 0-100. Yetersiz veride 'karar': VERİ YETERSİZ."""
     pz = pazar.ayarla("bist" if bist else pazar.bul(sembol) if pazar.bul(sembol) != "bist" else "abd")
     simdi = simdi or veri_motoru.simdi_tr()
+    if not pz["endeks"] and gunluk is not None and "Volume" in gunluk:             # vadeli kontrat hacmi ay geçişlerinde sıfırlanır, gram fiyatında hiç yoktur
+        gunluk = gunluk.assign(Volume=0.0)
     x, vr = veri_motoru.dogrula(gunluk, simdi, bist, sembol)
-    temel = dict(pazar=pz["kod"], sembol=sembol, ad=ad or sembol.replace(".IS", ""), veri=vr, hatalar=[], sermaye=sermaye)
+    temel = dict(pazar=pz["kod"], sembol=sembol, ad=ad or pazar.VARLIK_AD.get(sembol) or sembol.replace(".IS", ""), veri=vr, hatalar=[], sermaye=sermaye)
     if not vr["yeterli"]:
         return {**temel, "gecerli": False, "karar": dict(karar="VERİ YETERSİZ", etiket="VERİ YETERSİZ", kanitli=None, **{"not": ""}, neden=" ".join(vr["notlar"]) or "yeterli geçmiş yok", kod=None, plan=None, eksik=[])}
     ht: list[str] = temel["hatalar"]
@@ -250,7 +255,7 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     if saatlik is not None and len(saatlik):
         s = saatlik.copy()
         ix = pd.DatetimeIndex(s.index)
-        s.index = ix.tz_convert("Europe/Istanbul").tz_localize(None) if ix.tz is not None else ix
+        s.index = ix.tz_convert("Europe/Istanbul" if bist else "America/New_York").tz_localize(None) if ix.tz is not None else ix
         saatlik = s[(s.index.normalize() <= x.index[-1]) & s["Close"].notna()]
     h = teknik.hazirla(x)
     if bist and h["ATR"].iloc[-1] < 1.5 * fiyat_adimi(float(x["Close"].iloc[-1])):  # günlük oynama bir iki kademe: seviye, stop ve hedef anlamsız olur
@@ -266,7 +271,7 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["goreli"] = _guvenli("Göreli güç", ht, lambda: gucler.goreli(x, e, sektor_kapanis, sektor_endeks), dict(oy=None, var=False))
     a["zaman"] = zaman.oku(x, saatlik)
     a["zaman"]["ayrim"] = _ayrim(a)
-    vr["capraz"] = _guvenli("Veri karşılaştırması", ht, lambda: veri_motoru.capraz(x, saatlik), None)
+    vr["capraz"] = _guvenli("Veri karşılaştırması", ht, lambda: veri_motoru.capraz(x, saatlik) if pz["endeks"] else None, None)       # ons altında gün sınırı farklıdır, karşılaştırılmaz
     if vr["capraz"] and vr["capraz"]["gun"] - vr["capraz"]["uyusan"] > 2:
         vr["notlar"].append("Günlük ve saatlik fiyatlar " + ", ".join(vr["capraz"]["kotu"][:3]) + " günlerinde uyuşmuyor; o günlerin seviyelerine temkinli bak.")
     a["profil"] = _guvenli("Hacim profili", ht, lambda: bolgeler.profil(x, saatlik=saatlik), None) if vr["hacim_var"] else None
@@ -278,8 +283,8 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["mum"] = _guvenli("Mum", ht, lambda: formasyon.mum(x, o["atr"]), None)
     a["seviyeler"] = seviye.harita(h, prof=a["profil"])
     for b in a["seviyeler"]["direnc"] + a["seviyeler"]["destek"]:
-        b["degme"], b["deginde"] = olasilik.degme(b["atr_uzaklik"], b["yon"]), olasilik.deginde(b["sinif"], b["yon"])
-    a["bant"] = {g: piyasa.bant(x["Close"], g) for g in (5, 20) if olasilik.bant_gecti(g)}
+        b["degme"], b["deginde"] = (olasilik.degme(b["atr_uzaklik"], b["yon"]), olasilik.deginde(b["sinif"], b["yon"])) if pz["olculdu"] else (None, None)
+    a["bant"] = {g: piyasa.bant(x["Close"], g) for g in (5, 20) if pz["olculdu"] and olasilik.bant_gecti(g)}
     a["rotasyon"] = _guvenli("Rotasyon", ht, lambda: piyasa.rotasyon(x["Close"], e["Close"]), None) if e is not None and len(e) > 70 else None
     a["risk"] = _guvenli("Beta", ht, lambda: piyasa.risk_ozeti(x["Close"], e["Close"]), None) if e is not None and len(e) > 70 else None
     a["genislik"] = genislik

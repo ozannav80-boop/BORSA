@@ -4,6 +4,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from kurum import pazar
 from kurum import anlatim, anlik, canli as CN, grafik, kiyas, motor, olasilik, saglama, sorular, temel, temel_yorum, yorum
 from kurum.bicim import bolge, f, s, y
 
@@ -30,10 +31,11 @@ def _analiz(sembol: str, gun: str, sermaye: float, _ham, _endeks, _evren, _sekto
     except Exception:                                                          # saatlik veri isteğe bağlı: yoksa o dilim boş kalır
         sa = None
     guc, gen = _evren_ozeti(gun, _evren, _endeks) if _evren else ({}, None)
-    return motor.analiz(_ham, _endeks, sa, {"guc": guc.get(sembol)}, sembol, sektor_kapanis=CN.sektor_kapanis(sembol, _evren), sektor_endeks=_sektor, genislik=gen, sermaye=sermaye)
+    return motor.analiz(_ham, _endeks, sa, {"guc": guc.get(sembol)}, sembol, sektor_kapanis=CN.sektor_kapanis(sembol, _evren), sektor_endeks=_sektor, genislik=gen, sermaye=sermaye, bist=pazar.bul(sembol) == "bist")
 
 
 def _plan_karti(p: dict, ol: dict | None = None) -> None:
+    pz = pazar.etkin()
     with st.container(border=True, height="stretch"):
         durum = ":blue-badge[son kapanışta çalıştı]" if p.get("calisti") else ":green-badge[oran uygun]" if p["uygun"] else ":orange-badge[oran dar]"
         st.markdown(f"**{p['ad']}** {durum}" + ("" if p["yakin"] else " :gray-badge[uzak]"))
@@ -42,7 +44,7 @@ def _plan_karti(p: dict, ol: dict | None = None) -> None:
         if ol:
             ek += f" Yalnız uzaklığa bakan geçmiş paya göre 20 günde önce ilk hedef {y(ol['ust'])}, önce stop {y(ol['alt'])}."
         if p["lot"]:
-            ek += f" En çok {f(p['lot'])} lot; stop çalışırsa kayıp yaklaşık {f(round(p['en_cok_kayip']))} TL."
+            ek += f" En çok {f(p['lot'])} {'lot' if pz['kod'] == 'bist' else 'adet'}; stop çalışırsa kayıp yaklaşık {f(round(p['en_cok_kayip']))} {pz['para']}."
         st.caption(ek)
 
 
@@ -117,7 +119,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     an = f"kurum_sermaye_{sembol}"
     with st.spinner("Grafik okunuyor..."):
         a = _analiz(sembol, f"{ham.index[-1]:%Y-%m-%d}|{float(ham['Close'].iloc[-1]):.4f}", float(st.session_state.get(an, 100_000)), ham, endeks, evren or {}, sektor)
-    k = a["karar"]
+    k, pz = a["karar"], pazar.ayarla(a)
     with st.container(border=True):
         st.badge(k["etiket"], icon=SIMGE[k["etiket"]], color=RENK[k["etiket"]])
         st.markdown(f"#### {k['neden'][0].upper() + k['neden'][1:]}" if a["gecerli"] else "#### Analiz yapılamadı")
@@ -125,9 +127,9 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         if k["not"]:
             st.caption(k["not"])
         if a["gecerli"]:
-            st.caption(f"{a['tarih']:%d.%m.%Y} kapanışı" + (" (gün bitmedi, son mum açık)" if a["veri"]["acik_mum"] else "") + f" · {f(a['fiyat'])} TL · {TAVSIYE}")
-    for m in a["veri"]["notlar"] + a["hatalar"]:
-        st.warning(m)
+            st.caption(f"{a['tarih']:%d.%m.%Y} kapanışı" + (" (gün bitmedi, son mum açık)" if a["veri"]["acik_mum"] else "") + f" · {f(a['fiyat'])} {pz['para']} · {TAVSIYE}")
+    if a["veri"]["notlar"] + a["hatalar"]:
+        st.warning("  \n".join(a["veri"]["notlar"] + a["hatalar"]))
     if not a["gecerli"]:
         return
     if canli and seans:
@@ -162,7 +164,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         if not olasilik.kural_gecti("al"):
             st.caption(":material/info: Bu yerler grafiğe göre hesaplandı, kazandırdığı kanıtlanmadı: geçmişte bu kuralla yapılan alımlar rastgele alımdan iyi çıkmadı. Gözlem ve öğrenme için kullan.")
         st.session_state.setdefault(an, 100_000)
-        st.number_input("Borsaya ayırdığın toplam para (TL)", min_value=1_000, step=5_000, key=an, on_change=esitle and esitle[0], args=esitle and esitle[1], help="Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır.")
+        st.number_input(f"Borsaya ayırdığın toplam para ({pz['para']})", min_value=1_000, step=5_000, key=an, on_change=esitle and esitle[0], args=esitle and esitle[1], help="Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır.")
     st.markdown("##### Destekler ve dirençler")
     st.dataframe(_seviye_tablosu(a), hide_index=True, alt="Destek ve direnç bölgeleri, güçleri ve geçmiş dönme payları")
     st.caption("Denedi / döndü / geçti: son bir yılda fiyat dirence **alttan**, desteğe **üstten** kaç kez geldi; kaçında en az bir günlük olağan hareket kadar geri döndü, kaçında öbür yana geçti.")
@@ -199,6 +201,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     with st.expander(f"Veri tutarlılığı kontrolü: {sum(q['tamam'] for q in kt)} / {len(kt)} geçti", icon=":material/rule:"):
         for q in kt:
             st.markdown(f"{':material/check:' if q['tamam'] else ':material/error:'} {q['ad']}" + (f" ({q['detay']})" if q["detay"] else ""))
+    if not pz["olculdu"]:
+        st.caption("Aşağıdaki üç bölümdeki sınavlar yalnız BIST hisselerinde yapıldı; burada fikir vermek için duruyor.")
     with st.expander("Bu yorumlar geçmişte ne kadar tuttu?", icon=":material/fact_check:"):
         _yorum_sinavi()
     with st.expander("Hangi çizgiye ne kadar güvenilir? (Kaufman, ortalamalar, Bollinger...)", icon=":material/rule_settings:"):
