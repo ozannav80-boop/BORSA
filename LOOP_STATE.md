@@ -32,7 +32,8 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] E2 Haftalık/aylık okuma ve formasyonları ham veriden denetle
 - [ ] E3 Seans açıkken (10:00 sonrası) canlı mumu, açık mum uyarısını ve fiyat tazelenmesini gerçek ekranda dene
 - [x] E4 Hisse sayfasının ilk açılış hızına bak
-- [ ] E5 Analist anlatımını hisse hisse oku, bozuk ya da tekrarlı cümleleri düzelt
+- [x] E5 Analist anlatımını hisse hisse oku, bozuk ya da tekrarlı cümleleri düzelt
+- [ ] E6 Ayrıntı bölümleri, soru-cevap ve gerekçe zincirini oku
 - [ ] D1 Son tam test, son tarama, özet
 
 ## Kayıtlar
@@ -149,4 +150,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Hisse sayfasının ağ istekleri artık aynı anda başlıyor; ilk açılış yaklaşık 17 saniyeden 10-11 saniyeye indi (kalanı Yahoo'nun cevap süresi).
 - Test/hata durumu: Bütün testler: 942 geçti, 14 atlandı; KCHOL, NVDA, CVKMD ekranları temiz.
 - Sonraki 1 adım: E5: analist anlatımını hisse hisse oku; 10:15 sonrası E3 (seans içi).
+- Durum: CONTINUE
+
+### Tur 19 (09:33)
+- Yapılan iş: Analist anlatımı hisse hisse okundu. Kısa ve uzun yorumun farklı 'görüşüm değişir' fiyatı söylemesi, birinin 'direncin dibinde' ötekinin 'desteğe yakın' demesi ve düşen hisseye 'bu yükselişe güvenmem' yazması düzeldi.
+- Test/hata durumu: Yeni uyum testi; bütün testler 943 geçti, 14 atlandı; taramada sorun 0.
+- Sonraki 1 adım: E6: ayrıntı bölümleri, soru-cevap ve gerekçe zincirini oku.
 - Durum: CONTINUE

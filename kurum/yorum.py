@@ -137,9 +137,11 @@ def kisa(a: dict) -> str:
     cr = _carpici(a)
     secmeli = [("carpici", cr[0] if cr else None)]
     if ck_ok:
-        secmeli.insert(0, ("alim", f"Daha rahat alım yeri {f(ck['tetik'])} civarı, stop {f(ck['stop'])}."))
-    dr = sv["direnc"]
-    if dr and (dr[0]["alt"] - fy) <= .75 * at and not (kr and dr[0]["ust"] == kr["tetik"] and dr[0]["sinif"] == 0):
+        secmeli.insert(0, ("alim", f"Geri çekilirse alıcı aranacak yer {f(ck['tetik'])}, stop {f(ck['stop'])}; ama kazanç yeri dar." if (a["yollar"].get("cekilme") or {}).get("dar") else f"Daha rahat alım yeri {f(ck['tetik'])} civarı, stop {f(ck['stop'])}."))
+    dr, ds = sv["direnc"], sv["destek"]
+    if dr and ds and (dr[0]["alt"] - fy) <= .75 * at and (fy - ds[0]["ust"]) <= .75 * at:
+        secmeli.insert(0, ("yer", f"Şu an {bolge(ds[0])} desteği ile {bolge(dr[0])} direnci arasında sıkışık."))
+    elif dr and (dr[0]["alt"] - fy) <= .75 * at and not (kr and dr[0]["ust"] == kr["tetik"] and dr[0]["sinif"] == 0):
         secmeli.insert(0, ("yer", f"Şu an {bolge(dr[0])} {'ara direncinin' if dr[0]['sinif'] == 0 else 'direncinin'} dibinde."))
     elif sv["destek"] and (fy - sv["destek"][0]["ust"]) <= .5 * at and sv["destek"][0]["sinif"] >= 1:
         secmeli.append(("yer", f"Şu an {bolge(sv['destek'][0])} desteğinin hemen üstünde."))

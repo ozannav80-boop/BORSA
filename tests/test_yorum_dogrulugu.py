@@ -94,3 +94,19 @@ def test_yakin_konusur(analizler):
         if b and abs(b["tetik"] - a["fiyat"]) > 2.5 * at:
             assert "uzak" in m or "yakın bir destek yok" in m or "yakın destek yok" in m, s
     assert isinstance(analizler[0][1], pd.DataFrame)
+
+
+def test_kisa_ve_uzun_yorum_ayni_seyi_soyler(analizler):
+    """AKBNK 18.12.2026: kısa yorum 'görüşüm 67,20 üstünde değişir', uzun anlatım 'fikrimi değiştirecek yer 61,30' diyordu."""
+    n = dict(gorus=0, yer=0)
+    for s, _, _, a, _ in analizler:
+        k, u = yorum.kisa(a), " ".join(anlatim.anlat(a))
+        g = re.search(r"görüşüm ([\d.,]+) üstünde", k)
+        for z in re.findall(r"(?:Fikrimi değiştirecek yer|Ana görüşüm ise) ([\d.]+(?:,\d+)?)", u):
+            n["gorus"] += 1
+            assert g is None or g[1] == z, (s, g[1], z)
+        if "direncinin dibinde" in k or "arasında sıkışık" in k:
+            n["yer"] += 1
+            assert "desteğe çok yakın" not in u, s
+        assert not ("Daha rahat alım yeri" in k and "kazanç yeri dar" in u), s
+    assert n["gorus"] >= 3 and n["yer"] >= 3, n
