@@ -127,10 +127,10 @@ def test_canli_gun_acilistan_once_son_gunu_verir(monkeypatch):
         def __init__(self, s):
             self.history_metadata = {}
 
-        def history(self, period, interval, auto_adjust):
+        def history(self, interval, auto_adjust, period=None, start=None, end=None):
             self.history_metadata = dict(regularMarketTime=pd.Timestamp("2026-12-21 18:09", tz="Europe/Istanbul"), regularMarketPrice=351.0, regularMarketDayHigh=354.25,
-                                         regularMarketDayLow=346.75, regularMarketVolume=700, previousClose=347.5 if period == "1d" else 999.0)
-            return tam.iloc[:0] if period == "1d" else tam
+                                         regularMarketDayLow=346.75, regularMarketVolume=700, previousClose=351.0, chartPreviousClose=351.0 if period else 347.5)
+            return tam.iloc[:0] if period else tam[(tam.index >= pd.Timestamp(start, tz=tam.index.tz)) & (tam.index < pd.Timestamp(end, tz=tam.index.tz))]
     monkeypatch.setattr(veri.yf, "Ticker", T)
     c = veri.canli_gun.__wrapped__("X.IS")
     assert str(c["gun"]) == "2026-12-21" and (c["Open"], c["High"], c["Low"], c["Close"], c["Volume"], c["onceki"]) == (348.0, 354.25, 346.75, 351.0, 700.0, 347.5)

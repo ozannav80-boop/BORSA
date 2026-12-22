@@ -190,3 +190,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Yeni test; bütün testler geçti; TUPRS yeniden 21.12 kapanışını gösteriyor.
 - Sonraki 1 adım: E3: seans açılınca canlı halini dene.
 - Durum: CONTINUE
+
+### Tur 25 (09:56)
+- Yapılan iş: Yahoo sabahları son işlem gününü siliyor ve 'önceki kapanış'ı yeni güne çeviriyor: 50 hissenin 23'ünde gün eksik kalıyor, günlük değişim %0 görünecekti, canlı defter de o gün için yazılamayacaktı. Artık o günün kendi dakikaları ve doğru önceki kapanış kullanılıyor.
+- Test/hata durumu: Akşam kaydı geçici dosyayla denendi: 50/50 hisse, 50 satır. Bütün testler geçti.
+- Sonraki 1 adım: E3: seans açılınca canlı halini dene (10:15).
+- Durum: CONTINUE

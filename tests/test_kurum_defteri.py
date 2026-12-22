@@ -72,3 +72,19 @@ def test_ilk5_notu():
     d = dict(kararlar=[dict(sembol="KCHOL.IS", etiket="UZAK DUR"), dict(sembol="BIMAS.IS", etiket="BEKLE"), dict(sembol="KRDMD.IS", etiket="UZAK DUR")])
     assert liste.ilk5_notu(["KCHOL", "BIMAS", "KRDMD"], d).startswith("KCHOL ve KRDMD için Teknik kararı UZAK DUR")
     assert liste.ilk5_notu(["BIMAS"], d) is None and liste.ilk5_notu(["KCHOL"], None) is None
+
+
+def test_eksik_son_gun_tamamlanir(monkeypatch):
+    """22.12.2026 sabahı endekste 21.12 vardı, 50 hissenin hiçbirinde yoktu: bütün hisseler eleniyor, defter yazılmıyordu."""
+    import veri
+    from olcum import analist_defteri as AD
+    ix = pd.DatetimeIndex(["2026-12-17", "2026-12-18"], tz="Europe/Istanbul")
+    r = pd.DataFrame(dict(Open=[1., 2], High=[2., 3], Low=[1., 2], Close=[2., 3.], Volume=[5., 6], **{"Adj Close": [2., 3.]}), index=ix)
+    c = dict(gun=pd.Timestamp("2026-12-21").date(), Open=3., High=3.3, Low=2.9, Close=3.2, Volume=9., saat="18:09", onceki=3.0)
+    monkeypatch.setattr(veri, "canli_gun", lambda s: c)
+    x = AD._eksik_gun(r, "X.IS")
+    assert str(x.index[-1])[:10] == "2026-12-21" and x["Adj Close"].iloc[-1] == 3.2 and len(x) == 3
+    monkeypatch.setattr(veri, "canli_gun", lambda s: {**c, "gun": pd.Timestamp("2026-12-18").date()})
+    assert AD._eksik_gun(r, "X.IS") is r                                          # gün zaten varsa tablo değişmez
+    monkeypatch.setattr(veri, "canli_gun", lambda s: None)
+    assert AD._eksik_gun(r, "X.IS") is r
