@@ -1701,6 +1701,32 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Sonuç T13 (22.12.2026): TUTMADI** (RAPOR_45). Döndü %43,4 / %28,4 / %38,0; rastgele bant %38,7 / %41,2 / %35,0. Yalnız "onaylanmadı" notuyla gösterim.
 
 
+56. **Zayıf direnci kazanç/risk oranına katmak (T14)** (ön kayıt 22.12.2026, sonuç görülmeden; `olcum/plan_deneme_testi.py` → RAPOR_46). Kullanıcı isteği: "hepsini yap, tutarsız hiçbir şeyi ekleme".
+    Neden: TUPRS 22.12.2026'da plan 355–356 ara direncini orana katmıyor (oran 2,1); eski motor katıyor (0,8). Bugünkü kuralın sonucu biliniyor (RAPOR_40: R −0,04 / −0,05 / −0,34).
+    - **Değişen TEK şey:** hedefler yalnız orta ve güçlü dirençlerden değil, haritadaki BÜTÜN dirençlerden (ara dahil, `ESIK[0]`) seçilir; `_hedefler` formülü, giriş, stop, tetik ve kapılar (ana yön yukarı, güç ≥ 67,
+      uzama ≤ 2,5 ATR, RSI < 75, oran ≥ 1,5) aynıdır. Oran yeni hedeflerle hesaplanır, yani bazı planlar elenir.
+    - **İşlem, evren, dönem, masraf, kontrol:** T3 ile aynı (`kurum_testi.sim`; BIST ayın likit 50'si; ertesi açılış; yarısı ilk, yarısı ikinci hedef; 20 gün; aynı hisse ve dönemden rastgele gün).
+    - **Plan değişir ancak** üç dönemde de n ≥ 30, ortalama R bugünkü kuraldan en az 0,05 yüksek ve kontrolden düşük değilse. n yetmezse "karar verilemez" ve plan değişmez.
+    - **Ekranda AL yazar ancak** T3 şartı (üç dönemde n ≥ 30, R > 0, kontrolden en az 0,10 iyi) sağlanırsa.
+    - **Geçmezse:** plan ve oran aynen kalır; ara direnç bugünkü gibi yalnız metinde söylenir.
+
+57. **Stopu bölgenin dışına almak (T15)** (ön kayıt 22.12.2026, sonuç görülmeden; aynı betik → RAPOR_46). Neden: önceki sayımda 188 planın 77'sinde stop bir bölgenin içindeydi.
+    - **Değişen TEK şey:** bugünkü formülün stopu girişin altındaki herhangi bir bölgenin (ara dahil, destek ya da direnç, dünkü harita) içindeyse stop o bölgenin alt kenarının 0,25 ATR altına iner (0,25: projede "bölge kırıldı"
+      sayılma payı). Yeni yer de bir bölgenin içindeyse bir kez daha uygulanır. Giriş–stop uzaklığı 3 ATR'yi aşarsa plan yok sayılır. Hedefler aynı; oran ≥ 1,5 yeni stopla aranır.
+    - İşlem, evren, kontrol ve **geçme şartları T14 ile aynı**. Yalnız stopu değişen işlemlerin eski ve yeni sonucu tarif için ayrıca yazılır, şarta girmez.
+    - T14 ve T15 ayrı ayrı sınanır; birleşimi ve başka uzaklık değerleri DENENMEZ. Bu alım kuralının geçmiş veride son denemesidir: aynı dönemler defalarca kullanıldı, bundan sonrası canlı defterin işidir.
+
+58. **KURUM okumaları kriptoda tutuyor mu (T16)** (ön kayıt 22.12.2026, sonuç görülmeden; `olcum/kurum_kripto_testi.py` → RAPOR_47). Kripto Teknik ekranına bugün bağlandı; kurallar orada sınanmadı.
+    - **Evren (sabit):** 2018 başının büyük coinleri: BTC ETH XRP BCH ADA LTC XEM XLM IOTA DASH NEO XMR TRX EOS ETC QTUM BTG LSK ICX XVG BNB STEEM ZEC SC OMG WAVES DOGE DCR ZRX BAT; panelde olduğu için SOL LINK AVAX.
+      Liste hafızadan yazıldı, Yahoo'da 500 günden kısa ya da fiyatı yuvarlanmış (60 günde 30'dan az farklı kapanış) olan günler ve coinler çıkar. Son üçü sonradan büyüyenlerdir: hayatta kalma yanlılığı var.
+    - **(a) UZAK DUR** (ana yön aşağı): 5 günde bir, ertesi mumun açılışından 20 gün sonraki kapanışa, masraf sonrası; kıyas aynı günlerde evrenin eşit ağırlıklı ortalaması (en az 8 coin).
+      **Tuttu ancak** üç dönemde de fazla getiri < 0 ve bütün günlerin ortalamasından düşükse; her dönemde n ≥ 100.
+    - **(b) Yön sözleri** (ana yön, kısa yön, momentum): "yukarı" eksi "aşağı" farkı üç dönemde de en az 0,50 puansa tuttu (RAPOR_42 ve 43 ile aynı şart).
+    - **(c) Alım planı:** aynı tetik ve kapılar, göreli güç kapısı olmadan (kriptoda güç puanı yok). **Tuttu ancak** T3 şartıyla.
+    - Dönemler BIST ile aynı takvimde. Mum gün sonu 00:00 UTC, hafta pazar.
+    - **Sonra:** sonuç kripto ekranında açıkça yazar. (a) tutarsa kriptoda etiket UZAK DUR olabilir; (c) ne çıkarsa çıksın kripto AL yazmaz, canlı kayıt olmadan. Tutmayan "sınandı, tutmadı" diye yazılır. Eşikler oynatılmaz.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
