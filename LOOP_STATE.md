@@ -226,3 +226,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: 3 yeni test; bütün testler 953 geçti, 14 atlandı.
 - Sonraki 1 adım: Canlı ekranda dakikalık tazelenmeyi ve grafiği gözle denetle.
 - Durum: CONTINUE
+
+### Tur 31 (10:24)
+- Yapılan iş: Canlı ekranda fiyatın dakikada bir tazelendiği görüldü; grafikte 'iptal' fiyatı kırılım planında artık 'koşul geldikten sonra iptal' diye yazıyor (fiyat zaten altındayken yanıltıyordu).
+- Test/hata durumu: İlgili testler geçti, konsol hatası yok.
+- Sonraki 1 adım: Seans açıkken bütün ekranları tara.
+- Durum: CONTINUE
