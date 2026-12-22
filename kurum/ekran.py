@@ -202,7 +202,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         for q in kt:
             st.markdown(f"{':material/check:' if q['tamam'] else ':material/error:'} {q['ad']}" + (f" ({q['detay']})" if q["detay"] else ""))
     if not pz["olculdu"]:
-        st.caption("Aşağıdaki üç bölümdeki sınavlar yalnız BIST hisselerinde yapıldı; burada fikir vermek için duruyor.")
+        st.caption("Aşağıdaki üç bölümdeki sınavlar BIST hisselerinde yapıldı. " + ("Aynı yön sözleri ABD hisselerinde tutmadı (olcum/RAPOR_43_ABD.md)." if pz["kod"] == "abd" else "Altın ve gümüşte sınanamadı."))
     with st.expander("Bu yorumlar geçmişte ne kadar tuttu?", icon=":material/fact_check:"):
         _yorum_sinavi()
     with st.expander("Hangi çizgiye ne kadar güvenilir? (Kaufman, ortalamalar, Bollinger...)", icon=":material/rule_settings:"):

@@ -242,7 +242,7 @@ def _etiketle(k: dict) -> dict:
     """Ekrana çıkan ad. Kurallar yalnız BIST'te sınandı: başka pazarda karar sözü yerine 'GÖZLEM' yazılır. Sınavı geçmeyen kural AL diyemez; şartlar tamamsa 'GÖZLEM' yazılır (CLAUDE.md, PLAN 47 T3)."""
     if not pazar.etkin()["olculdu"]:
         return {**k, "kanitli": False, "etiket": "BEKLE" if k["karar"] == "BEKLE" else "GÖZLEM", "eksik": [e for e in k.get("eksik", []) if "üçte birde" not in e],
-                "neden": "alım yeri henüz çalışmadı" if "üçte birde" in k["neden"] else k["neden"], "not": "Bu motorun kuralları yalnız BIST'te sınandı, burada sınanmadı. Yalnız grafik okumasıdır."}
+                "neden": "alım yeri henüz çalışmadı" if "üçte birde" in k["neden"] else k["neden"], "not": pazar.etkin().get("not_", pazar.SINANMADI)}
     if k["karar"] == "AL":
         gecti = olasilik.kural_gecti("al")
         return {**k, "kanitli": gecti, "etiket": "AL" if gecti else "GÖZLEM", "neden": k["neden"] if gecti else "alım yeri çalıştı ama kural kanıtlanmadı",

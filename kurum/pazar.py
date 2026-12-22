@@ -14,10 +14,12 @@ from olcum.maliyet import net_getiri as _bist_net
 
 PAZAR = {
     "bist": dict(kod="bist", para="TL", birim="lira", endeks="BIST 100", evren="BIST 50", olculdu=True),
-    "abd": dict(kod="abd", para="dolar", birim="dolar", endeks="S&P 500", evren=None, olculdu=False),
+    "abd": dict(kod="abd", para="dolar", birim="dolar", endeks="S&P 500", evren=None, olculdu=False,
+                not_="Bu motorun yön sözleri 101 ABD hissesinde sınandı ve tutmadı: aşağı yönlü denen hisseler geride kalmadı. Yalnız grafik okumasıdır."),
     "ons": dict(kod="ons", para="dolar", birim="dolar", endeks=None, evren=None, olculdu=False),
     "gram": dict(kod="gram", para="TL", birim="lira", endeks=None, evren=None, olculdu=False),
 }
+SINANMADI = "Bu motorun kuralları yalnız BIST'te sınandı, burada sınanmadı. Yalnız grafik okumasıdır."
 _ETKIN: ContextVar[str] = ContextVar("kurum_pazar", default="bist")
 
 

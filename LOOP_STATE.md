@@ -26,7 +26,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] B3 Grafiği farklı hisselerde gözle denetle (yeni dip, zirve, düşük fiyatlı, yüksek fiyatlı)
 - [x] B4 Yorum cümlelerini ham veriden denetleyen betiği kalıcı teste çevir
 - [x] B5 Telefon görünümü: Teknik, Temel, tablolar
-- [ ] C1 UZAK DUR ve yön sözleri ABD hisselerinde de tutuyor mu (önce şart, sonra ölçüm)
+- [x] C1 UZAK DUR ve yön sözleri ABD hisselerinde de tutuyor mu (önce şart, sonra ölçüm)
 - [ ] C2 Bilanço/temel yorumunu bütün BIST 50'de oku, çelişki ara
 - [ ] D1 Son tam test, son tarama, özet
 
@@ -114,4 +114,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Bugün, Teknik ve tablolar 390 px telefon genişliğinde gözle denetlendi.
 - Test/hata durumu: Yana taşma 0, okunaklı; değişiklik gerekmedi.
 - Sonraki 1 adım: C1: UZAK DUR ve yön sözlerini ABD hisselerinde ölç (önce şart).
+- Durum: CONTINUE
+
+### Tur 14 (09:12)
+- Yapılan iş: UZAK DUR ve yön sözleri 101 ABD hissesinde sınandı (ön kayıtlı, RAPOR_43): hiçbiri geçmedi; ABD ekranı artık 'sınandı ve tutmadı' diyor.
+- Test/hata durumu: Ölçüm 104 saniye sürdü; ilgili testler geçti.
+- Sonraki 1 adım: C2: Temel yorumunu bütün BIST 50'de oku, çelişki ara.
 - Durum: CONTINUE

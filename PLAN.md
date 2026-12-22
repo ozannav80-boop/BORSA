@@ -1668,6 +1668,7 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Yön sözleri** (ana, kısa, momentum, hacim, göreli güç, yapı): "alıcıdan yana" eksi "satıcıdan yana" farkı üç dönemde de en az +0,5 puansa geçer (T10c ile aynı).
     - **Sonra:** geçen söz ABD ekranında "burada da tuttu" diye yazılır; geçmeyen için "burada tutmadı" yazılır. AL hiçbir durumda yazılmaz. Etiket UZAK DUR ancak
       bu sınav geçerse kullanılır. Eşik ve ağırlık değişmez.
+    - **Sonuç (22.12.2026): HİÇBİRİ GEÇMEDİ** (101 hisse). UZAK DUR +0,09 / −0,56 / +0,47 (bütün hisseler −0,02 / −0,29 / +0,06). ABD ekranında "sınandı, tutmadı" yazılır, etiket GÖZLEM kalır.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
