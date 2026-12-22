@@ -6421,6 +6421,11 @@ def kurum_teknik(sembol, vturu, hist=None):
     if ham is None or not len(ham):
         st.warning("Teknik analiz için fiyat alınamadı; biraz sonra yeniden dene.")
         return
+    if can and sembol not in SENTETIK:
+        _var = {pd.Timestamp(t).date() for t in ham_fiyat(sembol).index[-6:]}
+        _ek = [pd.Timestamp(t).date() for t in ham.index[-3:] if pd.Timestamp(t).date() not in _var and pd.Timestamp(t).date() < can["gun"]]
+        if _ek:
+            st.caption(f":material/build: {_ek[-1]:%d.%m.%Y} günü Yahoo'nun günlük tablosunda eksik; dakikalık veriden tamamlandı. O günün hacmi %4–11 düşük görünebilir.")
     kiyas = MOTOR_ENDEKS[sembol.endswith(".IS")] if vturu == "hisse" else None
     endeks = ha.guvenli(lambda: canli_ekle(ham_fiyat(kiyas), canli_gun(kiyas))) if kiyas else None
     from kurum.canli import sektor_endeksi

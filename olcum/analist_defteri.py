@@ -41,12 +41,9 @@ def _cek(s):
 
 def _eksik_gun(r, s):
     """Günlük tabloda son işlem günü yoksa anlık veriden tamamlar (Yahoo o günü bazen gece siler, ertesi gün geri koyar). Gün varsa dokunmaz."""
-    if pd.Timestamp(r.index[-1]).date() >= datetime.now().date():
-        return r
     try:
-        from veri import canli_ekle, canli_gun
-        c = canli_gun(s)
-        return canli_ekle(r, c) if c and c["gun"] > pd.Timestamp(r.index[-1]).date() else r
+        from veri import bosluk_doldur
+        return bosluk_doldur({s: r})[s]
     except Exception:
         return r
 

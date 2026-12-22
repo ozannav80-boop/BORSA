@@ -62,7 +62,9 @@ def _veri(_gun):
                 out[s] = x
         except Exception:
             continue
-    return out
+    from veri import bosluk_doldur                    # Yahoo'nun geç ya da eksik verdiği işlem günü; açık mum yine atılır
+    dolu = bosluk_doldur(out)
+    return {s: x if x is out[s] else _kesinlesmemisi_at(x, s, simdi) for s, x in dolu.items()}
 
 
 @st.cache_data(ttl=3600, show_spinner=False)

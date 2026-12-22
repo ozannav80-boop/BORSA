@@ -60,6 +60,9 @@ def _indir(sembol, period="5y", interval="1d"):
             h = yf.Ticker(sembol).history(period=period, interval=interval, auto_adjust=True)
             h = h[h["Close"].notna()]
             if len(h):
+                if interval == "1d":                                  # Yahoo'nun geç ya da eksik verdiği işlem günü
+                    from veri import bosluk_doldur
+                    h = bosluk_doldur({sembol: h})[sembol]
                 return h
         except Exception:
             pass

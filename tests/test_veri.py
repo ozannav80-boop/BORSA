@@ -134,3 +134,33 @@ def test_canli_gun_acilistan_once_son_gunu_verir(monkeypatch):
     monkeypatch.setattr(veri.yf, "Ticker", T)
     c = veri.canli_gun.__wrapped__("X.IS")
     assert str(c["gun"]) == "2026-12-21" and (c["Open"], c["High"], c["Low"], c["Close"], c["Volume"], c["onceki"]) == (348.0, 354.25, 346.75, 351.0, 700.0, 347.5)
+
+
+def _gunluk(gunler, kap):
+    ix = pd.DatetimeIndex(gunler, tz="Europe/Istanbul")
+    return pd.DataFrame(dict(Open=kap, High=[k + 1 for k in kap], Low=[k - 1 for k in kap], Close=kap, Volume=100.0), index=ix)
+
+
+def test_aradaki_kayip_gun_doldurulur(monkeypatch):
+    """22.12.2026 10:15: günlük tabloda 18.12'den sonra 22.12 geliyordu; TUPRS kararı iki gün eski kapanışa göre veriliyordu."""
+    d = dict(gun=pd.Timestamp("2026-12-21").date(), Open=349.75, High=350.5, Low=346.75, Close=350.0, Volume=16.0, onceki=347.5, gunler=[pd.Timestamp("2026-12-18").date(), pd.Timestamp("2026-12-21").date()])
+    monkeypatch.setattr(veri, "onceki_gun", lambda s, g: d)
+    c = dict(gun=pd.Timestamp("2026-12-22").date(), Open=349.5, High=350.0, Low=348.0, Close=348.75, Volume=2.0, saat="10:15", onceki=351.0, sembol="TUPRS.IS")
+    for h in (_gunluk(["2026-12-17", "2026-12-18"], [328.25, 347.5]), _gunluk(["2026-12-17", "2026-12-18", "2026-12-22"], [328.25, 347.5, 349.0])):
+        x = veri.canli_ekle(h, c)
+        assert [str(t)[:10] for t in x.index[-3:]] == ["2026-12-18", "2026-12-21", "2026-12-22"] and x["Close"].tolist()[-2:] == [351.0, 348.75]
+        assert x["High"].iloc[-2] == 351.0 and x["Open"].iloc[-2] == 349.75                      # resmî kapanış dakikanın dışındaysa mum onu kapsar
+    monkeypatch.setattr(veri, "onceki_gun", lambda s, g: {**d, "onceki": 200.0})               # fiyat ölçeği farklı: dokunulmaz
+    assert "2026-12-21" not in [str(t)[:10] for t in veri.canli_ekle(_gunluk(["2026-12-17", "2026-12-18"], [328.25, 347.5]), c).index]
+    monkeypatch.setattr(veri, "onceki_gun", lambda s, g: {**d, "gun": pd.Timestamp("2026-12-18").date()})      # tatil: arada işlem günü yok
+    assert len(veri.canli_ekle(_gunluk(["2026-12-17", "2026-12-18"], [328.25, 350.0]), c)) == 3
+
+
+def test_bosluk_yalniz_gerekince(monkeypatch):
+    s = lambda t: pd.Timestamp(t, tz="Europe/Istanbul")
+    h = _gunluk(["2026-12-18", "2026-12-21"], [10.0, 10.1])
+    assert not veri.bosluk_var(h, s("2026-12-22 09:50")) and veri.bosluk_var(h, s("2026-12-22 19:05")) and veri.bosluk_var(h.iloc[:1], s("2026-12-22 09:50"))
+    assert not veri.bosluk_var(_gunluk(["2026-12-17", "2026-12-18"], [1.0, 1.0]), s("2026-12-21 09:00")) and veri.bosluk_var(_gunluk(["2026-12-18", "2026-12-22"], [1.0, 1.0]), s("2026-12-22 12:00"))
+    monkeypatch.setattr(veri, "canli_gun", lambda x: (_ for _ in ()).throw(AssertionError("çağrılmamalı")))
+    t = {"A.IS": h, "AAPL": h.iloc[:1]}
+    assert veri.bosluk_doldur(t, s("2026-12-22 09:50")) is t

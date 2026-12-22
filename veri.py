@@ -96,6 +96,26 @@ def saatlik_yukle(sembol):
     return _gecmis("60 dakikalık veri", sembol, period="5d", interval="60m")
 
 
+@st.cache_data(ttl=1800, show_spinner=False)
+def onceki_gun(sembol, gun):
+    """gun'den önceki son işlem gününün mumu, dakikalık veriden: {gun, Open, High, Low, Close, Volume, onceki, gunler} ya da None.
+    Yahoo bir günü günlük tablodan saatlerce eksik bırakabiliyor (22.12.2026'da 21.12 yoktu). Açılış, en yüksek, en düşük günlük mumla aynıdır; hacim kapanış
+    seansı olmadığı için %4-11 eksiktir. Close dakikanın son fiyatıdır: resmî kapanış canli_gun'un 'onceki' alanındadır."""
+    try:
+        t, g = yf.Ticker(sembol), pd.Timestamp(gun)
+        h = fiyatsiz_satirlari_at(t.history(start=str((g - pd.Timedelta(days=7)).date()), end=str(g.date()), interval="1m", auto_adjust=False))
+        if h is None or not len(h):
+            return None
+        gunler = sorted(set(h.index.date))
+        x, d = h[h.index.date == gunler[-1]], gunler[-1]
+        t.history(start=str(d), end=str(d + pd.Timedelta(days=1)), interval="1m", auto_adjust=False)
+        return dict(gun=d, Open=float(x["Open"].iloc[0]), High=float(x["High"].max()), Low=float(x["Low"].min()), Close=float(x["Close"].iloc[-1]), Volume=float(x["Volume"].sum()),
+                    onceki=float((t.history_metadata or {}).get("chartPreviousClose") or 0) or None, gunler=gunler)
+    except Exception as ex:
+        _hata("önceki gün", sembol, ex)
+        return None
+
+
 @st.cache_data(ttl=55, show_spinner=False)
 def canli_gun(sembol):
     """Son işlem gününün anlık hali: 1 dakikalık mumlar + Yahoo'nun son fiyatı. Günlük tablo o günü geç ya da boş verse de çalışır.
@@ -112,11 +132,14 @@ def canli_gun(sembol):
             m = {**m, "chartPreviousClose": (t.history_metadata or {}).get("chartPreviousClose")}
         z = z.tz_convert(h.index.tz) if len(h) and h.index.tz is not None else z
         son = float(m["regularMarketPrice"])
+        if not len(h) and son > 0:                                              # açılıştan sonraki ilk dakikalar: saat bugüne döndü, mum henüz yok; son tamamlanmış gün verilir
+            d, kap = onceki_gun(sembol, str(z.date())), float(m.get("chartPreviousClose") or 0)
+            return d and kap and dict(gun=d["gun"], Open=d["Open"], High=max(d["High"], kap), Low=min(d["Low"], kap), Close=kap, Volume=d["Volume"], saat="kapanış", onceki=d["onceki"], sembol=sembol) or None
         if not len(h) or h.index[-1].date() != z.date() or not son > 0:
             return None
         return dict(gun=z.date(), Open=float(h["Open"].iloc[0]), High=max(float(h["High"].max()), float(m.get("regularMarketDayHigh") or 0), son),
                     Low=min(float(h["Low"].min()), float(m.get("regularMarketDayLow") or 1e18), son), Close=son,
-                    Volume=float(max(h["Volume"].sum(), m.get("regularMarketVolume") or 0)), saat=f"{z:%H:%M}", onceki=float(m.get("chartPreviousClose") or m.get("previousClose") or 0) or None)      # previousClose sabah erkenden yeni güne döner; chartPreviousClose istenen günden önceki kapanıştır
+                    Volume=float(max(h["Volume"].sum(), m.get("regularMarketVolume") or 0)), saat=f"{z:%H:%M}", sembol=sembol, onceki=float(m.get("chartPreviousClose") or m.get("previousClose") or 0) or None)      # previousClose sabah erkenden yeni güne döner; chartPreviousClose istenen günden önceki kapanıştır
     except Exception as ex:
         _hata("anlık fiyat", sembol, ex)
         return None
@@ -140,10 +163,34 @@ def bolunme_duzelt(h):
     return x
 
 
+def _arayi_doldur(h, c):
+    """Anlık günle tablodaki bir önceki gün arasında kayıp işlem günü varsa dakikalık veriden ekler. Emin olunamıyorsa tabloya dokunmaz."""
+    import numpy as np
+    if not c.get("sembol") or not c.get("onceki"):
+        return h
+    esas = h["Close"].dropna()
+    once = [pd.Timestamp(t) for t in esas.index[-4:] if pd.Timestamp(t).date() < c["gun"]]
+    if not once or np.busday_count(once[-1].date(), c["gun"]) <= 1:
+        return h
+    d = onceki_gun(c["sembol"], str(c["gun"]))
+    p = once[-1].date()
+    if not d or d["gun"] <= p or any(p < g < d["gun"] for g in d["gunler"]) or not d["onceki"] or abs(float(esas[once[-1]]) / d["onceki"] - 1) > 0.01:
+        return h                                                  # tatil, birden çok kayıp gün ya da farklı fiyat ölçeği
+    x, t, kap = h.copy(), pd.Timestamp(d["gun"], tz=once[-1].tz), float(c["onceki"])
+    if t not in x.index:
+        x.loc[t] = {k: 0.0 for k in x.columns}
+    for k, v in dict(Open=d["Open"], High=max(d["High"], kap), Low=min(d["Low"], kap), Close=kap, Volume=d["Volume"]).items():
+        x.loc[t, k] = v
+    if "Adj Close" in x.columns:
+        x.loc[t, "Adj Close"] = kap
+    return x.sort_index()
+
+
 def canli_ekle(h, c):
     """Günlük tabloya anlık günü ekler ya da o günün satırını tazeler. Arada eksik gün, bölünme ya da başka bir uyumsuzluk varsa dokunmaz."""
     if h is None or not len(h) or not c:
         return h
+    h = _arayi_doldur(h, c)
     son = pd.Timestamp(h.index[-1])
     if c["gun"] < son.date():
         return h
@@ -161,6 +208,32 @@ def canli_ekle(h, c):
     if "Adj Close" in x.columns:
         x.loc[t, "Adj Close"] = c["Close"]
     return x
+
+
+def bosluk_var(h, simdi=None):
+    """BIST günlük tablosunun sonunda kayıp işlem günü olabilir mi? (iki satır arasında ya da son satırla bugün arasında tam bir iş günü yok). Tatilde de True döner; doldurma o zaman bir şey bulmaz."""
+    import numpy as np
+    if h is None or not len(h):
+        return False
+    simdi = simdi or pd.Timestamp.now(tz="Europe/Istanbul")
+    g = [pd.Timestamp(t).date() for t in h["Close"].dropna().index[-2:]]
+    return bool(g) and (np.busday_count(g[-1], simdi.date()) > (0 if simdi.hour >= 19 else 1) or (len(g) == 2 and np.busday_count(g[0], g[1]) > 1))
+
+
+def bosluk_doldur(tablolar, simdi=None):
+    """{sembol: günlük tablo} -> aynı sözlük; yalnız sonunda boşluk olan BIST tabloları anlık ve dakikalık veriden tamamlanır, ötekiler aynen kalır."""
+    from concurrent.futures import ThreadPoolExecutor
+    eksik = [s for s, h in tablolar.items() if s.endswith(".IS") and bosluk_var(h, simdi)]
+    if not eksik:
+        return tablolar
+
+    def al(s):
+        try:
+            return s, canli_ekle(tablolar[s], canli_gun(s))
+        except Exception:
+            return s, tablolar[s]
+    with ThreadPoolExecutor(6) as p:
+        return {**tablolar, **dict(p.map(al, eksik))}
 
 
 def varlik_turu(sembol):

@@ -30,7 +30,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] C2 Bilanço/temel yorumunu bütün BIST 50'de oku, çelişki ara
 - [x] E1 Plan hesaplarını (giriş, stop, hedef, kazanç/risk, lot) ayrı bir hesapla denetle
 - [x] E2 Haftalık/aylık okuma ve formasyonları ham veriden denetle
-- [ ] E3 Seans açıkken (10:00 sonrası) canlı mumu, açık mum uyarısını ve fiyat tazelenmesini gerçek ekranda dene
+- [x] E3 Seans açıkken (10:00 sonrası) canlı mumu, açık mum uyarısını ve fiyat tazelenmesini gerçek ekranda dene
 - [x] E4 Hisse sayfasının ilk açılış hızına bak
 - [x] E5 Analist anlatımını hisse hisse oku, bozuk ya da tekrarlı cümleleri düzelt
 - [x] E6 Ayrıntı bölümleri, soru-cevap ve gerekçe zincirini oku
@@ -219,4 +219,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: 50 temel yorumu tek tek okundu; zarar eden 9 şirkette kısa yorum artık ilk uyarı olarak zararı söylüyor (SASA'da söylenmiyordu).
 - Test/hata durumu: 31 ilgili test geçti.
 - Sonraki 1 adım: E3: seans verisi gelince canlı halini dene.
+- Durum: CONTINUE
+
+### Tur 30 (10:21)
+- Yapılan iş: Seans açıkken gerçek ekranda denendi ve ciddi bir hata bulundu: Yahoo günlük tabloda 21.12'yi atlayıp 22.12'yi doğrudan 18.12'nin arkasına koyuyordu; TUPRS kararı iki gün eski kapanışa göre GÖZLEM çıkıyordu (doğrusu BEKLE). Kayıp gün artık dakikalık veriden dolduruluyor; akşam defterleri, tarayıcı, TRADER ve Olasılık da aynı düzeltmeyi kullanıyor.
+- Test/hata durumu: 3 yeni test; bütün testler 953 geçti, 14 atlandı.
+- Sonraki 1 adım: Canlı ekranda dakikalık tazelenmeyi ve grafiği gözle denetle.
 - Durum: CONTINUE

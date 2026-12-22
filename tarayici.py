@@ -233,7 +233,8 @@ def _ayikla(df, s, tek):
 def veri_indir(semboller, simdi=None, ilerleme=None, parca=10, period="5y", indirici=None):
     """yf.download ile parça parça toplu indirme. Dönüş: ({sembol: OHLCV}, {sembol: neden}).
     Bir parça ya da bir sembol hata verirse diğerleri sürer. ilerleme(oran 0–1, metin) çağrılır."""
-    if indirici is None:
+    gercek = indirici is None
+    if gercek:
         import yfinance as yf
 
         def indirici(liste):
@@ -259,6 +260,13 @@ def veri_indir(semboller, simdi=None, ilerleme=None, parca=10, period="5y", indi
                 veri[s] = x
             except Exception:
                 hata[s] = "veri alınamadı"
+    if gercek and veri:                                                # Yahoo'nun geç ya da eksik verdiği işlem günü; açık mum yine atılır
+        try:
+            from veri import bosluk_doldur
+            dolu = bosluk_doldur(veri)
+            veri = {s: x if x is veri[s] else kapanmamisi_at(x, s, simdi) for s, x in dolu.items()}
+        except Exception:
+            pass
     if ilerleme:
         ilerleme(1.0, "Veri indirildi")
     return veri, hata
