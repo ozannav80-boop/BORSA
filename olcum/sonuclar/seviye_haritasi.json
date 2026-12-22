@@ -1,0 +1,89 @@
+{
+ "gecti": false,
+ "donemler": {
+  "gelistirme": {
+   "Çok güçlü": {
+    "n": 6329,
+    "tuttu": 0.47,
+    "rastgele": 0.466
+   },
+   "Güçlü": {
+    "n": 5518,
+    "tuttu": 0.437,
+    "rastgele": 0.446
+   },
+   "Orta": {
+    "n": 5351,
+    "tuttu": 0.429,
+    "rastgele": 0.436
+   },
+   "Zayıf": {
+    "n": 7425,
+    "tuttu": 0.397,
+    "rastgele": 0.402
+   },
+   "ANA": {
+    "n": 11642,
+    "tuttu": 0.44,
+    "rastgele": 0.442
+   },
+   "ARA": {
+    "n": 12981,
+    "tuttu": 0.425,
+    "rastgele": 0.43
+   },
+   "destek": {
+    "n": 11546,
+    "tuttu": 0.472,
+    "rastgele": 0.474
+   },
+   "direnc": {
+    "n": 13077,
+    "tuttu": 0.396,
+    "rastgele": 0.402
+   }
+  },
+  "dogrulama": {
+   "Çok güçlü": {
+    "n": 3036,
+    "tuttu": 0.431,
+    "rastgele": 0.417
+   },
+   "Güçlü": {
+    "n": 2131,
+    "tuttu": 0.42,
+    "rastgele": 0.406
+   },
+   "Orta": {
+    "n": 1787,
+    "tuttu": 0.401,
+    "rastgele": 0.424
+   },
+   "Zayıf": {
+    "n": 2444,
+    "tuttu": 0.377,
+    "rastgele": 0.357
+   },
+   "ANA": {
+    "n": 5047,
+    "tuttu": 0.417,
+    "rastgele": 0.405
+   },
+   "ARA": {
+    "n": 4351,
+    "tuttu": 0.399,
+    "rastgele": 0.395
+   },
+   "destek": {
+    "n": 4559,
+    "tuttu": 0.415,
+    "rastgele": 0.402
+   },
+   "direnc": {
+    "n": 4839,
+    "tuttu": 0.402,
+    "rastgele": 0.399
+   }
+  }
+ }
+}

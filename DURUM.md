@@ -348,12 +348,28 @@ eklendi (analiz_motoru: 1 alan + 5 satır; analiz_ekran: dosya sonuna 4 yeni fon
   defter de o akşam indirilen taze veriyle çalışır, taze veri yoksa hiç yazmaz. `olcum/onbellek_canli` hâlâ 18.12.2026'da (elle yenilenir).
 - Aynı gün ek 7: `olcum/analist_sayim.py` (kaba sayım, ön kayıtlı test değil): 615 planın %26'sı önce hedefe, %63'ü önce zarar kese; rastgele %30 / %60.
   "Kanıt" satırı bunu `olcum/sonuclar/analist_sayim.json`'dan okur.
+- Aynı gün ek 8 (Claude, sohbet): hisse sayfasının EN ÜSTÜNE "20 saniyede" kartı (`yirmi_saniye.py`, `yatirim_paneli.yirmi_saniye_karti`): en çok 75 kelimelik
+  anlatım, "Sesli dinle", senaryo oklu grafik, üç plan kutusu (giriş, stop, iki satış yeri, adet), haftalık cümle, 7 ışık + 3 uyarı (`kontrol_listesi.py`).
+  Seviyeler `a.kisa_vade` ve `uzun_vade`den; `a.karar` DEĞİŞMEDİ, hiçbir bölüm silinmedi. UZAK DUR kararında alım planı yazmaz.
+- Kontrol listesi ölçüldü (ön kayıtlı, RAPOR_37): GEÇMEDİ. 6-7 ışık iki dönemde de hafif artıda ama rastgeleden farkı 0,10 R'nin altında. Ekranda yazıyor.
+- Test: tests/test_yirmi_saniye.py. Bulutta yalnız ilgili testler koştu; tam `python -m pytest -q` bilgisayarda çalıştırılmadı.
+- Aynı gün ek 9 (Claude, sohbet; kullanıcı itirazı: "324'e nasıl çekilsin", "ara/ana, güç ve teknikler görünsün"): yeni `seviye_haritasi.py`. 14 teknik tek
+  listede, her seviye ANA/ARA + 4 güç sınıfı + teknikleriyle. 20 saniye kartının planları artık buradan: geri çekilme en çok 1,25 ATR, hedefler en çok 3 ve 4 ATR.
+  Kart: seviye tablosu, bütün ortalamalar + Bollinger grafikte, "Göstergeler ne diyor" (RSI, MACD, Bollinger, hacim). `a.karar`, `tepki_motoru` ve eski bölümler AYNI;
+  kart ile eski bölümlerin sayıları farklı olabilir, kartta yazıyor. Ölçüm: RAPOR_38, GEÇMEDİ (oranı uygun planlar umut verici, kanıt değil).
+- Aynı gün ek 10 (Claude Code, bilgisayarda denetim; ek 9 ile aynı anda çalışıldı, onun değişiklikleri korundu): kartta testi geçmemiş planlar "ALIM PLANI"
+  diye yazılıyordu, "GÖZLEM" oldu; eldeki hissenin çıkışı ile yeni girişin stopu farklıysa nedeni yazıyor; 1.000 TL üstü fiyatın noktasını bozan hata
+  düzeldi. 3 yeni test. RAPOR_37 49 hisseyle yinelendi: yine GEÇMEDİ, daha zayıf (6-7 ışık 2024-2025'te rastgeleden yalnız +0,005 R iyi).
+  Kart canlı veriyle TUPRS'ta gözle görüldü; 375 px'te taşma 0. `a.karar` DEĞİŞMEDİ.
+- Tam test (21.12.2026 23:15, ek 9 ve ek 10 birlikte, bilgisayarda): 816 geçti, 14 atlandı, 0 kaldı. Defterlerde silinen satır 0. Commit edilmedi.
 
 ---
 
 # KURUM motoru (21-22.12.2026 gecesi, bitti)
 Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, madde madde durum `KURUM_SARTNAME.md`, sonuçlar `olcum/RAPOR_39_KURUM.md`.
 Ön kayıtlar: `e6ff790`, `82f0e00`, `7426ee5`, `08000e4`. Eski motorlar, sekmeler ve "20 saniyede" kartı AYNEN duruyor; `a.karar` DEĞİŞMEDİ.
+- 22.12.2026 kullanıcı isteği "özet ve teknik beraber gözüksün": Teknik ayrı düğme değil; "Özet + Teknik" sayfasında üstte Teknik, altta önceki Özet.
+  İki "toplam para" kutusu birbirine bağlı. Ayrışırlarsa Teknik esas alınır diye yazar. Temel ayrı görünüm olarak kaldı.
 - Hisse sayfasında iki yeni görünüm: "Teknik" (tek karar, kısa yorum, grafik, senaryolar, 16 bölüm) ve "Temel" (BIST 50; emsal karşılaştırması).
 - Alım kuralı GEÇMEDİ: ekranda AL yazmaz, GÖZLEM yazar. UZAK DUR uyarısı geçti ama farkı küçük. Eşikleri oynatıp yeniden ölçme.
 - Canlı defter: `kurum_defteri.csv` + `olcum/kurum_defteri.py`; `analist_defteri.aksam` çağırır, temel veriyi de 6 günde bir yeniler. İlk satırı ilk akşam görevi yazar.

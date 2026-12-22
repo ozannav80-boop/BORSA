@@ -6348,14 +6348,43 @@ def analist_gorunumu(a):
     return analist_grafik.html(a.sembol.removesuffix(".IS"), ham_fiyat(a.sembol), a.tarih)
 
 
+def _sermaye_esitle(kaynak, hedef):
+    """Aynı sayfadaki iki 'toplam para' kutusu hep aynı sayıyı gösterir; yoksa iki farklı lot çıkardı."""
+    st.session_state[hedef] = st.session_state[kaynak]
+
+
+def yirmi_saniye_karti(a, dtum, sembol):
+    """En üstteki kısa anlatım: 4-5 cümle, senaryo oklu grafik, plan kutuları ve kontrol listesi. Yeni seviye ya da karar üretmez."""
+    import yirmi_saniye
+    anahtar = f"yirmi_sermaye_{sembol}"
+    endeks = benchmark_yukle("XU100.IS")
+    if endeks is None or getattr(endeks, "empty", True):
+        from analiz_motoru import onbellek_yukle
+        endeks = onbellek_yukle("XU100.IS")
+    h = yirmi_saniye.html(a, dtum, endeks, _analiz_evren(), float(st.session_state.get(anahtar, 100_000)),
+                          ham=ha.guvenli(lambda: ham_fiyat(sembol)))
+    if not h:
+        return False
+    st.iframe(h, height="content", alt="20 saniyede analiz: anlatım, senaryolar ve kontrol listesi")
+    st.session_state.setdefault(anahtar, 100_000)
+    st.number_input("Borsaya ayırdığın toplam para (TL): adet buna göre hesaplanır", min_value=1_000, step=5_000, key=anahtar,
+                    on_change=_sermaye_esitle, args=(anahtar, f"kurum_sermaye_{sembol}"))
+    return True
+
+
 def kurum_teknik(sembol, vturu):
     """KURUM motorunun teknik ekranı (kurum/). Eski motorlardan bağımsızdır, onları değiştirmez."""
     if not bist_hisse(sembol, vturu):
         st.info("Bu görünüm şimdilik yalnız Borsa İstanbul hisselerini kapsıyor.")
         return
     from kurum import ekran
+    ham = ha.guvenli(lambda: ham_fiyat(sembol))
+    if ham is None or not len(ham):
+        st.warning("Teknik analiz için fiyat alınamadı; biraz sonra yeniden dene.")
+        return
     endeks = ha.guvenli(lambda: ham_fiyat("XU100.IS"))
-    ekran.teknik_ekrani(sembol, ham_fiyat(sembol), endeks, ha.guvenli(_analiz_evren) or {})
+    ekran.teknik_ekrani(sembol, ham, endeks, ha.guvenli(_analiz_evren) or {},
+                        esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
 
 
 def kurum_temel(sembol, vturu, fiyat):
@@ -6383,6 +6412,8 @@ def analiz_ilk_bakis(a, dtum, sembol, para):
     import analiz_ekran as _ae
     import vade_ekran as _ve
     if not ha.guvenli(lambda: _ae.celiski(a)):           # en üstte analist özeti: kısa vade al/sat, destek/direnç (tutarlı tek kaynak)
+        if sembol.endswith(".IS"):                       # 20 saniyelik anlatım: borsa bilmeyen okur yalnız bunu okusa yeter
+            ha.guvenli(lambda: yirmi_saniye_karti(a, dtum, sembol))
         yeni = ha.guvenli(lambda: trader_grafigi(a, dtum))
         if yeni:                                         # tek cümle karar, seviyeler ve TradingView kütüphaneli grafik
             st.iframe(yeni, height="content", alt="Etkileşimli günlük hisse grafiği")
@@ -7480,12 +7511,18 @@ def main():
     kv = karar_verisi(mk, sembol, hist, dtum, vturu, info)
     BAGLAM.update(haber_baslik=(((haber_ak or {}).get("haberler") or [{}])[0] or {}).get("baslik"), etken_yazi=etken_yazisi(kv["et"]))
     plan_, nk_ = kv["p"], kv["nk"]
-    daha = st.segmented_control("Görünüm", ["Özet", "Teknik", "Temel", "Analiz", "Olasılık", "TRADER", "Araçlar"], key="gorunum",
-                                label_visibility="collapsed") or "Özet"
+    if st.session_state.get("gorunum") == "Teknik":        # 22.12.2026: Teknik, Özet'le aynı sayfada (kullanıcı isteği)
+        st.session_state["gorunum"] = "Özet"
+    daha = st.segmented_control("Görünüm", ["Özet", "Temel", "Analiz", "Olasılık", "TRADER", "Araçlar"], key="gorunum",
+                                format_func=lambda g: "Özet + Teknik" if g == "Özet" else g, label_visibility="collapsed") or "Özet"
     if daha == "Özet":
+        if bist_hisse(sembol, vturu):                      # üstte yeni motorun Teknik ekranı, altında önceki Özet (hiçbiri silinmedi)
+            st.caption("Üstte **Teknik**, altında **Özet** var. [Özet'e in](#ozet)")
+            _guvenli(lambda: kurum_teknik(sembol, vturu), "Teknik analiz")
+            st.divider()
+            st.subheader("Özet", anchor="ozet")
+            st.caption("Bu bölüm önceki motorun okumasıdır; kararı ve seviyeleri farklı olabilir. Ayrışırlarsa yukarıdaki Teknik bölümünü esas al.")
         ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
-    elif daha == "Teknik":
-        _guvenli(lambda: kurum_teknik(sembol, vturu), "Teknik analiz")
     elif daha == "Temel":
         _guvenli(lambda: kurum_temel(sembol, vturu, son), "Temel analiz")
     elif daha == "Analiz":

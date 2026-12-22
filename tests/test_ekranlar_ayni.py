@@ -166,6 +166,22 @@ def test_celiski_varsa_karar_gosterilmez(ekran):
     assert "Veri çelişkisi" in m and "ALIM YERİ" not in m and "GİRİŞ" not in m
 
 
+def test_ozet_ve_teknik_ayni_sayfada(ekran, monkeypatch):
+    """22.12.2026 kullanıcı isteği: Özet açılınca Teknik üstte, önceki Özet altta; iki para kutusu aynı sayıyı gösterir."""
+    import kurum.ekran as KE
+    import yatirim_paneli as P
+    monkeypatch.setattr(P, "ham_fiyat", AM.onbellek_yukle)
+    monkeypatch.setattr(KE, "_saatlik", lambda s: None)
+    at, m = ekran(gorunum="Özet")
+    assert "Destekler ve dirençler" in m and "Ne olursa ne yaparım?" in m and "Trader koçu" in m
+    assert m.index("Ne olursa ne yaparım?") < m.index("Trader koçu")
+    k = [x for x in at.number_input if x.label.startswith("Borsaya ayırdığın")]
+    assert len(k) == 2
+    k[0].set_value(250_000).run()
+    assert not at.exception
+    assert [x.value for x in at.number_input if x.label.startswith("Borsaya ayırdığın")] == [250_000, 250_000]
+
+
 def test_bayat_veride_karar_uretilmez(ekran):
     _, m = ekran(kip="bayat")
     assert "VERİ YETERSİZ" in m and "bayat" in m and "Alım yeri" not in m.split("ALIM YERİ")[1][:40]

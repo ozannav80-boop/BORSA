@@ -77,8 +77,8 @@ def _guven() -> None:
     st.caption("Sınav şartları sonuçtan önce yazıldı. Tutan sonuçlar da ancak canlı kayıtla kesinleşir. Ayrıntı: olcum/RAPOR_39_KURUM.md")
 
 
-def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict) -> None:
-    """Teknik görünüm. ham: temettü düzeltmesiz günlük fiyat."""
+def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None) -> None:
+    """Teknik görünüm. ham: temettü düzeltmesiz günlük fiyat. esitle: (işlev, girdiler), para kutusu değişince çağrılır."""
     an = f"kurum_sermaye_{sembol}"
     with st.spinner("Grafik okunuyor..."):
         a = _analiz(sembol, f"{ham.index[-1]:%Y-%m-%d}|{float(ham['Close'].iloc[-1]):.4f}", float(st.session_state.get(an, 100_000)), ham, endeks, evren or {})
@@ -111,7 +111,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
                 _plan_karti(p, False)
         if not olasilik.kural_gecti("al"):
             st.caption(":material/info: Bu yerler grafiğe göre hesaplandı, kazandırdığı kanıtlanmadı: geçmişte bu kuralla yapılan alımlar rastgele alımdan iyi çıkmadı. Gözlem ve öğrenme için kullan.")
-        st.number_input("Borsaya ayırdığın toplam para (TL)", min_value=1_000, value=100_000, step=5_000, key=an, help="Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır.")
+        st.session_state.setdefault(an, 100_000)
+        st.number_input("Borsaya ayırdığın toplam para (TL)", min_value=1_000, step=5_000, key=an, on_change=esitle and esitle[0], args=esitle and esitle[1], help="Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır.")
     st.markdown("##### Destekler ve dirençler")
     st.dataframe(_seviye_tablosu(a), hide_index=True, alt="Destek ve direnç bölgeleri, güçleri ve geçmiş dönme payları")
     if olasilik.sonuc() and not olasilik.guc_ise_yarar():

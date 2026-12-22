@@ -1,0 +1,260 @@
+{
+ "gecti": false,
+ "olay": 9726,
+ "hisse": 49,
+ "donemler": {
+  "gelistirme": {
+   "hepsi": {
+    "n": 6947,
+    "ort_R": -0.033,
+    "kontrol_R": -0.08,
+    "isabet": 0.537
+   },
+   "az": {
+    "n": 2638,
+    "ort_R": -0.08,
+    "kontrol_R": -0.089,
+    "isabet": 0.54
+   },
+   "orta": {
+    "n": 3210,
+    "ort_R": -0.012,
+    "kontrol_R": -0.089,
+    "isabet": 0.539
+   },
+   "cok": {
+    "n": 1099,
+    "ort_R": 0.02,
+    "kontrol_R": -0.034,
+    "isabet": 0.525
+   },
+   "tek_isik": {
+    "i0": {
+     "yesil": {
+      "n": 5469,
+      "ort_R": -0.027,
+      "kontrol_R": -0.085,
+      "isabet": 0.537
+     },
+     "degil": {
+      "n": 1478,
+      "ort_R": -0.056,
+      "kontrol_R": -0.064,
+      "isabet": 0.537
+     }
+    },
+    "i1": {
+     "yesil": {
+      "n": 4696,
+      "ort_R": -0.014,
+      "kontrol_R": -0.083,
+      "isabet": 0.538
+     },
+     "degil": {
+      "n": 2251,
+      "ort_R": -0.072,
+      "kontrol_R": -0.074,
+      "isabet": 0.535
+     }
+    },
+    "i2": {
+     "yesil": {
+      "n": 4076,
+      "ort_R": -0.007,
+      "kontrol_R": -0.072,
+      "isabet": 0.536
+     },
+     "degil": {
+      "n": 2871,
+      "ort_R": -0.07,
+      "kontrol_R": -0.092,
+      "isabet": 0.54
+     }
+    },
+    "i3": {
+     "yesil": {
+      "n": 2436,
+      "ort_R": -0.029,
+      "kontrol_R": -0.08,
+      "isabet": 0.518
+     },
+     "degil": {
+      "n": 4511,
+      "ort_R": -0.035,
+      "kontrol_R": -0.08,
+      "isabet": 0.548
+     }
+    },
+    "i4": {
+     "yesil": {
+      "n": 3273,
+      "ort_R": 0.014,
+      "kontrol_R": -0.069,
+      "isabet": 0.564
+     },
+     "degil": {
+      "n": 3674,
+      "ort_R": -0.075,
+      "kontrol_R": -0.091,
+      "isabet": 0.514
+     }
+    },
+    "i5": {
+     "yesil": {
+      "n": 4967,
+      "ort_R": -0.068,
+      "kontrol_R": -0.091,
+      "isabet": 0.531
+     },
+     "degil": {
+      "n": 1980,
+      "ort_R": 0.054,
+      "kontrol_R": -0.053,
+      "isabet": 0.553
+     }
+    },
+    "i6": {
+     "yesil": {
+      "n": 2558,
+      "ort_R": 0.041,
+      "kontrol_R": -0.025,
+      "isabet": 0.518
+     },
+     "degil": {
+      "n": 4389,
+      "ort_R": -0.076,
+      "kontrol_R": -0.112,
+      "isabet": 0.548
+     }
+    }
+   }
+  },
+  "dogrulama": {
+   "hepsi": {
+    "n": 2779,
+    "ort_R": -0.04,
+    "kontrol_R": -0.027,
+    "isabet": 0.546
+   },
+   "az": {
+    "n": 1319,
+    "ort_R": -0.059,
+    "kontrol_R": -0.049,
+    "isabet": 0.562
+   },
+   "orta": {
+    "n": 1069,
+    "ort_R": -0.04,
+    "kontrol_R": -0.016,
+    "isabet": 0.531
+   },
+   "cok": {
+    "n": 391,
+    "ort_R": 0.026,
+    "kontrol_R": 0.021,
+    "isabet": 0.535
+   },
+   "tek_isik": {
+    "i0": {
+     "yesil": {
+      "n": 2041,
+      "ort_R": -0.059,
+      "kontrol_R": -0.024,
+      "isabet": 0.538
+     },
+     "degil": {
+      "n": 738,
+      "ort_R": 0.013,
+      "kontrol_R": -0.033,
+      "isabet": 0.568
+     }
+    },
+    "i1": {
+     "yesil": {
+      "n": 1467,
+      "ort_R": -0.018,
+      "kontrol_R": -0.0,
+      "isabet": 0.544
+     },
+     "degil": {
+      "n": 1312,
+      "ort_R": -0.064,
+      "kontrol_R": -0.056,
+      "isabet": 0.549
+     }
+    },
+    "i2": {
+     "yesil": {
+      "n": 1397,
+      "ort_R": -0.011,
+      "kontrol_R": -0.006,
+      "isabet": 0.533
+     },
+     "degil": {
+      "n": 1382,
+      "ort_R": -0.069,
+      "kontrol_R": -0.048,
+      "isabet": 0.559
+     }
+    },
+    "i3": {
+     "yesil": {
+      "n": 1026,
+      "ort_R": -0.042,
+      "kontrol_R": 0.002,
+      "isabet": 0.519
+     },
+     "degil": {
+      "n": 1753,
+      "ort_R": -0.039,
+      "kontrol_R": -0.043,
+      "isabet": 0.562
+     }
+    },
+    "i4": {
+     "yesil": {
+      "n": 1209,
+      "ort_R": -0.006,
+      "kontrol_R": -0.023,
+      "isabet": 0.575
+     },
+     "degil": {
+      "n": 1570,
+      "ort_R": -0.066,
+      "kontrol_R": -0.029,
+      "isabet": 0.524
+     }
+    },
+    "i5": {
+     "yesil": {
+      "n": 2117,
+      "ort_R": -0.035,
+      "kontrol_R": -0.035,
+      "isabet": 0.556
+     },
+     "degil": {
+      "n": 662,
+      "ort_R": -0.056,
+      "kontrol_R": 0.001,
+      "isabet": 0.514
+     }
+    },
+    "i6": {
+     "yesil": {
+      "n": 979,
+      "ort_R": -0.022,
+      "kontrol_R": 0.008,
+      "isabet": 0.504
+     },
+     "degil": {
+      "n": 1800,
+      "ort_R": -0.049,
+      "kontrol_R": -0.045,
+      "isabet": 0.569
+     }
+    }
+   }
+  }
+ },
+ "not_": "Ön kayıtlı. Son sınav dönemine bakılmadı. Hayatta kalan yanlılığı var. Yatırım tavsiyesi değildir."
+}
