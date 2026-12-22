@@ -125,3 +125,20 @@ def test_hacim_profili(x):
     f, h = np.array(p["fiyat"]), np.array(p["hacim"])
     ic = (f >= p["val"]) & (f <= p["vah"])
     assert p["val"] <= p["poc"] <= p["vah"] and 0.70 <= h[ic].sum() / h.sum() < 0.85
+
+
+# YouTube analistinin 21.12.2026 akşamı ekranında görünen TradingView değerleri (kullanıcının gönderdiği görüntülerden okundu)
+TV = {"TUPRS": dict(Close=351.0, S20=331.49, S100=363.05, K21=342.97, BBU=352.46, BBL=310.51, RSI=57.71, RSIO=47.12, MACD=-1.83, MACDS=-4.76, MACDH=2.93),
+      "ENJSA": dict(Close=106.4, S20=105.2, S100=111.1, K21=106.1, BBU=111.7, BBL=98.58, RSI=49.04, RSIO=41.12, MACD=-2.29, MACDS=-2.68, MACDH=0.39),
+      "ASELS": dict(Close=358.5, S20=338.38, S50=340.06, S100=358.21, S200=366.46, K21=353.42, BBU=363.55, RSI=60.02, RSIO=53.57, MACD=3.86, MACDS=1.46, MACDH=2.40),
+      "BIMAS": dict(Close=397.75, S20=376.18, S50=378.29, S200=382.17, BBU=398.34, RSI=60.78, RSIO=52.08, MACD=3.82, MACDS=0.80, MACDH=3.02)}
+
+
+@pytest.mark.parametrize("s", TV)
+def test_tradingview_ile_ayni(s):
+    """Bağımsız kaynak: motorun göstergeleri TradingView ekranındaki değerlerle aynı çıkmalı."""
+    from pathlib import Path
+    d = pd.read_csv(Path(__file__).parent / "veri" / "tradingview_20261221.csv.gz", parse_dates=["gun"], index_col="gun")
+    r = teknik.hazirla(d[d["sembol"] == s].drop(columns="sembol")).iloc[-1]
+    for k, v in TV[s].items():
+        assert abs(float(r[k]) - v) <= (.06 if v == round(v, 1) else .012), (s, k, float(r[k]), v)

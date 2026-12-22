@@ -55,4 +55,7 @@ Kurallar: eski motor ve hiçbir özellik silinmez; sahte veri, uydurma yüzde, z
 | 13 Yazılım | 12 / 12 |  |
 | 14 Zorunlu testler | 14 / 14 |  |
 
+İkinci okumada (22.12.2026, RAPOR_41) "yapıldı" sayılan altı maddenin eksik olduğu görüldü ve tamamlandı: saatlik düzeltme/bozulma ayrımı, fitil ve kırılma sayısı,
+tepe/dip eşiği, görünür karar zinciri, ekranda kalibrasyon tablosu, neden-sonuç anlatım. Sektör endeksi Banka ve Sınai için eklendi.
+
 Tamamlanamayan üçü de veri ister: ikinci fiyat kaynağı, sektör endeksi, borsadan çıkmış hisselerin geçmişi.

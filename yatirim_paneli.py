@@ -6384,8 +6384,11 @@ def kurum_teknik(sembol, vturu):
         st.warning("Teknik analiz için fiyat alınamadı; biraz sonra yeniden dene.")
         return
     endeks = ha.guvenli(lambda: canli_ekle(ham_fiyat("XU100.IS"), canli_gun("XU100.IS")))
+    from kurum.canli import sektor_endeksi
+    sk = sektor_endeksi(sembol)
+    sk = sk and ha.guvenli(lambda: (sk[1], canli_ekle(ham_fiyat(sk[0]), canli_gun(sk[0]))["Close"]))
     ekran.teknik_ekrani(sembol, ham, endeks, ha.guvenli(_analiz_evren) or {},
-                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
+                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
 
 
 def kurum_temel(sembol, vturu, fiyat):

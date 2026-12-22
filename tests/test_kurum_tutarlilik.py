@@ -292,3 +292,48 @@ def test_anlik_cumle():
     if b:
         m = anlik.cumle({**a, "birincil": b}, c(b["tetik"] * 1.01))
         assert "ancak günlük kapanışla" in m and "11:20" in m
+
+
+@pytest.mark.parametrize("tur", ["yukselen", "dusen", "yatay", "oynak"])
+def test_anlatim_ve_zincir(tur):
+    """Anlatım kararla ve göstergelerle çelişmez, aynı veride aynıdır; zincir 13 adım + karardır."""
+    from kurum import anlatim
+    for t in range(1, 9):
+        a = coz(seri(tur, tohum=t))
+        m = " ".join(anlatim.anlat(a))
+        assert m == " ".join(anlatim.anlat(a)) and 80 <= yorum._kelime(m) <= 200
+        assert not ("Güç alıcıda" in m and a["momentum"]["rsi"] < 50) and not ("Güç satıcıda" in m and a["momentum"]["rsi"] > 50)
+        assert not ("trend alıcıdan yana" in m and a["okuma"]["ana"] <= 0)
+        l = anlatim.merdiven(a)
+        assert len(l["ust"]) + len(l["alt"]) == 5 and all(v > a["fiyat"] for _, v in l["ust"]) and all(v <= a["fiyat"] for _, v in l["alt"])
+        z = anlatim.zincir(a)
+        assert [q["ad"] for q in z][:3] == ["Veri kalitesi", "Piyasa rejimi", "Üst zaman dilimi"] and len(z) == 14 and a["karar"]["etiket"] in z[-1]["bulgu"]
+
+
+def test_eski_seviye_yeni_dipte_bulunur():
+    """EUPWR 10.12.2026: hisse bir yılın dibindeyken analistin çizdiği 27,60 görülmüyordu; daha eski dönüşlere bakılır."""
+    from kurum import seviye, teknik as T
+    n = 900
+    c = np.r_[100 + 10 * np.sin(np.arange(400) / 12), np.linspace(100, 160, 100), 160 + 5 * np.sin(np.arange(300) / 9), np.linspace(160, 118, 100)]
+    d = pd.DataFrame(dict(Open=c, High=c + 1, Low=c - 1, Close=c, Volume=1e6), index=pd.bdate_range(end="2026-12-21", periods=n))
+    h = seviye.harita(T.hazirla(d))
+    e = [b for b in h["destek"] if b["eski"]]
+    assert e and all(b["sinif"] == 0 and b["ust"] < 118 and "bir yıldan eski" in b["neden"][0] for b in e)
+    assert any(b["alt"] <= 111.5 and b["ust"] >= 109 for b in e), [(b["alt"], b["ust"]) for b in e]
+
+
+def test_saatlik_ayrim():
+    """Günlük yükselişte saatlik düşüş: bozan fiyatın üstündeyse düzeltme, altındaysa bozulma."""
+    a = coz(seri("yukselen", tohum=2))
+    k = lambda alt, yon, bozan: motor._ayrim({**a, "zaman": {**a["zaman"], "alt": alt}, "yapi": {**a["yapi"], "gunluk": {**a["yapi"]["gunluk"], "yon": yon, "bozan": bozan}}})
+    assert "düzeltme: günlük yapı" in k(-1, 1, a["fiyat"] * .9) and "artık düzeltme değil" in k(-1, 1, a["fiyat"] * 1.1)
+    assert "tepki: günlük yapı" in k(1, -1, a["fiyat"] * 1.1) and k(1, 1, 5) is None and k(0, 1, 5) is None
+
+
+def test_veri_karsilastirmasi():
+    d = seri("yukselen", tohum=3).tail(30)
+    st = pd.concat([d[["High", "Low", "Close"]].set_axis(d.index + pd.Timedelta(hours=s_)) for s_ in (10, 17)]).sort_index()
+    r = veri_motoru.capraz(d, st)
+    assert r["gun"] == r["uyusan"] == 20
+    st.iloc[-1, 2] *= 1.05
+    assert veri_motoru.capraz(d, st)["uyusan"] == 19 and veri_motoru.capraz(d, None) is None

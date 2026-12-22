@@ -1642,6 +1642,8 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Bir kaynak geçer ancak:** üç dönemin hepsinde n ≥ 300 ve dönme payı sahteden en az 2 puan yüksekse. 19 kaynak sınandığı için tek dönemde iyi çıkan sayılmaz.
     - **Sonra:** geçen kaynak varsa seviye motorunda ağırlığı artırılmak üzere yeni bir ön kayıt (v3) yazılır; geçmeyenler haritada kalır, "tutar" denmez.
       Hiçbiri geçmezse seviye motoru artık değiştirilmez.
+    - **Sonuç (22.12.2026): 0 / 19 GEÇTİ.** Kaufman +0,4 / −1,0 / −2,2 puan. Seviye ağırlıkları sabitlendi. Yalnız haritaya, bir yıllık pencerede yer kalmadığında
+      bir yıldan eski haftalık dönüşler ara seviye olarak eklendi (puanı ve planı etkilemez).
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):

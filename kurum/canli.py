@@ -30,6 +30,15 @@ def genislik(evren: dict[str, pd.DataFrame]) -> dict | None:
     return piyasa.genislik(pd.DataFrame({s: d["Close"] for s, d in evren.items()}))
 
 
+SANAYI = {"Otomotiv", "Demir-çelik/Metal", "Petrol/Kimya", "Gıda/İçecek", "Çimento/İnşaat", "Cam/Seramik/Kâğıt", "Beyaz eşya/Elektronik"}
+
+
+def sektor_endeksi(sembol: str) -> tuple[str, str] | None:
+    """(Yahoo kodu, adı). Yahoo yalnız Banka ve Sınai endekslerinin geçmişini veriyor (22.12.2026); ötekilerde sektör arkadaşları kullanılır."""
+    s = sektor(sembol)
+    return ("XBANK.IS", "BIST Banka") if s == "Banka" else ("XUSIN.IS", "BIST Sınai") if s in SANAYI else None
+
+
 def sektor_kapanis(sembol: str, evren: dict[str, pd.DataFrame]) -> dict[str, pd.Series]:
     sk = sektor(sembol)
     return {} if sk == "Diğer" else {s: d["Close"] for s, d in evren.items() if s != sembol and sektor(s) == sk}

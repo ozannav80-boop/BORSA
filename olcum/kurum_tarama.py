@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from kurum import grafik, motor, saglama, temel, temel_yorum, yorum
+from kurum import anlatim, grafik, motor, saglama, temel, temel_yorum, yorum
 from kurum.veri_motoru import adima_yuvarla
 
 SAYI = re.compile(r"(?<![\w,.%−+-])(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)(?![\w%.,]*\d)")
@@ -35,6 +35,9 @@ def fiyatlar(a: dict) -> set[float]:
     for p in (sn["kirilim"], sn["cekilme"], a["karar"]["plan"]):
         if p:
             s |= {p[k] for k in ("tetik", "giris", "giris_ust", "stop", "h1", "h2", "h3") if p.get(k) is not None}
+    for q in (a["birincil"], a["ikincil"]):
+        if q:
+            s |= {q["tetik"], *q["hedef"], *([q["iptal"]] if q["iptal"] is not None else [])}
     if sn["asagi"]:
         s.add(sn["asagi"]["kayip"])
     if a["gecersizlik"]:
@@ -112,6 +115,16 @@ def denetle(a: dict) -> list[str]:
         v = _sayi(m)
         if v > .25 * f and v < 4 * f and v > 60:
             ekle(not any(abs(v - q) < .006 for q in fy), f"kısa yorumda motorda olmayan fiyat {m}")
+    an = " ".join(anlatim.anlat(a))
+    nk = yorum._kelime(an)
+    ekle(not 80 <= nk <= 200, f"anlatım {nk} kelime")
+    ekle(re.search(r"(?<!\w)[−%]*(nan|inf|None)(?!\w)|  |\.\.| ,", an), "anlatımda bozuk yazı")
+    for m in SAYI.findall(re.sub(r"\d+ gün(?:lük|dür)|%[−+]?[\d,]+", "", an)):
+        v = _sayi(m)
+        if v > .25 * f and v < 4 * f and v > 60:
+            ekle(not any(abs(v - q) < .006 for q in fy), f"anlatımda motorda olmayan fiyat {m}")
+    ekle(k["karar"] == "UZAK DUR" and "alım yeri çalıştı" in an, "anlatım uzak dur ile çelişiyor")
+    ekle(len(anlatim.zincir(a)) != 14, "karar zinciri eksik")
     ekle(k["karar"] == "UZAK DUR" and "alım yeri" in ks, "uzak dur derken alım yeri öneriyor")
     ekle(a["rejim"]["kod"] == "guclu_yukselis" and k["karar"] == "UZAK DUR" and "ana yön" in k["neden"], "güçlü yükseliş ile ana yön aşağı çelişkisi")
     ekle(o["ana"] > 0 and a["rejim"]["kod"] in ("guclu_dusus", "zayif_dusus", "tepki"), "ana yön yukarı, koşul düşüş")

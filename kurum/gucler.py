@@ -130,7 +130,7 @@ def oynaklik(x: pd.DataFrame) -> dict:
                 anormal=bool(tr.iloc[-1] > 2.5 * a.iloc[-2]))
 
 
-def goreli(x: pd.DataFrame, endeks: pd.DataFrame | None, sektor: dict[str, pd.Series] | None = None) -> dict:
+def goreli(x: pd.DataFrame, endeks: pd.DataFrame | None, sektor: dict[str, pd.Series] | None = None, sektor_endeks: tuple[str, pd.Series] | None = None) -> dict:
     """XU100'e ve (varsa) aynı sektörün ortalamasına göre fark. Sektör: {sembol: kapanış}."""
     if endeks is None or len(endeks) < 130:
         return dict(oy=None, var=False)
@@ -142,7 +142,11 @@ def goreli(x: pd.DataFrame, endeks: pd.DataFrame | None, sektor: dict[str, pd.Se
     s200 = e.rolling(200).mean()
     out = dict(oy=float(np.clip(f[20] / 0.10, -1, 1) * 0.4 + np.clip(f[60] / 0.20, -1, 1) * 0.6), var=True, fark=f, endeks=es,
                endeks_yon=0 if not np.isfinite(s200.iloc[-1]) else 1 if e.iloc[-1] > s200.iloc[-1] and s200.iloc[-1] > s200.iloc[-21] else -1 if e.iloc[-1] < s200.iloc[-1] else 0,
-               oran_zirve=bool(oran.iloc[-1] >= oran.tail(120).max() * 0.995), sektor=None)
+               oran_zirve=bool(oran.iloc[-1] >= oran.tail(120).max() * 0.995), sektor=None, sektor_endeks=None)
+    if sektor_endeks and len(sektor_endeks[1].dropna()) > 80:
+        q = hizala(sektor_endeks[1].dropna(), x.index)
+        if np.isfinite(q.iloc[-61]):
+            out["sektor_endeks"] = dict(ad=sektor_endeks[0], fark={n: float(c.iloc[-1] / c.iloc[-1 - n] - q.iloc[-1] / q.iloc[-1 - n]) for n in (20, 60)}, yon60=float(q.iloc[-1] / q.iloc[-61] - 1))
     if sektor and len(sektor) >= 3:
         sg = [float(s.dropna().iloc[-1] / s.dropna().iloc[-61] - 1) for s in sektor.values() if len(s.dropna()) > 61]
         if len(sg) >= 3:

@@ -17,12 +17,12 @@ AD = {"BOS": "yapı kırılımı (BOS): trend yönünde yeni adım", "CHoCH": "y
 KISA = {"BOS": "BOS", "CHoCH": "CHoCH", "MSS": "MSS", "KIRILIM": "Kırılım"}
 
 
-def dizi(x: pd.DataFrame, du: dict, adet: int = 8) -> list[dict]:
-    """Onaylı tepe ve dipler, sınıflarıyla: HH/LH (yüksek/alçak tepe), HL/LL (yüksek/alçak dip)."""
+def dizi(x: pd.DataFrame, du: dict, adet: int = 8, atr: float = 0.0) -> list[dict]:
+    """Onaylı tepe ve dipler, sınıflarıyla: HH/LH (yüksek/alçak tepe), HL/LL (yüksek/alçak dip). Fark 0,15 ATR'den küçükse EŞİT."""
     out = []
     for ps, y, u, a in ((du["tepeler"], 1, "HH", "LH"), (du["dipler"], -1, "HL", "LL")):
         for (i0, p0), (i1, p1) in zip(ps, ps[1:]):
-            out.append(dict(i=i1, tarih=x.index[i1], fiyat=p1, yon=y, sinif=u if p1 > p0 else a if p1 < p0 else "EŞİT"))
+            out.append(dict(i=i1, tarih=x.index[i1], fiyat=p1, yon=y, sinif="EŞİT" if abs(p1 - p0) <= .15 * atr else u if p1 > p0 else a))
     return sorted(out, key=lambda z: z["i"])[-adet:]
 
 
@@ -68,6 +68,6 @@ def oku(x: pd.DataFrame) -> dict:
         ev = _zengin(w, ol, atr, vade)
         d = PY.vade_durumu(x, vade)
         out[vade] = dict(yapi=du["yapi"], yon={"yukselis": 1, "dusus": -1}.get(d["yon"], 0), olaylar=ev, son=ev[-1] if ev else None,
-                         dizi=dizi(w, du) if len(w) > 9 else [], bozan=d["bozan_fiyat"], tetik_yukari=d["tetik_yukari"], tetik_asagi=d["tetik_asagi"],
+                         dizi=dizi(w, du, atr=float(atr[-1]) if len(atr) and np.isfinite(atr[-1]) else 0.0) if len(w) > 9 else [], bozan=d["bozan_fiyat"], tetik_yukari=d["tetik_yukari"], tetik_asagi=d["tetik_asagi"],
                          olusan=olusan(w, du) if vade == "gunluk" and len(w) > 9 else None)
     return out

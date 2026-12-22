@@ -183,7 +183,7 @@ def _seviye_cumlesi(b: dict) -> str:
     ad = "direnç" if b["yon"] > 0 else "destek"
     nd = [n for n in b["neden"] if "dönü" not in n or "haftalık" in n][:3]
     gc = f"son bir yılda {b['gelis']} kez gelindi, " + (f"{b['tepki']} kez belirgin tepki verdi" if b["tepki"] else "belirgin tepki vermedi") if b["gelis"] else "henüz sınanmadı"
-    return f"{bolge(b)} ({b['guc']} {ad}, {y(b['uzaklik'], 1, True)}): {gc}" + (f"; dayanağı: {', '.join(nd)}" if nd else "") + ("; hem destek hem direnç olarak çalışmış" if b["rol_degisti"] else "") + "."
+    return f"{bolge(b)} ({b['guc']} {ad}, {y(b['uzaklik'], 1, True)}): {gc}" + (f"; dayanağı: {', '.join(nd)}" if nd else "") + ("; hem destek hem direnç olarak çalışmış" if b["rol_degisti"] else "") + (f"; {b['igne']} kez iğneyle aşılıp geri dönülmüş" if b["igne"] else "") + "."
 
 
 def ayrinti(a: dict) -> list[dict]:
@@ -204,6 +204,9 @@ def ayrinti(a: dict) -> list[dict]:
         m.append(f"Hisse aynı ayda endeksten {y(abs(g['fark'][20]), 1)} {'daha iyi' if g['fark'][20] >= 0 else 'daha kötü'}, üç ayda {y(abs(g['fark'][60]), 1)} {'daha iyi' if g['fark'][60] >= 0 else 'daha kötü'}.")
         if g["sektor"]:
             m.append(f"Kendi sektöründeki {g['sektor']['n']} hissenin ortancasına göre üç aylık farkı {y(g['sektor']['fark60'], 1, True)}.")
+    if g["var"] and g["sektor_endeks"]:
+        q = g["sektor_endeks"]
+        m.append(f"{q['ad']} endeksine göre üç aylık farkı {y(q['fark'][60], 1, True)}.")
     if gn:
         m.append(f"BIST 50 hisselerinin {y(gn['ust50'])} kadarı 50 günlük ortalamasının üstünde: {gn['durum']}.")
     if a["rotasyon"]:
@@ -255,7 +258,8 @@ def ayrinti(a: dict) -> list[dict]:
              + (" · az işlem görmüş yerler " + ", ".join(f(sn_fiyat(q)) for q in a["profil"]["lvn"][:3]) if a["profil"] and a["profil"]["lvn"] else ""))
     else:
         ekle("Hacim değerlendirmesi", "Hacim verisi yeterli değil; bu yüzden hacimden sonuç çıkarılmadı.")
-    m = [f"Hareketin gücü {'alıcılardan yana' if mo['oy'] > .25 else 'satıcılardan yana' if mo['oy'] < -.25 else 'dengede'} ve {mo['degisim']}."]
+    m = ["Satışın hızı kesiliyor ama alıcılar üstünlüğü henüz almadı." if mo["oy"] > .25 and mo["rsi"] < 50 else "Yükselişin hızı kesiliyor ama satıcılar da üstün değil." if mo["oy"] < -.25 and mo["rsi"] > 50
+         else f"Hareketin gücü {'alıcılardan yana' if mo['oy'] > .25 else 'satıcılardan yana' if mo['oy'] < -.25 else 'dengede'} ve {mo['degisim']}."]
     if mo["asiri"]:
         m.append(f"RSI {s(mo['rsi'], 0)}: {mo['asiri']}, tek başına alım ya da satım nedeni değil.")
     uy = mo["uyumsuzluk"]
@@ -279,7 +283,7 @@ def ayrinti(a: dict) -> list[dict]:
             m.append(f"En yakın fiyat boşluğu (FVG: hızlı geçilmiş, az işlem görmüş yer) {f(sn_fiyat(q['alt']))}–{f(sn_fiyat(q['ust']))}; fiyat bazen bu boşlukları doldurmaya döner.")
     ekle("Likidite bölgeleri", m, "Yalnız fiyat ve hacimden tahmindir; gerçek emirlerin yeri bilinmez.")
     dl = z["dilimler"]
-    ekle("Zaman dilimleri arasındaki uyum", [z["cumle"]], " · ".join(f"{DILIM_AD[k]} {YON[v['yon']]}" for k, v in dl.items() if v))
+    ekle("Zaman dilimleri arasındaki uyum", [z["cumle"], z["ayrim"] or ""], " · ".join(f"{DILIM_AD[k]} {YON[v['yon']]}" for k, v in dl.items() if v))
     kr, ck, asg = sn["kirilim"], sn["cekilme"], sn["asagi"]
     ekle("Olumlu senaryo (kırılım)", _plan_metni(kr, a) if kr else "Üstte kayıtlı direnç yok; kırılım planı kurulamaz, geri çekilme beklenir.")
     if asg:

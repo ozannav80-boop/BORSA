@@ -1,0 +1,168 @@
+"""Analist anlatımı: grafiğin başında oturan birinin konuşması gibi, neden-sonuç kuran 1 dakikalık metin; ve karara giden 13 adım.
+
+Yalnız motorun nesnesini okur: burada yeni fiyat, yüzde ya da karar üretilmez. Cümle kalıbı hisseye ve güne göre değişir ama aynı veri hep aynı metni verir.
+"""
+from __future__ import annotations
+
+import zlib
+
+from kurum import yorum
+from kurum.bicim import bolge, f, s, y
+from kurum.veri_motoru import adima_yuvarla
+from kurum.yapi import AD as YAPI_AD
+
+ORT = (("S20", "20 günlük"), ("K21", "Kaufman"), ("S50", "50 günlük"), ("S100", "100 günlük"), ("S200", "200 günlük"))
+
+
+def _sec(a: dict, tuz: str, *m: str) -> str:
+    """Aynı anlamın farklı söylenişleri; seçim hisseye ve güne bağlıdır, rastgele değildir."""
+    return m[zlib.crc32(f"{tuz}{a['sembol']}{a['tarih']:%Y%m%d}".encode()) % len(m)]
+
+
+def _ve(l: list[str]) -> str:
+    return l[0] if len(l) == 1 else ", ".join(l[:-1]) + " ve " + l[-1]
+
+
+def merdiven(a: dict) -> dict:
+    """Ortalamalar fiyatın hangi yanında: analistin ilk baktığı şey. ust/alt: [(ad, fiyat)], yakından uzağa."""
+    o, fy = a["okuma"]["ort"], a["fiyat"]
+    l = [(ad, adima_yuvarla(o[k])) for k, ad in ORT]
+    return dict(ust=sorted((q for q in l if q[1] > fy), key=lambda q: q[1]), alt=sorted((q for q in l if q[1] <= fy), key=lambda q: -q[1]))
+
+
+def _ortalama(a: dict) -> str:
+    m = merdiven(a)
+    u, d = m["ust"], m["alt"]
+    if not u:
+        return f"Bütün ortalamaların üstünde; en yakını {d[0][0]} ortalama, {f(d[0][1])}. Yani {'trend' if a['okuma']['ana'] > 0 else 'kısa vadede üstünlük'} alıcıdan yana, geri çekilirse ilk bakacağım çizgi orası."
+    if not d:
+        return f"Baktığım ortalamaların hepsi tepesinde; en yakını {u[0][0]} ortalama, {f(u[0][1])}. " + _sec(a, "tepe", "Bu yüzden her yükseliş önce bir engele çarpacak.", "Yani yukarı giden yol basamak basamak engelli.", "Fiyat bu çizgilerden ilkini geri almadan toparlanma demem.")
+    if len(d) > len(u):
+        son = "alıcılar toparlanmayı büyük ölçüde başarmış, eksik olan bu son engel" if len(u) == 1 else "toparlanma sürüyor ama önü tamamen açık değil"
+        return f"{_ve([q[0] for q in d])} ortalamanın üstünde, önünde {_ve([q[0] + ' (' + f(q[1]) + ')' for q in u[:2]])} var: {son}."
+    return f"Yalnız {_ve([q[0] for q in d])} ortalamanın üstünde; {_ve([q[0] + ' (' + f(q[1]) + ')' for q in u[:2]])} hâlâ tepesinde, o yüzden bu yükselişe henüz tam güvenmem." if a["okuma"]["kisa"] >= 0 or a["momentum"]["oy"] > 0 \
+        else f"Yalnız {_ve([q[0] for q in d])} ortalamanın üstünde; {_ve([q[0] + ' (' + f(q[1]) + ')' for q in u[:2]])} yukarıda bekliyor, baskı satıcıda."
+
+
+def _guc(a: dict) -> str:
+    """Momentum ile hacmi ve endeksi neden-sonuç içinde bağlar."""
+    mo, hc, g = a["momentum"]["oy"], a["hacim"]["oy"], a["goreli"]
+    al, sat = mo > .25, mo < -.25
+    hiz = {"hızlanıyor": "artıyor", "yavaşlıyor": "azalıyor"}.get(a["momentum"]["degisim"], "dengede")
+    if hc is None:
+        m = f"Hareketin gücü {'alıcıda' if al else 'satıcıda' if sat else 'ortada'}; hacim verisi yetersiz olduğu için bunu doğrulayamıyorum"
+    elif al and a["momentum"]["rsi"] < 50:                                         # hız iyileşiyor ama üstünlük hâlâ satıcıda: "güç alıcıda" denmez
+        m = "Satışın hızı kesiliyor ama alıcı üstünlüğü henüz almadı" + (", hacim de hâlâ satıcıdan yana" if hc < -.25 else ", hacim alıcıya dönmeye başlamış" if hc > .25 else "")
+    elif sat and a["momentum"]["rsi"] > 50:
+        m = "Yükselişin hızı kesiliyor ama satıcı da üstün değil" + (", hacim ise satış günlerinde artıyor" if hc < -.25 else ", hacim hâlâ alıcıdan yana" if hc > .25 else "")
+    elif al:
+        m = f"Güç alıcıda ve {hiz}" + (", hacim de arkasında, yani hareket boş değil" if hc > .25 else ", ama hacim satış günlerinde daha yüksek; arkasında kalabalık olmayan yükseliş kolay geri verilir" if hc < -.25 else ", ama hacim henüz net destek vermiyor")
+    elif sat:
+        m = f"Güç satıcıda ve {hiz}" + (", hacim de satışı doğruluyor" if hc < -.25 else "; buna karşın hacim alış günlerinde daha yüksek, düşüşte toplayan olabilir ama kimin aldığını bu veri göstermez" if hc > .25 else ", hacim ise iki tarafa da yakın")
+    else:
+        m = "Alıcı da satıcı da üstün değil" + (", hacim yavaş yavaş alıcıya dönüyor" if hc > .25 else ", hacim satıcıdan yana" if hc < -.25 else "")
+    if g["var"]:
+        k = g["fark"][60]
+        if abs(k) >= .05:
+            iyi = k > 0
+            ters = abs(mo) > .25 and iyi != (mo > 0)
+            m += f". {'Yine de üç' if ters else 'Üç'} aydır endeksten {y(abs(k), 0)} {'daha iyi' if iyi else 'geride'}; " + ("para bu hisseyi tercih etmiş" if iyi else "para başka yerde")
+    return m + "."
+
+
+def _yer(a: dict) -> str:
+    """Fiyatın hemen yanındaki bölge ve neden önemli olduğu."""
+    sv, at, fy = a["seviyeler"], a["okuma"]["atr"], a["fiyat"]
+    dr, ds = sv["direnc"][:1], sv["destek"][:1]
+    yakin = [b for b in dr + ds if b["atr_uzaklik"] <= 1]
+    if not yakin:
+        u = [f"üstte {bolge(dr[0])}" if dr else "", f"altta {bolge(ds[0])}" if ds else ""]
+        return f"Hemen yanında bir bölge yok; {_ve([q for q in u if q])} en yakın yerler, yani hareket alanı var."
+    b = min(yakin, key=lambda q: (q["yon"] < 0) if a["momentum"]["oy"] > 0 else (q["yon"] > 0))
+    ad = "dirence" if b["yon"] > 0 else "desteğe"
+    ger = f"son bir yılda {b['gelis']} kez gelmiş, {b['tepki']} kez belirgin dönmüş" if b["tepki"] else f"son bir yılda {b['gelis']} kez gelmiş ama belirgin dönüş olmamış" if b["gelis"] else "bir yıldır sınanmamış bir yer"
+    son = ("burayı kapanışla geçmeden acele etmem" if b["yon"] > 0 else "tutunursa alıcı burayı savunuyor derim") if b["tepki"] else ("bu yüzden tek başına bir engel sayılmaz" if b["yon"] > 0 else "bu yüzden buraya tek başına güvenmem")
+    return f"Şu an {bolge(b)} aralığındaki {ad} çok yakın: {ger}; {son}."
+
+
+def _senaryo(a: dict) -> list[str]:
+    b, k, sn = a["birincil"], a["ikincil"], a["senaryo"]
+    out = []
+    yk, asg = next((q for q in (b, k) if q and q["yon"] > 0), None), next((q for q in (b, k) if q and q["yon"] < 0), None)
+    if yk:
+        bas = a["fiyat"] if yk["tur"] == "calisan" else yk["tetik"]
+        yol = [bolge(z) for z in a["seviyeler"]["direnc"] if bas < z["alt"] and z["ust"] < yk["hedef"][0]] if yk["hedef"] else []
+        if yk["tur"] == "kirilim":
+            out.append(f"{'Asıl kapı' if b is yk else 'Fikrimi değiştirecek yer'} {f(yk['tetik'])}: üstünde hacimli bir günlük kapanış görürsem {f(yk['hedef'][0])} gündeme gelir" + (f", arada {yol[0]} var" if yol else "") + ".")
+        elif yk["tur"] == "cekilme":
+            out.append(f"Peşinden koşmam; {f(yk['tetik'])} civarına gelip orada alıcı bulursa ilk bakacağım yer {f(yk['hedef'][0])}, sözüm {f(yk['iptal'])} altında kapanışla biter.")
+        else:
+            out.append(f"Kuralın alım yeri çalıştı: ilk bakılacak yer {f(yk['hedef'][0])}" + (f" (önce {yol[0]} geçilmeli)" if yol else "") + f", {f(yk['iptal'])} altında kapanış olursa bu fikir biter.")
+    if asg:
+        ilk = f"{f(asg['tetik'])} altında kapanırsa " if out else f"İzlediğim yer {f(asg['tetik'])}: altında kapanırsa "
+        out.append(ilk + (f"{f(asg['hedef'][0])} civarına kadar yer açılır" if asg["hedef"] else "altta tutunacak belli bir yer göremiyorum") + _sec(a, "asagi", "; elinde olan için gözden geçirme yeri orasıdır.", "; elimde olsa orada yeniden düşünürdüm.", "; iyimser fikri orada bırakırım."))
+    return out
+
+
+def _yarin(a: dict) -> str:
+    dr, ds = a["seviyeler"]["direnc"][:1], a["seviyeler"]["destek"][:1]
+    if a["okuma"]["kisa"] >= 0 and dr:
+        return f"Sonraki seansta ilk bakacağım şey: {f(dr[0]['ust'])} üstünde kapanabiliyor mu?"
+    return f"Sonraki seansta ilk bakacağım şey: {f(ds[0]['alt'])} altına inmeden kapanabiliyor mu?" if ds else "Sonraki seansta ilk bakacağım şey: satış yavaşlıyor mu?"
+
+
+def anlat(a: dict) -> list[str]:
+    """Paragraflar. 1 dakikada okunur (yaklaşık 110-190 kelime)."""
+    if not a["gecerli"]:
+        return [yorum.kisa(a)]
+    c = a["x"]["Close"]
+    d, z = float(c.iloc[-1] / c.iloc[-2] - 1), zlib.crc32(f"{a['sembol']}{a['tarih']:%Y%m%d}".encode()) % 3
+    gun = f"{y(abs(d), 1)} {'artıda' if d > 0 else 'ekside'}" if abs(d) >= .001 else "yerinde"
+    gir = [f"{a['ad']} günü {f(a['fiyat'])} liradan, {gun} kapattı.", f"{a['ad']}: son kapanış {f(a['fiyat'])}, gün {gun}.", f"{a['ad']} tarafında kapanış {f(a['fiyat'])}, {gun}."][z]
+    dur = yorum._durum(a)
+    dur = dur[len(a["ad"]) + 1:] if dur.startswith(a["ad"] + " ") else dur
+    p1 = f"{gir} Hisse {dur} {_ortalama(a)}"
+    gn = a["genislik"]
+    pys = "" if not gn or gn["durum"] == "karışık" else _sec(a, "piyasa", " Piyasanın geneli de güçlü; bu hareketi kolaylaştırır.", " Borsanın geneli de destekliyor, rüzgâr arkadan.") if gn["durum"] == "geniş katılım" else _sec(a, "piyasa", " Piyasanın geneli zayıf; böyle ortamda iyi görünen hisse bile zorlanır.", " Borsanın geneli de zayıf, yani rüzgâr karşıdan esiyor.", " Unutmamak lazım: hisselerin çoğu şu an kendi ortalamasının altında, ortam zor.")
+    p2 = _guc(a) + pys + " " + _yer(a)
+    an, k = a["anlik"], a["karar"]
+    if k["karar"] == "UZAK DUR":
+        son = "Yeni alım için bakmam: hisse BIST 50 içinde en zayıf üçte birde." if k["neden"].startswith("hisse") else _sec(a, "uzak", "Ben bu tabloda yeni alım düşünmem; önce hissenin kendini göstermesi gerekir.", "Ana yön aşağıyken dipten almaya çalışmam; dönüşü görmek benim için daha ucuz.", "Ucuz görünmesi alım nedeni değil; yön dönmeden kenarda dururum.")
+    elif an and an["oran"] < 1:
+        son = f"Bugünkü fiyattan bakınca ilk dirence {y(an['kazanc'], 1)} yer, aşağıda ise {y(an['kayip'], 1)} risk var; bu yüzden ortadan alım bana cazip gelmiyor."
+    elif an and an["oran"] >= 1.5:
+        son = f"Bugünkü fiyattan ilk dirence {y(an['kazanc'], 1)} yer, aşağıda {y(an['kayip'], 1)} risk var; oran fena değil ama şart gelmeden işlem yok."
+    else:
+        son = "Şart gelmeden işlem yok; beklemek de bir karardır."
+    if k["etiket"] == "GÖZLEM":
+        son += " Bu kural geçmişte kazandırmadı, o yüzden al demiyorum, izliyorum."
+    return [p1, p2, " ".join(_senaryo(a)), f"{son} {_yarin(a)}"]
+
+
+def zincir(a: dict) -> list[dict]:
+    """Şartname bölüm 4'teki sırayla 13 adım: ne bulundu, karara ne yaptı. etki: '+', '-', '=' (nötr) ya da '!' (kararı belirledi)."""
+    if not a["gecerli"]:
+        return []
+    o, k, kn, vr, z, oy = a["okuma"], a["karar"], a["kanit"]["oylar"], a["veri"], a["zaman"], a["oynaklik"]
+    isr = lambda v: "=" if v is None or abs(v) < .25 else "+" if v > 0 else "-"
+    e = a["yapi"]["gunluk"]["son"]
+    dr, ds = (next((b for b in a["seviyeler"][q] if b["sinif"] >= 1), None) for q in ("direnc", "destek"))
+    lk, an, b, ge = a["likidite"], a["anlik"], a["birincil"], a["gecersizlik"]
+    yon = {1: "yukarı", 0: "kararsız", -1: "aşağı"}
+    cp = vr.get("capraz")
+    out = [("Veri kalitesi", f"{vr['kalite']}; {vr['gun']} kapanmış gün" + (f", günlük ve saatlik fiyat {cp['uyusan']}/{cp['gun']} günde uyuşuyor" if cp else ""), "-" if vr["kalite"] == "zayıf" else "="),
+           ("Piyasa rejimi", f"{a['rejim']['ad']}: {a['rejim']['neden']}", {1: "+", 0: "=", -1: "-"}[o["ana"]]),
+           ("Üst zaman dilimi", "aylık ve haftalık " + yon[z["ust"]], {1: "+", 0: "=", -1: "-"}[z["ust"]]),
+           ("Ana piyasa yapısı", f"haftalık {yon[a['yapi']['haftalik']['yon']]}, günlük {yon[a['yapi']['gunluk']['yon']]}" + (f"; son olay {YAPI_AD[e['tur']].split(':')[0]}, {yon[e['yon']]}" if e else ""), isr(kn.get("yapi"))),
+           ("Destek ve dirençler", " · ".join(q for q in (f"destek {bolge(ds)}" if ds else "", f"direnç {bolge(dr)}" if dr else "") if q) or "belirgin bölge yok", "="),
+           ("Trend", f"{a['trend']['guc']}, {a['trend']['hiz']}", isr(kn.get("trend"))),
+           ("Momentum", f"RSI {s(a['momentum']['rsi'], 0)}, {a['momentum']['degisim']}", isr(kn.get("momentum"))),
+           ("Hacim", "veri yetersiz" if kn.get("hacim") is None else "alıcıdan yana" if kn["hacim"] >= .25 else "satıcıdan yana" if kn["hacim"] <= -.25 else "iki tarafa yakın", isr(kn.get("hacim"))),
+           ("Likidite", f"üstte {len(lk['ust'])}, altta {len(lk['alt'])} olası emir yeri; karara girmez", "="),
+           ("Oynaklık", f"günlük olağan oynama {y(oy['atr_yuzde'], 1)}" + (", sıkışma var" if oy["sikisma"] else ", olağan dışı" if oy["anormal"] else ""), "="),
+           ("Risk ve getiri", f"bugünkü fiyattan 1 lira riske {s(an['oran'])} lira" if an else "ölçülemedi", "=" if not an else "+" if an["oran"] >= 1.5 else "-"),
+           ("İşlem senaryosu", f"{b['ad'].lower()}: {b['kosul']}" if b else "yok", "="),
+           ("Geçersizlik koşulu", f"{f(ge['fiyat'])} {'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanış" if ge else "belirlenemedi", "=")]
+    r = [dict(ad=x_, bulgu=y_, etki=z_) for x_, y_, z_ in out]
+    r.append(dict(ad="Karar", bulgu=f"{k['etiket']}: {k['neden']}", etki="!"))
+    return r

@@ -1,0 +1,401 @@
+{
+ "S20": {
+  "ad": "20 günlük ortalama",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.2968526466380544,
+    "sahte": 0.29605263157894735,
+    "n": 6990
+   },
+   "dogrulama": {
+    "gercek": 0.2850997262416895,
+    "sahte": 0.28483685220729366,
+    "n": 2557
+   },
+   "son_sinav": {
+    "gercek": 0.29010806317539484,
+    "sahte": 0.28534258456201217,
+    "n": 1203
+   }
+  },
+  "gecti": false
+ },
+ "S50": {
+  "ad": "50 günlük ortalama",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.2943269420834157,
+    "sahte": 0.2976260545418874,
+    "n": 5059
+   },
+   "dogrulama": {
+    "gercek": 0.28304991771804716,
+    "sahte": 0.2844638949671772,
+    "n": 1823
+   },
+   "son_sinav": {
+    "gercek": 0.23086124401913877,
+    "sahte": 0.24969400244798043,
+    "n": 836
+   }
+  },
+  "gecti": false
+ },
+ "S100": {
+  "ad": "100 günlük ortalama",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.271927334657962,
+    "sahte": 0.28087649402390436,
+    "n": 3523
+   },
+   "dogrulama": {
+    "gercek": 0.28239845261121854,
+    "sahte": 0.29464861379755,
+    "n": 1551
+   },
+   "son_sinav": {
+    "gercek": 0.25412541254125415,
+    "sahte": 0.2739059967585089,
+    "n": 606
+   }
+  },
+  "gecti": false
+ },
+ "S200": {
+  "ad": "200 günlük ortalama",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.26344328965205605,
+    "sahte": 0.2627118644067797,
+    "n": 2213
+   },
+   "dogrulama": {
+    "gercek": 0.2612931798051373,
+    "sahte": 0.2579185520361991,
+    "n": 1129
+   },
+   "son_sinav": {
+    "gercek": 0.2883817427385892,
+    "sahte": 0.2577962577962578,
+    "n": 482
+   }
+  },
+  "gecti": false
+ },
+ "K21": {
+  "ad": "Kaufman 21",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.3130795847750865,
+    "sahte": 0.3089521165857044,
+    "n": 7225
+   },
+   "dogrulama": {
+    "gercek": 0.2839506172839506,
+    "sahte": 0.2935323383084577,
+    "n": 2592
+   },
+   "son_sinav": {
+    "gercek": 0.26929530201342283,
+    "sahte": 0.2916321458160729,
+    "n": 1192
+   }
+  },
+  "gecti": false
+ },
+ "BBU": {
+  "ad": "Bollinger üst bandı",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.29068838843635203,
+    "sahte": 0.2889865076874804,
+    "n": 6261
+   },
+   "dogrulama": {
+    "gercek": 0.2850194552529183,
+    "sahte": 0.2985002418964683,
+    "n": 2056
+   },
+   "son_sinav": {
+    "gercek": 0.22850924918389554,
+    "sahte": 0.267741935483871,
+    "n": 919
+   }
+  },
+  "gecti": false
+ },
+ "BBL": {
+  "ad": "Bollinger alt bandı",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.26919758412424505,
+    "sahte": 0.2805816937553465,
+    "n": 4636
+   },
+   "dogrulama": {
+    "gercek": 0.23939732142857142,
+    "sahte": 0.2581536760641238,
+    "n": 1792
+   },
+   "son_sinav": {
+    "gercek": 0.2576966932725199,
+    "sahte": 0.24549549549549549,
+    "n": 877
+   }
+  },
+  "gecti": false
+ },
+ "DONUS": {
+  "ad": "büyük dönüş (5 mum)",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.28581900197349874,
+    "sahte": 0.2873842331149763,
+    "n": 17735
+   },
+   "dogrulama": {
+    "gercek": 0.2881154246616094,
+    "sahte": 0.2817448461308635,
+    "n": 6723
+   },
+   "son_sinav": {
+    "gercek": 0.2741065407956844,
+    "sahte": 0.26653102746693796,
+    "n": 2966
+   }
+  },
+  "gecti": false
+ },
+ "ARA": {
+  "ad": "ara dönüş (2 mum)",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.2900519592985495,
+    "sahte": 0.29082214856273436,
+    "n": 18476
+   },
+   "dogrulama": {
+    "gercek": 0.29011534530588406,
+    "sahte": 0.2787604151439848,
+    "n": 6849
+   },
+   "son_sinav": {
+    "gercek": 0.28492527615334634,
+    "sahte": 0.272158154859967,
+    "n": 3078
+   }
+  },
+  "gecti": false
+ },
+ "HAFTA": {
+  "ad": "haftalık dönüş",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.29055245890072673,
+    "sahte": 0.28437389770723104,
+    "n": 14173
+   },
+   "dogrulama": {
+    "gercek": 0.2922042522260585,
+    "sahte": 0.28297405918889296,
+    "n": 5503
+   },
+   "son_sinav": {
+    "gercek": 0.28029710711493355,
+    "sahte": 0.27993655828707376,
+    "n": 2558
+   }
+  },
+  "gecti": false
+ },
+ "POC": {
+  "ad": "en çok işlem gören fiyat",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.2810975609756098,
+    "sahte": 0.29063738944800244,
+    "n": 3280
+   },
+   "dogrulama": {
+    "gercek": 0.280231716147719,
+    "sahte": 0.2451564828614009,
+    "n": 1381
+   },
+   "son_sinav": {
+    "gercek": 0.30155979202772965,
+    "sahte": 0.28620689655172415,
+    "n": 577
+   }
+  },
+  "gecti": false
+ },
+ "YIGIN": {
+  "ad": "hacim yığılması",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.29133984312469985,
+    "sahte": 0.288974606235937,
+    "n": 6247
+   },
+   "dogrulama": {
+    "gercek": 0.30920245398773005,
+    "sahte": 0.29380603096984514,
+    "n": 2445
+   },
+   "son_sinav": {
+    "gercek": 0.2849056603773585,
+    "sahte": 0.289272030651341,
+    "n": 1060
+   }
+  },
+  "gecti": false
+ },
+ "YIL": {
+  "ad": "bir yılın zirvesi / dibi",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.2703932401689958,
+    "sahte": 0.2842948717948718,
+    "n": 3077
+   },
+   "dogrulama": {
+    "gercek": 0.29524772497472196,
+    "sahte": 0.30608175473579263,
+    "n": 989
+   },
+   "son_sinav": {
+    "gercek": 0.2363013698630137,
+    "sahte": 0.2542087542087542,
+    "n": 584
+   }
+  },
+  "gecti": false
+ },
+ "TREND": {
+  "ad": "trend çizgisi",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.2685091789388743,
+    "sahte": 0.2879653338585779,
+    "n": 4957
+   },
+   "dogrulama": {
+    "gercek": 0.2648528595224875,
+    "sahte": 0.2668148971650917,
+    "n": 1801
+   },
+   "son_sinav": {
+    "gercek": 0.2572145545796738,
+    "sahte": 0.2829028290282903,
+    "n": 797
+   }
+  },
+  "gecti": false
+ },
+ "GUN": {
+  "ad": "son günün en yükseği / düşüğü",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.2881415186687177,
+    "sahte": 0.28961020751542343,
+    "n": 14302
+   },
+   "dogrulama": {
+    "gercek": 0.27351436442345534,
+    "sahte": 0.28218210361067503,
+    "n": 5082
+   },
+   "son_sinav": {
+    "gercek": 0.2768966995285041,
+    "sahte": 0.2907470288624788,
+    "n": 2333
+   }
+  },
+  "gecti": false
+ },
+ "GHAFTA": {
+  "ad": "geçen haftanın en yükseği / düşüğü",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.28266566828903034,
+    "sahte": 0.2946162998215348,
+    "n": 13355
+   },
+   "dogrulama": {
+    "gercek": 0.2849372384937239,
+    "sahte": 0.27902621722846443,
+    "n": 4780
+   },
+   "son_sinav": {
+    "gercek": 0.2598870056497175,
+    "sahte": 0.263986013986014,
+    "n": 2301
+   }
+  },
+  "gecti": false
+ },
+ "GAY": {
+  "ad": "geçen ayın en yükseği / düşüğü",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.2828690281104248,
+    "sahte": 0.2922961668123361,
+    "n": 7933
+   },
+   "dogrulama": {
+    "gercek": 0.2815755208333333,
+    "sahte": 0.28476380572188953,
+    "n": 3072
+   },
+   "son_sinav": {
+    "gercek": 0.27485795454545453,
+    "sahte": 0.2739036664270309,
+    "n": 1408
+   }
+  },
+  "gecti": false
+ },
+ "YUVARLAK": {
+  "ad": "yuvarlak sayı",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.29108801618688496,
+    "sahte": 0.2999264435454211,
+    "n": 10873
+   },
+   "dogrulama": {
+    "gercek": 0.29151193633952255,
+    "sahte": 0.2879356568364611,
+    "n": 3770
+   },
+   "son_sinav": {
+    "gercek": 0.2884124553343543,
+    "sahte": 0.2674477840040754,
+    "n": 1959
+   }
+  },
+  "gecti": false
+ },
+ "GERI": {
+  "ad": "geri alma oranı (%38 / 50 / 62)",
+  "donem": {
+   "gelistirme": {
+    "gercek": 0.29719145127000113,
+    "sahte": 0.2861317149921331,
+    "n": 8937
+   },
+   "dogrulama": {
+    "gercek": 0.29595991230817414,
+    "sahte": 0.2903840050777531,
+    "n": 3193
+   },
+   "son_sinav": {
+    "gercek": 0.26874115983026875,
+    "sahte": 0.28735632183908044,
+    "n": 1414
+   }
+  },
+  "gecti": false
+ }
+}

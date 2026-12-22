@@ -67,6 +67,17 @@ def _celiskiler(a: dict) -> list[str]:
     return out
 
 
+def _ayrim(a: dict) -> str | None:
+    """Kısa dilim günlükle ters gidiyorsa: düzeltme mi, bozulma mı? Ölçü günlük yapıyı bozan fiyattır."""
+    z, g = a["zaman"], a["yapi"]["gunluk"]
+    if not z["alt"] or not g["yon"] or z["alt"] == g["yon"] or not g["bozan"]:
+        return None
+    b, f = veri_motoru.adima_yuvarla(g["bozan"], -g["yon"]), a["fiyat"]
+    if g["yon"] > 0:
+        return f"Saatlik düşüş şimdilik günlük yükselişin içinde bir düzeltme: günlük yapı {F(b)} altında kapanışla bozulur." if f > b else f"Saatlik düşüş artık düzeltme değil: fiyat günlük yapıyı bozan {F(b)} seviyesinin altında."
+    return f"Saatlik yükseliş şimdilik günlük düşüşün içinde bir tepki: günlük yapı {F(b)} üstünde kapanışla döner." if f < b else f"Saatlik yükseliş tepkiden fazlası olabilir: fiyat günlük düşüş yapısını bozan {F(b)} seviyesinin üstünde."
+
+
 def _islem(x: pd.DataFrame, fiyat: float, bist: bool, sembol: str) -> dict:
     """İşlem yapılabilirlik: ertesi günün fiyat sınırları, günlük işlem tutarı ve tavan/taban kilidi. Karara girmez, uyarır."""
     ciro = float((x["Close"] * x["Volume"]).tail(20).median())
@@ -86,7 +97,8 @@ def _anlik(a: dict) -> dict | None:
     dr, asg, f = next((b for b in a["seviyeler"]["direnc"] if b["sinif"] >= 1), None), a["senaryo"]["asagi"], a["fiyat"]
     if not dr or not asg or asg["kayip"] >= f:
         return None
-    return dict(kazanc=dr["alt"] / f - 1, kayip=1 - asg["kayip"] / f, hedef=dr["alt"], stop=asg["kayip"], oran=max(0.0, dr["alt"] - f) / (f - asg["kayip"]))
+    st = asg["ara"]["alt"] if asg["ara"] else asg["kayip"]                        # ilk uyarı yeri: uzak desteğe kadar beklemek riski büyütür
+    return dict(kazanc=dr["alt"] / f - 1, kayip=1 - st / f, hedef=dr["alt"], stop=st, oran=max(0.0, dr["alt"] - f) / (f - st))
 
 
 def _senaryolar(a: dict) -> dict:
@@ -207,7 +219,7 @@ def _etiketle(k: dict) -> dict:
 
 
 def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd.DataFrame | None = None, puanlar: dict | None = None, sembol: str = "", ad: str | None = None,
-           sektor_kapanis: dict | None = None, genislik: dict | None = None, sermaye: float = 100_000.0, simdi: datetime | None = None, bist: bool = True) -> dict:
+           sektor_kapanis: dict | None = None, sektor_endeks: tuple | None = None, genislik: dict | None = None, sermaye: float = 100_000.0, simdi: datetime | None = None, bist: bool = True) -> dict:
     """gunluk: OHLCV (bölünme düzeltilmiş). puanlar: {guc, kazanc, deger} 0-100. Yetersiz veride 'karar': VERİ YETERSİZ."""
     simdi = simdi or veri_motoru.simdi_tr()
     x, vr = veri_motoru.dogrula(gunluk, simdi, bist)
@@ -238,8 +250,12 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["rejim"] = rejim.belirle(o["ana"], o["kisa"], a["trend"], a["yapi"], a["oynaklik"])
     a["momentum"] = gucler.momentum(x, o["ana"])
     a["hacim"] = gucler.hacim(x, vr["hacim_var"])
-    a["goreli"] = _guvenli("Göreli güç", ht, lambda: gucler.goreli(x, e, sektor_kapanis), dict(oy=None, var=False))
+    a["goreli"] = _guvenli("Göreli güç", ht, lambda: gucler.goreli(x, e, sektor_kapanis, sektor_endeks), dict(oy=None, var=False))
     a["zaman"] = zaman.oku(x, saatlik)
+    a["zaman"]["ayrim"] = _ayrim(a)
+    vr["capraz"] = _guvenli("Veri karşılaştırması", ht, lambda: veri_motoru.capraz(x, saatlik), None)
+    if vr["capraz"] and vr["capraz"]["gun"] - vr["capraz"]["uyusan"] > 2:
+        vr["notlar"].append("Günlük ve saatlik fiyatlar " + ", ".join(vr["capraz"]["kotu"][:3]) + " günlerinde uyuşmuyor; o günlerin seviyelerine temkinli bak.")
     a["profil"] = _guvenli("Hacim profili", ht, lambda: bolgeler.profil(x, saatlik=saatlik), None) if vr["hacim_var"] else None
     dip = x["Low"].tail(250).idxmin()
     a["vwap"] = _guvenli("Çapalı VWAP", ht, lambda: bolgeler.capali_vwap(x, dip), None) if vr["hacim_var"] else None

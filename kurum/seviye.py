@@ -38,7 +38,10 @@ def _dokunus(x: pd.DataFrame, alt: float, ust: float, a: float) -> dict:
             tut += 1
             yukari, asagi = yukari + ustten, asagi + (not ustten)
     ort = v.mean()
-    return dict(gelis=n, tepki=tut, son=son, rol_degisti=bool(yukari and asagi), kalma=int(((c >= alt) & (c <= ust)).sum()), hacim=float(v[ic].mean() / ort) if ic.any() and ort > 0 else None)
+    igne = int((((h > ust) & (c < alt)) | ((l < alt) & (c > ust))).sum())                  # iğne aştı, kapanış geri döndü
+    yan = np.where(c > ust, 1, np.where(c < alt, -1, 0))
+    yan = yan[yan != 0]
+    return dict(igne=igne, kirildi=int((np.diff(yan) != 0).sum()), gelis=n, tepki=tut, son=son, rol_degisti=bool(yukari and asagi), kalma=int(((c >= alt) & (c <= ust)).sum()), hacim=float(v[ic].mean() / ort) if ic.any() and ort > 0 else None)
 
 
 def kart(x: pd.DataFrame, i: int, b: dict, yn: int, haftalik: list[float], prof: dict | None, yuvarla: bool = True) -> dict:
@@ -62,14 +65,35 @@ def kart(x: pd.DataFrame, i: int, b: dict, yn: int, haftalik: list[float], prof:
     if yuvarla and yn < 0 and us > c:
         us = adima_yuvarla(b["ust"], -1)
     al, us = min(al, us), max(al, us)
-    return dict(alt=al, ust=us, merkez=(al + us) / 2, yon=yn, uzaklik=yakin / c - 1, atr_uzaklik=abs(yakin - c) / a, puan=b["puan"], sinif=s, guc=GUC[s], neden=list(dict.fromkeys(neden)), haftalik=hft, **d,
+    return dict(alt=al, ust=us, merkez=(al + us) / 2, yon=yn, uzaklik=yakin / c - 1, atr_uzaklik=abs(yakin - c) / a, puan=b["puan"], sinif=s, guc=GUC[s], eski=bool(b.get("eski")), neden=list(dict.fromkeys(neden)), haftalik=hft, **d,
                 gecerli="taze" if d["son"] is not None and (x.index[i] - d["son"]).days <= 90 else "eski" if d["son"] is not None else "henüz sınanmadı")
+
+
+def eski_seviyeler(x: pd.DataFrame, i: int, yn: int, sinir: float, adet: int) -> list[dict]:
+    """Bir yıllık pencerede o yanda yer kalmadıysa (yeni dip ya da zirve) daha eski haftalık dönüşler. Yalnız harita: puanı ara seviye kadardır, plan kurulmaz."""
+    w = haftalik_veri(x.iloc[:max(0, i - T.PENCERE) + 1][["Open", "High", "Low", "Close", "Volume"]])
+    a, v = float(x["ATR"].iloc[i]), []
+    for s, y in ((w["High"], 1), (w["Low"], -1)):
+        q = s * y
+        v += s[(q == q.rolling(5, center=True).max())].tolist()
+    v = sorted((z for z in v if yn * (z - sinir) > .5 * a), key=lambda z: yn * z)
+    out: list[dict] = []
+    while v and len(out) < adet:
+        g = [z for z in v if yn * (z - v[0]) <= T.BOLGE_ATR * a]
+        if len(g) >= 2:                                                           # tek seferlik uç değil, en az iki dönüş
+            out.append(dict(alt=min(g), ust=max(g), puan=T.ESIK[T.SURUM][0], donus=len(g), eski=True, neden=[f"bir yıldan eski {len(g)} haftalık dönüş"]))
+        v = [z for z in v if z not in g]
+    return out
 
 
 def harita(x: pd.DataFrame, i: int | None = None, prof: dict | None = None, yuvarla: bool = True) -> dict:
     """Bütün destek ve dirençler, yakından uzağa; her yanda en çok 5."""
     i = len(x) - 1 if i is None else i
     dr, ds, _ = T.seviyeler(x, i, T.ESIK[T.SURUM][0])
+    c, a = float(x["Close"].iloc[i]), float(x["ATR"].iloc[i])
+    for bs, yn in ((dr, 1), (ds, -1)):
+        if len(bs) < 2:
+            bs += eski_seviyeler(x, i, yn, (bs[-1]["ust" if yn > 0 else "alt"] if bs else c), 2 - len(bs))
     w = haftalik_veri(x.iloc[:i + 1][["Open", "High", "Low", "Close", "Volume"]]).tail(104)
     hz = []
     for v, y in ((w["High"], 1), (w["Low"], -1)):

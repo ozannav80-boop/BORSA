@@ -56,6 +56,13 @@ def guc_ise_yarar() -> bool:
     return bool(sonuc().get("t5", {}).get("guclu_daha_cok_doner"))
 
 
+@lru_cache(maxsize=1)
+def kaynaklar() -> dict:
+    """Hangi seviye kaynağı sahte çizgiden iyi (olcum/kaynak_testi.py, PLAN.md 51)."""
+    f = DOSYA.with_name("kaynak.json")
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
 def seviye_rastgeleden_iyi() -> bool:
     """T8c: gerçek bölge, aynı uzaklıktaki sahte bölgeden belirgin daha çok mu döndü."""
     return bool(sonuc().get("t8c", {}).get("gecti"))

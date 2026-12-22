@@ -47,6 +47,18 @@ def fiyat_sinirlari(kapanis: float) -> tuple[float, float]:
     return adima_yuvarla(kapanis * (1 - FIYAT_SINIRI), 1), adima_yuvarla(kapanis * (1 + FIYAT_SINIRI), -1)
 
 
+def capraz(x: pd.DataFrame, saatlik: pd.DataFrame | None, gun: int = 20) -> dict | None:
+    """Son günlerin günlük mumu, aynı günün 60 dakikalık mumlarından kurulanla uyuşuyor mu? İki akış da Yahoo'dandır: bağımsız ikinci kaynak değildir."""
+    if saatlik is None or not len(saatlik):
+        return None
+    g = saatlik.groupby(saatlik.index.normalize()).agg({"High": "max", "Low": "min", "Close": "last"})
+    o = x[["High", "Low", "Close"]].join(g, rsuffix="_s", how="inner").tail(gun)
+    if len(o) < 5:
+        return None
+    f = pd.concat([(o[k + "_s"] / o[k] - 1).abs() for k in ("High", "Low", "Close")], axis=1).max(axis=1)
+    return dict(gun=len(o), uyusan=int((f <= .015).sum()), kotu=[f"{t:%d.%m.%Y}" for t in f.index[f > .015]])
+
+
 def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = True) -> tuple[pd.DataFrame, VeriRaporu]:
     """Dönüş: (yalnız kapanmış ve geçerli mumlar, rapor). Hatalı satır düzeltilmez, atılır ve yazılır."""
     simdi = simdi or simdi_tr()
