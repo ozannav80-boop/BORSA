@@ -1671,6 +1671,20 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Sonuç (22.12.2026): HİÇBİRİ GEÇMEDİ** (101 hisse). UZAK DUR +0,09 / −0,56 / +0,47 (bütün hisseler −0,02 / −0,29 / +0,06). ABD ekranında "sınandı, tutmadı" yazılır, etiket GÖZLEM kalır.
 
 
+54. **Yakın geri çekilme planı (T12)** (ön kayıt 22.12.2026, sonuç görülmeden; `olcum/yakin_cekilme_testi.py` → RAPOR_44). Kullanıcı isteği: "bu planlamayı hallet".
+    Neden: TUPRS 351 iken motorun geri çekilme planı 320,25'te (%9 aşağıda); arada 336,25–343 ara desteği var ama plan yalnız orta ve güçlü bölgeye kuruluyor.
+    Ölçülmüş olan (RAPOR_39/40) orta ve güçlü bölgelerdi; ara (zayıf) bölgeye kurulan plan ölçülmedi.
+    - **Plan (t−1 kapanışında, `teknik.yakin_cekilme`):** fiyatın 0,5–2 ATR altındaki ilk destek bölgesi; bölge ara sınıftaysa (orta/güçlüyse asıl plan zaten oradadır) ve fiyatla
+      arasında orta/güçlü bölge yoksa. Giriş bölgenin üstü, stop asıl planla aynı formül (alt − 0,4 ATR, girişten 1–2 ATR), hedefler yalnız orta/güçlü dirençler, aynı sınırlarla.
+      Yoldaki ara dirençler hedef sayılmaz, metinde yazılır.
+    - **Tetik (t günü):** gün içi en düşük ≤ giriş < kapanış ve kapanış > açılış. **Kapı** AL kuralıyla aynı: ana yön yukarı, güç ≥ 67, aşırı uzama yok, RSI < 75, kazanç/risk ≥ 1,5.
+    - **İşlem:** ertesi açılış, yarısı ilk yarısı ikinci hedefte, stop, en çok 20 gün, masraf dahil. Evren, dönemler ve kontrol (aynı hisse ve dönemden rastgele gün, aynı uzaklıklar) T3 ile aynı.
+    - **Geçer ancak** üç dönemde de n ≥ 30, ortalama R > 0 ve kontrolden en az 0,10 R iyiyse (T3 ile aynı şart). n yetmezse "karar verilemez".
+      Güç kapısı olmadan sonuç yalnız tarif için yazılır, şarta girmez.
+    - **Sonra:** plan her durumda ekranda **gözlem** kartı olur, geçmiş sonucu kartta yazar. Karar kuralı (`karar.karar`), canlı defter ve asıl planlar DEĞİŞMEZ; geçse bile AL yazmaz.
+      Uzaklık, stop ve hedef sınırları sonuçtan sonra oynatılmaz.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
