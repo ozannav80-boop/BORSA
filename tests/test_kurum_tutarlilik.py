@@ -487,3 +487,18 @@ def test_bilinmeyen_guc_zayif_sayilmaz():
             assert "üçte birde değil" not in " ".join(k["eksik"]) and "göreli gücü hesaplanmadı" in k["eksik"][-1]
         assert k["karar"] != "AL"
     assert n
+
+
+def test_seans_ici_gecis_cumlesi():
+    from datetime import date
+
+    from kurum import anlik
+    from kurum.bicim import f
+    a = coz(seri("dusen", tohum=2))
+    b = a["birincil"]
+    assert b["yon"] < 0
+    c = dict(gun=date(2026, 12, 22), saat="11:00", Close=round(b["tetik"] * .998, 2))
+    t = anlik.cumle(a, c)
+    assert "gün içinde geçti" in t and "günlük kapanışla tamamlanır" in t and ("sonraki destek" in t or "destek yok" in t or b["hedef"][0] >= c["Close"])
+    assert anlik.cumle({**a, "birincil": {**b, "hedef": []}}, c).endswith("Altında kayıtlı yakın bir destek yok.")
+    assert f(b["tetik"]) in t and anlik.cumle(a, {**c, "gun": a["tarih"].date()}) is None

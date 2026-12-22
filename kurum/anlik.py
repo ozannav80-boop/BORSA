@@ -22,5 +22,5 @@ def cumle(a: dict, c: dict | None) -> str | None:
         if b["tur"] not in ("kirilim", "asagi") and iptal:
             m.append(f"Fiyat iptal seviyesinin ({f(b['iptal'])}) {'altında' if b['iptal_yon'] < 0 else 'üstünde'}; gün böyle kapanırsa senaryo biter.")
         elif gecti:
-            m.append(f"Fiyat {f(b['tetik'])} seviyesini gün içinde geçti; koşul ancak günlük kapanışla tamamlanır.")
+            m.append(f"Fiyat {f(b['tetik'])} seviyesini gün içinde geçti; koşul ancak günlük kapanışla tamamlanır" + (f". Gün böyle kapanırsa {'bakılacak yer' if b['yon'] > 0 else 'sonraki destek'} {f(b['hedef'][0])}." if b["hedef"] and (b["hedef"][0] - p) * b["yon"] > 0 else ". Altında kayıtlı yakın bir destek yok." if b["yon"] < 0 and not b["hedef"] else "."))
     return " ".join(m)

@@ -285,3 +285,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: 50/50 aynı karar; yeni test; bütün testler geçti.
 - Sonraki 1 adım: D1 öncesi: bellek ve DURUM güncelle, öğle ve öğleden sonra canlı ekranı yeniden denetle.
 - Durum: CONTINUE
+
+### Tur 40 (11:01)
+- Yapılan iş: Seans içinde seviyesini geçen hisselerde (DOAS, ULKER) canlı cümle okundu; artık 'gün böyle kapanırsa sonraki destek' ya da 'altında yakın destek yok' da diyor. Yahoo veri tuzakları belleğe yazıldı.
+- Test/hata durumu: Yeni test; bütün testler geçti.
+- Sonraki 1 adım: Öğleden sonra canlı ekranı yeniden denetle, sonra D1.
+- Durum: CONTINUE
