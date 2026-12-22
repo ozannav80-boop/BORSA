@@ -1614,6 +1614,20 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       Tarifler AL kuralını düzeltmedi; kural 9 yılın 3'ünde kontrolden iyi. Ayar alınmadı.
 
 
+50. **KURUM seviye motoru v2** (ön kayıt 22.12.2026, sonuç görülmeden; `kurum/teknik.py` SURUM=2, `olcum/kurum_v2.py`). Çıkış yeri: kullanıcı TUPRS'ta 350
+    civarındaki ara direncin görülmediğini söyledi; yani fikir tek bir güncel grafikten doğdu, bu yüzden bütün evrende sınanır.
+    - **Değişen:** (1) iki yanında 2 mum olan ara dönüşler, büyük dönüşün yarı ağırlığıyla sayılır; (2) son 120 günün yaklaşık hacim profilinden en yoğun
+      fiyat (1,0) ve yığılma tepeleri (0,75) sayılır; (3) iki bölge arası en az boşluk 0,75 yerine 0,35 ATR.
+    - **Eşikler sonuca bakılmadan seçildi:** geliştirmede günlük orta ve güçlü bölge sayısı v1 ile aynı kalacak biçimde orta 2,3, güçlü 4,1; gösterilen
+      zayıf bölge eşiği 0,75 (sayı 1,5 katına çıkar).
+    - **T8a** dönme/kırma payı: geliştirmede öğrenilen tablo, doğrulama ve son sınavda ortalama sapma ≤ 5 puan. Geçmezse ekranda yüzde yazılmaz.
+    - **T8b** güçlü bölge zayıftan her üç dönemde en az 3 puan daha çok döner. Geçmezse "güçlü yazması tutacağı anlamına gelmez" notu kalır.
+    - **T8c** sahte seviye: aynı hissenin aynı dönemdeki başka bir gününün bölge uzaklıkları bugüne konur. Gerçek bölge her üç dönemde sahteden en az 2 puan
+      daha çok döner. Geçmezse "seviyeler rastgele yerden iyi değil" açıkça yazılır.
+    - **T8d** AL kuralı ve UZAK DUR: madde 47 T3 şartları aynen. AL geçse bile canlı defter ve kullanıcı onayı olmadan ekranda AL yazmaz. T4 şartı aynen.
+    - **Ekran:** v2 harita olarak her durumda gösterilir (kullanıcı isteği); yukarıdaki sonuçlar yanında yazılır. Canlı defterin sürümü "kurum-v2" olur
+      (v1 ile hiç satır yazılmadı). Ağırlık ve eşik oynatılmaz.
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
