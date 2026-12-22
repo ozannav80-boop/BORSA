@@ -92,8 +92,8 @@ def bolumler(a: dict) -> list[dict]:
             out.append(dict(baslik=b, metin=t))
 
     r, nm, fm = _v("roe", a), _v("net_marj", a), _v("favok_marj", a)
-    ekle("Para kazanma gücü", [r["deger"] is not None and r["deger"] > .8 and "Aşağıdaki oran, şirketin özkaynağı kârına göre çok küçük olduğu için bu kadar yüksek; asıl kârlılık için satıştan kalan paya bak.",
-                               r["deger"] is not None and f"Ortakların 100 lirasıyla yılda {s(100 * r['deger'], 0)} lira {'kâr ediyor' if r['deger'] > 0 else 'sonuç üretiyor, yani zarar ediyor'}" + (f"; emsalde {s(100 * r['emsal'], 0)} lira." if r["emsal"] is not None else "."),
+    ekle("Para kazanma gücü", [r["deger"] is not None and f"Ortakların 100 lirasıyla yılda {s(100 * r['deger'], 0)} lira {'kâr ediyor' if r['deger'] > 0 else 'sonuç üretiyor, yani zarar ediyor'}" + (f"; emsalde {s(100 * r['emsal'], 0)} lira." if r["emsal"] is not None else "."),
+                               r["deger"] is not None and r["deger"] > .8 and "Bu oran, şirketin özkaynağı kârına göre çok küçük olduğu için bu kadar yüksek; asıl kârlılık için satıştan kalan paya bak.",
                                nm["deger"] is not None and (f"Son 12 ayda satışının {y(nm['deger'], 1)} kadarı net kâr olarak kaldı." if nm["deger"] >= 0 else f"Son 12 ayda satışının {y(-nm['deger'], 1)} kadarı büyüklüğünde zarar yazdı."),
                                fm["deger"] is not None and fm["emsal"] is not None and f"Ana işinin kârlılığı (FAVÖK marjı) {y(fm['deger'], 1)}, emsalde {y(fm['emsal'], 1)}.",
                                "Yüksek enflasyonda kârlılık rakamları olduğundan yüksek görünebilir; bu yüzden emsalle karşılaştırmak daha doğru." if r["deger"] is not None and a["pazar"] == "bist" else ""])
