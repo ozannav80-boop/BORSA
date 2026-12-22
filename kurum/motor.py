@@ -216,6 +216,9 @@ def _gecersizlik(a: dict) -> dict | None:
         if h["yon"] > 0 and h["bozan"] and h["bozan"] < f:
             ad.append(h["bozan"])
         ad = [z for z in ad if z >= .75 * f]
+        asg = a["senaryo"]["asagi"]
+        if ad and asg and max(ad) == asg["bolge"]["alt"]:                        # aynı desteğin "kaybedildi" fiyatı neyse görüş de orada değişir
+            return dict(fiyat=min(asg["kayip"], veri_motoru.adima_yuvarla(max(ad), -1)), yon=-1)
         return dict(fiyat=veri_motoru.adima_yuvarla(max(ad), -1), yon=-1) if ad else None
     s200 = o["ort"]["S200"]
     ad = [b["ust"] for b in sv["direnc"] if b["sinif"] == 2]

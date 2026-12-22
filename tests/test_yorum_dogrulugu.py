@@ -110,3 +110,32 @@ def test_kisa_ve_uzun_yorum_ayni_seyi_soyler(analizler):
             assert "desteğe çok yakın" not in u, s
         assert not ("Daha rahat alım yeri" in k and "kazanç yeri dar" in u), s
     assert n["gorus"] >= 3 and n["yer"] >= 3, n
+
+
+def test_bolumler_birbirini_yalanlamaz(analizler):
+    """22.12.2026 okumasında bulunan çelişkiler: hacim iki yerde iki yön, 'risk' ve 'görüş' için iki ayrı fiyat, bir yerde 'alçalıyor' ötekinde 'kararsız'."""
+    n = dict(hacim=0, risk=0)
+    for s, x, _, a, _ in analizler:
+        b = {q["baslik"]: q["metin"] for q in yorum.ayrinti(a)}
+        k, u, c, z = yorum.kisa(a), " ".join(anlatim.anlat(a)), dict(sorular.cevaplar(a)), {q["ad"]: q["bulgu"] for q in anlatim.zincir(a)}
+        hm = b.get("Hacim değerlendirmesi", "")
+        if z["Hacim"] == "satıcıdan yana":
+            n["hacim"] += 1
+            assert ("satıcıdan yana" in hm or "satış daha istekli" in hm) and "yön söylemiyor" not in hm, s
+        if z["Hacim"] == "alıcıdan yana":
+            n["hacim"] += 1
+            assert ("alıcıdan yana" in hm or "arkasında alıcı var" in hm) and "yön söylemiyor" not in hm, s
+        if z["Hacim"] == "iki tarafa yakın":
+            assert "yön söylemiyor" in hm, s
+        d = x["Close"].diff().tail(20)
+        r = x["Volume"].tail(20)[d > 0].mean() / x["Volume"].tail(20)[d < 0].mean()
+        for m in (k, u):
+            assert not re.search(r"acim (de |ise )?satış günlerinde daha yüksek", m) or r < .87, (s, r)
+            assert not re.search(r"acim (de |ise )?alış günlerinde daha yüksek", m) or r > 1.15, (s, r)
+        q = re.search(r"([\d.]+(?:,\d+)?) altında kapanışta risk artar", k)
+        if q:
+            n["risk"] += 1
+            assert c["Risk hangi fiyatta artar?"].startswith(q[1] + " altında"), (s, q[1])
+        if "tepe ve dipler alçalıyor" in b["Piyasa yapısı"] or "tepe ve dipler yükseliyor" in b["Piyasa yapısı"]:
+            assert "günlük kararsız" not in z["Ana piyasa yapısı"], s
+    assert n["hacim"] >= 5 and n["risk"] >= 3, n

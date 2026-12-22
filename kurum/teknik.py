@@ -145,9 +145,9 @@ def _bolgele(aday, a, yn, esik):
         ar = sum(z[2] == "ARA" for z in grup)
         nd = list(dict.fromkeys(AD[z[2]] for z in sorted(grup, key=lambda q: -q[1]) if z[2] not in ("DONUS", "ARA")))
         if ar:
-            nd.insert(0, f"{ar} ara dönüş" if ar > 1 else "ara dönüş yeri")
+            nd.insert(0, f"{ar} küçük tepe/dip" if ar > 1 else "küçük bir tepe/dip")
         if dn:
-            nd.insert(0, f"{dn} kez dönülmüş" if dn > 1 else "eski dönüş yeri")
+            nd.insert(0, f"{dn} eski tepe/dip" if dn > 1 else "eski bir tepe/dip")
         out.append(dict(alt=lo, ust=hi, puan=float(top[j]), donus=dn, neden=nd))
         kalan = [z for z in kalan if z[0] < lo - ARA_ATR[SURUM] * a or z[0] > hi + ARA_ATR[SURUM] * a]
     return sorted(out, key=lambda b: yn * b["alt"])

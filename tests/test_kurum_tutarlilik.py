@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+import re
 import numpy as np
 import pandas as pd
 import pytest
@@ -204,7 +205,7 @@ def test_sorulara_cevap_motorla_ayni(tur):
     for t in range(1, 6):
         a = coz(seri(tur, tohum=t))
         c = dict(sorular.cevaplar(a))
-        assert len(c) >= 7 and all(v and "None" not in v and "nan" not in v for v in c.values())
+        assert len(c) >= 7 and all(v and not re.search(r"\bNone\b|\bnan\b", v) for v in c.values())
         assert c["Beklemek mi, fırsat kollamak mı?"] == yorum._durus(a)
         if a["gecersizlik"]:
             assert f(a["gecersizlik"]["fiyat"]) in c["Bu görüş ne olursa değişir?"]

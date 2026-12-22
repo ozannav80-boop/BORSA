@@ -58,11 +58,11 @@ def _guc(a: dict) -> str:
     elif al and a["momentum"]["rsi"] < 50:                                         # hız iyileşiyor ama üstünlük hâlâ satıcıda: "güç alıcıda" denmez
         m = "Satışın hızı kesiliyor ama alıcı üstünlüğü henüz almadı" + (", hacim de hâlâ satıcıdan yana" if hc < -.25 else ", hacim alıcıya dönmeye başlamış" if hc > .25 else "")
     elif sat and a["momentum"]["rsi"] > 50:
-        m = "Yükselişin hızı kesiliyor ama satıcı da üstün değil" + (", hacim ise satış günlerinde artıyor" if hc < -.25 else ", hacim hâlâ alıcıdan yana" if hc > .25 else "")
+        m = "Yükselişin hızı kesiliyor ama satıcı da üstün değil" + (f", {yorum.hacim_soz(a['hacim']).replace('hacim', 'hacim ise', 1)}" if hc < -.25 else ", hacim hâlâ alıcıdan yana" if hc > .25 else "")
     elif al:
-        m = f"Güç alıcıda ve {hiz}" + (", hacim de alış günlerinde daha yüksek" if hc > .25 else ", ama hacim satış günlerinde daha yüksek; yükselişin arkası henüz kalabalık değil" if hc < -.25 else ", ama hacim henüz net destek vermiyor")
+        m = f"Güç alıcıda ve {hiz}" + (f", {yorum.hacim_soz(a['hacim']).replace('hacim', 'hacim de', 1)}" if hc > .25 else f", ama {yorum.hacim_soz(a['hacim'])}; yükselişin arkası henüz kalabalık değil" if hc < -.25 else ", ama hacim henüz net destek vermiyor")
     elif sat:
-        m = f"Güç satıcıda ve {hiz}" + (", hacim de satışı doğruluyor" if hc < -.25 else "; buna karşın hacim alış günlerinde daha yüksek, düşüşte toplayan olabilir ama kimin aldığını bu veri göstermez" if hc > .25 else ", hacim ise iki tarafa da yakın")
+        m = f"Güç satıcıda ve {hiz}" + (", hacim de satışı doğruluyor" if hc < -.25 else f"; buna karşın {yorum.hacim_soz(a['hacim'])}, düşüşte toplayan olabilir ama kimin aldığını bu veri göstermez" if hc > .25 else ", hacim ise iki tarafa da yakın")
     else:
         m = "Alıcı da satıcı da üstün değil" + (", hacim yavaş yavaş alıcıya dönüyor" if hc > .25 else ", hacim satıcıdan yana" if hc < -.25 else "")
     if g["var"]:
@@ -179,11 +179,13 @@ def zincir(a: dict) -> list[dict]:
     dr, ds = (next((b for b in a["seviyeler"][q] if b["sinif"] >= 1), None) for q in ("direnc", "destek"))
     lk, an, b, ge = a["likidite"], a["anlik"], a["birincil"], a["gecersizlik"]
     yon = {1: "yukarı", 0: "kararsız", -1: "aşağı"}
+    dz_ = [next((q["sinif"] for q in reversed(a["yapi"]["gunluk"]["dizi"]) if q["yon"] == y_), None) for y_ in (1, -1)]
+    gy = yon[a["yapi"]["gunluk"]["yon"]] if a["yapi"]["gunluk"]["yon"] or dz_ not in (["LH", "LL"], ["HH", "HL"]) else "dönüş denemesinde"     # dizi hâlâ eski yönde, son kırılım ters
     cp = vr.get("capraz")
     out = [("Veri kalitesi", f"{vr['kalite']}; {vr['gun']} kapanmış gün" + (f", günlük ve saatlik fiyat {cp['uyusan']}/{cp['gun']} günde uyuşuyor" if cp else ""), "-" if vr["kalite"] == "zayıf" else "="),
            ("Piyasa rejimi", f"{a['rejim']['ad']}: {a['rejim']['neden']}", {1: "+", 0: "=", -1: "-"}[o["ana"]]),
            ("Üst zaman dilimi", "aylık ve haftalık " + yon[z["ust"]], {1: "+", 0: "=", -1: "-"}[z["ust"]]),
-           ("Ana piyasa yapısı", f"haftalık {yon[a['yapi']['haftalik']['yon']]}, günlük {yon[a['yapi']['gunluk']['yon']]}" + (f"; son olay {YAPI_AD[e['tur']].split(':')[0]}, {yon[e['yon']]}" if e else ""), isr(kn.get("yapi"))),
+           ("Ana piyasa yapısı", f"haftalık {yon[a['yapi']['haftalik']['yon']]}, günlük {gy}" + (f"; son olay {YAPI_AD[e['tur']].split(':')[0]}, {yon[e['yon']]}" if e else ""), isr(kn.get("yapi"))),
            ("Destek ve dirençler", " · ".join(q for q in (f"destek {bolge(ds)}" if ds else "", f"direnç {bolge(dr)}" if dr else "") if q) or "belirgin bölge yok", "="),
            ("Trend", f"{a['trend']['guc']}, {a['trend']['hiz']}", isr(kn.get("trend"))),
            ("Momentum", f"RSI {s(a['momentum']['rsi'], 0)}, {a['momentum']['degisim']}", isr(kn.get("momentum"))),

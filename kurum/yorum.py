@@ -44,6 +44,25 @@ def _durum(a: dict) -> str:
             "tepki": f"{n} toparlanıyor ama hâlâ 200 günlük ortalamasının {y(-u)} altında." if u <= -.02 else f"{n} toparlanıyor ama uzun vadeli düşüş henüz bitmiş değil."}[k]
 
 
+def hacim_soz(h: dict) -> str:
+    """Hacmin yönü tek yerden: 'alış günlerinde daha yüksek' yalnız gerçekten öyleyse yazılır; değilse yönün nedeni söylenir."""
+    r, oy = h["yukselis_dusus"] or 1.0, h["oy"]
+    if oy > 0:
+        return "hacim alış günlerinde daha yüksek" if r > 1.15 else "hacim alıcıdan yana"
+    return "hacim satış günlerinde daha yüksek" if r < .87 else "hacim satıcıdan yana"
+
+
+def _hacim_ayrinti(h: dict) -> str:
+    r, oy = h["yukselis_dusus"], h["oy"]
+    neden = lambda y_: ("fiyat gün içinde çoğu kez " + ("tepeye" if y_ > 0 else "dibe") + " yakın kapanmış") if (h["cmf"] or 0) * y_ > .02 else ("hacmin birikimi " + ("yukarı" if y_ > 0 else "aşağı") + " dönmüş")
+    if oy >= .25:
+        return "Yükselen günlerin hacmi düşen günlerden yüksek; yükselişin arkasında alıcı var." if r > 1.15 else f"Yükselen ve düşen günlerin hacmi yakın ama {neden(1)}; hacim alıcıdan yana."
+    if oy <= -.25:
+        return "Düşen günlerin hacmi daha yüksek; satış daha istekli." if r < .87 else f"Yükselen ve düşen günlerin hacmi yakın ama {neden(-1)}; hacim satıcıdan yana."
+    return "Yükselen günlerin hacmi daha yüksek ama öbür hacim ölçüleri bunu doğrulamıyor; hacim net yön söylemiyor." if r > 1.15 else "Düşen günlerin hacmi daha yüksek ama öbür hacim ölçüleri bunu doğrulamıyor; hacim net yön söylemiyor." if r < .87 \
+        else "Yükselen ve düşen günlerin hacmi birbirine yakın; hacim yön söylemiyor."
+
+
 def _carpici(a: dict) -> list[str]:
     """O gün söylenmeye değer bulgular, en önemlisi başta. İlki yazılır; yorum kısa kaldıysa sıradakiler eklenir."""
     out: list[str] = []
@@ -67,9 +86,9 @@ def _carpici(a: dict) -> list[str]:
     if g["var"] and g["fark"][60] <= -.08:
         out.append("Ama son üç ayda endeksin gerisinde kaldı." if o["ana"] > 0 else "Son üç ayda endeksin de gerisinde.")
     if h["var"] and h["oy"] <= -.35:
-        out.append("Hacim satış günlerinde daha yüksek.")
+        out.append(f"H{hacim_soz(h)[1:]}.")
     if h["var"] and h["oy"] >= .35:
-        out.append("Tek olumlu işaret, alış günlerinde hacmin daha yüksek olması." if o["ana"] < 0 else "Hacim alış günlerinde daha yüksek.")
+        out.append(("Tek olumlu işaret, " + ("alış günlerinde hacmin daha yüksek olması." if (h["yukselis_dusus"] or 1) > 1.15 else "hacmin alıcıdan yana olması.")) if o["ana"] < 0 else f"H{hacim_soz(h)[1:]}.")
     if h["var"] and h["bugun"] and h["bugun"] < .7:
         out.append("Bugün hacim düşüktü; hareketin arkasında kalabalık yok.")
     if a["mum"] and a["mum"]["yon"]:
@@ -131,7 +150,8 @@ def kisa(a: dict) -> str:
         yuk = f"{f(kr['tetik'])} üstünde hacimli kapanış gelirse bakılacak yer {f(kr['h1'])}." if kr else "Üstte yakın bir direnç yok; yükseliş sürerse önü açık."
     asa = None
     if ap:
-        asa = f"Altta yakın destek yok; ilk belirgin yer {f(ap['tetik'])}." if ap["uzak"] else f"{f(ap['tetik'])} altında kapanış ilk uyarı olur; altında yakın destek yok." if ap["bosluk"] else f"{f(ap['tetik'])} altında kapanış ilk uyarı olur" + (f", sonraki destek {f(ap['hedef'][0])}." if ap["hedef"] else "; altta yakın destek yok.")
+        uy_ = "kapanışta risk artar" if asg and abs(ap["tetik"] - asg["kayip"]) < 1e-9 else "kapanış ilk uyarı olur"      # ayrıntıdaki "desteğin kaybı" fiyatıyla aynı söz
+        asa = f"Altta yakın destek yok; ilk belirgin yer {f(ap['tetik'])}." if ap["uzak"] else f"{f(ap['tetik'])} altında {uy_}; altında yakın destek yok." if ap["bosluk"] else f"{f(ap['tetik'])} altında {uy_}" + (f", sonraki destek {f(ap['hedef'][0])}." if ap["hedef"] else "; altta yakın destek yok.")
     parca = {"durum": _durum(a), "carpici": None, "yer": None, "yukari": yuk, "alim": None, "asagi": asa, "durus": _durus(a)}
     ck_ok = ck and ck["uygun"] and ck["yakin"] and a["okuma"]["ana"] >= 0 and a["karar"]["karar"] == "BEKLE"
     cr = _carpici(a)
@@ -204,8 +224,10 @@ def gecmis(b: dict) -> str:
 
 def _seviye_cumlesi(b: dict) -> str:
     ad = "direnç" if b["yon"] > 0 else "destek"
-    nd = [n for n in b["neden"] if "dönü" not in n or "haftalık" in n][:3]
+    nd = [n for n in b["neden"] if "tepe/dip" not in n][:3]
     gc = gecmis(b)
+    if b["guc"] == "güçlü" and b["gelis"] >= 3 and not b["tepki"]:
+        gc += "; işaret sayısı yüksek ama son bir yılda tepki vermemiş, tek başına güvenme"
     return f"{bolge(b)} ({b['guc']} {ad}, {y(b['uzaklik'], 1, True)}): {gc}" + (f"; dayanağı: {', '.join(nd)}" if nd else "") + ("; hem destek hem direnç olarak çalışmış" if b["rol_degisti"] else "") + (f"; {b['igne']} kez iğneyle aşılıp geri dönülmüş" if b["igne"] else "") + "."
 
 
@@ -262,8 +284,7 @@ def ayrinti(a: dict) -> list[dict]:
     if hc["var"]:
         m = [f"Bugünkü hacim 20 günlük ortalamanın {s(hc['bugun'])} katı." if hc["bugun"] else ""]
         if hc["yukselis_dusus"]:
-            r = hc["yukselis_dusus"]
-            m.append("Yükselen günlerin hacmi düşen günlerden yüksek; yükselişin arkasında alıcı var." if r > 1.15 else "Düşen günlerin hacmi daha yüksek; satış daha istekli." if r < .87 else "Yükselen ve düşen günlerin hacmi birbirine yakın; hacim yön söylemiyor.")
+            m.append(_hacim_ayrinti(hc))
         if hc["sessiz_dusus"]:
             m.append("Son gerileme düşük hacimli; panik satışına benzemiyor.")
         if hc["buyuk"]:
@@ -313,7 +334,7 @@ def ayrinti(a: dict) -> list[dict]:
     ekle("Olumlu senaryo (kırılım)", _plan_metni(kr, a) if kr else "Üstte kayıtlı direnç yok; kırılım planı kurulamaz, geri çekilme beklenir.")
     if asg:
         ekle("Olumsuz senaryo", [f"En yakın ara destek {bolge(asg['ara'])}; altında kapanış, asıl desteğe kadar yol açar." if asg["ara"] else "",
-                                 f"{f(asg['bolge']['alt'])} altına sarkma ilk uyarıdır; {f(asg['kayip'])} altında günlük kapanış {bolge(asg['bolge'])} desteğinin kaybedildiği anlamına gelir."
+                                 f"{f(asg['bolge']['alt'])} altına sarkma {'ikinci' if asg['ara'] else 'ilk'} uyarıdır; {f(asg['kayip'])} altında günlük kapanış {bolge(asg['bolge'])} desteğinin kaybedildiği anlamına gelir."
                                  if asg["kayip"] < asg["bolge"]["alt"] else f"{f(asg['kayip'])} altında günlük kapanış {bolge(asg['bolge'])} desteğinin kaybedildiği anlamına gelir.",
                                  f"Sonraki destek {bolge(asg['sonraki'])} ({y(asg['sonraki']['uzaklik'], 1, True)})." if asg["sonraki"] else "Altında yakın destek yok.", "Elinde varsa bu kapanış, pozisyonu gözden geçirme yeridir."])
     else:

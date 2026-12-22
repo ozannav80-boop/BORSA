@@ -33,7 +33,8 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [ ] E3 Seans açıkken (10:00 sonrası) canlı mumu, açık mum uyarısını ve fiyat tazelenmesini gerçek ekranda dene
 - [x] E4 Hisse sayfasının ilk açılış hızına bak
 - [x] E5 Analist anlatımını hisse hisse oku, bozuk ya da tekrarlı cümleleri düzelt
-- [ ] E6 Ayrıntı bölümleri, soru-cevap ve gerekçe zincirini oku
+- [x] E6 Ayrıntı bölümleri, soru-cevap ve gerekçe zincirini oku
+- [ ] E7 ABD ve altın metinlerini son değişikliklerden sonra yeniden oku
 - [ ] D1 Son tam test, son tarama, özet
 
 ## Kayıtlar
@@ -156,4 +157,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Analist anlatımı hisse hisse okundu. Kısa ve uzun yorumun farklı 'görüşüm değişir' fiyatı söylemesi, birinin 'direncin dibinde' ötekinin 'desteğe yakın' demesi ve düşen hisseye 'bu yükselişe güvenmem' yazması düzeldi.
 - Test/hata durumu: Yeni uyum testi; bütün testler 943 geçti, 14 atlandı; taramada sorun 0.
 - Sonraki 1 adım: E6: ayrıntı bölümleri, soru-cevap ve gerekçe zincirini oku.
+- Durum: CONTINUE
+
+### Tur 20 (09:41)
+- Yapılan iş: 16 bölümlük ayrıntı, 12 soru-cevap ve gerekçe zinciri baştan sona okundu; beş çelişki düzeldi: hacmin yönü her yerde aynı, 'risk' ve 'görüş' aynı desteğin aynı fiyatını söylüyor, 'alçalıyor/kararsız' ayrışması bitti, tepki vermeyen 'güçlü' destek için uyarı var, zorlanacağı yer önce yakındakini söylüyor.
+- Test/hata durumu: Yeni çelişki testi; bütün testler 944 geçti, 14 atlandı; taramada sorun 0.
+- Sonraki 1 adım: E7: ABD ve altın metinlerini yeniden oku; 10:15 sonrası E3.
 - Durum: CONTINUE

@@ -37,7 +37,8 @@ def cevaplar(a: dict) -> list[tuple[str, str]]:
                                                                f"Kararsız: {ad(kn['notr'])}." if kn["notr"] else "", a["celiski"][0] if a["celiski"] else "Belirgin bir çelişki yok.") if m))]
     if dr:
         yakin = dr["atr_uzaklik"] <= 1
-        out.append(("Fiyat nerede zorlanabilir?", f"{bolge(dr)} direncinde ({y(dr['uzaklik'], 1, True)}); nedeni: {', '.join(dr['neden'][:3])}." + (" Fiyat şu an tam oraya yakın." if yakin else "")))
+        ilk = sv["direnc"][0]
+        out.append(("Fiyat nerede zorlanabilir?", (f"Önce {bolge(ilk)} ara direncinde, asıl olarak " if ilk is not dr else "") + f"{bolge(dr)} direncinde ({y(dr['uzaklik'], 1, True)}); {yorum.gecmis(dr)}." + (" Fiyat şu an tam oraya yakın." if yakin else "")))
     if a["eksik"] and k["karar"] != "AL":
         out.append(("Yükseliş için ne eksik?", f"{'; '.join(a['eksik'][:3])}."))
     if sn["asagi"]:
