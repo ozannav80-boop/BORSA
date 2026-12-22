@@ -121,7 +121,8 @@ def _senaryo(a: dict) -> list[str]:
     if son_ and out:
         out[-1] += son_
     if asg:
-        ilk = f"{f(asg['tetik'])} altında kapanırsa " if out else f"İzlediğim yer {f(asg['tetik'])}: altında kapanırsa "
+        ayni_ = yk and yk["iptal"] is not None and yk["iptal_yon"] < 0 and abs(yk["iptal"] - asg["tetik"]) < 1e-9 and yk["tur"] != "kirilim"      # aynı fiyat az önce "bu fikir biter" diye söylendi
+        ilk = "Orası da kırılırsa " if out and ayni_ else f"{f(asg['tetik'])} altında kapanırsa " if out else f"İzlediğim yer {f(asg['tetik'])}: altında kapanırsa "
         if asg["uzak"]:
             out.append(f"Altta yakın bir destek yok; ilk belirgin yer {f(asg['tetik'])}, {y(1 - asg['tetik'] / a['fiyat'], 0)} aşağıda. Düşüş sürerse nerede duracağını önceden bilemem.")
         elif asg["bosluk"]:
@@ -158,14 +159,16 @@ def anlat(a: dict) -> list[str]:
     an, k = a["anlik"], a["karar"]
     if k["karar"] == "UZAK DUR":
         son = "Yeni alım için bakmam: hisse BIST 50 içinde en zayıf üçte birde." if k["neden"].startswith("hisse") else _sec(a, "uzak", "Ben bu tabloda yeni alım düşünmem; önce hissenin kendini göstermesi gerekir.", "Ana yön aşağıyken dipten almaya çalışmam; dönüşü görmek benim için daha ucuz.", "Ucuz görünmesi alım nedeni değil; yön dönmeden kenarda dururum.")
+    elif k["karar"] == "AL" and a["senaryo"]["cekilme"]:                          # şart geldi: tek risk planın stopudur ("Şu anki fiyat avantajlı mı?" cevabıyla aynı iki oran)
+        p = a["senaryo"]["cekilme"]
+        son = f"Şart geldi: planın ilk hedefine {y(p['h1'] / a['fiyat'] - 1, 1)} yer, stopuna {y(1 - p['stop'] / a['fiyat'], 1)} risk var."
+        son += "" if k["kanitli"] else " Ama bu kural geçmişte kazandırmadı, o yüzden al demiyorum, izliyorum."
     elif an and an["oran"] < 1:
         son = f"Bugünkü fiyattan bakınca ilk dirence {y(an['kazanc'], 1)} yer, aşağıda ise {y(an['kayip'], 1)} risk var; bu yüzden ortadan alım bana cazip gelmiyor."
     elif an and an["oran"] >= 1.5:
         son = f"Bugünkü fiyattan ilk dirence {y(an['kazanc'], 1)} yer, aşağıda {y(an['kayip'], 1)} risk var; oran fena değil ama şart gelmeden işlem yok."
     else:
         son = "Şart gelmeden işlem yok; beklemek de bir karardır."
-    if k["karar"] == "AL" and not k["kanitli"]:
-        son += " Bu kural geçmişte kazandırmadı, o yüzden al demiyorum, izliyorum."
     return [p1, p2, " ".join(_senaryo(a)), f"{son} {_yarin(a)}"]
 
 

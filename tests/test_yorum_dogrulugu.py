@@ -139,3 +139,25 @@ def test_bolumler_birbirini_yalanlamaz(analizler):
         if "tepe ve dipler alçalıyor" in b["Piyasa yapısı"] or "tepe ve dipler yükseliyor" in b["Piyasa yapısı"]:
             assert "günlük kararsız" not in z["Ana piyasa yapısı"], s
     assert n["hacim"] >= 5 and n["risk"] >= 3, n
+
+
+def test_calisan_alim_yeri_ve_zirve_metni():
+    """22.12.2026 okuması: şart geldiği halde 'şart gelmeden işlem yok'; aynı alıma iki ayrı risk; zirvedeki hisseye 'güç toplamış değil' ve 'direncin dibinde' + 'yakın direnç yok'."""
+    e = AM.onbellek_yukle("XU100.IS")
+    n = dict(al=0, zirve=0)
+    for s, g in (("KCHOL.IS", "2026-10-20"), ("BIMAS.IS", "2026-12-15"), ("ENERY.IS", "2026-10-23"), ("ENERY.IS", "2026-12-10"), ("ENERY.IS", "2026-12-02")):
+        x = AM.onbellek_yukle(s)
+        if e is None or x is None or pd.Timestamp(g) not in x.index:
+            pytest.skip("önbellek yok")
+        x = x[x.index <= g]
+        a = motor.analiz(x, e[e.index <= g], None, {"guc": 90}, s, simdi=pd.Timestamp(g + " 20:00").to_pydatetime())
+        k, u = yorum.kisa(a), " ".join(anlatim.anlat(a))
+        if a["karar"]["karar"] == "AL":
+            n["al"] += 1
+            p = a["senaryo"]["cekilme"]
+            assert "Şart gelmeden" not in u and "Şart geldi" in u, s
+            assert abs(_s(re.search(r"stopuna %([\d,]+) risk", u)[1]) / 100 - (1 - p["stop"] / a["fiyat"])) < .0006, s
+        if x["Close"].iloc[-1] >= .99 * x["High"].tail(250).max():
+            n["zirve"] += "zirvesinde" in k
+            assert "güç toplamış değil" not in k and not ("direncinin dibinde" in k and "yakın bir direnç yok" in k), s
+    assert n["al"] >= 2 and n["zirve"], n

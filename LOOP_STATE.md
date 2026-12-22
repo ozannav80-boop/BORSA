@@ -339,3 +339,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Test/hata durumu: Yeni test; bütün testler 966 geçti, 14 atlandı; 1.339 analizlik taramada sorun 0.
 - Sonraki 1 adım: D1: 16:00 civarında son tam test, son tarama, özet; o zamana kadar her turda bir küçük denetim.
 - Durum: CONTINUE
+
+### Tur 49 (14:56)
+- Yapılan iş: Alım yeri çalışan (GÖZLEM) ve zirvedeki hisselerin metni okundu; dört çelişki düzeldi: şart geldiği halde 'şart gelmeden işlem yok', aynı alıma iki ayrı risk yüzdesi, zirvedeki hisseye 'güç toplamış değil' ile 'direncin dibinde / yakın direnç yok', aynı fiyatın art arda iki kez söylenmesi.
+- Test/hata durumu: Yeni test; bütün testler 967 geçti, 14 atlandı; 1.339 analizlik taramada sorun 0.
+- Sonraki 1 adım: D1: 16:00 civarında son tam test, son tarama, özet; o zamana kadar her turda bir küçük denetim.
+- Durum: CONTINUE

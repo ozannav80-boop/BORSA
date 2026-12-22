@@ -24,6 +24,8 @@ def _durum(a: dict) -> str:
     zirve = a["fiyat"] / float(a["x"]["High"].tail(60).max()) - 1
     if k == "guclu_yukselis":
         return f"{n} {yas} gündür 50 günlük ortalamasının üstünde; kontrol alıcılarda." if ust50 and yas >= 20 else f"{n} güçlü yükseliyor, dipleri de yukarı taşıyor." if yp == "yukselis" else f"{n} güçlü bir yükselişte, kontrol alıcılarda."
+    if k == "zayif_yukselis" and yp != "dusus" and a["fiyat"] >= .99 * float(a["x"]["High"].tail(250).max()):      # son bir yılın zirvesindeki hisseye "güç toplamış değil" denmez
+        return f"{n} son bir yılın zirvesinde; yönü yukarı."
     if k == "zayif_yukselis":
         return f"{n} uzun vadede yukarı yönlü ama son tepeleri alçalıyor." if yp == "dusus" else f"{n} yukarı yönlü ama hareket henüz güç toplamış değil."
     if k == "guclu_dusus":
@@ -164,7 +166,7 @@ def kisa(a: dict) -> str:
     elif kr and kp and kp["dar"]:
         yuk = f"{f(kr['tetik'])} aşılsa bile hemen üstünde {f(kr['h1'])} var; yeri dar."
     else:
-        yuk = f"{f(kr['tetik'])} üstünde hacimli kapanış gelirse bakılacak yer {f(kr['h1'])}." if kr else "Üstte yakın bir direnç yok; yükseliş sürerse önü açık."
+        yuk = f"{f(kr['tetik'])} üstünde hacimli kapanış gelirse bakılacak yer {f(kr['h1'])}." if kr else f"{f(sv['direnc'][0]['ust'])} üstünde kayıtlı bir direnç yok; orası geçilirse önü açık." if sv["direnc"] else "Üstte kayıtlı bir direnç yok; yükseliş sürerse önü açık."
     asa = None
     if ap:
         uy_ = "kapanışta risk artar" if asg and abs(ap["tetik"] - asg["kayip"]) < 1e-9 else "kapanış ilk uyarı olur"      # ayrıntıdaki "desteğin kaybı" fiyatıyla aynı söz
