@@ -6430,6 +6430,8 @@ def kurum_teknik(sembol, vturu, hist=None):
             st.caption(f":material/build: {_ek[-1]:%d.%m.%Y} günü Yahoo'nun günlük tablosunda eksik; dakikalık veriden tamamlandı. O günün hacmi %4–11 düşük görünebilir.")
     kiyas = MOTOR_ENDEKS[sembol.endswith(".IS")] if vturu == "hisse" else None
     endeks = ha.guvenli(lambda: canli_ekle(ham_fiyat(kiyas), canli_gun(kiyas))) if kiyas else None
+    if endeks is None and kiyas:
+        endeks = ha.guvenli(lambda: benchmark_yukle(kiyas))    # endekste temettü düzeltmesi yoktur: aynı seri
     from kurum.canli import sektor_endeksi
     sk = sektor_endeksi(sembol) if bist_hisse(sembol, vturu) else None
     sk = sk and ha.guvenli(lambda: (sk[1], canli_ekle(ham_fiyat(sk[0]), canli_gun(sk[0]))["Close"]))

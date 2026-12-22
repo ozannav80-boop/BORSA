@@ -474,3 +474,16 @@ def test_coken_hissede_plan_uretilmez():
     d = d.assign(Close=c, Open=c, High=c * 1.001, Low=c * .999)
     a = coz(d)
     assert not a["gecerli"] and a["karar"]["karar"] == "VERİ YETERSİZ" and "sert değişti" in a["karar"]["neden"] and "sert değişti" in yorum.kisa(a)
+
+
+def test_bilinmeyen_guc_zayif_sayilmaz():
+    """BIST 50 dışındaki hissede göreli güç hesaplanmaz; 'en güçlü üçte birde değil' denmez, AL da verilmez."""
+    n = 0
+    for t in range(1, 9):
+        a = motor.analiz(seri("yukselen", tohum=t), seri("yatay", tohum=30), None, {"guc": None}, "X.IS", simdi=SIMDI)
+        k = a["karar"]
+        if k["karar"] == "BEKLE":
+            n += 1
+            assert "üçte birde değil" not in " ".join(k["eksik"]) and "göreli gücü hesaplanmadı" in k["eksik"][-1]
+        assert k["karar"] != "AL"
+    assert n

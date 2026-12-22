@@ -39,7 +39,9 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] C3 Aylık ilk 5 ile UZAK DUR ayrışınca hangisi haklı: ön kayıtlı ölçüm
 - [x] F1 Göreli güç, sektör ve piyasa genişliği rakamlarını ham veriden denetle
 - [x] F2 Zirve, dip, dar bant, tavan/taban günlerinde yorum mantığını sına
-- [ ] G1 Bugünkü değişikliklerin kod incelemesi (hata avı)
+- [x] G1 Bugünkü değişikliklerin kod incelemesi (hata avı)
+- [ ] H5 Akşam görevini kopyada uçtan uca dene (bu akşamki kayıtlar için)
+- [ ] H2 Olasılık ve TRADER ekranlarının metnini oku
 - [ ] D1 Son tam test, son tarama, özet
 
 ## Kayıtlar
@@ -258,4 +260,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Göreli güç, sektör farkı ve piyasa genişliği ham fiyattan yeniden hesaplandı, birebir tuttu. Kendi değişikliklerim gözden geçirildi: düzeltme adımı hata verirse sayfa artık çökmüyor, eski tabloyla sürüyor; hafta sonu akşamı gereksiz istek atılmıyor.
 - Test/hata durumu: Bozuk düzeltme bilerek denendi, sayfa açıldı; bütün testler geçti.
 - Sonraki 1 adım: G1: bugünkü değişikliklerin bağımsız kod incelemesi.
+- Durum: CONTINUE
+
+### Tur 36 (10:46)
+- Yapılan iş: Endeks verisi gelmezse Teknik bölümü tümden kayboluyordu; artık çalışıyor ve eksik olanı söylüyor. BIST 50 dışındaki hissede hesaplanmamış göreli güç 'güçlü değil' diye yazılmıyor.
+- Test/hata durumu: Arızalar bilerek denendi; bütün testler 957 geçti; taramada sorun 0.
+- Sonraki 1 adım: H5: akşam görevini projenin kopyasında uçtan uca dene.
 - Durum: CONTINUE

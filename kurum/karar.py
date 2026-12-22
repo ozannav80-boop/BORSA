@@ -45,7 +45,7 @@ def karar(o, once, pn):
     eksik = []
     if o["ana"] < 1:
         eksik.append("ana yön henüz yukarı dönmedi")
-    if pn is None or pn < GUCLU:
+    if pn is not None and pn < GUCLU:
         eksik.append("hisse en güçlü üçte birde değil")
     if o["uzama"] > UZAMA_ATR or o["rsi"] >= RSI_SICAK:
         eksik.append("fiyat ortalamasından çok uzaklaştı")
@@ -58,4 +58,6 @@ def karar(o, once, pn):
         p = dict(p, giris=g, ro2=ro)
         if ro < RO_MIN or p["h1"] <= g:
             eksik.append("kazanç yeri riske göre dar")
+    if pn is None:                                                               # bilinmeyen güç "zayıf" sayılmaz ama AL da verilmez (BIST 50 dışı ya da endeks verisi yok)
+        eksik.append("göreli gücü hesaplanmadı (yalnız BIST 50 hisselerinde hesaplanır)")
     return dict(karar="BEKLE" if eksik else "AL", kod=kod, plan=p, neden=eksik[0] if eksik else "bütün şartlar tamam", eksik=eksik)

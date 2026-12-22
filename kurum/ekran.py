@@ -21,7 +21,7 @@ def _saatlik(sembol: str) -> pd.DataFrame:
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def _evren_ozeti(gun: str, _evren: dict, _endeks: pd.DataFrame) -> tuple[dict, dict | None]:
-    return CN.guc_puanlari(_evren, _endeks), CN.genislik(_evren)
+    return CN.guc_puanlari(_evren, _endeks) if _endeks is not None and len(_endeks) else {}, CN.genislik(_evren)
 
 
 @st.cache_data(ttl=900, max_entries=60, show_spinner=False)
@@ -30,7 +30,7 @@ def _analiz(sembol: str, gun: str, sermaye: float, _ham, _endeks, _evren, _sekto
         sa = _saatlik(sembol)
     except Exception:                                                          # saatlik veri isteğe bağlı: yoksa o dilim boş kalır
         sa = None
-    guc, gen = _evren_ozeti(gun, _evren, _endeks) if _evren else ({}, None)
+    guc, gen = _evren_ozeti(f"{gun}|{_endeks is not None}", _evren, _endeks) if _evren else ({}, None)
     return motor.analiz(_ham, _endeks, sa, {"guc": guc.get(sembol)}, sembol, sektor_kapanis=CN.sektor_kapanis(sembol, _evren), sektor_endeks=_sektor, genislik=gen, sermaye=sermaye, bist=pazar.bul(sembol) == "bist")
 
 
@@ -118,7 +118,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     canli: anlık fiyatı veren işlev; seans açıksa durum satırı dakikada bir kendisi yenilenir."""
     an = f"kurum_sermaye_{sembol}"
     with st.spinner("Grafik okunuyor..."):
-        a = _analiz(sembol, f"{ham.index[-1]:%Y-%m-%d}|{float(ham['Close'].iloc[-1]):.4f}", float(st.session_state.get(an, 100_000)), ham, endeks, evren or {}, sektor)
+        a = _analiz(sembol, f"{ham.index[-1]:%Y-%m-%d}|{float(ham['Close'].iloc[-1]):.4f}|{endeks is not None}", float(st.session_state.get(an, 100_000)), ham, endeks, evren or {}, sektor)
     k, pz = a["karar"], pazar.ayarla(a)
     with st.container(border=True):
         st.badge(k["etiket"], icon=SIMGE[k["etiket"]], color=RENK[k["etiket"]])
@@ -132,6 +132,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         st.warning("  \n".join(a["veri"]["notlar"] + a["hatalar"]))
     if not a["gecerli"]:
         return
+    if endeks is None and pz["endeks"]:
+        st.warning(f"{pz['endeks']} verisi alınamadı: endeksle kıyas ve göreli güç bu açılışta yok. Biraz sonra Yenile'ye bas.")
     if canli and seans:
         @st.fragment(run_every=60)
         def _anlik():
