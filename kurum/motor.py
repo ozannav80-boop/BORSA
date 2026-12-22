@@ -290,9 +290,15 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
         s.index = ix.tz_convert("Europe/Istanbul" if bist else "America/New_York").tz_localize(None) if ix.tz is not None else ix
         saatlik = s[(s.index.normalize() <= x.index[-1]) & s["Close"].notna()]
     h = teknik.hazirla(x)
-    if bist and h["ATR"].iloc[-1] < 1.5 * fiyat_adimi(float(x["Close"].iloc[-1])):  # günlük oynama bir iki kademe: seviye, stop ve hedef anlamsız olur
-        m = "Hisse çok az oynuyor: günlük hareketi fiyat adımına yakın, seviye ve plan üretilemez."
-        return {**temel, "gecerli": False, "karar": dict(karar="VERİ YETERSİZ", etiket="VERİ YETERSİZ", kanitli=None, **{"not": ""}, neden=m, kod=None, plan=None, eksik=[])}
+    if bist:
+        oy, son_ = float(h["ATR"].iloc[-1]), float(x["Close"].iloc[-1])
+        m = None
+        if oy < 2 * fiyat_adimi(son_):                                          # günlük oynama bir iki kademe: seviye, stop ve hedef anlamsız olur
+            m = "Hisse çok az oynuyor: günlük hareketi fiyat adımına yakın, seviye ve plan üretilemez."
+        elif oy > .15 * son_:                                                   # günlük sınır %10: bu kadar oynama ancak haftalarca taban ya da tavan yapmış hissede, eski fiyattan kalır (RALYH, IEYHO)
+            m = f"Fiyat son haftalarda olağan dışı sert değişti; günlük oynama ölçüsü eski fiyattan kalma (%{100 * oy / son_:.0f}). Seviye, stop ve hedef güvenilir hesaplanamaz."
+        if m:
+            return {**temel, "gecerli": False, "karar": dict(karar="VERİ YETERSİZ", etiket="VERİ YETERSİZ", kanitli=None, **{"not": ""}, neden=m, kod=None, plan=None, eksik=[])}
     o, once = teknik.oku(h), teknik.oku(h, len(h) - 2)
     a = {**temel, "gecerli": True, "x": h, "okuma": o, "tarih": o["tarih"], "fiyat": o["fiyat"], "endeks": e, "puanlar": puanlar or {}}
     a["temettu"] = _guvenli("Temettü", ht, lambda: veri_motoru.temettuler(gunluk, x.index[-1]), [])

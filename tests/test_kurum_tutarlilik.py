@@ -454,3 +454,23 @@ def test_temettu_satis_sayilmaz():
     assert a["goreli"]["fark"][60] > c["goreli"]["fark"][60] + .03
     assert a["seviyeler"]["destek"][0]["alt"] == c["seviyeler"]["destek"][0]["alt"] and a["karar"]["karar"] == c["karar"]["karar"]      # seviyeler ve karar ekrandaki fiyattan
     assert "%5,0 kadarı temettü" in anlatim.anlat(a)[0] and any(q["baslik"] == "Temettü" for q in yorum.ayrinti(a)) and "temettü" not in " ".join(anlatim.anlat(c))
+
+
+def test_yuvarlanan_bolgeler_ust_uste_binmez():
+    from kurum.seviye import _ayir
+    b = lambda a, u: dict(alt=a, ust=u, merkez=0)
+    z = lambda l: [(q["alt"], q["ust"]) for q in l]
+    assert z(_ayir([b(.44, .46), b(.47, .48), b(.47, .50)], 1)) == [(.44, .46), (.47, .48), (.48, .50)]
+    assert z(_ayir([b(.47, .48), b(.47, .48)], 1)) == [(.47, .48)] and z(_ayir([b(.41, .42), b(.40, .42)], -1)) == [(.41, .42), (.40, .41)]
+    assert z(_ayir([b(1.0, 1.0), b(1.2, 1.3)], 1)) == [(1.0, 1.0), (1.2, 1.3)]
+
+
+def test_coken_hissede_plan_uretilmez():
+    """RALYH 400 liradan 4 liraya haftalarca tabanla indi; oynaklık ölçüsü eski fiyattan kaldığı için 5,66'lık hissede 165 'direnç', 1,72 stop yazıyordu."""
+    d = seri("yatay", tohum=3)
+    c = d["Close"].to_numpy().copy()
+    for i in range(len(c) - 34, len(c)):
+        c[i] = c[i - 1] * .9
+    d = d.assign(Close=c, Open=c, High=c * 1.001, Low=c * .999)
+    a = coz(d)
+    assert not a["gecerli"] and a["karar"]["karar"] == "VERİ YETERSİZ" and "sert değişti" in a["karar"]["neden"] and "sert değişti" in yorum.kisa(a)

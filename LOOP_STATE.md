@@ -38,7 +38,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] E8 Bugün sayfasını baştan sona oku
 - [x] C3 Aylık ilk 5 ile UZAK DUR ayrışınca hangisi haklı: ön kayıtlı ölçüm
 - [ ] F1 Göreli güç, sektör ve piyasa genişliği rakamlarını ham veriden denetle
-- [ ] F2 Zirve, dip, dar bant, tavan/taban günlerinde yorum mantığını sına
+- [x] F2 Zirve, dip, dar bant, tavan/taban günlerinde yorum mantığını sına
 - [ ] D1 Son tam test, son tarama, özet
 
 ## Kayıtlar
@@ -245,4 +245,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Temettü günü düşüşü artık satış sayılmıyor: günün yorumunda payı yazıyor, endeksle kıyas temettü eklenerek yapılıyor (TCELL'in üç aylık farkı −%2,4'ten +%1,9'a döndü). Seviyeler ekrandaki fiyattan, karar kuralı aynı.
 - Test/hata durumu: Yeni test; bütün testler geçti.
 - Sonraki 1 adım: F2 devam: zirve, tavan/taban ve az geçmişli hisseler.
+- Durum: CONTINUE
+
+### Tur 34 (10:40)
+- Yapılan iş: 417 BIST hissesi bugün ve geçmiş günlerde motordan geçirildi (5 binden fazla analiz), çökme yok. Uç vakalar düzeldi: kuruşluk hissede üst üste binen bölgeler, fiyatın kat kat uzağındaki 'dirençler', haftalarca taban yapıp çöken hissede anlamsız stop ve hedef (artık 'veri yetersiz' deyip nedenini yazıyor).
+- Test/hata durumu: 3 yeni test; bütün testler geçti; taramada sorun 0.
+- Sonraki 1 adım: F1: göreli güç ve genişlik rakamlarını ham veriden denetle.
 - Durum: CONTINUE

@@ -90,6 +90,20 @@ def eski_seviyeler(x: pd.DataFrame, i: int, yn: int, sinir: float, adet: int) ->
     return out
 
 
+def _ayir(l: list[dict], yn: int) -> list[dict]:
+    """Fiyat adımına yuvarlanınca üst üste binen komşu bölgeleri ayırır (ADESE 0,43 TL: 0,47–0,48 ile 0,47–0,50). Yer kalmayan bölge düşer; yakın olan kalır."""
+    out: list[dict] = []
+    for b in l:
+        if out and yn > 0 and b["alt"] < out[-1]["ust"]:
+            b = {**b, "alt": out[-1]["ust"]}
+        elif out and yn < 0 and b["ust"] > out[-1]["alt"]:
+            b = {**b, "ust": out[-1]["alt"]}
+        if out and b["ust"] <= b["alt"] and b["alt"] in (out[-1]["alt"], out[-1]["ust"]):
+            continue
+        out.append({**b, "merkez": (b["alt"] + b["ust"]) / 2})
+    return out
+
+
 def harita(x: pd.DataFrame, i: int | None = None, prof: dict | None = None, yuvarla: bool = True) -> dict:
     """Bütün destek ve dirençler, yakından uzağa; her yanda en çok 5."""
     i = len(x) - 1 if i is None else i
@@ -103,4 +117,8 @@ def harita(x: pd.DataFrame, i: int | None = None, prof: dict | None = None, yuva
     for v, y in ((w["High"], 1), (w["Low"], -1)):
         s = v * y
         hz += v[(s == s.rolling(5, center=True).max())].tolist()
-    return dict(direnc=[kart(x, i, b, 1, hz, prof, yuvarla) for b in dr[:EN_COK]], destek=[kart(x, i, b, -1, hz, prof, yuvarla) for b in ds[:EN_COK]])
+    d, s = [kart(x, i, b, 1, hz, prof, yuvarla) for b in dr[:EN_COK]], [kart(x, i, b, -1, hz, prof, yuvarla) for b in ds[:EN_COK]]
+    if not yuvarla:
+        return dict(direnc=d, destek=s)
+    # fiyatın iki katından yukarıdaki ya da yarısından aşağıdaki yer bugünün haritası değildir (RALYH 400'den 4'e indi, 5,66'da 165 "direnç" görünüyordu)
+    return dict(direnc=[b for b in _ayir(d, 1) if b["alt"] <= 2 * c], destek=[b for b in _ayir(s, -1) if b["ust"] >= .5 * c])

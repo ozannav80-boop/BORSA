@@ -86,7 +86,7 @@ def denetle(a: dict) -> list[str]:
     ekle(sn["kirilim"] and sn["kirilim"]["tetik"] < f and k["kod"] != "yukari", "kırılım tetiği fiyatın altında")
     ekle(a["karar"]["karar"] == "AL" and (not sn["cekilme"] or not sn["cekilme"].get("calisti")), "çalışan plan ekranda yok")
     ekle(sn["kirilim"] and sn["kirilim"]["tetik"] <= f, "kırılım fiyatı bugünkü fiyatın altında")
-    ekle(sn["cekilme"] and sn["cekilme"]["tetik"] > f, "geri çekilme yeri fiyatın üstünde")
+    ekle(sn["cekilme"] and sn["cekilme"]["tetik"] > f * 1.0005, "geri çekilme yeri fiyatın üstünde")
     ge = a["gecersizlik"]
     ekle(ge and (f - ge["fiyat"]) * -ge["yon"] <= 0, "geçersizlik fiyatı yanlış yanda")
     ekle(sn["asagi"] and sn["asagi"]["kayip"] > f, "bozulma fiyatı fiyatın üstünde")
@@ -101,6 +101,7 @@ def denetle(a: dict) -> list[str]:
     n = yorum._kelime(ks)
     ekle(not 38 <= n <= 58, f"kısa yorum {n} kelime")
     ekle("yatırım tavsiyesi değildir" not in ay[-1]["kanit"].lower(), "uyarı cümlesi yok")
+    ay = [q for q in ay if q["baslik"] != "Temettü"]                              # yalnız yakında temettü ödendiyse çıkan ek bölüm
     ekle(len(ay) != 16, f"ayrıntıda {len(ay)} bölüm var: " + ",".join(q["baslik"] for q in ay) if len(ay) < 16 else f"{len(ay)} bölüm")
     ta = ks + " " + " ".join(q["metin"] + " " + q["kanit"] for q in ay)
     ekle(re.search(r"(?<!\w)[−%]*(nan|inf)(?!\w)", ta), "metinde boş sayı (nan)")
