@@ -96,7 +96,11 @@ def _senaryo(a: dict) -> list[str]:
     if yk:
         bas = a["fiyat"] if yk["tur"] == "calisan" else yk["tetik"]
         yol = [bolge(z) for z in a["seviyeler"]["direnc"] if bas < z["alt"] and z["ust"] < yk["hedef"][0]] if yk["hedef"] else []
-        if yk["tur"] == "kirilim" and yk["dar"]:
+        if yk["ara"]:
+            hd = f"bakacağım yer {f(yk['hedef'][0])}" if yk["hedef"] else "üstte kayıtlı bir engel yok, önü açılır"
+            ilk_ = f"İlk engel {f(yk['tetik'])}: üstünde günlük kapanış görürsem {hd}" if yk["tur"] == "kirilim" else f"Yakındaki yer {f(yk['tetik'])}: oraya gelip alıcı bulursa {hd}"
+            out.append(f"{ilk_}. Asıl plan yeri {f(yk['asil'])} ise bugünkü fiyattan {y(abs(yk['asil'] / a['fiyat'] - 1), 0)} uzakta, şimdilik onu beklemem.")
+        elif yk["tur"] == "kirilim" and yk["dar"]:
             out.append(f"{f(yk['tetik'])} üstünde hacimli kapanış gelse bile hemen üstünde {f(yk['hedef'][0])} var; kırılımın yeri dar" + (f", asıl {f(yk['hedef'][1])} önünü açar" if len(yk["hedef"]) > 1 else "") + ".")
         elif yk["tur"] == "kirilim" and yk["uzak"]:
             once = [bolge(z) for z in a["seviyeler"]["direnc"] if z["ust"] < yk["tetik"]]

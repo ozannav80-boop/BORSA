@@ -141,7 +141,26 @@ def _senaryolar(a: dict) -> dict:
 def _yol(yon: int, tur: str, ad: str, kosul: str, tetik: float, hedef: list, iptal: float | None, iptal_yon: int, p: dict | None = None, ol: dict | None = None) -> dict:
     """Koşullu yol: EĞER koşul olursa hedefe bakılır; iptal fiyatının ötesinde günlük kapanış yolu geçersiz kılar. Kesin tahmin değildir."""
     return dict(yon=yon, tur=tur, ad=ad, kosul=kosul, tetik=tetik, hedef=[h for h in hedef if h is not None], iptal=iptal, iptal_yon=iptal_yon, giris=p and p["giris"], stop=p and p["stop"],
-                ro1=p and p["ro1"], ro=p and p["ro"], uygun=bool(p and p["uygun"]), olasilik=ol, yolda=[], dar=False, uzak=False, bosluk=False, vade="günlük mum, en çok 20 işlem günü")
+                ro1=p and p["ro1"], ro=p and p["ro"], uygun=bool(p and p["uygun"]), olasilik=ol, yolda=[], dar=False, uzak=False, bosluk=False, ara=False, asil=None, vade="günlük mum, en çok 20 işlem günü")
+
+
+UZAK_YOL = 2.5                                                                  # ATR: bundan uzaktaki koşul "bugünün senaryosu" sayılmaz
+
+
+def _yakin_yol(a: dict, uzak: dict) -> dict | None:
+    """Asıl plan uzakken en yakın ara seviyeye dayanan yol. Kazanç/risk hesaplanmaz: bu bir işlem planı değil, ilk bakılacak yerdir."""
+    f, at, dr, ds = a["fiyat"], a["okuma"]["atr"], a["seviyeler"]["direnc"], a["seviyeler"]["destek"]
+    d1, s1 = next((b for b in dr if b["ust"] - f <= UZAK_YOL * at), None), next((b for b in ds if f - b["ust"] <= UZAK_YOL * at), None)
+    alt = s1["alt"] if s1 else veri_motoru.adima_yuvarla(f - 1.5 * at, -1)
+    if d1:
+        h = next((b["alt"] for b in dr if b["alt"] >= d1["ust"] + .5 * at), None)
+        q = _yol(1, "kirilim", "İlk engel", f"{F(d1['ust'])} üstünde günlük kapanış", d1["ust"], [h if h is not None else uzak["tetik"] if uzak["tetik"] > d1["ust"] else None], alt, -1)
+    elif s1:
+        tepe = veri_motoru.adima_yuvarla(float(a["x"]["High"].tail(20).max()), -1)
+        q = _yol(1, "cekilme", "Yakın destek", f"{F(s1['ust'])} civarına inip o gün yükselerek kapanış", s1["ust"], [dr[0]["alt"] if dr else tepe if tepe > f else None], s1["alt"] if s1["alt"] < s1["ust"] else veri_motoru.adima_yuvarla(s1["alt"] - .4 * at, -1), -1)
+    else:
+        return None
+    return {**q, "ara": True, "asil": uzak["tetik"]}
 
 
 def _yollar(a: dict) -> tuple[dict | None, dict | None, dict]:
@@ -184,6 +203,8 @@ def _yollar(a: dict) -> tuple[dict | None, dict | None, dict]:
     aday = [geri, kir]
     uy = [q for q, p in zip(aday, (ck, kr)) if q and p["uygun"] and p["yakin"]]
     bir = geri if geri and geri["tur"] == "calisan" else uy[0] if uy else kir or geri
+    if bir and bir["tur"] != "calisan" and abs(bir["tetik"] - f) > UZAK_YOL * at:       # asıl plan çok uzakta: en yakın gerçek seviye izlenir
+        bir = _yakin_yol(a, bir) or bir
     return (*((bir, asa) if bir else (asa, None)), {"cekilme": geri, "kirilim": kir})
 
 

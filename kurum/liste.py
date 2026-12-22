@@ -17,7 +17,7 @@ SIRA = ("AL", "GÖZLEM", "BEKLE", "UZAK DUR", "VERİ YETERSİZ")
 def satir(a: dict) -> dict:
     b = a["birincil"]
     return dict(sembol=a["sembol"], fiyat=a["fiyat"], etiket=a["karar"]["etiket"], neden=a["karar"]["neden"], kosul=b and b["kosul"], yon=b and b["yon"], tetik=b and b["tetik"],
-                hedef=b["hedef"][0] if b and b["hedef"] else None, iptal=b and b["iptal"], uygun=bool(b and b["uygun"]))
+                hedef=b["hedef"][0] if b and b["hedef"] else None, iptal=b and b["iptal"], uygun=bool(b and b["uygun"]), ara=bool(b and b["ara"]), dar=bool(b and b["dar"]))
 
 
 def yaz(analizler: list[dict], dosya: Path = DOSYA) -> dict:
@@ -46,7 +46,7 @@ def metin(z: dict) -> str:
     """Tek satır, sade: karar, neyi bekliyoruz, ne olursa vazgeçilir."""
     m = f"**{z['sembol'].replace('.IS', '')}** {f(z['fiyat'])} · {z['etiket']}: {z['neden']}."
     if z["kosul"] and z["etiket"] != "UZAK DUR":
-        m += f" İzlenen: {z['kosul']} ({y(z['tetik'] / z['fiyat'] - 1, 1, True)})" + (f", bakılacak yer {f(z['hedef'])}" if z["hedef"] else "") + ("" if z["uygun"] else "; oran dar") + "."
+        m += f" İzlenen: {z['kosul']} ({y(z['tetik'] / z['fiyat'] - 1, 1, True)})" + (f"; hemen ötesinde {f(z['hedef'])} var, yeri dar" if z.get("dar") else f", bakılacak yer {f(z['hedef'])}" if z["hedef"] else "") + ("" if z["uygun"] else "; yalnız izleme yeri" if z.get("ara") else "" if z.get("dar") else "; oran dar") + "."
     return m
 
 

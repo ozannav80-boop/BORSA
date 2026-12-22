@@ -1,6 +1,6 @@
 {
  "tarih": "2026-12-21",
- "yazildi": "2026-12-22 08:55",
+ "yazildi": "2026-12-22 08:59",
  "kararlar": [
   {
    "sembol": "ALARK.IS",
@@ -12,7 +12,9 @@
    "tetik": 106.5,
    "hedef": 109.6,
    "iptal": 103.1,
-   "uygun": true
+   "uygun": true,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "BIMAS.IS",
@@ -24,7 +26,9 @@
    "tetik": 394.0,
    "hedef": 398.25,
    "iptal": 383.25,
-   "uygun": true
+   "uygun": true,
+   "ara": false,
+   "dar": true
   },
   {
    "sembol": "BRSAN.IS",
@@ -36,19 +40,23 @@
    "tetik": 714.5,
    "hedef": 762.0,
    "iptal": 690.5,
-   "uygun": true
+   "uygun": true,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "ENERY.IS",
    "fiyat": 15.81,
    "etiket": "BEKLE",
    "neden": "alım yeri henüz çalışmadı",
-   "kosul": "13,09 civarına inip o gün yükselerek kapanış",
+   "kosul": "16,57 üstünde günlük kapanış",
    "yon": 1,
-   "tetik": 13.09,
-   "hedef": 13.94,
-   "iptal": 12.66,
-   "uygun": true
+   "tetik": 16.57,
+   "hedef": null,
+   "iptal": 14.94,
+   "uygun": false,
+   "ara": true,
+   "dar": false
   },
   {
    "sembol": "GARAN.IS",
@@ -60,7 +68,9 @@
    "tetik": 145.2,
    "hedef": 152.9,
    "iptal": 141.1,
-   "uygun": true
+   "uygun": true,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "PGSUS.IS",
@@ -72,7 +82,9 @@
    "tetik": 175.0,
    "hedef": 181.6,
    "iptal": 169.3,
-   "uygun": true
+   "uygun": true,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "TAVHL.IS",
@@ -84,7 +96,9 @@
    "tetik": 294.25,
    "hedef": 307.0,
    "iptal": 285.0,
-   "uygun": true
+   "uygun": true,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "THYAO.IS",
@@ -96,7 +110,9 @@
    "tetik": 330.25,
    "hedef": 352.5,
    "iptal": 320.75,
-   "uygun": true
+   "uygun": true,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "TUPRS.IS",
@@ -108,7 +124,9 @@
    "tetik": 369.0,
    "hedef": 391.5,
    "iptal": 356.75,
-   "uygun": true
+   "uygun": true,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "AEFES.IS",
@@ -120,7 +138,9 @@
    "tetik": 14.16,
    "hedef": 13.66,
    "iptal": 15.36,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "AKBNK.IS",
@@ -132,7 +152,9 @@
    "tetik": 57.0,
    "hedef": 55.2,
    "iptal": 69.7,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "AKSEN.IS",
@@ -144,7 +166,9 @@
    "tetik": 62.05,
    "hedef": 58.85,
    "iptal": 68.5,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "ASELS.IS",
@@ -156,7 +180,9 @@
    "tetik": 353.25,
    "hedef": 344.5,
    "iptal": 373.0,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "ASTOR.IS",
@@ -168,7 +194,9 @@
    "tetik": 129.8,
    "hedef": 115.9,
    "iptal": 159.0,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "BTCIM.IS",
@@ -180,7 +208,9 @@
    "tetik": 1.49,
    "hedef": 1.37,
    "iptal": 1.7,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "CANTE.IS",
@@ -192,7 +222,9 @@
    "tetik": 0.72,
    "hedef": null,
    "iptal": 0.94,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "CCOLA.IS",
@@ -204,7 +236,9 @@
    "tetik": 75.15,
    "hedef": 73.35,
    "iptal": 80.45,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "CIMSA.IS",
@@ -216,7 +250,9 @@
    "tetik": 39.22,
    "hedef": 38.16,
    "iptal": 46.38,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "CVKMD.IS",
@@ -228,7 +264,9 @@
    "tetik": 9.5,
    "hedef": 8.57,
    "iptal": 12.35,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "CWENE.IS",
@@ -240,7 +278,9 @@
    "tetik": 13.92,
    "hedef": 12.73,
    "iptal": 16.95,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "DOAS.IS",
@@ -252,7 +292,9 @@
    "tetik": 101.3,
    "hedef": 71.75,
    "iptal": 110.9,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "ECILC.IS",
@@ -264,7 +306,9 @@
    "tetik": 40.7,
    "hedef": 37.92,
    "iptal": 48.06,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "EKGYO.IS",
@@ -276,7 +320,9 @@
    "tetik": 14.23,
    "hedef": 13.36,
    "iptal": 15.74,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "ENKAI.IS",
@@ -288,7 +334,9 @@
    "tetik": 77.9,
    "hedef": 75.85,
    "iptal": 83.1,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "EREGL.IS",
@@ -300,7 +348,9 @@
    "tetik": 30.18,
    "hedef": 29.16,
    "iptal": 35.6,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "FROTO.IS",
@@ -312,7 +362,9 @@
    "tetik": 58.55,
    "hedef": null,
    "iptal": 72.1,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "GLRMK.IS",
@@ -324,7 +376,9 @@
    "tetik": 103.5,
    "hedef": 97.45,
    "iptal": 118.4,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "GUBRF.IS",
@@ -336,7 +390,9 @@
    "tetik": 256.5,
    "hedef": 244.4,
    "iptal": 286.25,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "HALKB.IS",
@@ -348,7 +404,9 @@
    "tetik": 33.92,
    "hedef": 32.14,
    "iptal": 38.7,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "HEKTS.IS",
@@ -360,7 +418,9 @@
    "tetik": 1.37,
    "hedef": null,
    "iptal": 1.65,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "ISCTR.IS",
@@ -372,7 +432,9 @@
    "tetik": 10.78,
    "hedef": null,
    "iptal": 12.32,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "KCHOL.IS",
@@ -384,7 +446,9 @@
    "tetik": 175.5,
    "hedef": 167.7,
    "iptal": 190.9,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "KRDMD.IS",
@@ -396,7 +460,9 @@
    "tetik": 33.26,
    "hedef": 31.82,
    "iptal": 39.9,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "MAVI.IS",
@@ -408,7 +474,9 @@
    "tetik": 24.44,
    "hedef": 14.87,
    "iptal": 32.86,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "MGROS.IS",
@@ -420,7 +488,9 @@
    "tetik": 407.0,
    "hedef": 393.75,
    "iptal": 425.75,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "OYAKC.IS",
@@ -432,7 +502,9 @@
    "tetik": 16.3,
    "hedef": 14.88,
    "iptal": 20.3,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "PETKM.IS",
@@ -444,7 +516,9 @@
    "tetik": 13.59,
    "hedef": null,
    "iptal": 16.75,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "SAHOL.IS",
@@ -456,7 +530,9 @@
    "tetik": 71.1,
    "hedef": 59.3,
    "iptal": 83.2,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "SASA.IS",
@@ -468,7 +544,9 @@
    "tetik": 1.26,
    "hedef": 1.23,
    "iptal": 1.52,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": true
   },
   {
    "sembol": "SISE.IS",
@@ -480,7 +558,9 @@
    "tetik": 30.76,
    "hedef": 29.38,
    "iptal": 36.74,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "TCELL.IS",
@@ -492,7 +572,9 @@
    "tetik": 72.4,
    "hedef": 62.7,
    "iptal": 95.6,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "TOASO.IS",
@@ -504,7 +586,9 @@
    "tetik": 291.5,
    "hedef": 313.25,
    "iptal": 280.5,
-   "uygun": true
+   "uygun": true,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "TRALT.IS",
@@ -516,7 +600,9 @@
    "tetik": 31.96,
    "hedef": 30.88,
    "iptal": 37.16,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "TRMET.IS",
@@ -528,7 +614,9 @@
    "tetik": 95.25,
    "hedef": 90.45,
    "iptal": 124.0,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "TSKB.IS",
@@ -540,7 +628,9 @@
    "tetik": 8.15,
    "hedef": 7.81,
    "iptal": 10.78,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "TTKOM.IS",
@@ -552,7 +642,9 @@
    "tetik": 39.14,
    "hedef": 35.12,
    "iptal": 50.45,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "TURSG.IS",
@@ -564,7 +656,9 @@
    "tetik": 2.4,
    "hedef": 0.82,
    "iptal": 2.79,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "ULKER.IS",
@@ -576,7 +670,9 @@
    "tetik": 56.25,
    "hedef": 38.3,
    "iptal": 62.0,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "VAKBN.IS",
@@ -588,7 +684,9 @@
    "tetik": 25.68,
    "hedef": 24.56,
    "iptal": 31.14,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   },
   {
    "sembol": "YKBNK.IS",
@@ -600,7 +698,9 @@
    "tetik": 30.46,
    "hedef": null,
    "iptal": 33.26,
-   "uygun": false
+   "uygun": false,
+   "ara": false,
+   "dar": false
   }
  ]
 }

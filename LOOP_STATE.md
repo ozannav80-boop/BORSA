@@ -20,7 +20,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] A6 ABD hisselerinde Temel: en azından sade şirket özeti (emsalsiz)
 - [x] B1 Araçlar, TRADER ve Bugün ekranlarını gerçek veriyle tara
 - [x] B6 Bugün sayfası yalnız eski motorun kararını yazıyor; Teknik ile ayrışan hisseler görünsün
-- [ ] B7 Birincil senaryo çok uzak olabiliyor (ENERY %-17): yakın yer yoksa bunu söyle, en yakın gerçek yeri izle
+- [x] B7 Birincil senaryo çok uzak olabiliyor (ENERY %-17): yakın yer yoksa bunu söyle, en yakın gerçek yeri izle
 - [ ] B2 BIST 50'nin tamamında Özet ekranını aç, hata ve bozuk yazı ara
 - [ ] B3 Grafiği farklı hisselerde gözle denetle (yeni dip, zirve, düşük fiyatlı, yüksek fiyatlı)
 - [ ] B4 Yorum cümlelerini ham veriden denetleyen betiği kalıcı teste çevir
@@ -77,4 +77,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Bugün sayfasına yeni motorun BIST 50 listesi eklendi (kurum/liste.py, akşam görevi yazar); eski liste altında duruyor; 'temkinli olan esas' ile 'Teknik esas' çelişkisi giderildi.
 - Test/hata durumu: 131 ilgili test geçti; Bugün sayfası temiz.
 - Sonraki 1 adım: B7: uzak birincil senaryo.
+- Durum: CONTINUE
+
+### Tur 8 (08:59)
+- Yapılan iş: Asıl plan 2,5 günlük olağan hareketten uzaksa en yakın gerçek seviye izleniyor; uzak yer yalnız not (ENERY %-17 yerine %+4,8).
+- Test/hata durumu: 102 test geçti; 1.339 analizlik taramada sorun 0.
+- Sonraki 1 adım: B2: BIST 50'nin tamamında Özet ve Temel ekranını gerçek veriyle aç.
 - Durum: CONTINUE

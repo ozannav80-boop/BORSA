@@ -373,3 +373,19 @@ def test_bos_karara_ve_uyuma_girmez():
     for e in ({**(y0["gunluk"]["son"] or {}), "yon": -1, "gecerli": True, "basarisiz": False, "gun_once": 1}, None):
         assert motor._yapi_oyu({**y0, "gunluk": {**y0["gunluk"], "son": e}}) == motor._yapi_oyu(y0)
     assert "'BOS / CHoCH'" in grafik.html(a)
+
+
+def test_birincil_yol_uzakta_kalmaz():
+    """Kullanıcı isteği: '%10 altı, %17 altı' gibi uzak yer bugünün senaryosu olmasın. Yakında bir seviye varken birincil koşul en çok 2,5 günlük olağan hareket uzaktadır."""
+    n = 0
+    for tur in ("yukselen", "oynak", "yatay"):
+        for t in range(1, 25):
+            a = coz(seri(tur, tohum=t))
+            b, f, at = a["birincil"], a["fiyat"], a["okuma"]["atr"]
+            if not b or a["okuma"]["ana"] < 0:
+                continue
+            yakin = [z for z in a["seviyeler"]["direnc"] if z["ust"] - f <= 2.5 * at] + [z for z in a["seviyeler"]["destek"] if f - z["ust"] <= 2.5 * at]
+            assert not yakin or abs(b["tetik"] - f) <= 2.5 * at + 1e-6, (tur, t, f, b["tetik"])
+            n += b["ara"]
+            assert not b["ara"] or (b["ro"] is None and not b["uygun"] and denetle(a) == [])
+    assert n >= 1
