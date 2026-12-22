@@ -24,7 +24,7 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - [x] B2 BIST 50'nin tamamında Özet ekranını aç, hata ve bozuk yazı ara
 - [x] B8 İşlenmemiş bölünme (CVKMD) eski Özet bölümünde de düzelsin
 - [x] B3 Grafiği farklı hisselerde gözle denetle (yeni dip, zirve, düşük fiyatlı, yüksek fiyatlı)
-- [ ] B4 Yorum cümlelerini ham veriden denetleyen betiği kalıcı teste çevir
+- [x] B4 Yorum cümlelerini ham veriden denetleyen betiği kalıcı teste çevir
 - [ ] B5 Telefon görünümü: Teknik, Temel, tablolar
 - [ ] C1 UZAK DUR ve yön sözleri ABD hisselerinde de tutuyor mu (önce şart, sonra ölçüm)
 - [ ] C2 Bilanço/temel yorumunu bütün BIST 50'de oku, çelişki ara
@@ -102,4 +102,10 @@ Başlangıç: 22.12.2026 08:40 · Bitiş: 22.12.2026 16:40
 - Yapılan iş: Grafik 6 uç durumda gözle denetlendi (1,30 TL'lik hisse, zirve, dip, bölünmüş hisse, ABD, altın); ekrandan taşan ok, 'belli değil' yazısı ve altındaki hacim şartı düzeldi.
 - Test/hata durumu: 92 test geçti; konsol hatası yok.
 - Sonraki 1 adım: B4: yorum cümlelerini ham fiyattan denetleyen kalıcı test.
+- Durum: CONTINUE
+
+### Tur 12 (09:08)
+- Yapılan iş: Yorumdaki sayıları ham mumdan yeniden hesaplayan kalıcı test (tests/test_yorum_dogrulugu.py).
+- Test/hata durumu: 3 test geçti (7 sn, ağsız).
+- Sonraki 1 adım: B5: telefon görünümünü gözle denetle.
 - Durum: CONTINUE

@@ -1,0 +1,96 @@
+"""Yorumdaki sayılar ham mumdan, motorun fonksiyonları kullanılmadan yeniden hesaplanır (RAPOR_42'deki denetimin kalıcı hali). Ağsız: önbellek verisi."""
+import re
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import analiz_motoru as AM
+from kurum import anlatim, canli, motor, sorular, yorum
+
+HISSE = ("TUPRS", "KCHOL", "AEFES", "ASELS", "THYAO", "GARAN", "BIMAS", "SASA", "EREGL", "DOAS", "MGROS", "PETKM")
+
+
+def _s(m):
+    return float(m.replace(".", "").replace(",", ".").replace("−", "-").replace("+", ""))
+
+
+@pytest.fixture(scope="module")
+def analizler():
+    ev = {s: d for s in AM.bist50() if (d := AM.onbellek_yukle(s)) is not None}
+    e = AM.onbellek_yukle("XU100.IS")
+    if len(ev) < 20 or e is None:
+        pytest.skip("önbellek yok")
+    out = []
+    for t in (e.index[-1], e.index[-75]):
+        v = {s: x[x.index <= t] for s, x in ev.items()}
+        ee = e[e.index <= t]
+        g, gen = canli.guc_puanlari(v, ee), canli.genislik(v)
+        for s in HISSE:
+            x = v.get(s + ".IS")
+            if x is None or len(x) < 400 or x.index[-1] != t:
+                continue
+            a = motor.analiz(x, ee, None, {"guc": g.get(s + ".IS")}, s + ".IS", genislik=gen, simdi=t.to_pydatetime().replace(hour=20, tzinfo=None))
+            if a["gecerli"] and a["tarih"] == t and not a["veri"]["notlar"]:
+                m = " ".join([yorum.kisa(a), *anlatim.anlat(a), *(q["metin"] for q in yorum.ayrinti(a)), *(c for _, c in sorular.cevaplar(a))])
+                out.append((s, x, ee, a, m))
+    assert len(out) >= 15
+    return out
+
+
+def test_sayilar_ham_mumla_ayni(analizler):
+    n = dict.fromkeys(("gun", "seri", "s200", "endeks", "hacim", "sira"), 0)
+    for s, x, e, a, m in analizler:
+        c = x["Close"]
+        r = c.iloc[-1] / c.iloc[-2] - 1
+        q = re.search(r"%([\d,]+) (artıda|ekside)", m)
+        if q:
+            n["gun"] += 1
+            assert abs(_s(q[1]) / 100 - abs(r)) < .0006 and (q[2] == "artıda") == (r > 0), (s, q[0], r)
+        o50, o200 = c.rolling(50).mean(), c.rolling(200).mean()
+        for q in re.finditer(r"(\d+) gündür 50 günlük ortalama(?:sı)?nın (üstünde|altında)", m):
+            n["seri"] += 1
+            u = c > o50 if q[2] == "üstünde" else c < o50
+            assert int((u[::-1].cumprod()).sum()) == int(q[1]), (s, q[0])
+        for q in re.finditer(r"200 günlük ortalama(?:sı)?nın (?:\([\d.,]+\) )?%([\d,]+) (üstünde|altında)", m):
+            n["s200"] += 1
+            u = c.iloc[-1] / o200.iloc[-1] - 1
+            assert abs(_s(q[1]) / 100 - abs(u)) < .0061 and (q[2] == "üstünde") == (u > 0), (s, q[0], u)
+        ee = e["Close"].reindex(c.index, method="ffill")
+        f = c.iloc[-1] / c.iloc[-61] - ee.iloc[-1] / ee.iloc[-61]
+        for q in re.finditer(r"aydır endeksten %([\d,]+) (daha iyi|geride)", m):
+            n["endeks"] += 1
+            assert abs(_s(q[1]) / 100 - abs(f)) < .006 and (q[2] == "daha iyi") == (f > 0), (s, q[0], f)
+        q = re.search(r"hacim 20 günlük ortalamanın ([\d,]+) katı", m)
+        if q:
+            n["hacim"] += 1
+            assert abs(_s(q[1]) - x["Volume"].iloc[-1] / x["Volume"].iloc[-21:-1].mean()) < .06, (s, q[0])
+        ust = sum(c.iloc[-1] >= c.rolling(k).mean().iloc[-1] for k in (20, 50, 100, 200))
+        n["sira"] += 1
+        assert ("Bütün ortalamaların üstünde" not in m or ust == 4) and ("ortalamaların hepsi tepesinde" not in m or ust == 0), (s, ust)
+    assert all(v >= 3 for v in n.values()), n
+
+
+def test_deneme_sayisi_kendi_yonunden(analizler):
+    """'Alttan N kez denendi' yalnız alttan gelişleri sayar."""
+    say = 0
+    for s, x, _, a, _ in analizler:
+        g = a["x"].tail(251)
+        h, l, c = (g[k].to_numpy(float) for k in ("High", "Low", "Close"))
+        for b in a["seviyeler"]["direnc"] + a["seviyeler"]["destek"]:
+            deg = (l <= b["ust"]) & (h >= b["alt"])
+            ilk = [i for i in np.flatnonzero(deg) if i and not deg[i - 1]]
+            alttan = sum(c[i - 1] <= b["ust"] for i in ilk)
+            assert abs(b["gelis"] - (alttan if b["yon"] > 0 else len(ilk) - alttan)) <= 1, (s, b["alt"], b["ust"], b["gelis"], alttan, len(ilk))
+            assert b["tepki"] + b["gecti"] <= b["gelis"]
+            say += 1
+    assert say > 80
+
+
+def test_yakin_konusur(analizler):
+    """Yorum ya yakındaki bir yeri söyler ya da uzak olduğunu açıkça yazar."""
+    for s, _, _, a, m in analizler:
+        b, at = a["birincil"], a["okuma"]["atr"]
+        if b and abs(b["tetik"] - a["fiyat"]) > 2.5 * at:
+            assert "uzak" in m or "yakın bir destek yok" in m or "yakın destek yok" in m, s
+    assert isinstance(analizler[0][1], pd.DataFrame)
