@@ -190,7 +190,7 @@ def gorunum(oz, simdi, durum=None):
     import tarayici as TR
     if not oz:
         return {"var": False, "eski": False, "veri_gunu": None, "beklenen": None, "cumle": KAYIT_YOK_CUMLE,
-                "anlam": "Akşam görevi her iş günü 19:00'dan sonra taramayı yazar.", "renk": "gray", "sayim": None,
+                "anlam": "Akşam görevi her iş günü 19:00'dan sonra yazar.", "renk": "gray", "sayim": None,
                 "uygun": [], "uygun_yok": None, "yazildi": None, "liste_eski": False}
     vg = date.fromisoformat(oz["veri_gunu"]) if oz.get("veri_gunu") else None
     bek = beklenen_veri_gunu(simdi, durum, vg)
@@ -198,13 +198,13 @@ def gorunum(oz, simdi, durum=None):
     p = oz.get("piyasa") or {}
     d = p.get("durum")
     e, s50, s200 = _sayi(p.get("endeks")), _sayi(p.get("sma50")), _sayi(p.get("sma200"))
-    anlam = {"kirmizi": f"BIST100 {e}, 200 günlük ortalamasının ({s200}) altında. Bu durumda tarama hiçbir hisseyi "
-                        "uygun saymaz.",
-             "sari": f"BIST100 {e}: 200 günlük ortalamanın ({s200}) üstünde, ama 50 günlük ({s50}) zayıf. Uygun "
-                     "hissede riskin yarısıyla.",
-             "yesil": f"BIST100 {e}: 50 günlük ortalamanın ({s50}) üstünde ve ortalama yükseliyor. Yine de yalnız "
-                      "taramanın uygun dediği hisselere bakılır.",
-             None: "Endeks verisi olmadan tarama hiçbir hisseyi uygun saymaz."}[d]
+    anlam = {"kirmizi": f"BIST100 {e}, 200 günlük ortalamasının ({s200}) altında: borsanın geneli zayıf. "
+                        "Hisse kararları aşağıdaki listede.",
+             "sari": f"BIST100 {e}: 200 günlük ortalamanın ({s200}) üstünde, ama 50 günlük ({s50}) zayıf. "
+                     "Hisse kararları aşağıdaki listede.",
+             "yesil": f"BIST100 {e}: 50 günlük ortalamanın ({s50}) üstünde ve ortalama yükseliyor. Bu tek başına "
+                      "alım nedeni değildir; hisse kararları aşağıdaki listede.",
+             None: "Endeks verisi alınamadı; borsanın geneli için bir şey söylenemez."}[d]
     uygun = []
     for z in oz.get("uygun") or []:
         neden = TR.NEDEN_UYGUN.get(z.get("kaynak"), "") + (" Piyasa temkinli: yarım boyut." if d == "sari" else "")

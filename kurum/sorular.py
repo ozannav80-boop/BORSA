@@ -61,5 +61,5 @@ def cevaplar(a: dict) -> list[tuple[str, str]]:
         out.append(("Kâr nerede düşünülür?", "Bugün kazancı riskine değen bir alım planı yok; bu yüzden satış yeri de yazmıyorum."))
     out.append(("Beklemek mi, fırsat kollamak mı?", yorum._durus(a)))
     if ge:
-        out.append(("Bu görüş ne olursa değişir?", f"{f(ge['fiyat'])} {'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanış gelirse {ge['fiil']}." + (f" U{yorum.kalkar_soz(ge)[1:]}." if ge["doner"] and yorum.kalkar_soz(ge) else "") + ("" if ge["doner"] or (ge["yon"] < 0 and a["fiyat"] < o["ort"]["S200"]) else f" Ana yönün dönmesi için 200 günlük ortalama ({f(yorum.sn_fiyat(o['ort']['S200']))}) da {'aşılmalı' if ge['yon'] > 0 else 'kırılmalı'}.")))
+        out.append(("Bu görüş ne olursa değişir?", f"{f(ge['fiyat'])} {'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanış gelirse {ge['fiil']}." + (f" {yorum.kalkar_soz(ge, bas=True)}." if ge["doner"] and yorum.kalkar_soz(ge) else "") + ("" if ge["doner"] or (ge["yon"] < 0 and a["fiyat"] < o["ort"]["S200"]) else f" Ana yönün dönmesi için 200 günlük ortalama ({f(yorum.sn_fiyat(o['ort']['S200']))}) da {'aşılmalı' if ge['yon'] > 0 else 'kırılmalı'}.")))
     return out

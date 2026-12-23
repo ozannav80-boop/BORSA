@@ -262,7 +262,7 @@ def _gorus(a: dict) -> dict | None:
         return None
     s200, f = o["ort"]["S200"], o["fiyat"]
     doner = True if not np.isfinite(s200) else ge["fiyat"] >= s200 - 1e-9 if ge["yon"] > 0 else ge["fiyat"] <= s200 + 1e-9 and f >= s200
-    return {**ge, "doner": bool(doner), "fiil": "değişir" if doner else "yumuşar" if ge["yon"] > 0 else "zayıflar", "kalkar": _kalkar(a, ge)}
+    return {**ge, "doner": bool(doner), "fiil": "değişir" if doner else "yumuşar" if ge["yon"] > 0 else "zayıflar", "kalkar": _kalkar(a, ge), "uyari": "uzak dur uyarısı" if a["karar"]["etiket"] == "UZAK DUR" else "aşağı yön uyarısı"}
 
 
 def _kalkar(a: dict, ge: dict) -> float | None:

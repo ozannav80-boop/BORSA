@@ -521,3 +521,8 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - `motor._kalkar`: "uzak dur" uyarısının kalktığı kapanış (200 günlük ortalama, yarının kapanışı da ortalamaya girerek) ayrı yazılır; görüş fiyatı direnç bölgesinin üst kenarı olarak kalır. ASELS 366,75 ve 373.
 - Kutu, kısa yorum, anlatım, plan kartı, sorular ve ayrıntı aynı sözü `yorum.kalkar_soz`'dan alır; kuralı `cumle._uzak_kalkar`. Karar, plan ve seviye değişmedi.
 - Sınama: yazılan fiyatta uyarı sürüyor, bir kademe üstünde kalkıyor (yarının mumu eklenerek, 50 hissede bugün ve geçmişte).
+
+## 23.12.2026 gece · Kısa plan kutusu dört piyasada, Bugün sayfasındaki eski cümle (kullanıcı onayı: "İkisini de yap")
+- ABD, altın, gümüş, emtia ve kriptoda 600 analiz ayrı kodla kuruldu: kutudaki fiyatlarda fark yok. Düzelen üç söz: kriptoda "yeni günün başında (03.00) en çok", hacmi güvenilmeyen pazarda "hacimli" yazılmaz, etiketi GÖZLEM olan pazarda uyarının adı "aşağı yön uyarısı".
+- Bugün sayfası: kaldırılan taramaya atıf yapan cümleler ("tarama hiçbir hisseyi uygun saymaz") piyasa durumunu anlatır hale getirildi; ışığın hesabı aynı.
+- Test: `tests/test_kurum_kutu.py::test_kutu_dort_piyasada_dogru_dille_konusur`.

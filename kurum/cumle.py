@@ -228,7 +228,7 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("kutu alım yok", r"\*\*Alım:\*\* şu an yok", lambda h, m: not h.plan),
     ("kutu satım", r"\*\*Satım \(elinde varsa\):\*\* " + N + r" altında [^;]*(?:; sıradaki yer " + N + ")?", _kutu_satim),
     ("kutu görüş", r"\*\*Alım:\*\* şu an yok\. " + N + r" üstünde", lambda h, m: any(_esit(sayi(m[1]), q) for q in [b["ust"] for b in h.dr] + [float(h.sma(200).iloc[-1])])),
-    ("uzak dur kalkar", r"[Uu]zak dur uyarısı " + N + r" üstünde (?:günlük )?kapanışla kalkar", _uzak_kalkar),
+    ("uzak dur kalkar", r"(?:[Uu]zak dur|[Aa]şağı yön) uyarısı " + N + r" üstünde (?:günlük )?kapanışla kalkar", _uzak_kalkar),
     ("ana görüş fiyatı", N + r" üstünde günlük kapanış ana görüşü", lambda h, m: any(_esit(sayi(m[1]), q) for q in [b["ust"] for b in h.dr] + [float(h.sma(200).iloc[-1])])),
     ("yeni uç", r"(yeni dip|yeni zirve|son günlerin yeni dibi|son günlerin yeni zirvesi), henüz sınanmadı", _yeni_uc),
     ("kutu uzaklık", r"Burası uzak: bugünkü fiyatın %" + N + " (üstünde|altında)", lambda h, m: any(abs(100 * abs(p["tetik"] / h.f - 1) - sayi(m[1])) <= .6 and (p["tetik"] > h.f) == (m[2] == "üstünde") for p in h.plan)),

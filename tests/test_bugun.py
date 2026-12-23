@@ -276,10 +276,10 @@ def _calis(oz, durum, an="2026-12-16 21:00", kayit=KAYIT):
 def test_ekran_kirmizi_uygun_yok(_geri_al):
     at, m = _calis(_oz("kirmizi"), _durum("2026-12-16 19:00"))
     assert "Piyasa kırmızı, yeni kısa vade alımı için uygun değil." in m
-    assert "BIST 50 Teknik kararları" in m and "BIST 50 taraması" not in m and "Eski tarama" not in m
+    assert "BIST 50 Teknik kararları" in m and "BIST 50 taraması" not in m and "Eski tarama" not in m and "tarama hiçbir" not in m and "borsanın geneli zayıf" in m
     assert "Testi geçti ama sonucu yıllara göre değişiyor." in m
     assert "değişebilir, şimdi işlem yapma" in m                         # önizleme (kesin değil)
-    assert "31.12.2026" in m and "Verinin tarihi: tarama 16.12.2026 kapanışı" in m
+    assert "31.12.2026" in m and "Verinin tarihi: piyasa durumu 16.12.2026 kapanışı" in m
     assert not at.warning and at.text_input(key="bg_ara_metin") is not None
     assert list(at.get("button_group")[0].proto.options and [o.content for o in at.get("button_group")[0].proto.options]) \
         == ["1. H0", "2. H1", "3. H2", "4. H3", "5. H4"]
@@ -287,7 +287,7 @@ def test_ekran_kirmizi_uygun_yok(_geri_al):
 
 def test_ekran_dosya_yok(_geri_al):
     at, m = _calis(None, None)
-    assert BG.KAYIT_YOK_CUMLE in m and "tarama kaydı yok" in m
+    assert BG.KAYIT_YOK_CUMLE in m and "piyasa durumu kaydı yok" in m
     assert "Aylık ilk 5" in m and not at.warning
 
 
@@ -295,7 +295,7 @@ def test_ekran_eski_kayit(_geri_al):
     at, m = _calis(_oz("kirmizi", veri_gunu="2026-12-11"), _durum("2026-12-11 19:00"))
     w = [x.value for x in at.warning]
     assert len(w) == 1 and "Kayıt eski: son tarama 11.12.2026 kapanışına ait" in w[0]
-    assert "16.12.2026 kapanışı bekleniyordu" in w[0] and "tarama 11.12.2026 kapanışı" in m
+    assert "16.12.2026 kapanışı bekleniyordu" in w[0] and "piyasa durumu 11.12.2026 kapanışı" in m
 
 
 def test_ekran_hisse_listeden_acilir(_geri_al, monkeypatch):

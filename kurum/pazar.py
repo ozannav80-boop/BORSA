@@ -77,7 +77,7 @@ def net_getiri(giris: float, cikis: float) -> float:
 # BIST için yazılmış cümleler öteki pazarlarda bu karşılıklarla okunur; BIST metni hiç değişmez
 _PARA = [("lirasıyla", "dolarıyla"), ("liradan", "dolardan"), ("liraya", "dolara"), ("lirası", "doları"), ("lira", "dolar"), (" TL", " dolar")]
 _HACIMSIZ = [("hacimli bir günlük kapanış", "günlük kapanış"), ("hacimli bir kapanış", "kapanış"), ("hacimli kapanış", "kapanış"), (" ve ortalamanın en az 1,2 katı hacim", "")]
-_GUN724 = [("Kurala göre giriş ertesi açılıştır, ", "Kurala göre giriş yeni günün başındadır (03.00), "), ("iriş ertesi açılıştır, ", "iriş yeni günün başındadır (03.00), "), ("giriş ertesi açılış, ", "giriş yeni günün başında (03.00), "),
+_GUN724 = [("ertesi açılışta en çok", "yeni günün başında (03.00) en çok"), ("Kurala göre giriş ertesi açılıştır, ", "Kurala göre giriş yeni günün başındadır (03.00), "), ("iriş ertesi açılıştır, ", "iriş yeni günün başındadır (03.00), "), ("giriş ertesi açılış, ", "giriş yeni günün başında (03.00), "),
            ("Fiyat stopun altında açılırsa", "Fiyat hızlı düşüp stopu atlarsa"), ("ertesi açılış", "yeni günün başında (03.00) fiyat"), ("üstünde açılırsa", "üstündeyse"), ("Sonraki seansta", "Yeni günde"),
            ("işlem gününün", "günün"), ("işlem günü", "gün"), ("dünkü kapanışa", "son günlük kapanışa"),
            ("on bir yılda", "on 250 günde"), ("on bir yılın", "on 250 günün"), ("bir yılın", "son 250 günün"), ("bir yıldan eski", "250 günden eski")]      # 250 mum borsada bir yıl, kriptoda sekiz aydır

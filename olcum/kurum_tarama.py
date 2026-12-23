@@ -46,6 +46,7 @@ def fiyatlar(a: dict) -> set[float]:
         s.add(sn["asagi"]["kayip"])
     if a["gecersizlik"]:
         s.add(a["gecersizlik"]["fiyat"])
+        s |= {a["gecersizlik"]["kalkar"]} - {None}                                # uyarının kalktığı fiyat da motorundur (JNJ 160,59, BRSAN 385,50)
     for d in ("gunluk", "haftalik"):
         s |= {e["seviye"] for e in a["yapi"][d]["olaylar"]} | {z["fiyat"] for z in a["yapi"][d]["dizi"]}
         if a["yapi"][d]["olusan"]:

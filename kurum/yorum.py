@@ -147,9 +147,9 @@ DURUS = {"uzak_zayif": "Yeni alım için uygun değil; geçen ay sonunda BIST 50
          "kirilim_bekle": "Şimdilik kırılım onayını beklemek daha mantıklı.", "bekle": "Şimdilik beklemek daha mantıklı.", "plan_yok": "Şimdilik beklemek daha mantıklı; kazancı riskine değen bir yer yok."}
 
 
-def kalkar_soz(ge: dict | None, gun: str = "günlük ") -> str:
-    """İki basamağın öteki yarısı: uzak dur uyarısının kalktığı fiyat. Ayrı bir basamak yoksa boş."""
-    return f"uzak dur uyarısı {f(ge['kalkar'])} üstünde {gun}kapanışla kalkar" if ge and ge["kalkar"] is not None else ""
+def kalkar_soz(ge: dict | None, gun: str = "günlük ", bas: bool = False) -> str:
+    """İki basamağın öteki yarısı: uyarının kalktığı fiyat. Ayrı bir basamak yoksa boş. Uyarının adı ekrandaki karar etiketiyle aynıdır (altın, kripto ve ABD'de etiket GÖZLEM'dir)."""
+    return f"{ge['uyari'].capitalize() if bas else ge['uyari']} {f(ge['kalkar'])} üstünde {gun}kapanışla kalkar" if ge and ge["kalkar"] is not None else ""
 
 
 def _durus(a: dict, basamak: bool = True) -> str:

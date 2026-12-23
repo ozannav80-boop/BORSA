@@ -87,6 +87,7 @@ def test_veri_yetmezse_kutu_bos():
 def test_uzak_durun_kalktigi_fiyat_yarinin_mumuyla_dogru():
     """ASELS 23.12.2026: karar 366,75 üstünde değişiyordu, kutu yalnız 373 yazıyordu. Yazılan fiyat yarının kapanışı eklenerek sınanır: fiyatın kendisinde uyarı sürer, hemen üstünde kalkar."""
     from kurum import motor, veri_motoru, yorum
+    from olcum.kurum_tarama import denetle
     from test_kurum_tutarlilik import ENDEKS
     n = 0
     for tur in ("dusen", "oynak", "yatay"):
@@ -100,6 +101,7 @@ def test_uzak_durun_kalktigi_fiyat_yarinin_mumuyla_dogru():
             assert a["karar"]["karar"] == "UZAK DUR" and f"dur uyarısı {f(v)} üstünde günlük kapanışla kalkar" in m and not a.get("cumle_hatasi")
             assert not g["doner"] or a["anlam"]["gun"] or f(v) in yorum.kisa(a)      # sert günde günün haberi önceliklidir
             assert cumle.hatalar(f"Uzak dur uyarısı {f(round(v * 1.05, 2))} üstünde günlük kapanışla kalkar.", a) and cumle.hatalar(f"Uzak dur uyarısı {f(round(v * .97, 2))} üstünde günlük kapanışla kalkar.", a)
+            assert not [q for q in denetle(a) if "motorda olmayan fiyat" in q]          # akşam denetimi bu fiyatı yabancı saymaz
             sonuc = []
             for k in (v, veri_motoru.adima_yuvarla(v * 1.0001, 1)):
                 y, g1 = d.iloc[-1:].copy(), d.index[-1] + pd.offsets.BDay(1)
@@ -112,3 +114,36 @@ def test_uzak_durun_kalktigi_fiyat_yarinin_mumuyla_dogru():
     assert n >= 3
     z = coz(seri("dusen", tohum=2), guc=10.)                                     # hisse en zayıf grupta: yön dönse de uyarı sürer, kalkar denmez
     assert z["anlam"]["gorus"] is None or z["anlam"]["gorus"].get("kalkar") is None
+
+
+def test_kutu_dort_piyasada_dogru_dille_konusur():
+    """23.12.2026: kriptoda "fiyatta en çok", hacmi güvenilmeyen altında "hacimli", etiketi GÖZLEM olan pazarda "uzak dur uyarısı" yazıyordu."""
+    from kurum import pazar
+    from test_kurum_kripto import _coz, _kripto
+    say = dict(kripto=0, altin=0, uyari=0)
+    try:
+        for tur in ("yukselen", "dusen", "yatay", "oynak"):
+            for t in range(1, 9):
+                for s in ("BTC-USD", "GC=F", "AAPL", "DENEME.IS"):
+                    a = _coz(_kripto(tur, t), s) if s == "BTC-USD" else coz(seri(tur, tohum=t), guc=80.) if s == "DENEME.IS" else motor_oku(seri(tur, tohum=t), s)
+                    if not a["gecerli"]:
+                        continue
+                    m = kutu.satirlar(a)
+                    b = " ".join(m)
+                    assert all(m) and not a.get("cumle_hatasi"), (s, tur, t, a.get("cumle_hatasi"))
+                    assert "fiyatta en çok" not in b and ("uzak dur uyarısı" not in b.lower() or a["karar"]["etiket"] == "UZAK DUR")
+                    say["uyari"] += "şağı yön uyarısı" in b
+                    if s == "BTC-USD":
+                        assert "açılış" not in b
+                        say["kripto"] += "yeni günün başında (03.00) en çok" in b
+                    if s == "GC=F":
+                        assert "hacimli" not in b
+                        say["altin"] += "üstünde kapanış gelirse, ertesi açılışta en çok" in b
+    finally:
+        pazar.ayarla("bist")
+    assert min(say.values()) >= 1, say
+
+
+def motor_oku(d, s):
+    from kurum import motor
+    return motor.analiz(d, None, None, {}, s, simdi=pd.Timestamp(d.index[-1]).to_pydatetime().replace(hour=9) + pd.Timedelta(days=1), bist=False)

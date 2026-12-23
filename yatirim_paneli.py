@@ -4685,10 +4685,10 @@ def bugun_sayfasi():
         st.warning("Bir hisse kodu yaz (ör. THYAO).")
     tarihler = []
     if g["var"]:
-        tarihler.append(f"tarama {_bg.tarih_yaz(g['veri_gunu'])} kapanışı"
+        tarihler.append(f"piyasa durumu {_bg.tarih_yaz(g['veri_gunu'])} kapanışı"
                         + (f" (kayıt {g['yazildi']:%d.%m.%Y %H:%M})" if g.get("yazildi") else ""))
     else:
-        tarihler.append("tarama kaydı yok")
+        tarihler.append("piyasa durumu kaydı yok")
     if i5:
         tarihler.append(f"aylık liste {_bg.tarih_yaz(i5['tarih'])} kapanışı")
     st.caption((":orange[:material/history:] " if g["eski"] else ":material/event: ") + "Verinin tarihi: "
