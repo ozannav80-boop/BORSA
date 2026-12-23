@@ -526,3 +526,10 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - ABD, altın, gümüş, emtia ve kriptoda 600 analiz ayrı kodla kuruldu: kutudaki fiyatlarda fark yok. Düzelen üç söz: kriptoda "yeni günün başında (03.00) en çok", hacmi güvenilmeyen pazarda "hacimli" yazılmaz, etiketi GÖZLEM olan pazarda uyarının adı "aşağı yön uyarısı".
 - Bugün sayfası: kaldırılan taramaya atıf yapan cümleler ("tarama hiçbir hisseyi uygun saymaz") piyasa durumunu anlatır hale getirildi; ışığın hesabı aynı.
 - Test: `tests/test_kurum_kutu.py::test_kutu_dort_piyasada_dogru_dille_konusur`.
+
+## 23.12.2026 gece · Açılış ekranı ve geniş sınama (kullanıcı isteği: "direk altın emtia hisse kripto seçenekleri, yanda arama çubuğu"; "yeni motoru bir çok hisse, altında test et")
+- Site artık arama çubuğuyla açılır (sayfa adı Analiz); Bugün ikinci sayfadır, içeriği aynı. Üstte türler (Hisse, Altın, Emtia, Kripto, Döviz, Endeks), yanında arama, altında hızlı seçenekler.
+- `arama.py`: kod, şirket adı ya da varlık adı ("tüpraş", "iş bankası", "gram altın", "bitcoin") sembole çevrilir; ağdan veri istemez. Tek kaynak arama kutusudur (`sembol_girdi`).
+- Petrol, doğalgaz, bakır ve platin yeni motora bağlandı (önce eski motorla açılıyordu); kontrat geçişi notu ekranda.
+- Geniş sınama: 558 varlık (423 BIST, 97 ABD, 32 kripto, emtia ve gram), 3.300+ analiz, çökme yok. 1.101 kutu ayrı kodla kuruldu; iki farkın ikisi de eşit puanlı bölge seçimi.
+- Düzelen: kuruşluk hissede "uyarı kalkar" ve kuruşluk coinde "uzaklık hesabı" cümlesini denetçi yanlışlıkla atıyordu; çok uyarılı günde anlatım 200 kelimeyi aşmıyor.

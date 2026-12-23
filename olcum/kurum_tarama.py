@@ -112,7 +112,7 @@ def denetle(a: dict) -> list[str]:
     ekle(re.search(r"(?<!\w)[−%]*(nan|inf)(?!\w)", ta), "metinde boş sayı (nan)")
     for w in YASAK:
         ekle(w in ta, f"yasak ifade: {w}")
-    ekle(re.search(r"\d\.\d(?!\d\d)", re.sub(r"\d\d\.\d\d(\.\d+)?", "", ta)), "noktalı ondalık yazım")
+    ekle(re.search(r"\d\.\d(?!\d\d)", re.sub(r"(?<![\d.])\d{1,3}(?:\.\d{3})+(?![\d.]*\d)|\d\d\.\d\d(\.\d+)?", "", ta)), "noktalı ondalık yazım")
     cum = [c.strip() for q in ay for c in re.split(r"(?<=[.])\s+(?=[A-ZÇĞİÖŞÜ0-9])", q["metin"]) if len(c) > 45]
     for c, m in collections.Counter(cum).items():
         ekle(m > 1, f"tekrar eden cümle: {c[:60]}")

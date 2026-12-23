@@ -29,8 +29,8 @@ def merdiven(a: dict) -> dict:
     """Ortalamalar fiyatın hangi yanında: analistin ilk baktığı şey. ust/alt: [(ad, fiyat)], yakından uzağa."""
     pazar.ayarla(a)
     o, fy = a["okuma"]["ort"], a["fiyat"]
-    l = [(ad, adima_yuvarla(o[k])) for k, ad in ORT]
-    return dict(ust=sorted((q for q in l if q[1] > fy), key=lambda q: q[1]), alt=sorted((q for q in l if q[1] <= fy), key=lambda q: -q[1]))
+    l = sorted((o[k], ad) for k, ad in ORT)                                     # yanı ham değer belirler: 0,9549 ekranda 0,95 yazılınca 0,9521'in altına düşmüş sayılıyordu (LIDFA)
+    return dict(ust=[(ad, adima_yuvarla(v)) for v, ad in l if v > fy], alt=[(ad, adima_yuvarla(v)) for v, ad in reversed(l) if v <= fy])
 
 
 def _ortalama(a: dict) -> str:
@@ -188,7 +188,10 @@ def anlat(a: dict) -> list[str]:
         son = f"Bugünkü fiyattan {yorum.yer_soz(a)}, aşağıda {y(an['kayip'], 1)} risk var; " + ("ama hemen üstte ara direnç var ve şart gelmeden işlem yok." if a["anlam"]["ara_yakin"] else "oran fena değil ama şart gelmeden işlem yok.")
     else:
         son = "Şart gelmeden işlem yok; beklemek de bir karardır."
-    return [p1, p2, " ".join(_senaryo(a)), f"{son} {_yarin(a)}"]
+    out = [p1, p2, " ".join(_senaryo(a)), f"{son} {_yarin(a)}"]
+    if pys and sum(yorum._kelime(m) for m in out) > 200:                          # çok uyarılı günde piyasa cümlesi düşer; aynı bilgi ayrıntılı analizde durur
+        out[1] = p2.replace(pys, "", 1)
+    return out
 
 
 @pazar.metin

@@ -138,7 +138,7 @@ def test_bugun_sayfasinda_gorunmez(monkeypatch, tmp_path):
     S.yaz(d, tmp_path / "a.json")
     monkeypatch.setattr(S, "LISTE", tmp_path / "a.json")
     monkeypatch.setattr(BG, "beklenen_veri_gunu", lambda *a, **k: None)
-    at = AppTest.from_string("import yatirim_paneli as P\nP.uygulama()", default_timeout=120).run()
+    at = AppTest.from_string("import yatirim_paneli as P\nP.bugun_sayfasi()", default_timeout=120).run()
     assert not at.exception
     m = " ".join(x.value for x in at.markdown)
     assert "Bugünün AL sinyalleri" not in m and "AL - DENEME" not in m and "BIST 50 taraması" not in m      # 23.12.2026, kullanıcı isteği: önceki motor ekrandan kalktı

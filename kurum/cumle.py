@@ -140,7 +140,7 @@ def _uzak_kalkar(h: _Ham, m: re.Match) -> bool:
     def asagi(k: float) -> bool:
         s200 = (uzun + k) / 200
         return k <= s200 + 1e-9 and (orta + k) / 50 <= s200 + 1e-9
-    return h.uzak_dur and v > h.f and asagi(v) and not asagi(v * 1.004 + (.011 if v >= 1 else .0005 * v))
+    return h.uzak_dur and v > h.f and asagi(v) and not asagi(v * 1.004 + (.011 if v >= 1 or h.a["pazar"] == "bist" else .0005 * v))
 
 
 def _yeni_uc(h: _Ham, m: re.Match) -> bool:
@@ -235,7 +235,7 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("kutu bölgeler", r"\*\*(Destek|Direnç):\*\* ((?:önce )?\d.*)", _kutu_bolge),
     ("Bollinger ucu", r"Bollinger (üst|alt) bandına \(" + N + r"\) dayandı", lambda h, m: abs(h.f - float((h.sma(20) + (2 if m[1] == "üst" else -2) * h.c.rolling(20).std(ddof=0)).iloc[-1])) <= .11 * h.at),
     ("son gün hacmi", r"hacim desteği son gün geldi: olağanın " + N + r" katı", lambda h, m: h.degisim > 0 and abs(h.v.iloc[-1] / h.v.iloc[-21:-1].mean() - sayi(m[1])) <= .06),
-    ("hesap hedefi", N + r"(?: ve " + N + r")? direnç değil, uzaklık hesabıdır", lambda h, m: not any(b["alt"] - h.pay <= sayi(v) <= b["ust"] + h.pay for v in m.groups() if v for b in h.dr)),
+    ("hesap hedefi", N + r"(?: ve " + N + r")? direnç değil, uzaklık hesabıdır", lambda h, m: not any(b["alt"] - min(h.pay, .09 * h.at) <= sayi(v) <= b["ust"] + min(h.pay, .09 * h.at) for v in m.groups() if v for b in h.dr)),
     ("Bollinger üstü", r"Bollinger üst bandının .* dışında", lambda h, m: h.f > float((h.sma(20) + 2 * h.c.rolling(20).std(ddof=0)).iloc[-1])),
     ("Bollinger altı", r"Bollinger alt bandının .* dışında", lambda h, m: h.f < float((h.sma(20) - 2 * h.c.rolling(20).std(ddof=0)).iloc[-1])),
     ("yılın zirvesi", r"son bir yılın zirvesinde", lambda h, m: h.f >= .985 * float(h.a["x"]["High"].tail(250).max())),

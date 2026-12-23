@@ -4023,7 +4023,7 @@ import tarayici as _tara  # noqa: E402
 
 def _analize_git(kod):
     """Karttaki düğme: üstteki sembolü değiştirip Özet'e geçer (widget'lar çizilmeden önce, callback içinde)."""
-    st.session_state["tur_sec"] = "Hisse (BIST / ABD)"
+    st.session_state["tur_sec"] = _ara.HISSE
     st.session_state["sembol_girdi"] = kod
     st.session_state["gorunum"] = "Özet"
 
@@ -4510,11 +4510,11 @@ GUN_ADI = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi",
 
 
 def analiz_sayfasi():
-    return st.Page(main, title="Hisse analizi", icon=":material/query_stats:", url_path="analiz")
+    return st.Page(main, title="Analiz", icon=":material/query_stats:", default=True)
 
 
 def bugun_sayfa_nesnesi():
-    return st.Page(bugun_sayfasi, title="Bugün", icon=":material/today:", default=True)
+    return st.Page(bugun_sayfasi, title="Bugün", icon=":material/today:", url_path="bugun")
 
 
 def _bugun_ac(kod):
@@ -4558,6 +4558,7 @@ def al_listesi_kutusu(simdi, durum=None):
 
 ESKI_TARAMA = "Eski tarama (ölçülmüş, geçmedi: gözlem)"
 import motor_liste as _ml  # noqa: E402
+import arama as _ara  # noqa: E402
 
 
 def kurum_listesi_kutusu(d, yer, ac):
@@ -4706,10 +4707,10 @@ def bugun_sayfasi():
 
 
 def uygulama():
-    """Giriş noktası: site 'Bugün' sayfasıyla açılır; hisse analizi ikinci sayfa (üstteki menü)."""
+    """Giriş noktası: site arama çubuğuyla (Analiz) açılır; Bugün ikinci sayfa (üstteki menü)."""
     st.set_page_config(page_title="Yatırım Paneli", page_icon="📊", layout="wide")
     tema_uygula()
-    st.navigation([bugun_sayfa_nesnesi(), analiz_sayfasi()], position="top").run()
+    st.navigation([analiz_sayfasi(), bugun_sayfa_nesnesi()], position="top").run()
 
 
 def ay_sonu_goster():
@@ -5103,9 +5104,9 @@ html, body, .stApp, [data-testid="stAppViewContainer"]{background:var(--bg)!impo
 .tm-d{font-size:.82rem;color:var(--y1);margin:2px 0 2px 17px}
 .tm-ne{font-size:.78rem;color:var(--y2);margin-left:17px}
 .tm-y{font-size:.86rem;margin-left:17px;margin-top:2px}
-[data-testid="stHeader"]{background:transparent;}
+[data-testid="stHeader"]{background:#0B0F19;}
 #MainMenu, footer, [data-testid="stDecoration"]{visibility:hidden;height:0;}
-.block-container{padding-top:1.4rem;padding-bottom:3rem;max-width:1480px;}
+.block-container{padding-top:4.2rem;padding-bottom:3rem;max-width:1480px;}
 h1,h2,h3,h4{font-family:'Inter',sans-serif!important;font-weight:600!important;letter-spacing:-0.015em;color:var(--y1);}
 h1{font-size:1.55rem!important;} h2{font-size:1.25rem!important;} h3{font-size:1.05rem!important;}
 [data-testid="stSidebar"]{background:#0E1322;border-right:1px solid var(--kenar);}
@@ -5187,14 +5188,8 @@ h1{font-size:1.55rem!important;} h2{font-size:1.25rem!important;} h3{font-size:1
  border:1px solid var(--kenar);border-radius:12px;}
 @keyframes parilti{0%{background-position:100% 50%}100%{background-position:0 50%}}
 @media (max-width: 900px){ .plan .satir{grid-template-columns:1fr;} .plan .sart{grid-column:1;} }
-/* telefonda karar kaydırmadan görünsün: varlık türü, sembol ve Yenile tek satırda */
-@media (max-width:640px){
- .st-key-ust_satir [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:8px!important;}
- .st-key-ust_satir [data-testid="stColumn"]{min-width:0!important;width:auto!important;flex:1 1 0!important;}
- .st-key-ust_satir [data-testid="stColumn"]:nth-child(3){flex:0 0 44px!important;}
- .st-key-ust_satir button{padding:0!important;} .st-key-ust_satir button p{font-size:0!important;}
- .st-key-ust_satir button p span{font-size:1.2rem!important;}
-}
+/* arama çubuğu: kutu kalan genişliği alır; telefonda türler üstte, kutu ve Yenile altta tek satırda */
+.st-key-ust_satir > div:has(> .st-key-ara_satir){flex:1 1 300px!important;min-width:0!important;}
 </style>
 """
 
@@ -6442,6 +6437,8 @@ def kurum_teknik(sembol, vturu, hist=None, ciz=True):
         _ek = [pd.Timestamp(t).date() for t in ham.index[-3:] if pd.Timestamp(t).date() not in _var and pd.Timestamp(t).date() < can["gun"]]
         if _ek:
             yaz(f":material/build: {_ek[-1]:%d.%m.%Y} günü Yahoo'nun günlük tablosunda eksik; dakikalık veriden tamamlandı. O günün hacmi %4–11 düşük görünebilir.")
+    if sembol in ("BZ=F", "CL=F", "NG=F", "HG=F", "PL=F"):
+        yaz(":material/info: Fiyat en yakın vadeli kontratındır. Kontrat aydan aya geçerken fiyat işlem olmadan sıçrayabilir; o günlerin seviyelerine temkinli bak.")
     if sembol in ("SI=F", "GRAM-GUMUS"):
         yaz(":material/build: Yahoo'nun gümüş günlük tablosu işlem görmeyen kontrattan geliyor; son iki yılın mumları saatlik veriden kuruldu.")
     kiyas = MOTOR_ENDEKS[sembol.endswith(".IS")] if vturu == "hisse" else None
@@ -7493,35 +7490,78 @@ def fiyat_basligi(sembol, ad, para, son, onceki, gun):
     ciz()
 
 
+def _tur_degisti():
+    """Başka türe geçince o türün seçenekleri görünür; eski varlığın analizi ekranda kalıp karışıklık yaratmaz."""
+    if st.session_state.get("tur_sec"):
+        st.session_state["sembol_girdi"] = ""
+
+
+def _arandi():
+    s = _ara.coz(st.session_state.get("sembol_girdi", ""), st.session_state.get("tur_sec") or _ara.HISSE)
+    if s:
+        st.session_state["tur_sec"] = _ara.turu(s)
+
+
+def _hizli_secildi(tur):
+    s = st.session_state.get(f"hizli_{tur}")
+    if s:                                                  # seçili düğmeye yeniden basmak analizi kapatmaz
+        st.session_state["sembol_girdi"] = _ara.adi(s)
+
+
+def arama_cubugu():
+    """Sayfanın en üstü: tür düğmeleri, yanında arama kutusu, altında o türün hızlı seçenekleri. Dönüş: (sembol ya da None, tür). Tek kaynak arama kutusudur."""
+    metin = st.session_state.get("sembol_girdi", "")
+    if st.session_state.get("tur_sec") not in _ara.TURLER:
+        st.session_state["tur_sec"] = _ara.turu(_ara.coz(metin) or "")
+    tur = st.session_state["tur_sec"]
+    with st.container(key="ust_satir", horizontal=True, vertical_alignment="center", gap="small"):
+        st.segmented_control("Varlık türü", _ara.TURLER, key="tur_sec", required=True, on_change=_tur_degisti, label_visibility="collapsed", width="content")
+        with st.container(key="ara_satir", horizontal=True, wrap=False, vertical_alignment="center", gap="small"):      # telefonda da kutu ile Yenile yan yana
+            st.text_input("Ara", placeholder="Ara: THYAO, aselsan, AAPL, bitcoin, gram altın", key="sembol_girdi", on_change=_arandi, icon=":material/search:", label_visibility="collapsed")
+            if st.button("Yenile", icon=":material/refresh:", key="yenile", help="Fiyatları yeniden çek"):
+                st.cache_data.clear()
+    sembol = _ara.coz(metin, tur)
+    liste = [s for _, s in _ara.HIZLI[tur]]
+    st.session_state[f"hizli_{tur}"] = sembol if sembol in liste else None
+    st.pills("Hızlı seçim", liste, key=f"hizli_{tur}", format_func=_ara.adi, on_change=_hizli_secildi, args=(tur,), label_visibility="collapsed")
+    if metin.strip() and not sembol:
+        st.warning(f"'{metin.strip()[:40]}' anlaşılamadı. Kodu ya da adı yaz: THYAO, aselsan, AAPL, bitcoin, gram altın.")
+    return sembol, tur
+
+
+def acilis_ozeti():
+    """Henüz bir şey aranmadıysa: piyasanın durumu tek cümle ve Bugün sayfasına geçiş. Yalnız akşam görevinin dosyalarını okur, ağdan veri istemez."""
+    from kurum import liste as _kl
+    simdi = _aksam.istanbul_simdi()
+    g = ha.guvenli(lambda: _bg.gorunum(_bg.ozet_oku(), simdi, _aksam.durum_oku()))
+    d = ha.guvenli(_kl.oku)
+    with st.container(border=True, key="acilis_kutu"):
+        st.markdown("Yukarıdan bir tür seç ya da aradığını yaz; analiz hemen açılır.")
+        if g:
+            st.markdown(f":{g['renk']}[{g['cumle']}]" + (f"  \n{g['anlam'].split(' Hisse kararları')[0]}" if g["var"] else ""))
+        if d:
+            say = {e: sum(z["etiket"] == e for z in d["kararlar"]) for e in _kl.SIRA}
+            st.caption(f"BIST 50 Teknik kararları, {_kl.tarih(d):%d.%m.%Y} kapanışı: " + ", ".join(f"{n} {e}" for e, n in say.items() if n) + ".")
+        if st.button("Bugünün listesini aç", icon=":material/today:", key="acilis_bugun"):
+            st.switch_page(bugun_sayfa_nesnesi())
+        st.caption("Yatırım tavsiyesi değildir.")
+
+
 def main():
-    """'Hisse analizi' sayfası (uygulama() içinden; site Bugün sayfasıyla açılır)."""
+    """Açılış sayfası: arama çubuğu ve aranan varlığın analizi (23.12.2026, kullanıcı isteği)."""
     oturum_cubugu()
     aksam_uyarisi_goster()
     # Bugün sayfasından gelen hisse (arama kutusu, uygun hisse ya da ilk-5'e dokunma)
     ac = st.session_state.pop("acilacak_sembol", None)
     if ac:
-        st.session_state.update(tur_sec="Hisse (BIST / ABD)", sembol_girdi=ac, gorunum="Özet")
+        st.session_state.update(tur_sec=_ara.turu(_ara.coz(ac) or ""), sembol_girdi=ac, gorunum="Özet")
     # BIST 50 tarayıcısındaki "Analizi aç" bu üç widget'ı Session State'ten değiştirir; varsayılanlar burada bir kez.
-    # Sayfa değişince widget durumu silinir; sembol kutusu son bakılan hisseyle (yoksa boş) gelir, AAPL ile değil.
-    for _k, _v in (("tur_sec", "Hisse (BIST / ABD)"), ("sembol_girdi", st.session_state.get("son_sembol", "")),
-                   ("gorunum", "Özet")):
+    # Sayfa değişince widget durumu silinir; arama kutusu son bakılan varlıkla (yoksa boş) gelir.
+    for _k, _v in (("sembol_girdi", st.session_state.get("son_sembol", "")), ("gorunum", "Özet")):
         st.session_state.setdefault(_k, _v)
-
-    ust1, ust2, ust3 = st.container(key="ust_satir").columns([1.3, 2, 0.7], vertical_alignment="bottom")
-    with ust1:
-        tur_sec = st.selectbox("Varlık türü", ["Hisse (BIST / ABD)", "Altın & Emtia", "Döviz", "Endeksler", "Kripto"], key="tur_sec")
-    with ust2:
-        if tur_sec.startswith("Hisse"):
-            sembol = st.text_input("Sembol", placeholder="THYAO ya da AAPL", key="sembol_girdi").strip().upper()
-            sembol = bist_sembolu(sembol)
-        else:
-            _ad = st.selectbox("Varlık", [a for a, _ in VARLIKLAR[tur_sec]])
-            sembol = dict(VARLIKLAR[tur_sec])[_ad]
-    with ust3:
-        if st.button("Yenile", icon=":material/refresh:", width="stretch"):
-            st.cache_data.clear()
+    sembol, tur_sec = arama_cubugu()
     if not sembol:
-        st.info("Bir hisse kodu yaz: THYAO, ASELS ya da AAPL. Piyasanın genel durumu menüdeki Bugün sayfasında.")
+        acilis_ozeti()
         st.stop()
 
     iskelet = ui_iskelet()
@@ -7542,7 +7582,7 @@ def main():
         neden = hata_nedeni(sembol, "fiyat")
         ha.guvenli(lambda: (yukle_varlik.clear(sembol), yukle.clear(sembol)))       # boş sonuç 15 dakika önbellekte kalmasın
         st.error(f"'{sembol}' için veri bulunamadı. " + (f"Neden: {neden}. " if neden else "")
-                 + "Sembolü kontrol et (BIST için sonuna .IS ekle) ya da biraz sonra yeniden dene. Kaynak: Yahoo Finance.")
+                 + "Yazımı kontrol et (ör. THYAO, aselsan, AAPL, bitcoin, gram altın) ya da biraz sonra yeniden dene. Kaynak: Yahoo Finance.")
         st.stop()
     if bist_hisse(sembol, vturu):                          # kaynağa işlenmemiş bölünme ortalamaları ve seviyeleri bozmasın (CVKMD 03.08.2026)
         _duz = ha.guvenli(lambda: bolunme_duzelt(hist))
@@ -7552,8 +7592,7 @@ def main():
         hist = hist if _dolu is None else _dolu
         _hc = ha.guvenli(lambda: kaynak_duzelt(hist, sembol))     # taşan hacim (SASA) ve yarım işlenmiş sermaye artırımı (CANTE)
         hist = hist if _hc is None else _hc
-    if tur_sec.startswith("Hisse"):
-        st.session_state["son_sembol"] = st.session_state.get("sembol_girdi", "")
+    st.session_state["son_sembol"] = st.session_state.get("sembol_girdi", "")
     # Şirket bilgisine bağlı olanlar: Google haber sorguları, dış etkenlerin fiyatları, ana etkenin haberleri
     _inf = (v or {}).get("info", {}) or {}
     ek = [(google_haber, q) for q in ha.guvenli(lambda: haber_sorgulari(sembol, _inf)) or []]
@@ -7600,7 +7639,7 @@ def main():
         return _an["an"]
 
     iskelet.empty()
-    ad_ = info.get("longName") or sembol
+    ad_ = info.get("longName") or sembol if vturu == "hisse" else _ara.adi(sembol)      # hisse dışında Türkçe adı: "Doğalgaz", "Brent petrol"
     fiyat_basligi(sembol, ad_, para, son, onceki, pd.Timestamp(hist_canli.index[-1]).date())
     if mk_hata:
         st.error(f"Motor kararı üretilemedi: {mk_hata}")
@@ -7613,7 +7652,9 @@ def main():
     yeni_motor = kurum_kapsar(sembol, vturu)               # 23.12.2026, kullanıcı isteği: eski motor ekrandan kaldırıldı; yalnız yeni motorun kapsamadığı döviz ve endekste durur
     if yeni_motor and st.session_state.get("gorunum") == "Analiz":
         st.session_state["gorunum"] = "Özet"
-    daha = st.segmented_control("Görünüm", ["Özet", "Temel", *([] if yeni_motor else ["Analiz"]), "Olasılık", "TRADER", "Araçlar"], key="gorunum",
+    if not st.session_state.get("gorunum"):                # açılış ekranından gelince sekme seçili görünsün
+        st.session_state["gorunum"] = "Özet"
+    daha = st.segmented_control("Görünüm", ["Özet", "Temel", *([] if yeni_motor else ["Analiz"]), "Olasılık", "TRADER", "Araçlar"], key="gorunum", required=True,
                                 format_func=lambda g: "Özet + Teknik" if g == "Özet" else g, label_visibility="collapsed") or "Özet"
     if daha == "Özet":
         if yeni_motor:

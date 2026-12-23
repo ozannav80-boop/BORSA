@@ -225,3 +225,11 @@ def test_elli_hisse_okumasinda_bulunan_celiskiler():
                 n["sert"] += 1
                 assert "Son gün" in yorum.kisa(a) and "sıkışıyor" not in yorum.kisa(a)
     assert n["gorus"] >= 3 and n["hacim"] >= 10, n
+
+
+def test_ortalamanin_yani_yuvarlanmadan_bulunur(analizler):
+    """LIDFA: fiyat 0,9521, Kaufman 0,9549; ekranda ikisi de 0,95 olunca 'bütün ortalamaların üstünde' yazıyordu."""
+    a = analizler[0][3]
+    b = {**a, "fiyat": .9521, "okuma": {**a["okuma"], "ort": {**a["okuma"]["ort"], "S20": .9327, "S50": .7518, "S100": .5916, "S200": .5126, "K21": .9549}}}
+    m = anlatim.merdiven(b)
+    assert [q[0] for q in m["ust"]] == ["Kaufman"] and m["alt"][0][0] == "20 günlük"

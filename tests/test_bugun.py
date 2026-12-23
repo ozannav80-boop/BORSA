@@ -310,8 +310,8 @@ def test_ekran_hisse_listeden_acilir(_geri_al, monkeypatch):
     assert not at.exception and acilan == ["BIMAS"]
 
 
-def test_site_bugun_ile_acilir_ve_hizli():
-    """Giriş betiği: varsayılan sayfa Bugün; ağdan veri indirmeden (AAPL yüklemeden) çizilir."""
+def test_site_aramayla_acilir_ve_hizli():
+    """Giriş betiği: varsayılan sayfa arama çubuğu (Analiz), Bugün ikinci sayfa (23.12.2026); ağdan veri indirmeden (AAPL yüklemeden) çizilir."""
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(str(Path(BG.KOK) / "yatirim_paneli.py"), default_timeout=120)
     at.run()
@@ -320,6 +320,6 @@ def test_site_bugun_ile_acilir_ve_hizli():
     at.run()                                         # ikinci açılış (modüller yüklü): yalnız dosya okuma
     sure = time.perf_counter() - t0
     m = " ".join(str(x.value) for x in [*at.markdown, *at.caption])
-    assert "**Bugün**" in m and "BIST 50 Teknik kararları" in m and "Aylık ilk 5" in m
+    assert "analiz hemen açılır" in m and "BIST 50 Teknik kararları" in m and "Aylık ilk 5" not in m
     assert "Apple" not in m and "AAPL ·" not in m
     assert sure < 5, sure

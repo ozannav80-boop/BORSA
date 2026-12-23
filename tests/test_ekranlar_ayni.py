@@ -161,7 +161,7 @@ def test_tek_motor_ve_tek_karar_gorunur(ekran, monkeypatch):
         assert "Ne olursa ne yaparım?" in m and "Kısa plan" in m and "Flaş haberler" in m
         assert "ALIM YERİ" not in m and "Trader koçu" not in m and "Eski Özet" not in m
         assert len([x for x in at.number_input if x.label.startswith("Borsaya ayırdığın")]) == 1
-        sek = [o.content for o in at.get("button_group")[0].proto.options]
+        sek = next(l for l in ([o.content for o in q.proto.options] for q in at.get("button_group")) if "Temel" in l)
         assert "Analiz" not in sek and "Temel" in sek and "TRADER" in sek
 
 

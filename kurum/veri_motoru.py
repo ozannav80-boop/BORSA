@@ -160,7 +160,7 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
     hv = x["Volume"].tail(60)
     hacim_var = bool((hv > 0).mean() >= 0.8)
     if not hacim_var:
-        notlar.append("Hacim verisi eksik; hacme dayalı okuma yapılmadı." if hacimli() else "Altın ve gümüşte güvenilir hacim verisi yok; okuma yalnız fiyata dayanır.")
+        notlar.append("Hacim verisi eksik; hacme dayalı okuma yapılmadı." if hacimli() else "Altın, gümüş ve emtiada güvenilir hacim verisi yok; okuma yalnız fiyata dayanır.")
         ceza += hacimli()
     gecen = (simdi.date() - x.index[-1].date()).days
     if gecen > 5:

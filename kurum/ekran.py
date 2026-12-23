@@ -16,7 +16,9 @@ TAVSIYE = "Yatırım tavsiyesi değildir."
 
 
 @st.cache_data(ttl=900, show_spinner=False)
-def _saatlik(sembol: str) -> pd.DataFrame:
+def _saatlik(sembol: str) -> pd.DataFrame | None:
+    if sembol.startswith("GRAM-"):                                               # gram seriler hesaplanır, kaynakta böyle bir sembol yok
+        return None
     import yfinance as yf
     return yf.Ticker(sembol).history(period="730d", interval="60m", auto_adjust=False)
 

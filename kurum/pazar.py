@@ -28,7 +28,7 @@ _ETKIN: ContextVar[str] = ContextVar("kurum_pazar", default="bist")
 
 
 def bul(sembol: str) -> str:
-    """Sembolden pazar kodu. Altın ve gümüş dışındaki emtia ile döviz kapsam dışıdır; onlar için motor çağrılmaz."""
+    """Sembolden pazar kodu. Döviz ve endeksler kapsam dışıdır; onlar için motor çağrılmaz."""
     s = (sembol or "").upper()
     return "gram" if s.startswith("GRAM-") else "ons" if s.endswith("=F") else "kripto" if s.endswith(("-USD", "-USDT")) else "bist" if s.endswith(".IS") or not s else "abd"
 
@@ -45,7 +45,7 @@ def etkin() -> dict:
 
 
 def hacimli() -> bool:
-    """Bu pazarda günlük hacim okunabilir mi? Altın ve gümüşte hayır."""
+    """Bu pazarda günlük hacim okunabilir mi? Altın, gümüş ve öteki emtiada hayır."""
     return bool(etkin().get("hacim", etkin()["endeks"]))
 
 
@@ -82,7 +82,8 @@ _GUN724 = [("ertesi açılışta en çok", "yeni günün başında (03.00) en ç
            ("işlem gününün", "günün"), ("işlem günü", "gün"), ("dünkü kapanışa", "son günlük kapanışa"),
            ("on bir yılda", "on 250 günde"), ("on bir yılın", "on 250 günün"), ("bir yılın", "son 250 günün"), ("bir yıldan eski", "250 günden eski")]      # 250 mum borsada bir yıl, kriptoda sekiz aydır
 KRIPTO_AD = {"BTC": "Bitcoin", "ETH": "Ethereum", "SOL": "Solana", "DOGE": "Dogecoin", "ADA": "Cardano", "AVAX": "Avalanche", "LINK": "Chainlink", "LTC": "Litecoin"}
-VARLIK_AD = {"GC=F": "Ons altın", "SI=F": "Ons gümüş", "GRAM-ALTIN": "Gram altın", "GRAM-GUMUS": "Gram gümüş"}
+VARLIK_AD = {"GC=F": "Ons altın", "SI=F": "Ons gümüş", "GRAM-ALTIN": "Gram altın", "GRAM-GUMUS": "Gram gümüş",
+            "BZ=F": "Brent petrol", "CL=F": "Ham petrol", "NG=F": "Doğalgaz", "HG=F": "Bakır", "PL=F": "Platin"}      # 23.12.2026: öteki emtia da yeni motorda
 _ALTIN = [("Hissenin ", "Fiyatın "), ("bu hissenin", "bunun"), ("Bu hissenin", "Bunun"), ("hissenin", "fiyatın"), ("Hisse ", "Fiyat "), ("hisseyi", "bunu"), ("hisselerin", "varlıkların"), ("hisseler", "varlıklar"), ("hisse ", "varlık "), ("hisse", "varlık")]
 
 
