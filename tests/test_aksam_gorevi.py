@@ -324,6 +324,7 @@ def test_gonder_yalnizca_listedeki_dosyalar_gider(depo):
     motor_liste.yaz({"surum": motor_liste.SURUM, "veri_gunu": "2026-12-31", "yazildi": "2026-12-31 19:20", "isik": "kirmizi",
                      "kararlar": [{"sembol": "THYAO.IS", "gun": "2026-12-31", "fiyat": 300.0, "hisse": "ORTA", "giris": "UZAK DUR",
                                    "sart": 1, "kanit": "ölçülmedi", "iptal": 290.0, "alim": []}]}, yerel / "olcum" / "sonuclar" / "motor_kararlari.json")
+    (yerel / "olcum" / "sonuclar" / "kurum_liste.json").write_text(json.dumps(_teknik_liste()), encoding="utf-8")   # Teknik listesi (23.12.2026)
     ok, m = A.gonder(yerel, git=git, dene=True)
     assert ok and "siralama_defteri.csv" in m and "tarama_ozeti.json" in m and "takip" not in m
     assert _g(yerel, "rev-parse", "HEAD") == _g(uzak, "rev-parse", "main")   # dene: hiçbir şey değişmedi
@@ -366,6 +367,37 @@ def test_kisisel_veri_denetimi(tmp_path):
     assert s and "adet" in s[0]
     assert A.kisisel_veri_denetimi(tmp_path, ("takip.csv",))[0].startswith("takip.csv")
     assert not any(any(y in d for y in A.ASLA) for d in A.GONDERILECEK)
+
+
+def _teknik_liste():
+    return {"tarih": "2026-12-31", "yazildi": "2026-12-31 19:20", "denetim": {"hisse": 1, "iddia": 20, "sorun": []},
+            "kararlar": [{"sembol": "THYAO.IS", "fiyat": 300.0, "etiket": "BEKLE", "neden": "x", "kosul": None, "yon": None,
+                          "tetik": None, "hedef": None, "iptal": None, "uygun": False, "ara": False, "dar": False}]}
+
+
+def test_teknik_listesi_yalniz_piyasa_verisiyle_gider(tmp_path):
+    """Sitedeki Bugün sayfası kurum_liste.json'ı okur; gönderilmezse eski günde kalır. Fazla alan girerse gönderim durur."""
+    from kurum import liste
+    assert "olcum/sonuclar/kurum_liste.json" in A.GONDERILECEK
+    f = tmp_path / "olcum" / "sonuclar" / "kurum_liste.json"
+    f.parent.mkdir(parents=True)
+
+    def dene(degistir):
+        d = _teknik_liste()
+        degistir(d)
+        f.write_text(json.dumps(d), encoding="utf-8")
+        return A.kisisel_veri_denetimi(tmp_path)
+    assert dene(lambda d: None) == []
+    assert dene(lambda d: d.update(denetim={"hata": "ValueError"})) == []
+    assert "adet" in dene(lambda d: d.update(adet=10))[0]
+    for boz in (lambda d: d["kararlar"][0].update(maliyet=290.0), lambda d: d["kararlar"][0].update(sembol="AAPL"),
+                lambda d: d["kararlar"][0].update(etiket="KESİN AL"), lambda d: d["denetim"].update(portfoy=1),
+                lambda d: d["denetim"].update(sorun=[{"sembol": "THYAO.IS", "ne": "x", "lot": 5}])):
+        assert len(dene(boz)) == 1 and dene(boz)[0].startswith("kurum_liste.json: ")
+    f.write_text("{bozuk", encoding="utf-8")
+    assert A.kisisel_veri_denetimi(tmp_path) == ["kurum_liste.json: okunamadı"]
+    if liste.oku():                                                           # gerçek dosya da denetimden geçer
+        assert liste.denetle(liste.oku()) == []
 
 
 def test_gercek_gitignore_kisisel_kayitlari_gizler_defteri_birakir():

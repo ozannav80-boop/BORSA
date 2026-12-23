@@ -489,3 +489,8 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Bozuk veri: 32 durumda çökme yok. Üçü sessiz geçiyordu, artık söyleniyor: 12 günden uzun boşluk, 5+ gün hiç oynamayan fiyat (10+ günde "veri yetersiz"), eski endeks (kıyas yapılmaz).
 - Düzeltilen metinler: sınırın altındaki oran "1,5" değil "1,48" yazar (`bicim.oran`); oranı yetmeyen geri çekilme alım yeri gibi anlatılmaz; kuruşluk hissede hedef eşikle aynı kademeye düşmez.
 - Test: `tests/test_kurum_kilit.py`. Tam paket: 1.057 geçti, 14 atlandı, 0 kaldı. GitHub'a gönderilmedi.
+
+## 23.12.2026 · Ana dal ve Teknik listesinin gönderimi (kullanıcı onayı: "Ana dala al ve gönder", "Listeyi de gönder")
+- `analiz-motoru-10` ana dala alındı ve GitHub'a gönderildi; çalışma klasörü artık `main` dalında. Akşam görevi yalnız `main` dalındayken gönderir, bekleyen kod commit'i varsa durur.
+- `kurum_liste.json` (Bugün sayfasındaki Teknik listesi) `GONDERILECEK`'e eklendi; yoksa sitede eski günde kalıyordu. `kurum.liste.denetle` yalnız beklenen alanlara ve BIST 50 hisselerine izin verir, fazlası varsa gönderim durur.
+- Test: `tests/test_aksam_gorevi.py::test_teknik_listesi_yalniz_piyasa_verisiyle_gider`.

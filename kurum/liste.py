@@ -12,6 +12,9 @@ from kurum.bicim import f, y
 
 DOSYA = Path(__file__).resolve().parent.parent / "olcum" / "sonuclar" / "kurum_liste.json"
 SIRA = ("AL", "GÖZLEM", "BEKLE", "UZAK DUR", "VERİ YETERSİZ")
+ALAN = {"tarih", "yazildi", "kararlar", "denetim"}
+KARAR_ALAN = {"sembol", "fiyat", "etiket", "neden", "kosul", "yon", "tetik", "hedef", "iptal", "uygun", "ara", "dar"}
+DENETIM_ALAN = {"hisse", "iddia", "sorun", "hata"}
 
 
 def satir(a: dict) -> dict:
@@ -33,6 +36,26 @@ def yaz(analizler: list[dict], dosya: Path = DOSYA) -> dict:
         d["denetim"] = dict(hata=type(h).__name__)
     Path(dosya).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
     return d
+
+
+def denetle(d, izin: set | None = None) -> list[str]:
+    """Herkese açık depoya gitmeden önce: yalnız beklenen alanlar ve BIST 50 hisseleri mi var? Sorun listesi (boşsa temiz)."""
+    if not isinstance(d, dict):
+        return ["sözlük değil"]
+    if izin is None:
+        izin = set(json.loads((DOSYA.parents[2] / "bist50.json").read_text(encoding="utf-8"))["semboller"])
+    s = [f"beklenmeyen alan {sorted(set(d) - ALAN)}"] if set(d) - ALAN else []
+    for z in d.get("kararlar") or []:
+        if not isinstance(z, dict) or set(z) - KARAR_ALAN:
+            s.append("karar: beklenmeyen alan")
+        elif z.get("sembol") not in izin:
+            s.append("karar: listede olmayan sembol")
+        elif z.get("etiket") not in SIRA:
+            s.append("karar: bilinmeyen etiket")
+    q = d.get("denetim") or {}
+    if not isinstance(q, dict) or set(q) - DENETIM_ALAN or any(not isinstance(z, dict) or set(z) - {"sembol", "ne"} or z.get("sembol") not in izin for z in q.get("sorun") or []):
+        s.append("yorum denetimi: beklenmeyen alan")
+    return sorted(set(s))
 
 
 def oku(dosya: Path = DOSYA) -> dict | None:
