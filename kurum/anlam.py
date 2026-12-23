@@ -11,7 +11,8 @@ from kurum.teknik import UZAMA_ATR
 YAKIN = 2.5               # ATR: "yakın destek / direnç" bundan yakın olandır
 DIBINDE = 0.75            # ATR: "hemen altında / hemen üstünde / arasında sıkışık"
 BUYUK_GUN = 1.2           # ATR: günün kendisi haberdir
-BUYUK_HACIM = 2.5         # olağanın katı: söylenmeden geçilmez
+BUYUK_HACIM = 2.0         # olağanın katı: söylenmeden geçilmez. Tek eşik: gucler.hacim de bunu okur (ISCTR 23.12.2026: %8,7 yükseliş 2,1 kat hacimle geldi, söylenmedi)
+BANT_UCU = 0.1            # ATR: Bollinger bandına bundan yakın kapanış "dışında" değil "bandın ucunda"dır (ISCTR 23.12.2026: kapanış 12,21, bant 12,21)
 TAZE_GUN, TUTMADI_GUN = 3, 10   # yapı kırılımı bu kadar gün "yeni", bu kadar gün "tutmadı" diye anılır
 UZAMA = (1.5, UZAMA_ATR)   # ATR: 20 günlük ortalamadan uzaklık; üst sınır karar kuralındakiyle aynıdır
 DUS_GUN = 0.5             # ATR: son gün bundan çok düştüyse "satışın hızı kesilmiş" denmez
@@ -28,6 +29,24 @@ def planlar(a: dict) -> list[dict]:
         return []
     sn = a["senaryo"]
     return sorted((p for p in (sn.get("yakin"), sn["cekilme"], sn["kirilim"]) if p and p["uygun"]), key=lambda p: (not p.get("calisti"), abs(p["uzaklik"])))
+
+
+def bant_yeri(a: dict) -> str | None:
+    """Son kapanış Bollinger bandının neresinde: ust / alt (dışında), ust_ucu / alt_ucu (tam kenarında), None (içinde)."""
+    o, pay = a["okuma"]["ort"], BANT_UCU * a["okuma"]["atr"]
+    ust, alt = a["fiyat"] - o["BBU"], o["BBL"] - a["fiyat"]
+    return "ust" if ust > pay else "alt" if alt > pay else "ust_ucu" if ust >= -pay else "alt_ucu" if alt >= -pay else None
+
+
+def ara_direncler(a: dict, bas: float, hedef: float | None) -> list[dict]:
+    """bas ile hedef arasındaki dirençlerin HEPSİ. Kart, yorum, anlatım ve grafik aynı listeyi yazar (BIMAS 23.12.2026: iki direnç vardı, biri yazılıyordu)."""
+    return [] if hedef is None else [b for b in a["seviyeler"]["direnc"] if bas - EPS <= b["alt"] and bas + EPS < b["ust"] < hedef]
+
+
+def hesap_hedefi(a: dict, v: float | None) -> bool:
+    """Satış yeri bir direnç mi, yoksa yalnız günlük oynamadan hesaplanan uzaklık mı? Kural hedefi girişten en çok 3 ve 5 ATR uzağa koyar."""
+    pay = BANT_UCU * a["okuma"]["atr"]
+    return v is not None and not any(b["alt"] - pay <= v <= b["ust"] + pay for b in a["seviyeler"]["direnc"] + a["okuma"]["direnc"])
 
 
 def _gun(a: dict) -> float:
@@ -126,7 +145,8 @@ def _kilit(a: dict, asagi: dict | None) -> dict:
     kp = next((q for q in (a["birincil"], a["ikincil"], a["yollar"].get("kirilim")) if q and q["tur"] == "kirilim"), None)
     dr = a["seviyeler"]["direnc"]
     ust = dict(fiyat=kp["tetik"], hedef=kp["hedef"][0] if kp["hedef"] else None) if kp else dict(fiyat=dr[0]["ust"], hedef=dr[1]["alt"] if len(dr) > 1 else None) if dr else None
-    ust = ust and {**ust, "arada": next((b for b in dr if ust["hedef"] is not None and ust["fiyat"] - EPS <= b["alt"] and b["ust"] < ust["hedef"] and b["ust"] > ust["fiyat"] + EPS), None)}
+    if ust:
+        ust |= dict(aralar=ara_direncler(a, ust["fiyat"], ust["hedef"]), hesap=hesap_hedefi(a, ust["hedef"]))
     return dict(ust=ust, alt=asagi and dict(fiyat=asagi["fiyat"], rol=asagi["rol"], hedef=asagi["hedef"]))
 
 

@@ -9,8 +9,8 @@ import zlib
 
 from kurum import cumle, olasilik, pazar
 from kurum.olasilik import seviye_rastgeleden_iyi
-from kurum.anlam import SOZ
-from kurum.bicim import adet, bolge, f, oran, s, y
+from kurum.anlam import SOZ, ara_direncler, bant_yeri
+from kurum.bicim import adet, bolge, direncler, f, oran, s, y
 from kurum.motor import AILE
 from kurum.yapi import AD as YAPI_AD, cumle as yapi_cumle
 from kurum.zaman import AD as DILIM_AD
@@ -73,10 +73,13 @@ def _hacim_ayrinti(h: dict) -> str:
 
 def bollinger_soz(a: dict) -> str:
     """Son kapanış Bollinger bandının dışındaysa ne demek olduğu; içindeyse boş. Yalnız açıklar: bant bu projede tek başına sinyal olarak geçmedi (RAPOR_41), karara girmez."""
-    o, fy = a["okuma"]["ort"], a["fiyat"]
-    if fy > o["BBU"]:
+    o, yer = a["okuma"]["ort"], bant_yeri(a)
+    if yer in ("ust_ucu", "alt_ucu"):
+        u = yer == "ust_ucu"
+        return f"Fiyat Bollinger {'üst' if u else 'alt'} bandına ({f(sn_fiyat(o['BBU' if u else 'BBL']))}) dayandı: son 20 günün olağan aralığının {'üst' if u else 'alt'} ucunda."
+    if yer == "ust":
         return f"Fiyat Bollinger üst bandının ({f(sn_fiyat(o['BBU']))}) dışında kapandı: son 20 günün olağan aralığını yukarı aştı, hareket güçlü ama gergin; dinlenme gelirse şaşırtmaz."
-    if fy < o["BBL"]:
+    if yer == "alt":
         return f"Fiyat Bollinger alt bandının ({f(sn_fiyat(o['BBL']))}) dışında kapandı: son 20 günün olağan aralığını aşağı aştı, satış sert; tepki gelebilir ama dip oldu demek değildir."
     return ""
 
@@ -105,7 +108,9 @@ def _carpici(a: dict) -> list[str]:
         tp = temettu_payi(a)
         ek = f"; {y(tp, 1)} kadarı temettü" if tp >= .01 and son < 0 else ""
         out.append(f"Son gün {y(abs(son), 1)} {'yükselip' if son > 0 else 'düşüp'}{gecis}{ek}." if gecis else f"Son gün {y(abs(son), 1)} {'yükseldi' if son > 0 else 'düştü'}{ek}.")
-    if n["hacim_kat"]:
+        if n["hacim_kat"]:                                 # sert gün büyük hacimle geldiyse ikisi tek cümledir
+            out[0] = f"{out[0][:-1]}, hacim olağanın {s(n['hacim_kat'])} katıydı."
+    elif n["hacim_kat"]:
         out.append(f"Son gün hacim olağanın {s(n['hacim_kat'])} katıydı.")
     if e and e["taze"]:
         hc = " Hacim de destekliyor." if (e["hacim"] or 0) >= 1.2 else " Ama hacim zayıf kaldı." if e["hacim"] and e["hacim"] < .9 else ""
@@ -199,8 +204,8 @@ def kisa(a: dict) -> str:
         yuk = f"{f(kr['tetik'])} aşılsa bile hemen üstünde {f(kr['h1'])} var; yeri dar."
     else:
         hd = kp["hedef"][0] if kp and kr and not kp["ara"] and kp["hedef"] else kr["h1"] if kr else None      # kuruşluk hissede ilk hedef eşikle aynı kademeye düşebilir
-        arada = [b for b in a["seviyeler"]["direnc"] if kr and kr["tetik"] - 1e-9 <= b["alt"] and b["ust"] > kr["tetik"] + 1e-9 and b["ust"] < hd]      # eşik ile hedef arasındaki dirençler gizlenmez
-        yuk = f"{f(kr['tetik'])} üstünde hacimli kapanış gelirse bakılacak yer {f(hd)}" + (f", arada {bolge(arada[0])} direnci var." if arada else ".") if kr else f"İlk engel {f(n['ilk_direnc']['ust'])}; üstünde kapanış gelirse sıradaki ara direnç {f(n['ikinci_direnc']['alt'])}." if n["ikinci_direnc"] else f"{f(n['ilk_direnc']['ust'])} üstünde kayıtlı bir direnç yok; orası geçilirse önü açık." if n["ilk_direnc"] else "Üstte kayıtlı bir direnç yok; yükseliş sürerse önü açık."
+        arada = ara_direncler(a, kr["tetik"], hd) if kr else []      # eşik ile hedef arasındaki dirençler gizlenmez
+        yuk = f"{f(kr['tetik'])} üstünde hacimli kapanış gelirse bakılacak yer {f(hd)}" + (f", arada {direncler(arada)} var." if arada else ".") if kr else f"İlk engel {f(n['ilk_direnc']['ust'])}; üstünde kapanış gelirse sıradaki ara direnç {f(n['ikinci_direnc']['alt'])}." if n["ikinci_direnc"] else f"{f(n['ilk_direnc']['ust'])} üstünde kayıtlı bir direnç yok; orası geçilirse önü açık." if n["ilk_direnc"] else "Üstte kayıtlı bir direnç yok; yükseliş sürerse önü açık."
     ag, asa = n["asagi"], None
     if ag:
         uy_, d1 = SOZ[ag["rol"]], n["ilk_destek"]
@@ -296,6 +301,8 @@ def gecmis(b: dict) -> str:
     """Bölgenin kendi yönünden geçmişi: direnç alttan, destek üstten kaç kez denendi. Ters yönden gelişler karıştırılmaz."""
     if b["eski"]:
         return "bir yıldan eski bir yer, yakın zamanda sınanmadı"
+    if b["yeni"]:
+        return f"son günlerin yeni {'zirvesi' if b['yon'] > 0 else 'dibi'}, henüz sınanmadı"
     ust = b["yon"] > 0
     if not b["gelis"]:
         m = f"son bir yılda {'alttan' if ust else 'üstten'} sınanmadı"
@@ -306,8 +313,8 @@ def gecmis(b: dict) -> str:
         else:
             son = f", {b['tepki']} kez {kim} bulup döndü" if b["tepki"] else f", hiçbirinde belirgin {yok}"
         m = f"son bir yılda {'alttan' if ust else 'üstten'} {b['gelis']} kez denendi{son}"
-        m += "; son denemenin sonucu henüz belli değil" if b["bekleyen"] else ""
-    return m + (f"; fiyat buradan {b['delik']} kez geçti, keskin bir çizgi değil" if b["delik"] >= 8 else "")
+        m += "; sonuncusu henüz belli değil" if b["bekleyen"] else ""
+    return m + (f"; fiyat buradan {b['delik']} kez geçti, keskin çizgi değil" if b["delik"] >= 8 else "")
 
 
 def _seviye_cumlesi(b: dict) -> str:
@@ -422,8 +429,9 @@ def ayrinti(a: dict) -> list[dict]:
             q = a["smc"]["fvg"][0]
             m.append(f"En yakın fiyat boşluğu (FVG: hızlı geçilmiş, az işlem görmüş yer) {f(sn_fiyat(q['alt']))}–{f(sn_fiyat(q['ust']))}; fiyat bazen bu boşlukları doldurmaya döner.")
     ekle("Likidite bölgeleri", m, "Yalnız fiyat ve hacimden tahmindir; gerçek emirlerin yeri bilinmez.")
-    dl = z["dilimler"]
-    ekle("Zaman dilimleri arasındaki uyum", [z["cumle"], z["ayrim"] or ""], " · ".join(f"{DILIM_AD[k]} {YON[v['yon']]}" for k, v in dl.items() if v))
+    dl, ana = z["dilimler"], a["okuma"]["ana"]
+    ters = f"Buradaki büyük resim aylık ve haftalık ortalamalardan okunur ve {YON[z['ust']]}; karardaki ana yön 50 ve 200 günlük ortalamadan gelir ve {YON[ana]}. Yeni alımda ana yön esastır." if z["ust"] * ana < 0 else ""
+    ekle("Zaman dilimleri arasındaki uyum", [z["cumle"], ters, z["ayrim"] or ""], " · ".join(f"{DILIM_AD[k]} {YON[v['yon']]}" for k, v in dl.items() if v))
     kr, ck, asg = sn["kirilim"], sn["cekilme"], sn["asagi"]
     ekle("Olumlu senaryo (kırılım)", _plan_metni(kr, a) if kr else "Üstte kayıtlı direnç yok; kırılım planı kurulamaz, geri çekilme beklenir.")
     if asg:

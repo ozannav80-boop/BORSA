@@ -494,3 +494,25 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - `analiz-motoru-10` ana dala alındı ve GitHub'a gönderildi; çalışma klasörü artık `main` dalında. Akşam görevi yalnız `main` dalındayken gönderir, bekleyen kod commit'i varsa durur.
 - `kurum_liste.json` (Bugün sayfasındaki Teknik listesi) `GONDERILECEK`'e eklendi; yoksa sitede eski günde kalıyordu. `kurum.liste.denetle` yalnız beklenen alanlara ve BIST 50 hisselerine izin verir, fazlası varsa gönderim durur.
 - Test: `tests/test_aksam_gorevi.py::test_teknik_listesi_yalniz_piyasa_verisiyle_gider`.
+
+## 23.12.2026 akşam · YKBNK ve ASELS elle kontrol (kullanıcı isteği)
+- Göstergeler, bölgeler ve kapanış elle hesapla aynı. Üç cümle yanıltıcıydı; karar, plan, seviye ve puan değişmedi (570 analizde kıyaslandı):
+- `seviye._dokunus`: fiyat bölgeyi kapanışla geçip kopmadan öbür yandan yoklarsa artık yeni deneme sayılır (YKBNK 32,96–33,44'te 27.11–04.12 dönüşü "belirgin satış yemedi" diye geçiyordu). Deneme sayıları bu yüzden arttı; grafikte bölge son gelişten başladığı için başlangıç günü kayabilir.
+- `kilit.py`: "fiyat orayı geçmedi" yerine "kapanış orayı geçmedi" (YKBNK gün içinde 32,36 gördü, eski yer 32,26).
+- `yorum.ayrinti`: aylık/haftalık "büyük resim" ana yönle tersse ikisinin farklı ortalamalara baktığı yazılır (ASELS); kuralı `cumle.py`'de.
+
+## 23.12.2026 akşam · Analistin 8 grafiğiyle kıyas (ISCTR, TUPRS, PETKM, ASELS, BIMAS, CCOLA, MIATK, TOASO)
+- Okunabilen 91 değerin (kapanış, ortalamalar, Bollinger, Kaufman, RSI, MACD) 91'i aynı. Fark hesapta değil, cümle kuran koddaydı. Karar, plan ve seviye kuralı değişmedi.
+- `anlam.BUYUK_HACIM` tek eşik (2,0); `gucler.hacim` de bunu okur. ISCTR'de %8,7'lik yükselişin 2,1 kat hacmi söylenmiyor, "hacim destek vermiyor" deniyordu.
+- `anlam.bant_yeri`: banda 0,1 ATR'den yakın kapanış "dışında" değil "banda dayandı" (ISCTR 12,21 / 12,21).
+- `anlam.ara_direncler`: eşik ile hedef arasındaki dirençlerin hepsi kart, yorum, anlatım ve grafikte aynı listeden yazılır (BIMAS 414,50–419,75 ve MIATK 25,24 gizli kalıyordu).
+- `anlam.hesap_hedefi`: direnç olmayan satış yeri "uzaklık hesabıdır" diye yazılır (BIMAS 430,25). Hedef kuralı aynı.
+- Test: `tests/test_analist_kiyas.py`; her yeni cümlenin kuralı `cumle.py`'de.
+
+## 23.12.2026 gece · Önceki motor ekrandan kalktı, grafiğin altına kısa plan (kullanıcı isteği: "eski motor ... sil onun kısımlarını sadece yeni motor kalsın")
+- Ekrandan kaldırılan: hisse sayfasında "Eski Özet" (21 parça, listesi OZELLIKLER.json `kaldirilan`), "Analiz" sekmesi; Bugün sayfasında önceki motorun AL listesi, kararları ve taraması; tarayıcıda önceki motorun kararları; PDF'te önceki motorun kararı ve seviyeleri.
+- Duran: önceki motorun dosyaları (akşam canlı defterleri kullanıyor, satır silinmedi), dövizde ve endekste önceki Özet (yeni motor kapsamıyor), TRADER, Olasılık ve Araçlar. Haberler yeni sayfaya taşındı. CLAUDE.md'deki "Korunan modüller" maddesi bu isteğe göre güncellenmedi; ekran parçaları geri EKLENMEZ.
+- `kurum/kutu.py`: grafiğin hemen altında "Kısa plan" (söz, alım, stop, satım, destek, direnç). Yeni fiyat üretmez; her satırı `cumle.py` sınar.
+- 50 hisse elle okundu, bölge ve planlar ayrı kodla kuruldu: 459 analizde plan, karar ve bugünkü bütün bölgeler aynı. Kutudaki 666 sayı tek tek bozuldu, 662'si yakalandı (4'ü başka bir gerçek bölgeye denk geldi).
+- Bulunan ve düzeltilen: son 5 günün yeni dibi "destek" değil "yeni dip, henüz sınanmadı" yazar (`seviye.yeni_uc`; DOAS, AEFES, MAVI, ULKER, TTKOM); tam eşikteki tek çizgi ondalık artığıyla görünüp kaybolmuyor (`teknik._bolgele`); %6'dan ya da 2 günlük oynamadan uzak alım yeri "uzak" diye yazılır.
+- Test: `tests/test_kurum_kutu.py`, `test_ozellik_kaybi.py` (eski parçalar geri gelirse kalır).

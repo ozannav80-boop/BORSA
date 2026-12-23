@@ -79,9 +79,15 @@ def test_deneme_sayisi_kendi_yonunden(analizler):
         h, l, c = (g[k].to_numpy(float) for k in ("High", "Low", "Close"))
         for b in a["seviyeler"]["direnc"] + a["seviyeler"]["destek"]:
             deg = (l <= b["ust"]) & (h >= b["alt"])
-            ilk = [i for i in np.flatnonzero(deg) if i and not deg[i - 1]]
-            alttan = sum(c[i - 1] <= b["ust"] for i in ilk)
-            assert abs(b["gelis"] - (alttan if b["yon"] > 0 else len(ilk) - alttan)) <= 1, (s, b["alt"], b["ust"], b["gelis"], alttan, len(ilk))
+            sayac, taraf = {1: 0, -1: 0}, 0                                      # taraf: süren ziyaret nereden başladı (0: ziyaret yok)
+            for i in range(1, len(g)):
+                nerede = 1 if c[i - 1] < b["alt"] else -1 if c[i - 1] > b["ust"] else 0
+                if not deg[i]:
+                    taraf = 0
+                elif not deg[i - 1] or (taraf and nerede == -taraf):             # yeni geliş ya da kapanışla geçip öbür yandan yoklama
+                    taraf = nerede or 1
+                    sayac[taraf] += 1
+            assert abs(b["gelis"] - sayac[b["yon"]]) <= 1, (s, b["alt"], b["ust"], b["gelis"], sayac)
             assert b["tepki"] + b["gecti"] <= b["gelis"]
             say += 1
     assert say > 80
@@ -169,8 +175,11 @@ def test_bollinger_disinda_kapanis_soylenir(analizler):
     for s, x, _, a, _ in analizler:
         c = x["Close"].to_numpy(float)[-20:]
         u, l, t = c.mean() + 2 * c.std(), c.mean() - 2 * c.std(), " ".join(anlatim.anlat(a))
-        assert ("Bollinger üst bandının" in t) == (c[-1] > u) and ("Bollinger alt bandının" in t) == (c[-1] < l), s
-        for f, bek in ((u * 1.001, "üst"), (l * .999, "alt")):                      # örnekte dışarıda kapanış yoksa da cümle sınansın
+        p = .1 * a["okuma"]["atr"]                                              # bandın ucundaki kapanışa "dışında" denmez (ISCTR 23.12.2026: ikisi de 12,21)
+        assert ("Bollinger üst bandının" in t) == (c[-1] > u + p) and ("Bollinger alt bandının" in t) == (c[-1] < l - p), s
+        for f, bek in ((u + .5 * p, "üst"), (l - .5 * p, "alt")):
+            assert f"Bollinger {bek} bandına" in yorum.bollinger_soz({**a, "fiyat": f}) and "dışında" not in yorum.bollinger_soz({**a, "fiyat": f})
+        for f, bek in ((u + 2 * p, "üst"), (l - 2 * p, "alt")):                      # örnekte dışarıda kapanış yoksa da cümle sınansın
             n += 1
             assert f"Bollinger {bek} bandının" in yorum.bollinger_soz({**a, "fiyat": f})
     assert n

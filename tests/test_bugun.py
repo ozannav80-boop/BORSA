@@ -276,9 +276,8 @@ def _calis(oz, durum, an="2026-12-16 21:00", kayit=KAYIT):
 def test_ekran_kirmizi_uygun_yok(_geri_al):
     at, m = _calis(_oz("kirmizi"), _durum("2026-12-16 19:00"))
     assert "Piyasa kırmızı, yeni kısa vade alımı için uygun değil." in m
-    assert "50 hisseden hiçbiri uygun değil, 7'si beklemede." in m
-    assert "Bugün uygun hisse yok, beklemek de bir karardır." in m
-    assert "Geçmiş testte kanıtlanmadı" in m and "Testi geçti ama sonucu yıllara göre değişiyor." in m
+    assert "BIST 50 Teknik kararları" in m and "BIST 50 taraması" not in m and "Eski tarama" not in m
+    assert "Testi geçti ama sonucu yıllara göre değişiyor." in m
     assert "değişebilir, şimdi işlem yapma" in m                         # önizleme (kesin değil)
     assert "31.12.2026" in m and "Verinin tarihi: tarama 16.12.2026 kapanışı" in m
     assert not at.warning and at.text_input(key="bg_ara_metin") is not None
@@ -288,7 +287,7 @@ def test_ekran_kirmizi_uygun_yok(_geri_al):
 
 def test_ekran_dosya_yok(_geri_al):
     at, m = _calis(None, None)
-    assert BG.KAYIT_YOK_CUMLE in m and "BIST 50 taraması (1–5 gün):** kayıt yok" in m and "tarama kaydı yok" in m
+    assert BG.KAYIT_YOK_CUMLE in m and "tarama kaydı yok" in m
     assert "Aylık ilk 5" in m and not at.warning
 
 
@@ -299,13 +298,16 @@ def test_ekran_eski_kayit(_geri_al):
     assert "16.12.2026 kapanışı bekleniyordu" in w[0] and "tarama 11.12.2026 kapanışı" in m
 
 
-def test_ekran_dortten_uc_uygun_gosterilir(_geri_al):
-    oz = _oz("yesil", uygun=3)
-    oz["n_uygun"] = 4
-    at, m = _calis(oz, _durum("2026-12-16 19:00"))
-    dugme = [b for b in at.button if b.key and b.key.startswith("bg_uygun_")]
-    assert len(dugme) == 3 and dugme[0].label == "**ASELS** · giriş 312,50 · zarar kes 305,00 · hedef 330,00"
-    assert "+1 uygun daha" in m and "Piyasa yeşil" in m and "Bugün uygun hisse yok" not in m
+def test_ekran_hisse_listeden_acilir(_geri_al, monkeypatch):
+    """Eski listedeki 'hisse aç' kutusu yeni Teknik listesinde duruyor; uygun hisse düğmeleri önceki motorla birlikte kalktı."""
+    import yatirim_paneli as P
+    acilan = []
+    monkeypatch.setattr(P, "_bugun_ac", acilan.append)
+    at, m = _calis(_oz("yesil", uygun=3), _durum("2026-12-16 19:00"))
+    assert "Piyasa yeşil" in m and not [b for b in at.button if b.key and b.key.startswith("bg_uygun_")]
+    at.selectbox(key="kl_sec_bg").select("BIMAS").run()
+    at.button(key="kl_ac_bg").click().run()
+    assert not at.exception and acilan == ["BIMAS"]
 
 
 def test_site_bugun_ile_acilir_ve_hizli():
@@ -318,6 +320,6 @@ def test_site_bugun_ile_acilir_ve_hizli():
     at.run()                                         # ikinci açılış (modüller yüklü): yalnız dosya okuma
     sure = time.perf_counter() - t0
     m = " ".join(str(x.value) for x in [*at.markdown, *at.caption])
-    assert "**Bugün**" in m and "BIST 50 taraması" in m and "Aylık ilk 5" in m
+    assert "**Bugün**" in m and "BIST 50 Teknik kararları" in m and "Aylık ilk 5" in m
     assert "Apple" not in m and "AAPL ·" not in m
     assert sure < 5, sure

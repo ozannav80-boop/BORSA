@@ -50,6 +50,7 @@ def test_degisim_ve_nedeni_dogru(ikili):
             say[q["neden"]] = say.get(q["neden"], 0) + 1
             y = 1 if q["ne"] == "ust" else -1
             assert ((a["fiyat"] - q["eski"]) * y > 1e-9) == (q["neden"] == "gecildi") and f(q["eski"]) in m
+            assert "fiyat orayı geçmedi" not in m                                # gün içi aşılmış olabilir; yalnız kapanış için söz verilir (YKBNK 23.12.2026)
             assert q["yeni"] is None or abs(q["eski"] - q["yeni"]) > .25 * a["okuma"]["atr"]
     assert sum(say.values()) >= 8 and len(say) >= 2, say
 

@@ -137,7 +137,7 @@ def _bolgele(aday, a, yn, esik):
         son = np.searchsorted(p, p + BOLGE_ATR * a, side="right")
         top = ku[son] - ku[:-1]
         j = int(np.argmax(top))
-        if top[j] < esik:
+        if top[j] < esik - 1e-9:                                                 # tam eşikteki tek çizgi ondalık artığı yüzünden bir gün görünüp bir gün kaybolmasın
             break
         grup = kalan[j:son[j]]
         lo, hi = grup[0][0], grup[-1][0]

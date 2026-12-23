@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 import gostergeler as G
+from kurum.anlam import BUYUK_HACIM
 from rejim import hizala
 
 
@@ -107,7 +108,7 @@ def hacim(x: pd.DataFrame, var: bool = True) -> dict:
     oran = vy / vd if vd and np.isfinite(vy) and np.isfinite(vd) else None
     ot = float(obv.iloc[-1] - obv.rolling(20).mean().iloc[-1])
     p = np.clip((cmf.iloc[-1] if np.isfinite(cmf.iloc[-1]) else 0) / 0.2, -1, 1) * 0.4 + (np.clip(np.log(oran) / 0.4, -1, 1) * 0.4 if oran else 0) + np.sign(ot) * 0.2
-    buyuk = [dict(tarih=t, kat=float(rv[t]), yon=1 if x["Close"][t] > x["Open"][t] else -1) for t in rv.tail(20).index[rv.tail(20) >= 2]]
+    buyuk = [dict(tarih=t, kat=float(rv[t]), yon=1 if x["Close"][t] > x["Open"][t] else -1) for t in rv.tail(20).index[rv.tail(20) >= BUYUK_HACIM]]
     son5 = c.iloc[-1] / c.iloc[-6] - 1
     sessiz = bool(son5 < 0 and v.tail(5).mean() < ort.iloc[-5])
     return dict(oy=float(np.clip(p, -1, 1)), var=True, bugun=_s(rv.iloc[-1]), cmf=_s(cmf.iloc[-1]), mfi=_s(mfi.iloc[-1]), yukselis_dusus=oran, obv_yon=int(np.sign(ot)),

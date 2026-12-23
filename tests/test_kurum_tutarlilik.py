@@ -145,18 +145,16 @@ def test_ayni_veri_ayni_sonuc():
     assert yorum.ayrinti(coz(d)) == yorum.ayrinti(coz(d))
 
 
-def test_eski_motorla_ayrisma_aciklanir():
+def test_aylik_listeyle_ayrisma_aciklanir():
     from kurum import kiyas
     a = coz(seri("dusen", tohum=3))
     assert a["karar"]["etiket"] == "UZAK DUR"
     a = {**a, "sembol": "X.IS"}
     g = f"{a['tarih']:%Y-%m-%d}"
-    eski = lambda k, gun=g: {"kararlar": [{"sembol": "X.IS", "giris": k, "gun": gun}]}
     sira = {"ilk_n": 5, "son": {"tarih": g, "liste": [{"sembol": "X.IS"}]}}
-    assert len(kiyas.farklar(a, eski("BEKLE"), {})) == 1
-    assert kiyas.farklar(a, eski("UZAK DUR"), {}) == []                         # aynı fikirdeyse sessiz
-    assert kiyas.farklar(a, eski("BEKLE", "2001-01-01"), {}) == []             # eski kayıtla kıyas yok
-    assert "Aylık ilk 5" in kiyas.farklar(a, {}, sira)[0]
+    assert kiyas.farklar(a, {}) == []
+    assert "Aylık ilk 5" in kiyas.farklar(a, sira)[0]
+    assert kiyas.farklar(a, {**sira, "son": {**sira["son"], "tarih": "2001-01-01"}}) == []      # eski kayıtla kıyas yok
 
 
 def test_calisan_plan_tek_stop_gosterir(monkeypatch):
@@ -351,6 +349,38 @@ def test_seviye_sayimi_yonune_gore():
     assert (r["gelis"], r["tepki"], r["gecti"], r["bekleyen"]) == (3, 1, 1, 1)
     assert (s_["gelis"], s_["tepki"], s_["gecti"]) == (1, 1, 0) and r["ters_gelis"] == 1 and r["rol_degisti"]
     assert r["son"] == d.index[-1]                                               # son günkü geliş de sayılır
+
+
+def test_kopmadan_geri_yoklama_da_denemedir():
+    """YKBNK 27.11–04.12.2026: üstten düşüp 32,96–33,44'ün altında kapandı, bölgeden hiç kopmadan alttan yokladı ve döndü; bu dönüş sayılmıyordu."""
+    from kurum import seviye
+    h = [34.68, 33.04, 33.30, 33.30, 33.16, 33.38, 32.80, 31.74]
+    l = [33.50, 31.26, 32.50, 32.46, 32.32, 32.50, 31.64, 30.90]
+    c = [33.52, 32.92, 32.74, 32.78, 32.94, 32.72, 31.64, 30.90]
+    d = pd.DataFrame(dict(Open=c, High=h, Low=l, Close=c, Volume=1.0), index=pd.bdate_range("2026-11-26", periods=8))
+    r, s_ = seviye._dokunus(d, 32.96, 33.44, .956, 1), seviye._dokunus(d, 32.96, 33.44, .956, -1)
+    assert (r["gelis"], r["tepki"], r["gecti"]) == (1, 1, 0) and (s_["gelis"], s_["tepki"], s_["gecti"]) == (1, 0, 1)
+    d.loc[d.index[2:6], "Close"] = 33.1                                          # bölgenin içinde oyalanmak yeni deneme değildir
+    d.loc[d.index[1], "Close"] = 33.1
+    assert seviye._dokunus(d, 32.96, 33.44, .956, 1)["gelis"] == 0
+
+
+def test_buyuk_resim_ana_yonle_tersse_nedeni_yazar():
+    """ASELS 23.12.2026: karar 'ana yön aşağı', zaman uyumu 'büyük resim ile günlük aynı yönde (yukarı)' diyordu; ikisi farklı ortalamalara bakar."""
+    say = {True: 0, False: 0}
+    for tur in ("yukselen", "dusen", "oynak", "yatay"):
+        for t in range(1, 9):
+            a = coz(seri(tur, tohum=t))
+            m = next(b["metin"] for b in yorum.ayrinti(a) if b["baslik"].startswith("Zaman dilimleri"))
+            ters = a["zaman"]["ust"] * a["okuma"]["ana"] < 0
+            assert ("Yeni alımda ana yön esastır" in m) == ters and not a.get("cumle_hatasi"), (tur, t)
+            say[ters] += 1
+    assert say[False]
+    for z in (1, -1):                                                            # ters durumu zorla: cümle iki yönde de doğru kurulur, denetçi yanlışını atar
+        from kurum import cumle
+        m = f"Buradaki büyük resim aylık ve haftalık ortalamalardan okunur ve {'yukarı' if z > 0 else 'aşağı'}; karardaki ana yön 50 ve 200 günlük ortalamadan gelir ve {'aşağı' if z > 0 else 'yukarı'}."
+        a = coz(seri("yukselen" if z < 0 else "dusen", tohum=2))
+        assert cumle.hatalar(m, a)
 
 
 def test_elli_gun_sayisi_ekrandaki_ortalamayla():

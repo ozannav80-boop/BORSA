@@ -9,6 +9,8 @@ import re
 from functools import wraps
 from typing import Callable
 
+import pandas as pd
+
 N = r"(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)"
 BOL = re.compile(r"(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ0-9“\"'*])")
 PAY = 0.006                                                                     # yazılan sayı yuvarlanmıştır
@@ -104,6 +106,52 @@ def _gorus(h: _Ham, v: float, fiil: str) -> bool:
     return (v >= s200 * (1 - 1e-6)) == (fiil == "değişir")
 
 
+def _kutu_plan(h: _Ham, m: re.Match) -> bool:
+    """Kutudaki alım satırı: motorun bir planıyla aynı altı fiyat, doğru yanda, doğru sırada ve oranı hesapla yeterli."""
+    en, st, h1, h2 = (sayi(m[k]) for k in ("en", "stop", "h1", "h2"))
+    t = sayi(m["t"]) if m["t"] else None
+    for p in h.plan:
+        if all(_esit(a_, b_) for a_, b_ in ((en, p["giris_ust"]), (st, p["stop"]), (h1, p["h1"]), (h2, p["h2"]))) and (t is None or _esit(t, p["tetik"])):
+            g = p["giris"]
+            return st < g <= en < h1 <= h2 and ((h1 + h2) / 2 - g) / (g - st) >= 1.5 and (t is None or (t >= h.f - h.pay if p["kod"] == "yukari" else t <= h.f + h.pay))
+    return False
+
+
+def _kutu_bolge(h: _Ham, m: re.Match) -> bool:
+    """Kutudaki destekler fiyatın altında, dirençler üstünde; yakından uzağa ve hiçbiri atlanmadan."""
+    alt, l = m[1] == "Destek", h.ds if m[1] == "Destek" else h.dr
+    v = [(sayi(q[1]), sayi(q[2] or q[1])) for q in re.finditer(N + "(?:–" + N + r")? \(", m[2])]
+    return len(v) == min(3, len(l)) and all(_esit(x, b["alt"]) and _esit(z, b["ust"]) for (x, z), b in zip(v, l)) and v == sorted(v, reverse=alt) \
+        and all(z <= h.f + h.pay if alt else x >= h.f - h.pay for x, z in v)
+
+
+def _kutu_satim(h: _Ham, m: re.Match) -> bool:
+    """Uyarı fiyatı gerçek bir yer olmalı: bir desteğin alt kenarı, bir planın stopu ya da son 10-20 günün dibi. Sıradaki yer, altındaki ilk desteğin üst kenarıdır."""
+    v, low = sayi(m[1]), h.a["x"]["Low"]
+    yer = [b["alt"] for b in h.ds] + [p["stop"] for p in (h.a["senaryo"].get(k) for k in ("kirilim", "cekilme", "yakin")) if p] + [float(low.tail(n).min()) for n in (10, 20)]
+    alt = [b["ust"] for b in h.ds if b["ust"] < v - 1e-9]
+    return v <= h.f + h.pay and any(_esit(v, q) for q in yer) and (m[2] is None or bool(alt) and _esit(sayi(m[2]), max(alt)))
+
+
+def _yeni_uc(h: _Ham, m: re.Match) -> bool:
+    """Son 5 günden önceki bir yılda o uca hiç gelinmemiş olmalı; mumlardan ayrıca bakılır."""
+    x = h.a["x"].iloc[-251:]
+    return bool(x["Low"].iloc[-5:].min() < x["Low"].iloc[:-5].min() if "di" in m[1].split()[-1] else x["High"].iloc[-5:].max() > x["High"].iloc[:-5].max())
+
+
+def _buyuk_resim(h: _Ham) -> int:
+    """Kapanmış ay ve haftaların ortalamalarından yön (6/12 ay, 10/30 hafta); kapanışlardan ayrıca hesaplanır."""
+    ix, w = h.c.index, h.hafta()
+    son = ix[-1] + (pd.offsets.MonthEnd(0) if (ix[-28:].weekday >= 5).sum() >= 4 else pd.offsets.BMonthEnd(0))
+    ay = h.c.groupby(ix.to_period("M")).last()
+    y = []
+    for s, hz, yv in ((ay.iloc[:-1] if ix[-1] < son else ay, 6, 12), (w, 10, 30)):
+        if len(s) >= yv + 3:
+            q, u = (float(s.ewm(span=n, adjust=False).mean().iloc[-1]) for n in (hz, yv))
+            y.append(1 if s.iloc[-1] > u and q > u else -1 if s.iloc[-1] < u and q < u else 0)
+    return 0 if not y or min(y) * max(y) < 0 else 1 if max(y) > 0 else -1 if min(y) < 0 else 0
+
+
 # (ad, kalıp, doğru mu?). Kalıp cümlede geçmiyorsa kural susar.
 KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re.compile(k), g) for ad, k, g in (
     ("altta yakın destek yok", r"^Altta yakın (?:bir )?destek yok", lambda h, m: not h.destek_var(h.f + 1e-6)),
@@ -124,6 +172,7 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("asıl direnç payı", r"[Aa]sıl dirence \(" + N + r"\) %" + N + r" yer", lambda h, m: any(b["sinif"] >= 1 and abs(b["alt"] - sayi(m[1])) < h.pay for b in h.dr) and h.dr[0]["alt"] < sayi(m[1])),
     ("sıradaki destek atlanmaz", N + r" altında (?:kapan|günlük kapan)[^.]*[Ss]onraki destek " + N, lambda h, m: not any(sayi(m[2]) + h.pay < b["ust"] < sayi(m[1]) - h.pay for b in h.ds)),
     ("arada direnç", N + r"(?:\*\* \(%[^)]*\):)? üstünde (?:hacimli |günlük )?kapanış gelirse bakılacak yer " + N + r"(, arada)?", lambda h, m: bool(m[3]) or not any(sayi(m[1]) + h.pay < b["alt"] and b["ust"] < sayi(m[2]) - h.pay for b in h.dr) or not h.a["senaryo"]["kirilim"] or abs(h.a["senaryo"]["kirilim"]["tetik"] - sayi(m[1])) > h.pay),
+    ("aradaki dirençlerin hepsi", N + r"(?:\*\* \(%[^)]*\))?:? üstünde [^.;]*? yer " + N + r", arada (.+?)(?: dirençleri| direnci) var", lambda h, m: len(re.split(r", | ve ", m[3])) == sum(b["alt"] >= sayi(m[1]) - h.pay and sayi(m[1]) + h.pay < b["ust"] < sayi(m[2]) - 1e-9 for b in h.dr)),
     ("önce ara direnç", r"Önünde önce " + N, lambda h, m: bool(h.dr) and h.dr[0]["sinif"] == 0 and abs(h.dr[0]["alt"] - sayi(m[1])) < h.pay),
     ("satış sertleşti", r"satış yeniden sertleşti", lambda h, m: h.sert() and h.degisim < 0),
     ("son gün yükseldi", r"Son gün %" + N + r" (?:yükseldi|yükselip)", lambda h, m: h.degisim > 0 and _pct(m, h.degisim)),
@@ -161,9 +210,21 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("aşağıda destek yok", r"Aşağıda " + N + r"\*?\*? \(%[^)]*\): [^;.]*; altında kayıtlı destek yok", lambda h, m: not any(b["ust"] < sayi(m[1]) - h.pay for b in h.ds)),
     ("dünkü fiyat geçildi", r"kapanış " + N + r" seviyesinin (üstüne|altına) geçti", lambda h, m: (h.f - sayi(m[1])) * (1 if m[2] == "üstüne" else -1) > -h.pay),
     ("dünkü fiyat geçilmedi", r"(Yukarıdaki|Aşağıdaki) fiyat dün " + N + r" idi, [^:]*: (?:fiyat|yeni günün|[\d.,]+ haritada|araya daha)", lambda h, m: (h.f - sayi(m[2])) * (1 if m[1] == "Yukarıdaki" else -1) <= h.pay),
+    ("büyük resim ana yönle ters", r"büyük resim aylık ve haftalık ortalamalardan okunur ve (yukarı|aşağı); karardaki ana yön .* ve (yukarı|aşağı)", lambda h, m: _buyuk_resim(h) == (1 if m[1] == "yukarı" else -1) and m[1] != m[2] and (h.f > float(h.sma(200).iloc[-1]) or m[2] == "aşağı")),
     ("dünkü yere yaklaştı", r"fiyat " + N + r" yerine çok yaklaştı", lambda h, m: abs(h.f - sayi(m[1])) <= .8 * h.at),
     ("araya yakın yer girdi", r"dün " + N + r" idi, artık " + N + r": araya daha yakın", lambda h, m: abs(sayi(m[2]) - h.f) < abs(sayi(m[1]) - h.f)),
     ("dünkü yer haritada", r": " + N + r" haritada duruyor", lambda h, m: any(abs(v - sayi(m[1])) <= .26 * h.at for b in h.ds + h.dr for v in (b["alt"], b["ust"]))),
+    ("kutu alım", r"\*\*Alım \([^)]*\):\*\* (?:şart geldi|(?P<t>[\d.,]*\d) .*?), ertesi açılışta en çok (?P<en>[\d.,]*\d); \*\*stop\*\* (?P<stop>[\d.,]*\d); \*\*satım\*\* yarısı (?P<h1>[\d.,]*\d), kalanı (?P<h2>[\d.,]*\d)", _kutu_plan),
+    ("kutu alım yok", r"\*\*Alım:\*\* şu an yok", lambda h, m: not h.plan),
+    ("kutu satım", r"\*\*Satım \(elinde varsa\):\*\* " + N + r" altında [^;]*(?:; sıradaki yer " + N + ")?", _kutu_satim),
+    ("kutu görüş", r"\*\*Alım:\*\* şu an yok\. " + N + r" üstünde", lambda h, m: any(_esit(sayi(m[1]), q) for q in [b["ust"] for b in h.dr] + [float(h.sma(200).iloc[-1])])),
+    ("ana görüş fiyatı", N + r" üstünde günlük kapanış ana görüşü", lambda h, m: any(_esit(sayi(m[1]), q) for q in [b["ust"] for b in h.dr] + [float(h.sma(200).iloc[-1])])),
+    ("yeni uç", r"(yeni dip|yeni zirve|son günlerin yeni dibi|son günlerin yeni zirvesi), henüz sınanmadı", _yeni_uc),
+    ("kutu uzaklık", r"Burası uzak: bugünkü fiyatın %" + N + " (üstünde|altında)", lambda h, m: any(abs(100 * abs(p["tetik"] / h.f - 1) - sayi(m[1])) <= .6 and (p["tetik"] > h.f) == (m[2] == "üstünde") for p in h.plan)),
+    ("kutu bölgeler", r"\*\*(Destek|Direnç):\*\* ((?:önce )?\d.*)", _kutu_bolge),
+    ("Bollinger ucu", r"Bollinger (üst|alt) bandına \(" + N + r"\) dayandı", lambda h, m: abs(h.f - float((h.sma(20) + (2 if m[1] == "üst" else -2) * h.c.rolling(20).std(ddof=0)).iloc[-1])) <= .11 * h.at),
+    ("son gün hacmi", r"hacim desteği son gün geldi: olağanın " + N + r" katı", lambda h, m: h.degisim > 0 and abs(h.v.iloc[-1] / h.v.iloc[-21:-1].mean() - sayi(m[1])) <= .06),
+    ("hesap hedefi", N + r"(?: ve " + N + r")? direnç değil, uzaklık hesabıdır", lambda h, m: not any(b["alt"] - h.pay <= sayi(v) <= b["ust"] + h.pay for v in m.groups() if v for b in h.dr)),
     ("Bollinger üstü", r"Bollinger üst bandının .* dışında", lambda h, m: h.f > float((h.sma(20) + 2 * h.c.rolling(20).std(ddof=0)).iloc[-1])),
     ("Bollinger altı", r"Bollinger alt bandının .* dışında", lambda h, m: h.f < float((h.sma(20) - 2 * h.c.rolling(20).std(ddof=0)).iloc[-1])),
     ("yılın zirvesi", r"son bir yılın zirvesinde", lambda h, m: h.f >= .985 * float(h.a["x"]["High"].tail(250).max())),

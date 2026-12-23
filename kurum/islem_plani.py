@@ -10,6 +10,7 @@ from datetime import date
 import numpy as np
 
 from kurum import cumle, pazar, yorum
+from kurum.anlam import hesap_hedefi
 from kurum.bicim import adet, bolge, f, s, y
 
 SURE = 20                                                                       # olcum/kurum_testi.SURE ile aynı (tests/test_kurum_islem_plani.py denetler)
@@ -73,9 +74,12 @@ def adimlar(a: dict, bilanco: date | None = None, bugun: date | None = None, bil
     def ic(p):                                                                   # stopun yeri sınanan kuraldır, değiştirilmez; okuyan bilsin
         b = next((b for b in a["seviyeler"]["destek"] + a["seviyeler"]["direnc"] if b["alt"] < p["stop"] <= b["ust"] < p["giris"]), None)
         return f" Bu stop {bolge(b)} bölgesinin içinde: fiyat değip geri dönebilir." if b else ""
+    def hesap(p):                                                                # satış yeri grafikte bir direnç değilse öyle yazılır; kural değişmez
+        v = [f(q) for q in dict.fromkeys((p["h1"], p["h2"])) if hesap_hedefi(a, q)]
+        return f" {' ve '.join(v)} direnç değil, uzaklık hesabıdır: kural satış yerini günlük oynamaya göre sınırlar." if v else ""
     return [("Şimdi", [("Bir planın şartı geldi, ama bu kural geçmişte kazandırmadı: yalnız izle." if calisan else "Bekle: hiçbir planın şartı henüz gelmedi.") + yer]),
             ("Alım şartı (hangisi önce gelirse, yalnız biri)", [f"{ad(p)} {_sart(p)}." for p in pl]),
             ("Stop (fiyat değince çık, kapanışı bekleme)", [f"{ad(p)} {f(p['stop'])}.{kayip(p)}{ic(p)}" for p in pl] + ["Fiyat stopun altında açılırsa kayıp bundan büyük olur."]),
-            ("Satış", [f"{ad(p)} yarısı {f(p['h1'])}, kalanı {f(p['h2'])} (1 lira riske {s(p['ro'])} lira kazanç yeri)." + (f" İlk satış yeri girişe yakın, orada 1 lira riske yalnız {s(max(p['ro1'], 0))} lira var; asıl kazanç ikinci satışa bağlı." if p["ilk_dar"] else "") for p in pl]
+            ("Satış", [f"{ad(p)} yarısı {f(p['h1'])}, kalanı {f(p['h2'])} (1 lira riske {s(p['ro'])} lira kazanç yeri)." + (f" İlk satış yeri girişe yakın, orada 1 lira riske yalnız {s(max(p['ro1'], 0))} lira var; asıl kazanç ikinci satışa bağlı." if p["ilk_dar"] else "") + hesap(p) for p in pl]
              + ["İlk yarı satılınca kalanın stopu yerinde kalır; sınanan kural budur. Stopu yukarı çekmek sınanmadı."]),
             ("Süre", [f"En çok {SURE} işlem günü. Stop ya da satış fiyatı görülmediyse elinde kalanı {SURE}. günün kapanışında sat."])] + bl

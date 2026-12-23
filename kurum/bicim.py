@@ -34,3 +34,9 @@ def oran(v: float, sinir: float = 1.5) -> str:
 
 def bolge(b: dict) -> str:
     return f(b["alt"]) if b["alt"] == b["ust"] else f"{f(b['alt'])}–{f(b['ust'])}"
+
+
+def direncler(l: list[dict]) -> str:
+    """Bölgelerin hepsi: "404–408,25 ve 414,50–419,75 dirençleri"; tek bölgede "404–408,25 direnci"."""
+    b = [bolge(q) for q in l]
+    return f"{b[0]} direnci" if len(b) == 1 else f"{', '.join(b[:-1])} ve {b[-1]} dirençleri"

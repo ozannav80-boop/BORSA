@@ -20,16 +20,31 @@ def guc_sinifi(p: float) -> int:
     return int(np.searchsorted(T.ESIK[T.SURUM][1:], p, side="right"))
 
 
+YENI_GUN = 5
+
+
+def yeni_uc(x: pd.DataFrame, alt: float, ust: float, yn: int) -> bool:
+    """Bölge yalnız son günlerin yeni dibi (ya da zirvesi) mi? Daha önce bir yıl boyunca oraya hiç inilmediyse (çıkılmadıysa) orada alıcı ya da satıcı henüz görülmemiştir
+    (DOAS 23.12.2026: günün kendi dibi 96,65 "destek" yazıyordu)."""
+    once, son = x.iloc[:-YENI_GUN], x.iloc[-YENI_GUN:]
+    return bool(len(once) and (once["Low"].min() > ust + 1e-9 >= son["Low"].min() if yn < 0 else once["High"].max() < alt - 1e-9 <= son["High"].max()))
+
+
 def _dokunus(x: pd.DataFrame, alt: float, ust: float, a: float, yn: int) -> dict:
     """Son bir yılda bölgeye ayrı ayrı gelişler, YÖNÜYLE. Direnç için alttan, destek için üstten gelişler sayılır; ters yönden gelişler ayrı tutulur.
+    Fiyat bölgeyi kapanışla geçip kopmadan geri yoklarsa bu öbür yönden yeni bir geliştir (YKBNK 23.12.2026: 32,96 altına inip beş gün alttan dönmüştü, "belirgin satış yemedi" yazıyordu).
     döndü: 5 günde en az 1 ATR geri; geçti: 5 günde bölgenin öbür yanında kapanış. Son 5 gündeki gelişin sonucu 'bekleyen'dir."""
     h, l, c, v = (x[k].to_numpy(float) for k in ("High", "Low", "Close", "Volume"))
     ic = (l <= ust) & (h >= alt)
     n, don, gec, bek, son = {1: 0, -1: 0}, {1: 0, -1: 0}, {1: 0, -1: 0}, {1: 0, -1: 0}, None
-    for i in np.flatnonzero(ic & ~np.r_[False, ic[:-1]]):
+    k = None
+    for i in np.flatnonzero(ic):
         if i == 0:
             continue
-        son, k = x.index[i], -1 if c[i - 1] > ust else 1                            # 1: alttan geldi, -1: üstten geldi
+        y = -1 if c[i - 1] > ust else 1 if c[i - 1] < alt else 0                    # 1: alttan geldi, -1: üstten geldi
+        if ic[i - 1] and (k is None or y in (0, k)):                              # aynı ziyaret sürüyor
+            continue
+        son, k = x.index[i], y or 1
         n[k] += 1
         for q in c[i:i + 6]:                                                      # hangisi önce olduysa o
             if k * (q - (ust if k > 0 else alt)) > .25 * a:
@@ -68,7 +83,7 @@ def kart(x: pd.DataFrame, i: int, b: dict, yn: int, haftalik: list[float], prof:
         al = adima_yuvarla(b["alt"], 1)
     al, us = min(al, us), max(al, us)
     d = _dokunus(g, al, us, a, yn)                                               # sayım ekranda yazan bölgeyle yapılır: grafikten elle sayan aynı sayıyı bulur
-    return dict(alt=al, ust=us, merkez=(al + us) / 2, yon=yn, uzaklik=yakin / c - 1, atr_uzaklik=abs(yakin - c) / a, puan=b["puan"], sinif=s, guc=GUC[s], eski=bool(b.get("eski")), neden=list(dict.fromkeys(neden)), haftalik=hft, **d,
+    return dict(alt=al, ust=us, merkez=(al + us) / 2, yon=yn, uzaklik=yakin / c - 1, atr_uzaklik=abs(yakin - c) / a, puan=b["puan"], sinif=s, guc=GUC[s], eski=bool(b.get("eski")), yeni=not b.get("eski") and yeni_uc(g, al, us, yn), neden=list(dict.fromkeys(neden)), haftalik=hft, **d,
                 gecerli="taze" if d["son"] is not None and (x.index[i] - d["son"]).days <= 90 else "eski" if d["son"] is not None else "henüz sınanmadı")
 
 

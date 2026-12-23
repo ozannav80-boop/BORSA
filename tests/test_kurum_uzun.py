@@ -47,11 +47,11 @@ def test_aylik_sira_bugun_sayfasiyla_ayni_ve_kaniti_yazar():
     assert uzun.sira_metni("TUPRS.IS", None) == []
 
 
-def test_eski_ozet_kapali_bolumde_ve_yeni_ekran_acikta():
+def test_eski_ozet_yok_ve_yeni_ekran_acikta():
     m = (KOK / "yatirim_paneli.py").read_text(encoding="utf-8-sig")
     g = m[m.index('if daha == "Özet":'):m.index('elif daha == "Temel":')]
-    assert g.index("kurum_teknik(") < g.index('"eski_ozet"') < g.index("ozet_ekrani(") and g.count("ozet_ekrani(") == 2      # dövizde ve endekste tek içerik olduğu için açık kalır
+    assert "eski_ozet" not in m and g.index("if yeni_motor:") < g.index("kurum_teknik(") < g.index("flas_haberler(") < g.index("ozet_ekrani(") and g.count("ozet_ekrani(") == 1      # yalnız dövizde ve endekste: yeni motor orayı kapsamıyor
     e = (KOK / "kurum" / "ekran.py").read_text(encoding="utf-8")
     assert "uzun.satirlar(a)" in e and "uzun.sira_metni(" in e
     import inspect
-    assert "kapalı Eski Özet" in inspect.getsource(kiyas.farklar) and f(1.5) == "1,50"
+    assert "eski motor" not in inspect.getsource(kiyas).lower() and f(1.5) == "1,50"

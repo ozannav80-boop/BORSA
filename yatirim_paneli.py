@@ -3207,10 +3207,19 @@ def a3_pdf_olustur(c, sec):
         ekle(P(f"{ad} ({sembol}) — Yatırım Analiz Raporu", "baslik"),
              P(f"Rapor tarihi: {simdi:%d.%m.%Y %H:%M} · Son fiyat tarihi: {hist.index[-1]:%d.%m.%Y} · Para birimi: {para or '—'} · Kaynak: Yahoo Finance", "alt"))
         sk = lambda k: k["sinyal"] + (f" (teknik uyum puanı {k['guven']}/100)" if k["sinyal"] in ("AL", "SAT") else "")
+        yeni_ = c.get("teknik")                # yeni motorun satırları varsa önceki motorun kararı yazılmaz (23.12.2026, kullanıcı isteği)
         satir = [["Fiyat", "Kısa vade (1–2 gün)", "Uzun vade (~1 ay)", "Temel skor", "Bilanço kalite skoru"],
                  [f"{c['son']:,.2f} {para} ({(c['son'] / c['onceki'] - 1) * 100:+.2f}%)", sk(mk["kisa"]) if mk else "—", sk(mk["uzun"]) if mk else "—",
                   f"{c['fskor']}/100 (kapsam %{c['kapsam']})" if c["fskor"] is not None else "Yok", kalite_metin]]
-        ekle(tablo(satir, [0.24, 0.2, 0.2, 0.2, 0.16]), rl.Spacer(1, 4))
+        if yeni_:
+            satir = [[r_[0], *r_[3:]] for r_ in satir]
+        ekle(tablo(satir, [0.4, 0.3, 0.3] if yeni_ else [0.24, 0.2, 0.2, 0.2, 0.16]), rl.Spacer(1, 4))
+        if yeni_:
+            ekle(P("Teknik analiz", "h1"))
+            for s_ in yeni_["kisa"]:
+                ekle(P(s_))
+            ekle(rl.Spacer(1, 4))
+            return
         am_ = c.get("analiz")
         if am_ is not None:                    # karar yalnız burada: ekrandaki Analiz nesnesinin aynısı (analiz_ekran.pdf_bolumu)
             import analiz_ekran as _ae
@@ -3260,7 +3269,7 @@ def a3_pdf_olustur(c, sec):
             ekle(P("En güçlü seviyeler: " + "; ".join(f"{r_} {fp(p_)} ({k_})" for r_, p_, k_ in sv), "k"))
         ekle(P("Eşikler sabittir; paneldeki ayarlar kararı değiştirmez. Test sonuçları: olcum/RAPOR_3.md.", "k"))
 
-    if sec.get("motor"):
+    if sec.get("motor") and not c.get("teknik"):
         bolum("Motor kararı", motor_)
 
     # ---------- Grafik ----------
@@ -3269,7 +3278,14 @@ def a3_pdf_olustur(c, sec):
         if dr is not None:
             ekle(P("Fiyat grafiği", "h1"), dr, P("Fiyatlar bölünme ve temettüye göre düzeltilmiştir. D/R: en güçlü destek/direnç bölgeleri (rapor tarihindeki hesap).", "k"))
 
-    if sec.get("teknik") and an is not None:
+    def yeni_teknik():
+        ekle(P("Teknik detay", "h1"))
+        for bas_, m_ in c["teknik"]["ayrinti"]:
+            ekle(P(bas_, "h2"), P(m_))
+
+    if sec.get("teknik") and c.get("teknik"):
+        bolum("Teknik detay", yeni_teknik)
+    elif sec.get("teknik") and an is not None:
         bolum("Grafik", grafik_)
 
     # ---------- Teknik detay ----------
@@ -3571,7 +3587,7 @@ def a3_pdf_goster(c):
         st.error("PDF için reportlab gerekli. Komut satırında şunu çalıştır, sonra paneli yeniden başlat:  `pip install reportlab`")
         return
     s1, s2, s3 = st.columns(3)
-    sec = {"motor": s1.checkbox("Motor kararı", True, key="a3_s_motor"),
+    sec = {"motor": "teknik_f" not in c and s1.checkbox("Motor kararı", True, key="a3_s_motor"),
            "teknik": s1.checkbox("Grafik ve teknik detay", True, key="a3_s_teknik"),
            "temel": s2.checkbox("Temel analiz, kalite, DCF", True, key="a3_s_temel"),
            "risk": s3.checkbox("Risk, walk-forward, Monte Carlo", True, key="a3_s_risk"),
@@ -3584,6 +3600,8 @@ def a3_pdf_goster(c):
                 c = dict(c)
                 if "an_f" in c:
                     c["an"] = c.pop("an_f")()
+                if "teknik_f" in c:
+                    c["teknik"] = c.pop("teknik_f")()
                 c.setdefault("haberler", ha.guvenli(lambda: haberleri_yukle(SENTETIK.get(c["sembol"], (c["sembol"],))[0])) or [])
                 veri, ascii_mod = a3_pdf_olustur(c, sec)
                 st.session_state["a3_pdf"] = (c["sembol"], veri, datetime.now(), ascii_mod)
@@ -4041,20 +4059,23 @@ def _b50_kart(i, z, kanit_notu, yer, eski=False):
 def bist50_tarayici(yer="trader"):
     """TRADER sekmesinin en üstü ve Araçlar → Tarayıcı: tek düğmeyle BIST 50 taraması."""
     st.markdown("#### BIST 50 tarayıcı")
-    st.caption("BIST 50 hisselerinin önceki motorla kararı; hisse sayfasının alttaki Özet bölümüyle aynıdır. Esas alınan Teknik kararları Bugün sayfasında listelenir. Yalnızca kapanmış günlük mumlar kullanılır.")
+    st.caption("Teknik kararları akşam görevi yazar; hisse sayfasındaki kararla aynıdır. Yalnızca kapanmış günlük mumlar kullanılır.")
+    with st.container(border=True):
+        if not kurum_listesi_kutusu(ha.guvenli(lambda: __import__("kurum.liste", fromlist=["oku"]).oku()), f"b50_{yer}", _tarayicidan_ac):
+            st.markdown("**BIST 50 Teknik kararları:** kayıt yok. Akşam görevi her iş günü 19:00'dan sonra yazar.")
     if st.button("BIST 50'yi tara", key=f"b50_tara_{yer}", type="primary", icon=":material/radar:", width="stretch"):
         cubuk = st.progress(0.0, text="Başlıyor...")
         try:
             r = _tara.tam_tarama(ilerleme=lambda o, m: cubuk.progress(min(max(float(o), 0.0), 1.0), text=m))
-            import motor_liste as _ml2
-            r["motor"] = _ml2.olustur(r.pop("veri", None) or {}, r.pop("xu", None))   # karar: hisse sayfasındaki motor
+            for k_ in ("veri", "xu"):                          # ham tablolar oturumda tutulmaz
+                r.pop(k_, None)
             st.session_state["b50_sonuc"] = r
         except Exception as ex:
             st.error(f"Tarama yapılamadı: {ex}. Biraz sonra yeniden dene.")
         cubuk.empty()
     r = st.session_state.get("b50_sonuc")
     if not r:
-        st.caption("Düğmeye basınca 50 hissenin verisi indirilir ve taranır (ilk sefer ~20 saniye).")
+        st.caption("Düğme 1–5 günlük eski tarama kuralını çalıştırır (ölçüldü, geçmedi: gözlem). 50 hissenin verisi indirilir (ilk sefer ~20 saniye).")
         if st.button("Risk hesabı: kaç lot almalıyım?", key=f"b50_rh_bos_{yer}", icon=":material/calculate:",
                      width="stretch"):
             risk_penceresi()
@@ -4072,8 +4093,6 @@ def bist50_tarayici(yer="trader"):
     eski = _gec.tarama_eski(r.get("tarih"), _ens.beklenen_son_kapanis("XU100.IS"))
     if eski:
         st.warning("Bu tarama son kapanıştan eski: kartlardaki senaryolar güncellenmeli. Yeniden tara.")
-    with st.container(border=True):
-        motor_listesi_kutusu(r.get("motor"), f"b50_{yer}", _tarayicidan_ac)
     with st.expander(ESKI_TARAMA, key=f"b50_eski_{yer}", expanded=False):
         st.caption("Aşağıdaki etiketler eski tarama kuralından gelir. O kural geçmiş testte geçmedi (RAPOR_32); karar yukarıdadır.")
         st.markdown(f"### {_e(r['ozet'])}")
@@ -4541,7 +4560,7 @@ ESKI_TARAMA = "Eski tarama (ölçülmüş, geçmedi: gözlem)"
 import motor_liste as _ml  # noqa: E402
 
 
-def kurum_listesi_kutusu(d):
+def kurum_listesi_kutusu(d, yer, ac):
     """BIST 50'nin Teknik kararları (yeni motor): hisse sayfasının üstündeki kararla aynıdır."""
     from kurum import liste as _kl
     if not d:
@@ -4561,7 +4580,11 @@ def kurum_listesi_kutusu(d):
             with st.expander(f"{ad} ({len(g[e])})", expanded=e in ("AL", "GÖZLEM")):
                 for z in g[e]:
                     st.markdown("- " + _kl.metin(z))
-    st.caption("Hisse sayfasındaki Teknik bölümüyle aynı karardır ve esas alınan budur. Aşağıdaki liste önceki motorundur; kuralları farklı olduğu için bazı hisselerde ayrışabilir. Yatırım tavsiyesi değildir.")
+    c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
+    sec = c1.selectbox("Bir hissenin analizini aç", sorted(z["sembol"][:-3] for z in k), key=f"kl_sec_{yer}", index=None, placeholder="Hisse seç")
+    if c2.button("Aç", key=f"kl_ac_{yer}", width="stretch", disabled=not sec):
+        ac(sec)
+    st.caption("Hisse sayfasındaki Teknik bölümüyle aynı karardır. Yatırım tavsiyesi değildir.")
     return True
 
 
@@ -4615,39 +4638,16 @@ def bugun_sayfasi():
     elif au:
         st.warning(au)
 
-    al_listesi_kutusu(simdi, durum)
-
     # 1) tek cümlelik durum
     with st.container(border=True, key="bg_durum"):
         isik = {"red": "🔴", "orange": "🟡", "green": "🟢"}.get(g["renk"], "⚪")
         st.markdown(f"{isik} **:{g['renk']}[{g['cumle']}]**")
         st.caption(g["anlam"])
 
-    # 2) BIST 50 kararları: hisse sayfasındaki motorun aynısı (akşam görevi yazar); eski tarama ayrıntıda, yalnız gözlem
+    # 2) BIST 50 kararları: hisse sayfasındaki motorun aynısı (akşam görevi yazar). 23.12.2026, kullanıcı isteği: önceki motorun AL listesi, kararları ve taraması ekrandan kaldırıldı; dosyaları akşam görevi yazmayı sürdürür
     with st.container(border=True, key="bg_motor"):
-        if ha.guvenli(lambda: kurum_listesi_kutusu(__import__("kurum.liste", fromlist=["oku"]).oku())):
-            st.divider()
-        motor_listesi_kutusu(_ml.oku(), "bg", _bugun_ac)
-    with st.expander(ESKI_TARAMA, key="bg_tarama", expanded=False):
-        if not g["var"]:
-            st.markdown("**BIST 50 taraması (1–5 gün):** kayıt yok. Akşam görevi her iş günü 19:00'dan sonra yazar; "
-                        "elle taramak için Hisse analizi → TRADER.")
-        else:
-            st.markdown(f"**BIST 50 taraması (1–5 gün):** {g['sayim']}")
-            if g["uygun_yok"]:
-                st.markdown(f"**:blue[{g['uygun_yok']}]**")
-            for i, z in enumerate(g["uygun"]):
-                if st.button(f"**{z['kod']}** · giriş {z['giris_y']} · zarar kes {z['stop_y']} · hedef {z['tp1_y']}",
-                             key=f"bg_uygun_{i}", icon=":material/chevron_right:", width="stretch", type="tertiary",
-                             help=f"{z['neden']} Risk/ödül {z['rr_y']}. Dokununca analizi açılır."):
-                    _bugun_ac(z["kod"])
-                if z.get("kart_notu"):                       # PLAN.md 40: Bugün ↔ Özet farkı adıyla
-                    st.caption(z["kart_notu"])
-        _d, kanit = _tara.kanit_durumu()
-        ek = g["n_uygun"] - len(g["uygun"]) if g["var"] else 0
-        st.caption(f":orange[{kanit}]" + (" Dokun: analiz açılır." if g["uygun"] else "")
-                   + (f" +{ek} uygun daha: Hisse analizi → TRADER." if ek > 0 else ""))
-
+        if not kurum_listesi_kutusu(ha.guvenli(lambda: __import__("kurum.liste", fromlist=["oku"]).oku()), "bg", _bugun_ac):
+            st.markdown("**BIST 50 Teknik kararları:** kayıt yok. Akşam görevi her iş günü 19:00'dan sonra yazar.")
     # 3) aylık ilk-5
     with st.container(border=True, key="bg_ilk5"):
         if not i5:
@@ -6418,19 +6418,20 @@ def kurum_kapsar(sembol, vturu):
     return vturu == "hisse" or sembol in VARLIK_AD or (vturu == "kripto" and bul(sembol) == "kripto")
 
 
-def kurum_teknik(sembol, vturu, hist=None):
+def kurum_teknik(sembol, vturu, hist=None, ciz=True):
     """KURUM motorunun teknik ekranı (kurum/). Eski motorlardan bağımsızdır, onları değiştirmez. hist: gram altın gibi hesaplanan seriler için."""
     if not kurum_kapsar(sembol, vturu):
         st.info("Bu görünüm hisseleri, altını, gümüşü ve dolar karşılığı kriptoyu kapsıyor.")
         return
     from kurum import ekran
+    yaz = st.caption if ciz else (lambda *_: None)          # ciz=False: PDF için yalnız metin
     can = None if sembol in SENTETIK else ha.guvenli(lambda: canli_gun(sembol))
     ham = hist.tail(1260) if sembol in SENTETIK and hist is not None else ha.guvenli(lambda: canli_ekle(ham_fiyat(sembol), can))
     if ham is None and sembol not in SENTETIK:
         ham = ha.guvenli(lambda: ham_fiyat(sembol))        # canlı ekleme hata verirse son tabloyla sür
     if ham is not None and sembol not in SENTETIK:
         for _t, _ in ha.guvenli(lambda: kucuk_bolunmeler(ham, sembol)) or []:
-            st.caption(f":material/build: {pd.Timestamp(_t):%d.%m.%Y} günündeki sermaye işlemi kaynağa eksik işlenmiş; önceki fiyatlar saatlik veriye bakılarak düzeltildi.")
+            yaz(f":material/build: {pd.Timestamp(_t):%d.%m.%Y} günündeki sermaye işlemi kaynağa eksik işlenmiş; önceki fiyatlar saatlik veriye bakılarak düzeltildi.")
         _hc = ha.guvenli(lambda: kaynak_duzelt(ham, sembol))
         ham = ham if _hc is None else _hc
     if ham is None or not len(ham):
@@ -6440,9 +6441,9 @@ def kurum_teknik(sembol, vturu, hist=None):
         _var = {pd.Timestamp(t).date() for t in ham_fiyat(sembol).index[-6:]}
         _ek = [pd.Timestamp(t).date() for t in ham.index[-3:] if pd.Timestamp(t).date() not in _var and pd.Timestamp(t).date() < can["gun"]]
         if _ek:
-            st.caption(f":material/build: {_ek[-1]:%d.%m.%Y} günü Yahoo'nun günlük tablosunda eksik; dakikalık veriden tamamlandı. O günün hacmi %4–11 düşük görünebilir.")
+            yaz(f":material/build: {_ek[-1]:%d.%m.%Y} günü Yahoo'nun günlük tablosunda eksik; dakikalık veriden tamamlandı. O günün hacmi %4–11 düşük görünebilir.")
     if sembol in ("SI=F", "GRAM-GUMUS"):
-        st.caption(":material/build: Yahoo'nun gümüş günlük tablosu işlem görmeyen kontrattan geliyor; son iki yılın mumları saatlik veriden kuruldu.")
+        yaz(":material/build: Yahoo'nun gümüş günlük tablosu işlem görmeyen kontrattan geliyor; son iki yılın mumları saatlik veriden kuruldu.")
     kiyas = MOTOR_ENDEKS[sembol.endswith(".IS")] if vturu == "hisse" else None
     endeks = ha.guvenli(lambda: canli_ekle(ham_fiyat(kiyas), canli_gun(kiyas))) if kiyas else None
     if endeks is None and kiyas:
@@ -6450,6 +6451,8 @@ def kurum_teknik(sembol, vturu, hist=None):
     from kurum.canli import sektor_endeksi
     sk = sektor_endeksi(sembol) if bist_hisse(sembol, vturu) else None
     sk = sk and ha.guvenli(lambda: (sk[1], canli_ekle(ham_fiyat(sk[0]), canli_gun(sk[0]))["Close"]))
+    if not ciz:
+        return ekran.pdf_metni(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {}, sk)
     ekran.teknik_ekrani(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {},
                         canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, ilk5=ha.guvenli(lambda: _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())) if bist_hisse(sembol, vturu) else None, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
 
@@ -7607,17 +7610,18 @@ def main():
     plan_, nk_ = kv["p"], kv["nk"]
     if st.session_state.get("gorunum") == "Teknik":        # 22.12.2026: Teknik, Özet'le aynı sayfada (kullanıcı isteği)
         st.session_state["gorunum"] = "Özet"
-    daha = st.segmented_control("Görünüm", ["Özet", "Temel", "Analiz", "Olasılık", "TRADER", "Araçlar"], key="gorunum",
+    yeni_motor = kurum_kapsar(sembol, vturu)               # 23.12.2026, kullanıcı isteği: eski motor ekrandan kaldırıldı; yalnız yeni motorun kapsamadığı döviz ve endekste durur
+    if yeni_motor and st.session_state.get("gorunum") == "Analiz":
+        st.session_state["gorunum"] = "Özet"
+    daha = st.segmented_control("Görünüm", ["Özet", "Temel", *([] if yeni_motor else ["Analiz"]), "Olasılık", "TRADER", "Araçlar"], key="gorunum",
                                 format_func=lambda g: "Özet + Teknik" if g == "Özet" else g, label_visibility="collapsed") or "Özet"
     if daha == "Özet":
-        if kurum_kapsar(sembol, vturu):                    # üstte yeni motorun Teknik ekranı, altında kapalı bölümde önceki Özet (hiçbiri silinmedi)
+        if yeni_motor:
             _guvenli(lambda: kurum_teknik(sembol, vturu, hist), "Teknik analiz")
             st.divider()
-            eo = _acilir("Eski Özet: önceki motor, haberler ve eski analizler (yalnız bilgi)", "eski_ozet")      # 22.12.2026, kullanıcı onayı: kapalı durur, hiçbir şey silinmedi
-            with eo:
-                if eo.open:
-                    st.caption("Bu bölüm önceki motorun okumasıdır; temettü düzeltmeli fiyat kullandığı için seviyeleri de farklı olabilir. Karar yukarıdaki Teknik bölümündedir.")
-                    ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
+            st.markdown("##### Flaş haberler")
+            _guvenli(lambda: flas_haberler(haber_ak, kv["et"]), "Haberler")
+            st.caption("Motor haberi okumaz; sert bir günün nedeni burada olabilir.")
         else:
             ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
     elif daha == "Temel":
@@ -7679,7 +7683,7 @@ def main():
                         sembol=sembol, ad=ad_, para=para, dtum=dtum, an_f=an_al, mk=mk, flags=flags, info=info, hist=hist, v=v, m=m,
                         son=son, onceki=onceki, fskor=fskor, kapsam=kapsam, gun=GUN, maliyet=MALIYET, gun_yil=gun_yil,
                         bench=MOTOR_ENDEKS[sembol.endswith(".IS")] if vturu == "hisse" else "", plan=plan_, net=nk_,
-                        analiz=ha.guvenli(lambda: analiz_al(sembol, kv["son_gun"], dtum)) if bist_hisse(sembol, vturu) else None)), "PDF")
+                        **({"teknik_f": lambda: kurum_teknik(sembol, vturu, hist, ciz=False)} if yeni_motor else {}))), "PDF")
     if mk and _kayit.mod() == "csv":   # sitede yazılmaz: ziyaretçilerin baktığı hisseler birikmesin (defteri akşam defteri yazar)
         _defter.deftere_yaz(sembol, mk, son, plan=plan_, etiket=(nk_ or {}).get("etiket"))
 

@@ -123,7 +123,6 @@ def _ekran(sembol, gorunum, kip):
         ML.oku = lambda *a, **k: None
     st.session_state.setdefault("sembol_girdi", sembol.replace(".IS", ""))
     st.session_state.setdefault("gorunum", gorunum)
-    st.session_state.setdefault("eski_ozet", kip != "kapali")                       # eski Özet kapalı bölümde (22.12.2026); testler içini açıp arar
     P.main()
 
 
@@ -151,54 +150,44 @@ def ekran(veri):
     P._ens.beklenen_son_kapanis, ML.oku, A_.celiski_kaydet = b, o, c
 
 
-def test_analiz_sekmesi_ayni_nesneyi_gosterir(ekran, veri):
+def test_tek_motor_ve_tek_karar_gorunur(ekran, monkeypatch):
+    """23.12.2026 kullanıcı isteği: önceki motor ekrandan kalktı. Eski kayıtlı görünüm "Analiz" ise Özet açılır, sekmelerde Analiz yoktur."""
+    import kurum.ekran as KE
+    import yatirim_paneli as P
+    monkeypatch.setattr(P, "ham_fiyat", AM.onbellek_yukle)
+    monkeypatch.setattr(KE, "_saatlik", lambda s: None)
+    for g in ("Özet", "Analiz"):
+        at, m = ekran(gorunum=g)
+        assert "Ne olursa ne yaparım?" in m and "Kısa plan" in m and "Flaş haberler" in m
+        assert "ALIM YERİ" not in m and "Trader koçu" not in m and "Eski Özet" not in m
+        assert len([x for x in at.number_input if x.label.startswith("Borsaya ayırdığın")]) == 1
+        sek = [o.content for o in at.get("button_group")[0].proto.options]
+        assert "Analiz" not in sek and "Temel" in sek and "TRADER" in sek
+
+
+def test_bayat_veride_karar_uretilmez(veri):
+    """Eski ekranın koruması yeni motorda da var: 8+ günlük eski veride karar yok, 5 günde uyarı var."""
+    from kurum import kutu, motor
     ev, e = veri
-    a = AM.analiz_et("TUPRS.IS", ev["TUPRS.IS"], e, ev, benzer=False)
-    _, oz = ekran(gorunum="Özet")
-    _, an = ekran(gorunum="Analiz")
-    for m in (oz, an):
-        assert AE.karar_karti_html(a) in m
-        assert "Kaynak: Yahoo Finance" in m and f"{a.tarih:%d.%m.%Y}" in m
-    assert "Bilanço: 05.11.2026" in oz                          # panelde çekilen bilgi motora ulaşıyor (DUZELTME C7)
-    assert "eski motor" in an and an.index("ALIM YERİ") < an.index("eski motor")
+    d = ev["TUPRS.IS"]
+    simdi = d.index[-1].to_pydatetime().replace(tzinfo=None, hour=20)
+    a = motor.analiz(d.iloc[:-15], e, None, {"guc": 90.}, "TUPRS.IS", simdi=simdi)
+    assert a["karar"]["etiket"] == "VERİ YETERSİZ" and "güncel değil" in a["karar"]["neden"] and kutu.satirlar(a) == []
 
 
-def test_celiski_varsa_karar_gosterilmez(ekran):
-    _, m = ekran(kip="celiski")
-    assert "Veri çelişkisi" in m and "ALIM YERİ" not in m and "GİRİŞ" not in m
-
-
-def test_ozet_ve_teknik_ayni_sayfada(ekran, monkeypatch):
-    """22.12.2026 kullanıcı isteği: Özet açılınca Teknik üstte, önceki Özet altta; iki para kutusu aynı sayıyı gösterir."""
+def test_pdf_yeni_motoru_yazar(ekran, monkeypatch):
     import kurum.ekran as KE
     import yatirim_paneli as P
     monkeypatch.setattr(P, "ham_fiyat", AM.onbellek_yukle)
+    monkeypatch.setattr(P, "canli_gun", lambda s: None)
     monkeypatch.setattr(KE, "_saatlik", lambda s: None)
-    at, m = ekran(gorunum="Özet")
-    assert "Destekler ve dirençler" in m and "Ne olursa ne yaparım?" in m and "Trader koçu" in m
-    assert m.index("Ne olursa ne yaparım?") < m.index("Trader koçu")
-    k = [x for x in at.number_input if x.label.startswith("Borsaya ayırdığın")]
-    assert len(k) == 2
-    k[0].set_value(250_000).run()
-    assert not at.exception
-    assert [x.value for x in at.number_input if x.label.startswith("Borsaya ayırdığın")] == [250_000, 250_000]
-
-
-def test_eski_ozet_kapaliyken_tek_karar_gorunur(ekran, monkeypatch):
-    """22.12.2026 kullanıcı onayı: açılışta yalnız Teknik kararı ve tek para kutusu görünür; ikinci bir karar kartı yoktur."""
-    import kurum.ekran as KE
-    import yatirim_paneli as P
-    monkeypatch.setattr(P, "ham_fiyat", AM.onbellek_yukle)
-    monkeypatch.setattr(KE, "_saatlik", lambda s: None)
-    at, m = ekran(gorunum="Özet", kip="kapali")
-    assert "Destekler ve dirençler" in m and "Uzun vade" in m and "Eski Özet" in m
-    assert "ALIM YERİ" not in m and "Trader koçu" not in m
-    assert len([x for x in at.number_input if x.label.startswith("Borsaya ayırdığın")]) == 1
-
-
-def test_bayat_veride_karar_uretilmez(ekran):
-    _, m = ekran(kip="bayat")
-    assert "VERİ YETERSİZ" in m and "bayat" in m and "Alım yeri" not in m.split("ALIM YERİ")[1][:40]
+    monkeypatch.setattr(P, "benchmark_yukle", AM.onbellek_yukle)
+    t = P.kurum_teknik("TUPRS.IS", "hisse", ciz=False)
+    assert t["kisa"][0].startswith("Karar: ") and any(m.startswith("Destek: ") for m in t["kisa"]) and "Yatırım tavsiyesi değildir" in t["kisa"][-1]
+    assert len(t["ayrinti"]) > 10 and not any("**" in m for m in t["kisa"])
+    k = (KOK / "yatirim_paneli.py").read_text(encoding="utf-8-sig")
+    g = k[k.index("    def kapak():"):k.index('    bolum("Kapak", kapak)')]
+    assert g.index("if yeni_:") < g.index("return") < g.index("Analiz motoru kararı")
 
 
 # ---------------------------------------------------------------- veri hataları, bağlam, evren, adlar

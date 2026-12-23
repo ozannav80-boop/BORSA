@@ -82,7 +82,7 @@ def test_lot_kayma_ve_komisyonu_sayar():
 def test_grafik_cumlesi_aradaki_direnci_soyler():
     """Ons gümüş 21.12.2026: çizimde 46,89–47,44 direnci dururken cümle '45,33 üstünde 52,29' diyordu."""
     from kurum import grafik
-    from kurum.bicim import bolge
+    from kurum.bicim import direncler
     from test_kurum_tutarlilik import coz, seri
     n = 0
     for t in ("yukselen", "dusen", "yatay", "oynak"):
@@ -92,7 +92,7 @@ def test_grafik_cumlesi_aradaki_direnci_soyler():
                 q = grafik._yol(a, None, i)
                 if q and q["yon"] > 0 and q["hedef"] and q["tur"] != "calisan":
                     ar = [b for b in a["seviyeler"]["direnc"] if q["tetik"] < b["alt"] and b["ust"] < q["hedef"][0]]
-                    assert q["arada"] == (bolge(ar[0]) if ar else None)
+                    assert q["arada"] == (direncler(ar) if ar else None)
                     n += bool(ar)
     assert n >= 1
 

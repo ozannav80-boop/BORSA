@@ -130,7 +130,7 @@ def test_siteye_giden_dosya_denetimi(tmp_path):
             S.yaz(kotu, tmp_path / "b.json")
 
 
-def test_bugun_sayfasinda_gorunur(monkeypatch, tmp_path):
+def test_bugun_sayfasinda_gorunmez(monkeypatch, tmp_path):
     from streamlit.testing.v1 import AppTest
     import bugun as BG
     veri, xu = _pazar()
@@ -141,5 +141,5 @@ def test_bugun_sayfasinda_gorunur(monkeypatch, tmp_path):
     at = AppTest.from_string("import yatirim_paneli as P\nP.uygulama()", default_timeout=120).run()
     assert not at.exception
     m = " ".join(x.value for x in at.markdown)
-    assert "Bugünün AL sinyalleri" in m and "THYAO" in m and "AL - DENEME" in m
-    assert m.index("Bugünün AL sinyalleri") < m.index("BIST 50 taraması")
+    assert "Bugünün AL sinyalleri" not in m and "AL - DENEME" not in m and "BIST 50 taraması" not in m      # 23.12.2026, kullanıcı isteği: önceki motor ekrandan kalktı
+    assert "BIST 50 Teknik kararları" in m

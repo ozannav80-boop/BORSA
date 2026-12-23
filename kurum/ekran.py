@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from kurum import pazar
-from kurum import anlatim, anlik, canli as CN, grafik, islem_plani, kilit, kiyas, motor, olasilik, saglama, sorular, temel, temel_yorum, uzun, yorum
+from kurum import anlatim, anlik, canli as CN, grafik, islem_plani, kilit, kiyas, kutu, motor, olasilik, saglama, sorular, temel, temel_yorum, uzun, yorum
 from kurum.bicim import adet, bolge, f, oran, s, y
 
 RENK = {"AL": "green", "BEKLE": "orange", "UZAK DUR": "red", "GÖZLEM": "blue", "VERİ YETERSİZ": "gray"}
@@ -174,6 +174,16 @@ def _yorum_sinavi() -> None:
     st.caption("Fark daha çok 'satıcıdan yana' denen hisselerin geride kalmasından geliyor; 'alıcıdan yana' denenler endeksi belirgin geçmedi. Yani yorum en çok **neden uzak durulacağını** iyi söylüyor. Ayrıntı: olcum/RAPOR_42_YORUM_SINAVI.md")
 
 
+def pdf_metni(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, sektor: tuple | None = None) -> dict:
+    """PDF raporunun teknik bölümü: ekrandaki analizin aynısı, düz metin. {kisa: [...], ayrinti: [(başlık, metin)]}"""
+    a = _analiz(sembol, f"{ham.index[-1]:%Y-%m-%d}|{float(ham['Close'].iloc[-1]):.4f}|{endeks is not None}", float(st.session_state.get(f"kurum_sermaye_{sembol}", 100_000)), ham, endeks, evren or {}, sektor)
+    pazar.ayarla(a)
+    if not a["gecerli"]:
+        return dict(kisa=[f"Analiz yapılamadı: {a['karar']['neden']}"], ayrinti=[])
+    ks = [f"Karar: {a['karar']['etiket']}, {a['karar']['neden']}. {a['tarih']:%d.%m.%Y} kapanışı, {f(a['fiyat'])}.", yorum.kisa(a), *kutu.satirlar(a), ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE]
+    return dict(kisa=[m.replace("**", "") for m in ks if m], ayrinti=[(q["baslik"], q["metin"]) for q in yorum.ayrinti(a)])
+
+
 def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None, canli=None, seans: bool = False, sektor: tuple | None = None, ilk5: dict | None = None) -> None:
     """Teknik görünüm. ham: temettü düzeltmesiz günlük fiyat. esitle: (işlev, girdiler), para kutusu değişince çağrılır.
     canli: anlık fiyatı veren işlev; seans açıksa durum satırı dakikada bir kendisi yenilenir."""
@@ -229,6 +239,10 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         sec = st.segmented_control("Grafikte gösterilecek plan", ["motor", *pl], format_func=lambda q: "Motorun seçimi" if q == "motor" else pl[q]["ad"], default="motor", key=f"kurum_plan_{sembol}")
         sec = None if sec == "motor" else sec
     st.iframe(grafik.html(a, 700, sec), height=710, alt=f"{a['ad']} grafiği: mumlar, ortalamalar, destek ve dirençler, yapı kırılımları, RSI ve MACD")
+    with st.container(border=True, key="kurum_kutu"):
+        st.markdown("##### :material/record_voice_over: Kısa plan")
+        st.markdown("\n\n".join(m for m in kutu.satirlar(a) if m).replace("$", "\\$"))      # denetçiden geçmeyen satır boş gelir
+        st.caption(f"{a['tarih']:%d.%m.%Y} kapanışına göre. " + ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE)
     st.caption("Ok tahmin değil, koşuldur: fiyat o seviyeyi günlük kapanışla geçerse bakılacak yer. Gri alan hissenin olağan hareket alanıdır. Bütün eski çizimler Katmanlar düğmesinde.")
     _islem_plani(a, sembol)
     if pl:

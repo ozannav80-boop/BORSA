@@ -6,10 +6,10 @@ Neden: harita her yanda beş bölge gösteriyor, okuyan hangisinin önemli oldu�
 from __future__ import annotations
 
 from kurum import cumle, pazar
-from kurum.bicim import bolge, f, y
+from kurum.bicim import direncler, f, y
 
 _NEDEN = {"gecildi": "kapanış {e} seviyesinin {y} geçti.", "yaklasti": "fiyat {e} yerine çok yaklaştı, bu yüzden bir sonraki yere bakılıyor.",
-          "araya": "araya daha yakın bir yer girdi.", "duruyor": "{e} haritada duruyor ama öne çıkan yer değişti.", "kalmadi": "yeni günün mumuyla {e} ayrı bir bölge olmaktan çıktı; fiyat orayı geçmedi."}
+          "araya": "araya daha yakın bir yer girdi.", "duruyor": "{e} haritada duruyor ama öne çıkan yer değişti.", "kalmadi": "yeni günün mumuyla {e} ayrı bir bölge olmaktan çıktı; kapanış orayı geçmedi."}
 ASAGI = {"ilk_uyari": "altında günlük kapanış ilk uyarıdır", "destek_kaybi": "altında günlük kapanışta risk artar", "bozulma": "altında günlük kapanışta tablo bozulur"}
 
 
@@ -22,7 +22,7 @@ def satirlar(a: dict) -> list[str]:
         return []
     k, fy = a["anlam"]["kilit"], a["fiyat"]
     u, d = k["ust"], k["alt"]
-    ust = f"**Yukarıda {f(u['fiyat'])}** ({y(u['fiyat'] / fy - 1, 1, True)}): üstünde günlük kapanış" + (f" gelirse bakılacak yer {f(u['hedef'])}{', arada ' + bolge(u['arada']) + ' direnci var' if u['arada'] else ''}." if u["hedef"] is not None else " gelirse üstte kayıtlı engel kalmaz.") if u else "**Yukarıda** kayıtlı bir direnç yok."
+    ust = f"**Yukarıda {f(u['fiyat'])}** ({y(u['fiyat'] / fy - 1, 1, True)}): üstünde günlük kapanış" + (f" gelirse bakılacak yer {f(u['hedef'])}{', arada ' + direncler(u['aralar']) + ' var' if u['aralar'] else ''}{'; ' + f(u['hedef']) + ' direnç değil, uzaklık hesabıdır' if u['hesap'] else ''}." if u["hedef"] is not None else " gelirse üstte kayıtlı engel kalmaz.") if u else "**Yukarıda** kayıtlı bir direnç yok."
     alt = f"**Aşağıda {f(d['fiyat'])}** ({y(d['fiyat'] / fy - 1, 1, True)}): {ASAGI[d['rol']]}" + (f"; sıradaki yer {f(d['hedef'])}." if d["hedef"] is not None else "; altında kayıtlı destek yok.") if d else "**Aşağıda** kayıtlı bir destek yok."
     return [ust, alt]
 

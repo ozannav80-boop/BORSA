@@ -8,7 +8,8 @@ import zlib
 
 from kurum import cumle, pazar
 from kurum import yorum
-from kurum.bicim import bolge, f, s, y
+from kurum.anlam import ara_direncler
+from kurum.bicim import bolge, direncler, f, s, y
 from kurum.veri_motoru import adima_yuvarla
 from kurum.yapi import AD as YAPI_AD
 
@@ -50,6 +51,8 @@ def _guc(a: dict) -> str:
     """Momentum ile hacmi ve endeksi neden-sonuç içinde bağlar."""
     mo, hc, g = a["momentum"]["oy"], a["hacim"]["oy"], a["goreli"]
     al, sat = mo > .25, mo < -.25
+    hk, art = a["anlam"]["hacim_kat"], a["x"]["Close"].iloc[-1] > a["x"]["Close"].iloc[-2]
+    yeni = bool(hk and art and al and hc is not None and -.25 <= hc <= .25 and a["momentum"]["rsi"] >= 50)      # hacim desteği yalnız son günde görünüyor
     hiz = {"hızlanıyor": "artıyor", "yavaşlıyor": "azalıyor"}.get(a["momentum"]["degisim"], "dengede")
     if hc is None:
         r_ = a["momentum"]["rsi"]
@@ -60,7 +63,7 @@ def _guc(a: dict) -> str:
     elif sat and a["momentum"]["rsi"] > 50:
         m = "Yükselişin hızı kesiliyor ama satıcı da üstün değil" + (f", {yorum.hacim_soz(a['hacim']).replace('hacim', 'hacim ise', 1)}" if hc < -.25 else ", hacim hâlâ alıcıdan yana" if hc > .25 else "")
     elif al:
-        m = f"Güç alıcıda ve {hiz}" + (f", {yorum.hacim_soz(a['hacim']).replace('hacim', 'hacim de', 1)}" if hc > .25 else f", ama {yorum.hacim_soz(a['hacim'])}; yükselişin arkası henüz kalabalık değil" if hc < -.25 else ", ama hacim henüz net destek vermiyor")
+        m = f"Güç alıcıda ve {hiz}" + (f", {yorum.hacim_soz(a['hacim']).replace('hacim', 'hacim de', 1)}" if hc > .25 else f", ama {yorum.hacim_soz(a['hacim'])}; yükselişin arkası henüz kalabalık değil" if hc < -.25 else f"; hacim desteği son gün geldi: olağanın {yorum.s(hk)} katı, sürmesi gerekir" if yeni else ", ama hacim henüz net destek vermiyor")
     elif sat:
         m = f"Güç satıcıda ve {hiz}" + (", hacim de satışı doğruluyor" if hc < -.25 else f"; buna karşın {yorum.hacim_soz(a['hacim'])}, düşüşte toplayan olabilir ama kimin aldığını bu veri göstermez" if hc > .25 else ", hacim ise iki tarafa da yakın")
     else:
@@ -71,8 +74,7 @@ def _guc(a: dict) -> str:
             iyi = k > 0
             ters = abs(mo) > .25 and iyi != (mo > 0)
             m += f". {'Yine de üç' if ters else 'Üç'} aydır endeksten {y(abs(k), 0)} {'daha iyi' if iyi else 'geride'}; " + ("para bu hisseyi tercih etmiş" if iyi else "para başka yerde")
-    hk = a["anlam"]["hacim_kat"]
-    return m + "." + (f" Son günün hacmi olağanın {yorum.s(hk)} katı; ama tek gün yön söylemez." if hk else "")
+    return m + "." + (f" Son günün hacmi olağanın {yorum.s(hk)} katı; ama tek gün yön söylemez." if hk and not yeni else "")
 
 
 def _yer(a: dict) -> str:
@@ -100,7 +102,7 @@ def _senaryo(a: dict) -> list[str]:
         ad_ = "Asıl kapı" if b is yk else ("Fikrimi değiştirecek yer" if ge["doner"] else "Fikrimi yumuşatacak yer") if ge and ge["yon"] > 0 and ayni else "İlk toparlanma işareti"
         son_ = "" if ayni or b is yk else f" Ana görüşüm ise {f(ge['fiyat'])} üstünde kapanışla {ge['fiil']}."
         bas = a["fiyat"] if yk["tur"] == "calisan" else yk["tetik"]
-        yol = [bolge(z) for z in a["seviyeler"]["direnc"] if bas - 1e-9 <= z["alt"] and bas + 1e-9 < z["ust"] < yk["hedef"][0]] if yk["hedef"] else []
+        yol = ara_direncler(a, bas, yk["hedef"][0]) if yk["hedef"] else []
         if yk["ara"]:
             hd = f"bakacağım yer {f(yk['hedef'][0])}" if yk["hedef"] else "üstte kayıtlı bir engel yok, önü açılır"
             ilk_ = f"İlk engel {f(yk['tetik'])}: üstünde günlük kapanış {'görürsem ' + hd if yk['hedef'] else 'gelirse önü açılır, üstte kayıtlı bir engel yok'}" if yk["tur"] == "kirilim" else f"Yakındaki yer {f(yk['tetik'])}: oraya gelip alıcı bulursa {hd}"
@@ -111,7 +113,7 @@ def _senaryo(a: dict) -> list[str]:
             once = [bolge(z) for z in a["seviyeler"]["direnc"] if z["ust"] < yk["tetik"]]
             out.append(f"{ad_} {f(yk['tetik'])}, bugünkü fiyattan {y(yk['tetik'] / a['fiyat'] - 1, 0)} uzakta" + (f"; ondan önce {once[0]} geçilmeli" if once else "") + f". Oranın üstünde kapanırsa bakacağım yer {f(yk['hedef'][0])}.")
         elif yk["tur"] == "kirilim":
-            out.append(f"{ad_} {f(yk['tetik'])}: üstünde hacimli bir günlük kapanış görürsem bakacağım yer {f(yk['hedef'][0])}" + (f", arada {yol[0]} var" if yol else "") + ".")
+            out.append(f"{ad_} {f(yk['tetik'])}: üstünde hacimli bir günlük kapanış görürsem bakacağım yer {f(yk['hedef'][0])}" + (f", arada {direncler(yol)} var" if yol else "") + ".")
         elif yk["tur"] == "cekilme" and not a["anlam"]["planlar"] and a["anlam"]["durus"].startswith("uzak"):            # kartta plan yokken yorum alım yeri vermez
             out.append(f"{f(yk['tetik'])} civarı alıcı bulabilecek bir yer, ama hisse zayıf grupta olduğu için orada da yeni alım düşünmem.")
         elif yk["tur"] == "cekilme" and not any(p["kod"] == "cekilme" for p in a["anlam"]["planlar"]):      # kazancı riskine değmeyen yer alım yeri gibi anlatılmaz (SPY 16.09.2025: oran 1,48)
@@ -121,7 +123,7 @@ def _senaryo(a: dict) -> list[str]:
         elif yk["tur"] == "cekilme":
             out.append(f"Peşinden koşmam; {f(yk['tetik'])} civarına gelip orada alıcı bulursa ilk bakacağım yer {f(yk['hedef'][0])}, stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter." + (" İlk satışta kazanç yeri dar, asıl iş ikinci hedefe kalıyor." if a["anlam"]["alim"] and a["anlam"]["alim"]["ilk_dar"] else ""))
         else:
-            out.append(f"Kuralın alım yeri çalıştı: ilk bakılacak yer {f(yk['hedef'][0])}" + (f" (önce {yol[0]} geçilmeli)" if yol else "") + f", stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter.")
+            out.append(f"Kuralın alım yeri çalıştı: ilk bakılacak yer {f(yk['hedef'][0])}" + (f" (önce {direncler(yol)} geçilmeli)" if yol else "") + f", stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter.")
     if son_ and out:
         out[-1] += son_
     yp = a["anlam"]["izle"]
@@ -170,7 +172,7 @@ def anlat(a: dict) -> list[str]:
     dur = dur[len(a["ad"]) + 1:] if dur.startswith(a["ad"] + " ") else dur
     p1 = f"{gir} Hisse {dur} {_ortalama(a)}"
     gn = a["genislik"]
-    pys = "" if not gn or gn["durum"] == "karışık" else _sec(a, "piyasa", " Piyasanın geneli de güçlü; bu hareketi kolaylaştırır.", " Borsanın geneli de destekliyor, rüzgâr arkadan.") if gn["durum"] == "geniş katılım" else _sec(a, "piyasa", " Piyasanın geneli zayıf; böyle ortamda iyi görünen hisse bile zorlanır.", " Borsanın geneli de zayıf, yani rüzgâr karşıdan esiyor.", " Unutmamak lazım: hisselerin çoğu şu an kendi ortalamasının altında, ortam zor.")
+    pys = "" if not gn or gn["durum"] == "karışık" else _sec(a, "piyasa", " Piyasanın geneli de güçlü; bu hareketi kolaylaştırır.", " Borsanın geneli de destekliyor, rüzgâr arkadan.") if gn["durum"] == "geniş katılım" else _sec(a, "piyasa", " Piyasanın geneli zayıf; böyle ortamda iyi görünen hisse bile zorlanır.", " Borsanın geneli de zayıf, yani rüzgâr karşıdan esiyor.", " Hisselerin çoğu da kendi ortalamasının altında, ortam zor.")
     p2 = " ".join(q for q in (_guc(a) + pys, yorum.bollinger_soz(a), _yer(a)) if q)
     an, k = a["anlik"], a["karar"]
     if k["karar"] == "UZAK DUR":
