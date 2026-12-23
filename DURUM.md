@@ -516,3 +516,8 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - 50 hisse elle okundu, bölge ve planlar ayrı kodla kuruldu: 459 analizde plan, karar ve bugünkü bütün bölgeler aynı. Kutudaki 666 sayı tek tek bozuldu, 662'si yakalandı (4'ü başka bir gerçek bölgeye denk geldi).
 - Bulunan ve düzeltilen: son 5 günün yeni dibi "destek" değil "yeni dip, henüz sınanmadı" yazar (`seviye.yeni_uc`; DOAS, AEFES, MAVI, ULKER, TTKOM); tam eşikteki tek çizgi ondalık artığıyla görünüp kaybolmuyor (`teknik._bolgele`); %6'dan ya da 2 günlük oynamadan uzak alım yeri "uzak" diye yazılır.
 - Test: `tests/test_kurum_kutu.py`, `test_ozellik_kaybi.py` (eski parçalar geri gelirse kalır).
+
+## 23.12.2026 gece · Görüşün iki basamağı (kullanıcı sorusu: ASELS'te 366 mı 373 mü; onayı: "İki basamağı ekle")
+- `motor._kalkar`: "uzak dur" uyarısının kalktığı kapanış (200 günlük ortalama, yarının kapanışı da ortalamaya girerek) ayrı yazılır; görüş fiyatı direnç bölgesinin üst kenarı olarak kalır. ASELS 366,75 ve 373.
+- Kutu, kısa yorum, anlatım, plan kartı, sorular ve ayrıntı aynı sözü `yorum.kalkar_soz`'dan alır; kuralı `cumle._uzak_kalkar`. Karar, plan ve seviye değişmedi.
+- Sınama: yazılan fiyatta uyarı sürüyor, bir kademe üstünde kalkıyor (yarının mumu eklenerek, 50 hissede bugün ve geçmişte).

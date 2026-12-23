@@ -64,7 +64,8 @@ def adimlar(a: dict, bilanco: date | None = None, bugun: date | None = None, bil
     if not pl:
         dn = a["anlam"]["asagi"]
         uzak = k["karar"] == "UZAK DUR"
-        ne = [f"{f(ge['fiyat'])} üstünde günlük kapanış ana görüşü " + ("değiştirir." if ge["doner"] else f"yumuşatır; ana yönün dönmesi için 200 günlük ortalama ({f(yorum.sn_fiyat(a['okuma']['ort']['S200']))}) da aşılmalı.")] if ge and ge["yon"] > 0 else [f"Önce ana yön dönmeli: 200 günlük ortalamanın ({f(yorum.sn_fiyat(a['okuma']['ort']['S200']))}) üstünde kalıcılık gerekir."] if uzak and a["okuma"]["ana"] < 0 else ["Kazancı riskine değen bir alım yeri oluşursa burada yazar."]
+        ks = yorum.kalkar_soz(ge) if ge and ge["doner"] else ""
+        ne = ([f"U{ks[1:]}; bu ilk işarettir, alım şartı değildir."] if ks else []) + [f"{f(ge['fiyat'])} üstünde günlük kapanış ana görüşü " + ("değiştirir." if ge["doner"] else f"yumuşatır; ana yönün dönmesi için 200 günlük ortalama ({f(yorum.sn_fiyat(a['okuma']['ort']['S200']))}) da aşılmalı.")] if ge and ge["yon"] > 0 else [f"Önce ana yön dönmeli: 200 günlük ortalamanın ({f(yorum.sn_fiyat(a['okuma']['ort']['S200']))}) üstünde kalıcılık gerekir."] if uzak and a["okuma"]["ana"] < 0 else ["Kazancı riskine değen bir alım yeri oluşursa burada yazar."]
         el = [f"{f(dn['fiyat'])} altında günlük kapanış {yorum.risk_soz(dn)}" + (f"; sonraki destek {f(dn['hedef'])}." if dn["hedef"] is not None else "; altında kayıtlı destek yok.")] if dn else []
         return [("Şimdi", [f"Yeni alım yok: {k['neden']}." if uzak else f"Bekle: kazancı riskine değen bir plan yok.{yer}"]), ("Ne olursa yeniden bakılır?", ne)] + ([("Elinde varsa", el)] if el else []) + bl
     calisan = [p for p in pl if p.get("calisti") or p.get("son_calisti")]

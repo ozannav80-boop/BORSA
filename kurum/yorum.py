@@ -147,7 +147,12 @@ DURUS = {"uzak_zayif": "Yeni alım için uygun değil; geçen ay sonunda BIST 50
          "kirilim_bekle": "Şimdilik kırılım onayını beklemek daha mantıklı.", "bekle": "Şimdilik beklemek daha mantıklı.", "plan_yok": "Şimdilik beklemek daha mantıklı; kazancı riskine değen bir yer yok."}
 
 
-def _durus(a: dict) -> str:
+def kalkar_soz(ge: dict | None, gun: str = "günlük ") -> str:
+    """İki basamağın öteki yarısı: uzak dur uyarısının kalktığı fiyat. Ayrı bir basamak yoksa boş."""
+    return f"uzak dur uyarısı {f(ge['kalkar'])} üstünde {gun}kapanışla kalkar" if ge and ge["kalkar"] is not None else ""
+
+
+def _durus(a: dict, basamak: bool = True) -> str:
     n, k = a["anlam"], a["karar"]
     if n["durus"] == "al":
         p = a["senaryo"]["cekilme"]
@@ -155,7 +160,8 @@ def _durus(a: dict) -> str:
         return f"Alım kuralının şartları bugün tamam: {ks}." if k["kanitli"] else f"Alım yeri çalıştı ({ks}) ama bu kural geçmişte kazandırmadı; yalnız gözlem."
     if n["durus"] == "uzak_yon":
         ge = n["gorus"]
-        return "Yeni alım için erken" + (f"; görüşüm {f(ge['fiyat'])} üstünde kapanışla {ge['fiil']}." if ge and ge["yon"] > 0 else "; önce hissenin güçlenmesi gerekir.")
+        ks = kalkar_soz(ge, "") if basamak and ge and ge["doner"] else ""
+        return "Yeni alım için erken" + (f"; {ks + ', ' if ks else ''}görüşüm {f(ge['fiyat'])} üstünde kapanışla {ge['fiil']}." if ge and ge["yon"] > 0 else "; önce hissenin güçlenmesi gerekir.")
     return DURUS[n["durus"]]
 
 
@@ -235,6 +241,9 @@ def kisa(a: dict) -> str:
     if n["gun"]:                                                                # günün kendisi haberse önce o yazılır, yer kalmadı diye düşmez
         secmeli.sort(key=lambda q: q[0] != "carpici")
     top = sum(_kelime(m) for m in parca.values() if m)
+    if n["gun"] and top + _kelime(cr[0]) > 55:                                  # günün haberi düşmesin: uyarının kalktığı ara basamak kutuda zaten yazıyor
+        parca["durus"] = _durus(a, False)
+        top = sum(_kelime(m) for m in parca.values() if m)
     for k, m in secmeli:
         if m and top + _kelime(m) <= 55:
             parca[k] = m
@@ -473,5 +482,5 @@ def ayrinti(a: dict) -> list[dict]:
     k, ge = a["karar"], a["gecersizlik"]
     son = {"AL": "Alım kuralının şartları tamam." if k["kanitli"] else "Karar gözlem.", "BEKLE": f"Karar bekle: {k['neden']}.", "UZAK DUR": f"Karar uzak dur: {k['neden']}." if k["etiket"] == "UZAK DUR" else f"Karar gözlem: {k['neden']}, yeni alım düşünülmez."}[k["karar"]] + (" " + k["not"] if k["not"] else "")
     ekle("Analistin nihai görüşü", [son, f"Yükseliş için eksik olan: {'; '.join(a['eksik'][:3])}." if a["eksik"] and k["karar"] != "AL" else "",
-                                    f"Bu görüş {f(ge['fiyat'])} {'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanışla {ge['fiil']}." if ge else ""], "Yatırım tavsiyesi değildir.")
+                                    f"Bu görüş {f(ge['fiyat'])} {'altında' if ge['yon'] < 0 else 'üstünde'} günlük kapanışla {ge['fiil']}" + (f"; {kalkar_soz(ge)}." if kalkar_soz(ge) else ".") if ge else ""], "Yatırım tavsiyesi değildir.")
     return out

@@ -262,7 +262,18 @@ def _gorus(a: dict) -> dict | None:
         return None
     s200, f = o["ort"]["S200"], o["fiyat"]
     doner = True if not np.isfinite(s200) else ge["fiyat"] >= s200 - 1e-9 if ge["yon"] > 0 else ge["fiyat"] <= s200 + 1e-9 and f >= s200
-    return {**ge, "doner": bool(doner), "fiil": "değişir" if doner else "yumuşar" if ge["yon"] > 0 else "zayıflar"}
+    return {**ge, "doner": bool(doner), "fiil": "değişir" if doner else "yumuşar" if ge["yon"] > 0 else "zayıflar", "kalkar": _kalkar(a, ge)}
+
+
+def _kalkar(a: dict, ge: dict) -> float | None:
+    """'Uzak dur' uyarısının kalktığı fiyat; görüş fiyatından belirgin farklıysa ayrı basamak olarak yazılır (ASELS 23.12.2026: 366,75'te kalkıyor, yalnız 373 yazıyordu).
+    Yarınki kapanış ortalamaya da girer: k > (son 199 kapanış + k) / 200 demek, k > son 199 kapanışın ortalaması demektir. Yön dönse de zayıf hisse uyarısı sürecekse None."""
+    pn, c = KR.motor_puani(a["puanlar"]), a["x"]["Close"]
+    if a["okuma"]["ana"] >= 0 or ge["yon"] < 0 or (pn is not None and pn < KR.ZAYIF) or len(c) < 199:
+        return None
+    u, k = float(c.iloc[-199:].sum()), float(c.iloc[-49:].sum())                # uyarı, 50 günlük ortalama 200 günlüğü geçerse de kalkar: (k + x) / 50 >= (u + x) / 200
+    v = veri_motoru.adima_yuvarla(min(u / 199, (u - 4 * k) / 3), -1)
+    return v if a["fiyat"] < v <= 1.25 * a["fiyat"] and abs(v - ge["fiyat"]) > .1 * a["okuma"]["atr"] else None
 
 
 def _gecersizlik(a: dict) -> dict | None:

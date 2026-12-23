@@ -51,7 +51,8 @@ def satirlar(a: dict) -> list[str]:
     if pl:
         out += [_plan(p) for p in ([p for p in pl if p["yakin"] or p.get("calisti")] or pl)[:PLAN]]      # yakında plan varken uzaktaki yazılmaz
     else:
-        out.append("**Alım:** şu an yok." + (f" {f(ge['fiyat'])} üstünde günlük kapanış ana görüşü {'değiştirir' if ge['doner'] else 'yumuşatır'}, o zaman yeniden bakarım." if ge and ge["yon"] > 0 else ""))
+        ks, gr = yorum.kalkar_soz(ge), f"{f(ge['fiyat'])} üstünde günlük kapanış ana görüşü {'değiştirir' if ge['doner'] else 'yumuşatır'}" if ge and ge["yon"] > 0 else ""
+        out.append("**Alım:** şu an yok." + ("" if not gr else f" {gr}, o zaman yeniden bakarım." if not ks else f" U{ks[1:]}; {gr}, alım yerini o zaman ararım." if ge["doner"] else f" {gr}; {ks}, o zaman yeniden bakarım."))
     if d:
         out.append(f"**Satım (elinde varsa):** {f(d['fiyat'])} {ASAGI[d['rol']]}" + (f"; sıradaki yer {f(d['hedef'])}." if d["hedef"] is not None else "; altında kayıtlı destek yok."))
     return out + [_bolgeler(a, "destek"), _bolgeler(a, "direnc")]

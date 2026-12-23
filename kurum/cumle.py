@@ -133,6 +133,16 @@ def _kutu_satim(h: _Ham, m: re.Match) -> bool:
     return v <= h.f + h.pay and any(_esit(v, q) for q in yer) and (m[2] is None or bool(alt) and _esit(sayi(m[2]), max(alt)))
 
 
+def _uzak_kalkar(h: _Ham, m: re.Match) -> bool:
+    """Yarın tam bu fiyatta kapansa ana yön hâlâ aşağı mı, bir adım üstünde kapansa kalkıyor mu? Kapanışlardan ayrıca hesaplanır."""
+    v, uzun, orta = sayi(m[1]), h.c.iloc[-199:].sum(), h.c.iloc[-49:].sum()
+
+    def asagi(k: float) -> bool:
+        s200 = (uzun + k) / 200
+        return k <= s200 + 1e-9 and (orta + k) / 50 <= s200 + 1e-9
+    return h.uzak_dur and v > h.f and asagi(v) and not asagi(v * 1.004 + (.011 if v >= 1 else .0005 * v))
+
+
 def _yeni_uc(h: _Ham, m: re.Match) -> bool:
     """Son 5 günden önceki bir yılda o uca hiç gelinmemiş olmalı; mumlardan ayrıca bakılır."""
     x = h.a["x"].iloc[-251:]
@@ -218,6 +228,7 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("kutu alım yok", r"\*\*Alım:\*\* şu an yok", lambda h, m: not h.plan),
     ("kutu satım", r"\*\*Satım \(elinde varsa\):\*\* " + N + r" altında [^;]*(?:; sıradaki yer " + N + ")?", _kutu_satim),
     ("kutu görüş", r"\*\*Alım:\*\* şu an yok\. " + N + r" üstünde", lambda h, m: any(_esit(sayi(m[1]), q) for q in [b["ust"] for b in h.dr] + [float(h.sma(200).iloc[-1])])),
+    ("uzak dur kalkar", r"[Uu]zak dur uyarısı " + N + r" üstünde (?:günlük )?kapanışla kalkar", _uzak_kalkar),
     ("ana görüş fiyatı", N + r" üstünde günlük kapanış ana görüşü", lambda h, m: any(_esit(sayi(m[1]), q) for q in [b["ust"] for b in h.dr] + [float(h.sma(200).iloc[-1])])),
     ("yeni uç", r"(yeni dip|yeni zirve|son günlerin yeni dibi|son günlerin yeni zirvesi), henüz sınanmadı", _yeni_uc),
     ("kutu uzaklık", r"Burası uzak: bugünkü fiyatın %" + N + " (üstünde|altında)", lambda h, m: any(abs(100 * abs(p["tetik"] / h.f - 1) - sayi(m[1])) <= .6 and (p["tetik"] > h.f) == (m[2] == "üstünde") for p in h.plan)),

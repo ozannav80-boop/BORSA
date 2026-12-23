@@ -82,3 +82,33 @@ def test_gunun_yeni_dibi_sinanmis_destek_sayilmaz():
 
 def test_veri_yetmezse_kutu_bos():
     assert kutu.satirlar(coz(seri("yatay", tohum=1).tail(60))) == []
+
+
+def test_uzak_durun_kalktigi_fiyat_yarinin_mumuyla_dogru():
+    """ASELS 23.12.2026: karar 366,75 üstünde değişiyordu, kutu yalnız 373 yazıyordu. Yazılan fiyat yarının kapanışı eklenerek sınanır: fiyatın kendisinde uyarı sürer, hemen üstünde kalkar."""
+    from kurum import motor, veri_motoru, yorum
+    from test_kurum_tutarlilik import ENDEKS
+    n = 0
+    for tur in ("dusen", "oynak", "yatay"):
+        for t in range(1, 13):
+            d = seri(tur, tohum=t)
+            a = coz(d, guc=80.)
+            g = a["anlam"]["gorus"] if a["gecerli"] else None
+            if not g or g["kalkar"] is None:
+                continue
+            v, m = g["kalkar"], " ".join(kutu.satirlar(a))
+            assert a["karar"]["karar"] == "UZAK DUR" and f"dur uyarısı {f(v)} üstünde günlük kapanışla kalkar" in m and not a.get("cumle_hatasi")
+            assert not g["doner"] or a["anlam"]["gun"] or f(v) in yorum.kisa(a)      # sert günde günün haberi önceliklidir
+            assert cumle.hatalar(f"Uzak dur uyarısı {f(round(v * 1.05, 2))} üstünde günlük kapanışla kalkar.", a) and cumle.hatalar(f"Uzak dur uyarısı {f(round(v * .97, 2))} üstünde günlük kapanışla kalkar.", a)
+            sonuc = []
+            for k in (v, veri_motoru.adima_yuvarla(v * 1.0001, 1)):
+                y, g1 = d.iloc[-1:].copy(), d.index[-1] + pd.offsets.BDay(1)
+                p = float(d["Close"].iloc[-1])
+                y[["Open", "High", "Low", "Close"]] = [p, max(p, k), min(p, k), k]
+                y.index = [g1]
+                sonuc.append(motor.analiz(pd.concat([d, y]), ENDEKS, None, {"guc": 80.}, "DENEME.IS", simdi=pd.Timestamp(g1).to_pydatetime().replace(hour=20))["karar"]["karar"])
+            assert sonuc[0] == "UZAK DUR" and sonuc[1] != "UZAK DUR", (tur, t, v, sonuc)
+            n += 1
+    assert n >= 3
+    z = coz(seri("dusen", tohum=2), guc=10.)                                     # hisse en zayıf grupta: yön dönse de uyarı sürer, kalkar denmez
+    assert z["anlam"]["gorus"] is None or z["anlam"]["gorus"].get("kalkar") is None

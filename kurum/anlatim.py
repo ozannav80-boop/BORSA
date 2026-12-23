@@ -101,6 +101,7 @@ def _senaryo(a: dict) -> list[str]:
         ayni = not ge or ge["yon"] < 0 or abs(ge["fiyat"] - yk["tetik"]) < 1e-9      # kısa yorumdaki "görüşüm ... değişir" fiyatıyla aynı söz
         ad_ = "Asıl kapı" if b is yk else ("Fikrimi değiştirecek yer" if ge["doner"] else "Fikrimi yumuşatacak yer") if ge and ge["yon"] > 0 and ayni else "İlk toparlanma işareti"
         son_ = "" if ayni or b is yk else f" Ana görüşüm ise {f(ge['fiyat'])} üstünde kapanışla {ge['fiil']}."
+        son_ += f" U{yorum.kalkar_soz(ge)[1:]}." if yorum.kalkar_soz(ge) and ge["doner"] and b is not yk else ""
         bas = a["fiyat"] if yk["tur"] == "calisan" else yk["tetik"]
         yol = ara_direncler(a, bas, yk["hedef"][0]) if yk["hedef"] else []
         if yk["ara"]:
