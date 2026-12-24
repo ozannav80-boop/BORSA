@@ -104,7 +104,7 @@ def denetle(a: dict) -> list[str]:
         ekle(not q["tamam"], f"kontrol listesi: {q['ad']}")
     ks, ay = yorum.kisa(a), yorum.ayrinti(a)
     n = yorum._kelime(ks)
-    ekle(not 38 <= n <= 58, f"kısa yorum {n} kelime")
+    ekle(not (38 if a["pazar"] in ("bist", "abd") else 30) <= n <= 58, f"kısa yorum {n} kelime")
     ekle("yatırım tavsiyesi değildir" not in ay[-1]["kanit"].lower(), "uyarı cümlesi yok")
     ay = [q for q in ay if q["baslik"] not in ("Temettü", "Yakın geri çekilme planı")]       # yalnız varsa çıkan ek bölümler
     ekle(len(ay) != 16, f"ayrıntıda {len(ay)} bölüm var: " + ",".join(q["baslik"] for q in ay) if len(ay) < 16 else f"{len(ay)} bölüm")

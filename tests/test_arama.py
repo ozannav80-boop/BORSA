@@ -42,7 +42,7 @@ def test_emtia_yeni_motorda():
     import yatirim_paneli as P
     for _, s in A.HIZLI[A.ALTIN] + A.HIZLI[A.EMTIA]:
         assert P.kurum_kapsar(s, "emtia"), s
-    assert not P.kurum_kapsar("USDTRY=X", "doviz")
+    assert P.kurum_kapsar("USDTRY=X", "doviz") and P.kurum_kapsar("XU100.IS", "endeks") and P.kurum_kapsar("BTC-USD", "kripto")      # tek motor
 
 
 # ---------------------------------------------------------------- ekran (ağsız)

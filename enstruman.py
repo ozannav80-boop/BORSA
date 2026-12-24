@@ -8,7 +8,7 @@ ayrı bakmak yerine profili kullanır; böylece spot hisse kartında VİOP'a öz
 Streamlit'siz; akşam defteri ve testler de kullanabilir. Bu modül al/sat kuralı değildir: yalnızca "hangi piyasa,
 hangi kurallar" bilgisidir. Likidite eşiği ölçülmemiş bir güvenlik filtresidir (işlem koşulu aranmaz der, sinyal üretmez).
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 
@@ -103,9 +103,17 @@ def _simdi(simdi=None):
     return simdi
 
 
+def _seans(sembol, viop=False):
+    """Profil, yabancı endekste kendi borsasının kapanış saatiyle. S&P 500 mumu İstanbul 18.30'da kapanmış sayılıyordu; o saatte New York yeni açılmıştır (23.12.2026)."""
+    p, s = profil(sembol, viop), (sembol or "").upper()
+    if p.tur != "endeks" or not s.startswith("^"):
+        return p
+    return replace(p, tz=ZoneInfo("Europe/Berlin"), kesin=time(18, 0)) if s == "^GDAXI" else replace(p, tz=NY, kesin=time(16, 15))
+
+
 def son_mum_kesin(son_tarih, sembol, simdi=None, viop=False):
     """Verinin son günlük mumu kesinleşti mi? son_tarih: verinin son indeks değeri."""
-    p = profil(sembol, viop)
+    p = _seans(sembol, viop)
     yerel = _simdi(simdi).astimezone(p.tz)
     gun = pd.Timestamp(son_tarih).date()     # mumun kendi etiket günü (yfinance borsanın yerel gününü yazar)
     if gun < yerel.date():
@@ -127,7 +135,7 @@ def kapali_mumlar(h, sembol, simdi=None, viop=False):
 def beklenen_son_kapanis(sembol, simdi=None, viop=False):
     """Şu an kesinleşmiş olması beklenen son günlük mumun günü (hafta sonu atlanır; resmî tatiller bilinmez, bu yüzden
     tatilde 'eski' denebilir: yeniden taramak zararsızdır). 7/24 piyasalarda dün."""
-    p = profil(sembol, viop)
+    p = _seans(sembol, viop)
     yerel = _simdi(simdi).astimezone(p.tz)
     gun = pd.Timestamp(yerel.date())
     if p.kesin is None or yerel.time() < p.kesin:

@@ -36,7 +36,7 @@ def plan(kod: str, p: dict, fiyat: float, atr: float, sermaye: float = 100_000.0
     uz = tetik / fiyat - 1
     mal = (ust + fiyat_adimi(ust)) * (1 + KOMISYON)                                  # bir lotun kayma ve komisyonlu maliyeti: kayıp oranı buna göredir (ADESE 0,43 TL: %1 yerine %1,02 çıkıyordu)
     kes = (10_000 if ust >= 100 else 100 if ust >= 1 else 1) if etkin().get("kesirli") else 1      # kriptoda kesirli adet: 100.000 dolarla 0,44 Bitcoin alınabilir
-    lot = max(0, min(math.floor(kes * sermaye * RISK_PAY / (mal * -ku)), math.floor(kes * sermaye * POZ_SINIR / ust))) if ku < 0 else 0
+    lot = max(0, min(math.floor(kes * sermaye * RISK_PAY / (mal * -ku)), math.floor(kes * sermaye * POZ_SINIR / ust))) if ku < 0 and not etkin().get("alinmaz") else 0      # endeks doğrudan alınmaz: adet yazılmaz
     lot = lot / kes if kes > 1 else lot
     neden = None
     if not zk < giris < h1:

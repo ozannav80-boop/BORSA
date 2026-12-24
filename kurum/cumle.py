@@ -27,7 +27,7 @@ class _Ham:
         x, self.a = a["x"], a
         self.c, self.o, self.v = x["Close"], a["okuma"], x["Volume"]
         self.f, self.at = float(self.c.iloc[-1]), a["okuma"]["atr"]
-        self.pay = PAY if self.f >= 1 else PAY * self.f
+        self.pay = 6e-5 if a["pazar"] in ("kur", "parite") else PAY if self.f >= 1 else PAY * self.f      # dövizde dört ondalık yazılır
         self.ds, self.dr = a["seviyeler"]["destek"], a["seviyeler"]["direnc"]
         self.uzak_dur = a["karar"]["karar"] == "UZAK DUR"
         self.plan = [] if self.uzak_dur else [p for p in (a["senaryo"]["kirilim"], a["senaryo"]["cekilme"], a["senaryo"].get("yakin")) if p and p["uygun"]]

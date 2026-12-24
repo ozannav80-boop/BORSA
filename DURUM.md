@@ -533,3 +533,10 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Petrol, doğalgaz, bakır ve platin yeni motora bağlandı (önce eski motorla açılıyordu); kontrat geçişi notu ekranda.
 - Geniş sınama: 558 varlık (423 BIST, 97 ABD, 32 kripto, emtia ve gram), 3.300+ analiz, çökme yok. 1.101 kutu ayrı kodla kuruldu; iki farkın ikisi de eşit puanlı bölge seçimi.
 - Düzelen: kuruşluk hissede "uyarı kalkar" ve kuruşluk coinde "uzaklık hesabı" cümlesini denetçi yanlışlıkla atıyordu; çok uyarılı günde anlatım 200 kelimeyi aşmıyor.
+
+## 23.12.2026 gece · Döviz ve endeks de yeni motorda (kullanıcı: "sadece yeni motor kalsın", "devam et")
+- `pazar.PAZAR`: `kur` (TL), `parite` (dolar), `endeks`, `dxy`. Döviz dört ondalık; endeks doğrudan alınmaz, adet yazılmaz, birim puan. Artık hiçbir varlık önceki Özet'i açmıyor (yalnız dolar dışı kripto pariteleri hariç).
+- `enstruman._seans`: S&P 500, Nasdaq ve DAX mumu kendi borsasının kapanışında kesinleşir; önce İstanbul 18.30'da kapanmış sayılıyordu.
+- Sınama: 434 döviz/endeks kutusu ayrı kodla (tek fark eşit puanlı bölge), 574 geçmiş analizde tutmayan cümle yok; gün içi satırı 204 varlıkta 8.493 canlı fiyatla; bütün sekmeler 7 varlıkta gerçek ekranda.
+- Açık konu (kullanıcı kararı): Olasılık ve TRADER sekmeleri kendi stopunu yazıyor (THYAO 305,00; Teknik 325,50).
+- Test: `tests/test_kurum_doviz.py`.

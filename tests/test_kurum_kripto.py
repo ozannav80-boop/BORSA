@@ -97,7 +97,7 @@ def test_saatlik_hacim_kullanilmaz():
 
 def test_panel_kriptoyu_yeni_motora_baglar():
     import yatirim_paneli as Y
-    assert Y.kurum_kapsar("BTC-USD", "kripto") and Y.kurum_kapsar("TUPRS.IS", "hisse") and not Y.kurum_kapsar("USDTRY=X", "doviz") and not Y.kurum_kapsar("BTC-TRY", "kripto")
+    assert Y.kurum_kapsar("BTC-USD", "kripto") and Y.kurum_kapsar("TUPRS.IS", "hisse") and Y.kurum_kapsar("USDTRY=X", "doviz") and not Y.kurum_kapsar("BTC-TRY", "kripto")
 
 
 def test_yuvarlanmis_kaynakta_yorum_yok():

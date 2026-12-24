@@ -9,6 +9,7 @@ import re
 from contextvars import ContextVar
 from functools import wraps
 
+from enstruman import BIST_ENDEKSLER
 from olcum.maliyet import KOMISYON
 from olcum.maliyet import fiyat_adimi as _bist_adimi
 from olcum.maliyet import net_getiri as _bist_net
@@ -22,14 +23,25 @@ PAZAR = {
     # 7/24 piyasa: hafta pazar biter, gün 03.00'te (00:00 UTC) kapanır, adet kesirli olabilir; günlük hacim vardır ama saatlik hacim güvenilmez
     "kripto": dict(kod="kripto", para="dolar", birim="dolar", endeks=None, evren=None, olculdu=False, hacim=True, kesirli=True,
                    not_="Bu motorun yön sözleri ve alım planı 33 coinde sınandı ve tutmadı: aşağı yönlü denen coinler üç dönemin ikisinde geride kalmadı. Yalnız grafik okumasıdır."),
+    # 23.12.2026, kullanıcı isteği (tek motor): döviz ve endeks. Döviz dört ondalıkla yazılır; endeks doğrudan alınmaz, adet hesaplanmaz
+    "kur": dict(kod="kur", para="TL", birim="lira", endeks=None, evren=None, olculdu=False, ondalik=4),
+    "parite": dict(kod="parite", para="dolar", birim="dolar", endeks=None, evren=None, olculdu=False, ondalik=4),
+    "endeks": dict(kod="endeks", para="puan", birim="puan", endeks=None, evren=None, olculdu=False, hacim=True, alinmaz=True),
+    "dxy": dict(kod="dxy", para="puan", birim="puan", endeks=None, evren=None, olculdu=False, alinmaz=True),
 }
 SINANMADI = "Bu motorun kuralları yalnız BIST'te sınandı, burada sınanmadı. Yalnız grafik okumasıdır."
 _ETKIN: ContextVar[str] = ContextVar("kurum_pazar", default="bist")
 
 
 def bul(sembol: str) -> str:
-    """Sembolden pazar kodu. Döviz ve endeksler kapsam dışıdır; onlar için motor çağrılmaz."""
+    """Sembolden pazar kodu."""
     s = (sembol or "").upper()
+    if s.startswith("^") or s in BIST_ENDEKSLER:
+        return "endeks"
+    if s.startswith("DX-Y"):
+        return "dxy"
+    if s.endswith("=X"):
+        return "kur" if s.endswith("TRY=X") else "parite"
     return "gram" if s.startswith("GRAM-") else "ons" if s.endswith("=F") else "kripto" if s.endswith(("-USD", "-USDT")) else "bist" if s.endswith(".IS") or not s else "abd"
 
 
@@ -57,13 +69,15 @@ def _kripto_hane(fiyat: float) -> int:
 
 def hane(fiyat: float) -> int:
     """Fiyatın ekranda kaç ondalıkla yazılacağı."""
-    return _kripto_hane(fiyat) if _ETKIN.get() == "kripto" else 2
+    return _kripto_hane(fiyat) if _ETKIN.get() == "kripto" else etkin().get("ondalik", 2)
 
 
 def fiyat_adimi(fiyat: float) -> float:
     """BIST'te resmî tablo; ABD hissesi, ons ve gramda 0,01 (1'in altındaki fiyatta 0,0001); kriptoda fiyatın büyüklüğüne göre."""
     if _ETKIN.get() == "kripto":
         return 10.0 ** -_kripto_hane(fiyat)
+    if etkin().get("ondalik"):
+        return 10.0 ** -etkin()["ondalik"]
     return _bist_adimi(fiyat) if _ETKIN.get() == "bist" else 0.01 if fiyat >= 1 else 0.0001
 
 
@@ -76,6 +90,7 @@ def net_getiri(giris: float, cikis: float) -> float:
 
 # BIST için yazılmış cümleler öteki pazarlarda bu karşılıklarla okunur; BIST metni hiç değişmez
 _PARA = [("lirasıyla", "dolarıyla"), ("liradan", "dolardan"), ("liraya", "dolara"), ("lirası", "doları"), ("lira", "dolar"), (" TL", " dolar")]
+_PUAN = [("lirasıyla", "puanıyla"), ("liradan", "puandan"), ("liraya", "puana"), ("lirası", "puanı"), ("lira", "puan"), (" TL", " puan")]
 _HACIMSIZ = [("hacimli bir günlük kapanış", "günlük kapanış"), ("hacimli bir kapanış", "kapanış"), ("hacimli kapanış", "kapanış"), (" ve ortalamanın en az 1,2 katı hacim", "")]
 _GUN724 = [("ertesi açılışta en çok", "yeni günün başında (03.00) en çok"), ("Kurala göre giriş ertesi açılıştır, ", "Kurala göre giriş yeni günün başındadır (03.00), "), ("iriş ertesi açılıştır, ", "iriş yeni günün başındadır (03.00), "), ("giriş ertesi açılış, ", "giriş yeni günün başında (03.00), "),
            ("Fiyat stopun altında açılırsa", "Fiyat hızlı düşüp stopu atlarsa"), ("ertesi açılış", "yeni günün başında (03.00) fiyat"), ("üstünde açılırsa", "üstündeyse"), ("Sonraki seansta", "Yeni günde"),
@@ -83,7 +98,10 @@ _GUN724 = [("ertesi açılışta en çok", "yeni günün başında (03.00) en ç
            ("on bir yılda", "on 250 günde"), ("on bir yılın", "on 250 günün"), ("bir yılın", "son 250 günün"), ("bir yıldan eski", "250 günden eski")]      # 250 mum borsada bir yıl, kriptoda sekiz aydır
 KRIPTO_AD = {"BTC": "Bitcoin", "ETH": "Ethereum", "SOL": "Solana", "DOGE": "Dogecoin", "ADA": "Cardano", "AVAX": "Avalanche", "LINK": "Chainlink", "LTC": "Litecoin"}
 VARLIK_AD = {"GC=F": "Ons altın", "SI=F": "Ons gümüş", "GRAM-ALTIN": "Gram altın", "GRAM-GUMUS": "Gram gümüş",
-            "BZ=F": "Brent petrol", "CL=F": "Ham petrol", "NG=F": "Doğalgaz", "HG=F": "Bakır", "PL=F": "Platin"}      # 23.12.2026: öteki emtia da yeni motorda
+            "BZ=F": "Brent petrol", "CL=F": "Ham petrol", "NG=F": "Doğalgaz", "HG=F": "Bakır", "PL=F": "Platin",
+            "USDTRY=X": "Dolar/TL", "EURTRY=X": "Euro/TL", "GBPTRY=X": "Sterlin/TL", "EURUSD=X": "Euro/Dolar", "DX-Y.NYB": "Dolar endeksi",
+            "XU100.IS": "BIST 100", "XU030.IS": "BIST 30", "XBANK.IS": "BIST Banka", "XUSIN.IS": "BIST Sınai", "^GSPC": "S&P 500", "^IXIC": "Nasdaq", "^GDAXI": "DAX"}
+_ENDEKS = [("Hissenin ", "Endeksin "), ("bu hissenin", "bu endeksin"), ("Bu hissenin", "Bu endeksin"), ("hissenin", "endeksin"), ("Hisse ", "Endeks "), ("hisseyi", "endeksi")]
 _ALTIN = [("Hissenin ", "Fiyatın "), ("bu hissenin", "bunun"), ("Bu hissenin", "Bunun"), ("hissenin", "fiyatın"), ("Hisse ", "Fiyat "), ("hisseyi", "bunu"), ("hisselerin", "varlıkların"), ("hisseler", "varlıklar"), ("hisse ", "varlık "), ("hisse", "varlık")]
 
 
@@ -93,13 +111,16 @@ def uyarla(m: str) -> str:
         return m
     m = re.sub(r" lot\b", " adet", m)
     m = m.replace("Yönü iyi ama BIST 50'nin en güçlüleri arasında değil; beklemek", "Yönü iyi; yine de beklemek")
+    if p["birim"] == "puan":
+        for a, b in _PUAN:
+            m = re.sub(rf"{a}(?!\w)", b, m)
     if p["birim"] == "dolar":
         for a, b in _PARA:
             m = re.sub(rf"{a}(?!\w)", b, m)
     if p["endeks"]:
         m = m.replace("BIST 100", p["endeks"])
     else:
-        for a, b in ([] if hacimli() else _HACIMSIZ) + (_GUN724 if p["kod"] == "kripto" else []) + _ALTIN:      # altın ve gümüşte güvenilir hacim yok
+        for a, b in ([] if hacimli() else _HACIMSIZ) + (_GUN724 if p["kod"] == "kripto" else []) + (_ENDEKS if p.get("alinmaz") else []) + _ALTIN:      # altın ve gümüşte güvenilir hacim yok
             m = m.replace(a, b)
     return m
 

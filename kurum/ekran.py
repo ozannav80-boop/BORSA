@@ -216,6 +216,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         st.warning("  \n".join(a["veri"]["notlar"] + a["hatalar"]))
     if not a["gecerli"]:
         return
+    if pz.get("alinmaz"):
+        st.caption("Endeks doğrudan alınıp satılmaz; aşağıdaki yerler yön okumak içindir, bu yüzden adet yazılmaz.")
     if endeks is None and pz["endeks"]:
         st.warning(f"{pz['endeks']} verisi alınamadı: endeksle kıyas ve göreli güç bu açılışta yok. Biraz sonra Yenile'ye bas.")
     if canli and seans:
@@ -254,8 +256,9 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
                 _plan_karti(p, a["birincil"]["olasilik"] if p.get("calisti") and a["birincil"] else None, k["karar"] == "UZAK DUR")
         if not olasilik.kural_gecti("al"):
             st.caption(":material/info: Bu yerler grafiğe göre hesaplandı, kazandırdığı kanıtlanmadı: geçmişte bu kuralla yapılan alımlar rastgele alımdan iyi çıkmadı. Gözlem ve öğrenme için kullan.")
-        st.session_state.setdefault(an, 100_000)
-        st.number_input(f"{'Kriptoya' if pz['kod'] == 'kripto' else 'Borsaya'} ayırdığın toplam para ({pz['para']})", min_value=1_000, step=5_000, key=an, on_change=esitle and esitle[0], args=esitle and esitle[1], help=pazar.uyarla("Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır.") if pz["kod"] != "kripto" else "Adet, tek işlemde en çok %1 kayıp ve tek coine en çok %20 para kuralıyla hesaplanır.")
+        if not pz.get("alinmaz"):
+            st.session_state.setdefault(an, 100_000)
+            st.number_input(f"{'Kriptoya' if pz['kod'] == 'kripto' else 'Dövize' if pz.get('ondalik') else 'Borsaya'} ayırdığın toplam para ({pz['para']})", min_value=1_000, step=5_000, key=an, on_change=esitle and esitle[0], args=esitle and esitle[1], help=pazar.uyarla("Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır.") if pz["kod"] != "kripto" else "Adet, tek işlemde en çok %1 kayıp ve tek coine en çok %20 para kuralıyla hesaplanır.")
     st.markdown("##### Destekler ve dirençler")
     st.dataframe(_seviye_tablosu(a), hide_index=True, alt="Destek ve direnç bölgeleri, güçleri ve geçmiş dönme payları")
     st.caption(pazar.uyarla("Denedi / döndü / geçti: son bir yılda fiyat dirence **alttan**, desteğe **üstten** kaç kez geldi; kaçında en az bir günlük olağan hareket kadar geri döndü, kaçında öbür yana geçti."))
@@ -313,7 +316,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         for q in kt:
             st.markdown(f"{':material/check:' if q['tamam'] else ':material/error:'} {q['ad']}" + (f" ({q['detay']})" if q["detay"] else ""))
     if not pz["olculdu"]:
-        st.caption("Aşağıdaki üç bölümdeki sınavlar BIST hisselerinde yapıldı. " + ("Aynı yön sözleri ABD hisselerinde tutmadı (olcum/RAPOR_43_ABD.md)." if pz["kod"] == "abd" else "Aynı okumalar kriptoda tutmadı." if pz["kod"] == "kripto" else "Altın ve gümüşte sınanamadı."))
+        st.caption("Aşağıdaki üç bölümdeki sınavlar BIST hisselerinde yapıldı. " + ("Aynı yön sözleri ABD hisselerinde tutmadı (olcum/RAPOR_43_ABD.md)." if pz["kod"] == "abd" else "Aynı okumalar kriptoda tutmadı." if pz["kod"] == "kripto" else "Bu pazarda sınanmadı."))
     if pz["kod"] == "kripto":
         _kripto_sinavi()
     with st.expander("Bu yorumlar geçmişte ne kadar tuttu?", icon=":material/fact_check:"):

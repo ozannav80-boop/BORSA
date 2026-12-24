@@ -6408,9 +6408,9 @@ def yirmi_saniye_karti(a, dtum, sembol):
 
 
 def kurum_kapsar(sembol, vturu):
-    """Yeni motorun Teknik ekranı: BIST ve ABD hisseleri, altın ve gümüş (ons, gram), dolar karşılığı kripto (22.12.2026, kullanıcı isteği)."""
-    from kurum.pazar import VARLIK_AD, bul
-    return vturu == "hisse" or sembol in VARLIK_AD or (vturu == "kripto" and bul(sembol) == "kripto")
+    """Yeni motorun Teknik ekranı: hisse, altın, emtia, döviz, endeks ve dolar karşılığı kripto (23.12.2026, kullanıcı isteği: tek motor). Yalnız başka para karşılığı kripto dışarıda kalır."""
+    from kurum.pazar import bul
+    return vturu in ("hisse", "emtia", "doviz", "endeks") or (vturu == "kripto" and bul(sembol) == "kripto")
 
 
 def kurum_teknik(sembol, vturu, hist=None, ciz=True):
@@ -7483,7 +7483,7 @@ def fiyat_basligi(sembol, ad, para, son, onceki, gun):
         st.markdown(f"<div style='margin:2px 0 6px'><div style='color:#9CA3AF;font-size:.95rem'>{_e(ad)} · "
                     f"<span class='mono'>{_e(sembol)}</span></div>"
                     f"<div style='display:flex;align-items:baseline;gap:12px;flex-wrap:wrap'>"
-                    f"<span class='mono' style='font-size:2.1rem;font-weight:600;letter-spacing:-.02em'>{tr_sayi(s, 4 if 0 < s < 1 and not sembol.endswith('.IS') else 2)} {_e(para)}</span>"
+                    f"<span class='mono' style='font-size:2.1rem;font-weight:600;letter-spacing:-.02em'>{tr_sayi(s, 4 if sembol.endswith("=X") or 0 < s < 1 and not sembol.endswith(".IS") else 2)} {"puan" if sembol in _ens.BIST_ENDEKSLER or sembol.startswith("^") else _e(para)}</span>"
                     f"<span class='mono {'poz' if deg >= 0 else 'neg'}' style='font-size:1.1rem'>{'+' if deg >= 0 else '-'}%{tr_sayi(abs(deg) * 100)} {yazi}</span>"
                     + (f"<span style='color:#9CA3AF;font-size:.85rem'>saat {saat}{' · Yahoo, yaklaşık 15 dk gecikmeli' if sembol.endswith('.IS') else ''}</span>" if saat else "")
                     + "</div></div>", unsafe_allow_html=True)

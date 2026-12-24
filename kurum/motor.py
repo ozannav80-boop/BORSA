@@ -350,7 +350,7 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     if saatlik is not None and len(saatlik):
         s = saatlik.copy()
         ix = pd.DatetimeIndex(s.index)
-        s.index = ix.tz_convert("Europe/Istanbul" if bist else "UTC" if pz["kod"] == "kripto" else "America/New_York").tz_localize(None) if ix.tz is not None else ix
+        s.index = ix.tz_convert("Europe/Istanbul" if bist else "UTC" if pz["kod"] == "kripto" else "Europe/London" if pz.get("ondalik") else "Europe/Istanbul" if sembol.endswith(".IS") else "Europe/Berlin" if sembol == "^GDAXI" else "America/New_York").tz_localize(None) if ix.tz is not None else ix
         saatlik = s[(s.index.normalize() <= x.index[-1]) & s["Close"].notna()]
     h = teknik.hazirla(x)
     if pz["kod"] == "kripto" and x["Close"].tail(60).nunique() < 30:             # kaynak çok küçük fiyatı 6 haneye yuvarlıyor (SHIB: 60 günde 4 farklı kapanış)
