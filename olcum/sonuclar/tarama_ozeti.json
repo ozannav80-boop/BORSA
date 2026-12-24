@@ -1,16 +1,16 @@
 {
- "veri_gunu": "2026-12-23",
- "yazildi": "2026-12-23 19:00",
+ "veri_gunu": "2026-12-24",
+ "yazildi": "2026-12-24 19:00",
  "piyasa": {
   "durum": "kirmizi",
-  "endeks": 10949.43,
-  "sma50": 11209.0666,
-  "sma200": 13153.4987
+  "endeks": 11094.4404,
+  "sma50": 11186.9808,
+  "sma200": 13144.6047
  },
  "n_liste": 50,
  "n_uygun": 0,
- "n_bekle": 10,
- "n_uzak": 40,
+ "n_bekle": 13,
+ "n_uzak": 37,
  "n_veri_yok": 0,
  "uygun": [],
  "liste_eski": false
