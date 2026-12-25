@@ -1,23 +1,23 @@
 {
- "kayit": 165,
+ "kayit": 335,
  "ilk_gun": "2026-12-18",
- "son_gun": "2026-12-22",
- "sonuclandi": 0,
- "acik": 3,
- "bekliyor": 162,
+ "son_gun": "2026-12-25",
+ "sonuclandi": 4,
+ "acik": 19,
+ "bekliyor": 306,
  "tetiklenmedi": 0,
- "ort_R": null,
- "isabet": null,
+ "ort_R": 0.464,
+ "isabet": 1.0,
  "kodlar": {
   "tepki": {
-   "n": 0,
-   "ort_R": null
+   "n": 1,
+   "ort_R": 0.384
   },
   "tetik": {
-   "n": 0,
-   "ort_R": null
+   "n": 3,
+   "ort_R": 0.49
   }
  },
- "metin": "Canlı defter (2026-12-18'den beri): 165 plan; 0 sonuçlandı; 3 açık, 162 şart bekliyor, 0 tetiklenmedi. En az 30 sonuç olmadan karar verilmez.",
- "guncelleme": "2026-12-22 19:01"
+ "metin": "Canlı defter (2026-12-18'den beri): 335 plan; 4 sonuçlandı, ortalama +0.46 R, kazanan %100; 19 açık, 306 şart bekliyor, 0 tetiklenmedi. En az 30 sonuç olmadan karar verilmez.",
+ "guncelleme": "2026-12-25 19:02"
 }

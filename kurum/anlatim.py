@@ -47,7 +47,7 @@ def _ortalama(a: dict) -> str:
         else f"Yalnız {_ve([q[0] for q in d])} ortalamanın üstünde; {_ve([q[0] + ' (' + f(q[1]) + ')' for q in u[:2]])} yukarıda bekliyor, baskı satıcıda."
 
 
-def _guc(a: dict) -> str:
+def _guc(a: dict, gun_hacmi: bool = True) -> str:
     """Momentum ile hacmi ve endeksi neden-sonuç içinde bağlar."""
     mo, hc, g = a["momentum"]["oy"], a["hacim"]["oy"], a["goreli"]
     al, sat = mo > .25, mo < -.25
@@ -73,8 +73,8 @@ def _guc(a: dict) -> str:
         if abs(k) >= .05:
             iyi = k > 0
             ters = abs(mo) > .25 and iyi != (mo > 0)
-            m += f". {'Yine de üç' if ters else 'Üç'} aydır endeksten {y(abs(k), 0)} {'daha iyi' if iyi else 'geride'}; " + ("para bu hisseyi tercih etmiş" if iyi else "para başka yerde")
-    return m + "." + (f" Son günün hacmi olağanın {yorum.s(hk)} katı; ama tek gün yön söylemez." if hk and not yeni else "")
+            m += f". {'Yine de üç' if ters else 'Üç'} aydır endeksten {y(abs(k), 0)} {'daha iyi' if iyi else 'geride'}"
+    return m + "." + (f" Son günün hacmi olağanın {yorum.s(hk)} katı; ama tek gün yön söylemez." if hk and not yeni and gun_hacmi else "")
 
 
 def _yer(a: dict) -> str:
@@ -136,6 +136,8 @@ def _senaryo(a: dict) -> list[str]:
     if asg:
         ayni_ = yk and yk["iptal"] is not None and yk["iptal_yon"] < 0 and abs(yk["iptal"] - asg["tetik"]) < 1e-9 and yk["tur"] != "kirilim" and not a["anlam"]["durus"].startswith("uzak")      # aynı fiyat az önce "bu fikir biter" diye söylendi
         ilk = "Orası da kırılırsa " if out and ayni_ else f"{f(asg['tetik'])} altında kapanırsa " if out else f"İzlediğim yer {f(asg['tetik'])}: altında kapanırsa "
+        g_ = f(asg["tetik"])                                                     # hangi fiyat olduğu açık yazılır: "en yakını 38,30; gözden geçirme yeri orasıdır" %33 aşağıyı gösteriyordu (ULKER 25.12.2026)
+        son_soz = _sec(a, "asagi", f"; elinde olan için gözden geçirme fiyatı {g_}.", f"; elimde olsa {g_} kırılınca yeniden düşünürdüm.", f"; {g_} kırılırsa iyimser fikri bırakırım.")
         if asg["uzak"]:
             d0 = a["anlam"]["ilk_destek"]
             if a["anlam"]["yakin_destek"]:                                       # yakında destek varken "destek yok" denmez (THYAO 21.12.2026: 325,50–330,25)
@@ -144,9 +146,9 @@ def _senaryo(a: dict) -> list[str]:
                 yr = d0["ust"] if d0 else asg["tetik"]
                 out.append(f"{'Onun altında onaylı' if tb else 'Altta'} yakın bir destek yok; ilk belirgin yer {bolge(d0) if d0 else f(yr)}, {y(1 - yr / a['fiyat'], 0)} aşağıda. Düşüş sürerse nerede duracağını önceden bilemem.")
         elif asg["bosluk"]:
-            out.append(ilk + f"arada tutunacak yakın bir yer yok, en yakını {f(asg['hedef'][0])}" + _sec(a, "asagi", "; elinde olan için gözden geçirme yeri orasıdır.", "; elimde olsa orada yeniden düşünürdüm.", "; iyimser fikri orada bırakırım."))
+            out.append(ilk + f"arada tutunacak yakın bir yer yok, en yakını {f(asg['hedef'][0])}" + son_soz)
         else:
-            out.append(ilk + (f"bakacağım sonraki destek {f(asg['hedef'][0])}" if asg["hedef"] else "altta tutunacak belli bir yer göremiyorum") + _sec(a, "asagi", "; elinde olan için gözden geçirme yeri orasıdır.", "; elimde olsa orada yeniden düşünürdüm.", "; iyimser fikri orada bırakırım."))
+            out.append(ilk + (f"bakacağım sonraki destek {f(asg['hedef'][0])}" if asg["hedef"] else "altta tutunacak belli bir yer göremiyorum") + son_soz)
     return out
 
 
@@ -155,6 +157,21 @@ def _yarin(a: dict) -> str:
     if a["okuma"]["kisa"] >= 0 and dr:
         return f"Sonraki seansta ilk bakacağım şey: {f(dr[0]['ust'])} üstünde kapanabiliyor mu?"
     return f"Sonraki seansta ilk bakacağım şey: {f(ds[0]['alt'])} altına inmeden kapanabiliyor mu?" if ds else "Sonraki seansta ilk bakacağım şey: satış yavaşlıyor mu?"
+
+
+@pazar.metin
+@cumle.dogrula
+def oz(a: dict) -> list[str]:
+    """İlk sayfadaki anlatım: yalnız NEDEN (ortalamalar, güç ve hacim, yakındaki yerin geçmişi). Ne yapılacağı ve fiyatlar kartta ve Kısa plan'da; uzun hali anlat(a) "Ayrıntılı analiz"de durur (25.12.2026, kullanıcı isteği)."""
+    pazar.ayarla(a)
+    if not a["gecerli"]:
+        return []
+    n = a["anlam"]
+    out = [cumle.BOL.split(_ortalama(a))[0], _guc(a, False), yorum.bollinger_soz(a)]
+    b = None if n["yer"] == "bos" else (n["ilk_destek"] if a["momentum"]["oy"] <= 0 else n["ilk_direnc"]) if n["yer"] == "arada" else n["ilk_direnc"] if n["yer"] == "direnc" else n["ilk_destek"]
+    if b and b["gelis"] and not b["yeni"] and not b["eski"]:                     # hiç sınanmamış yer kutuda zaten öyle yazıyor
+        out.append(f"{bolge(b)} {'direnci' if b['yon'] > 0 else 'desteği'} {yorum.gecmis(b)}.")
+    return [m for m in out if m]
 
 
 @pazar.metin

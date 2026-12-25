@@ -239,3 +239,21 @@ def test_yeni_zirvenin_altindaki_yer_destek_gucu_almaz():
     satir = lambda uc: kutu._bolgeler(dict(seviyeler=dict(destek=[b(uc)], direnc=[])), "destek")
     assert "yeni zirve, henüz sınanmadı" in satir("zirve") and "(henüz sınanmadı)" in satir("bos") and "zayıf" in satir(None)
     assert "yeni zirvesi" in yorum.gecmis(b("zirve"))
+
+
+def test_trend_gucu_iki_turlu_anlatilmaz(analizler):
+    """BTC 25.12.2026: aynı paragrafta "trend gücü düşük" ve "Trend güçlü" yazıyordu. ADX yönü söylemez; güçlü hareket ana yönün tersineyse "karışık" denir."""
+    from kurum import rejim
+    yp, oy = {"gunluk": dict(son=None, yon=0)}, dict(sikisma=False, sikisma_gun=0, genisleme=False, anormal=False)
+    oku = lambda ana, adx, di: rejim.belirle(ana, 0, dict(adx=adx, di_fark=di, guc="güçlü" if adx >= 25 else "orta" if adx >= 18 else "zayıf"), yp, oy)
+    for ana, soz in ((1, "aşağı"), (-1, "yukarı")):
+        ters, duz, orta = oku(ana, 30., -5. * ana), oku(ana, 30., 5. * ana), oku(ana, 20., 5. * ana)
+        assert ters["trend_guc"] == "karışık" and f"{soz} hamleler ağır basıyor" in ters["neden"] and ters["kod"].startswith("zayif")
+        assert duz["trend_guc"] == "güçlü" and "güçlü değil" not in duz["neden"] and duz["kod"].startswith("guclu")
+        assert orta["trend_guc"] == "orta" and "trend güçlü değil" in orta["neden"]
+    for a in analizler:
+        m = " ".join(denetim.metinler(a))
+        assert not ("Trend güçlü" in m and ("trend güçlü değil" in m or "hamleler ağır basıyor" in m))
+        ad = lambda metin: [k for k, _ in cumle.hatalar(metin, a)]
+        assert sum("ağır basan hamle" in ad(f"X son haftalarda {q} hamleler ağır basıyor.") for q in ("yukarı", "aşağı")) == 1
+        assert ("trend güçlü değil" in ad("X yukarı ama trend güçlü değil.")) == (a["trend"]["adx"] >= 25)

@@ -9,7 +9,7 @@ from kurum import anlatim, cumle, islem_plani, kilit, kutu, plan_denetim, sorula
 
 def metinler(a: dict) -> list[str]:
     """Hissenin ekrana çıkan bütün metinleri."""
-    return [yorum.kisa(a), *anlatim.anlat(a), *(q["metin"] for q in yorum.ayrinti(a)), *(c for _, c in sorular.cevaplar(a)), *(m for _, l in islem_plani.adimlar(a) for m in l), *(m for _, m in islem_plani.dikkat(a)), *(m for p in a["anlam"]["planlar"] for _, m in plan_denetim.denetle(a, p)), *uzun.satirlar(a), *kilit.satirlar(a), *kutu.satirlar(a)]
+    return [yorum.kisa(a), *anlatim.anlat(a), *(q["metin"] for q in yorum.ayrinti(a)), *(c for _, c in sorular.cevaplar(a)), *(m for _, l in islem_plani.adimlar(a) for m in l), *(m for _, m in islem_plani.dikkat(a)), *(m for p in a["anlam"]["planlar"] for _, m in plan_denetim.denetle(a, p)), *uzun.satirlar(a), *kilit.satirlar(a), *kutu.satirlar(a), kutu.aralik(a), kutu.erken(a)]
 
 
 def tara(analizler: list[dict]) -> dict:

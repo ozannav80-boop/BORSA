@@ -55,6 +55,7 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_45_YENI_TABAN | Son 4–10 günde en az 4 dibin aynı yerde kaldığı, onaylanmamış taban (PLAN.md 55) | TUTMADI: döndü %43,4 / %28,4 / %38,0, rastgele bant %38,7 / %41,2 / %35,0. Yalnız gösterim |
 | RAPOR_46_PLAN_DENEME | KURUM planında zayıf direnci orana katmak (T14) ve stopu bölgenin 0,25 ATR dışına almak (T15) (PLAN.md 56–57) | T14 KARAR VERİLEMEZ (105 / 35 / 24 işlem), T15 GEÇMEDİ. Alım kuralının geçmiş veride son denemesi; bir daha denenmez |
 | RAPOR_47_KRIPTO | KURUM UZAK DUR, ana yön, kısa yön, momentum ve alım planı 33 coinde, coin ortalamasına göre 20 gün (PLAN.md 58) | HİÇBİRİ TUTMADI; yalnız 2024–2025'te çalıştı. Kripto GÖZLEM kalır |
+| RAPOR_50_ERKEN_UYARI | Ana yön yukarıyken kısa yön aşağı (E1) ve ATR iz çizgisi / Supertrend 10-3 aşağı (E2), BIST likit 50, 20 gün, endekse göre (PLAN.md 59) | E1 GEÇTİ (fark −1,32 / −1,54 / −2,24), E2 ZAYIF GEÇTİ. Boş alarm çok (%62–78). Kartta uyarı satırı; karar değişmez |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.

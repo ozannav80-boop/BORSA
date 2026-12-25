@@ -102,7 +102,7 @@ def _islem_plani(a: dict, sembol: str) -> None:
     with st.container(border=True):
         st.markdown("##### İşlem planı :blue-badge[gözlem, al sinyali değil]")
         bl = _bilanco_gunu(sembol, str(bugun)) if hisse else None
-        for n, (bas, satir) in enumerate(islem_plani.adimlar(a, bl, bugun, hisse), 1):
+        for n, (bas, satir) in enumerate(islem_plani.ekran(a, bl, bugun, hisse), 1):
             st.markdown(f"**{n}. {bas}**\n" + "\n".join(f"- {m}" for m in satir).replace("$", "\\$"))
         _plan_kontrolu(a, sembol, bl, bugun, hisse)
         dk = islem_plani.dikkat(a)
@@ -132,6 +132,15 @@ def _deneme_satirlari() -> list[dict]:
             {"Soru": "Stopu bölgenin dışına almak planı düzeltir mi?", "Sonuç": g("disi"), "Açıklama": f"1 lira riske {o('disi')} lira; bugünkü stoptan iyi değil"}]
 
 
+def _erken_satiri() -> list[dict]:
+    """Erken uyarının sınavı (RAPOR_50)."""
+    r = olasilik.erken_sinavi()
+    if not r:
+        return []
+    return [{"Soru": "Ana yön yukarıyken gelen erken uyarı işe yarıyor mu?", "Sonuç": "tuttu" if r["gecti"] else "tutmadı", "Açıklama": "uyarı günleri, ötekilere göre 20 günde " + " / ".join(s(100 * r["donem"][d]["fark"]) for d in ("gelistirme", "dogrulama", "son_sinav"))
+             + " puan; ana yönün 60 günde gerçekten döndüğü uyarılar " + " / ".join(y(r["tarif"][d]["dondu"]) for d in ("gelistirme", "dogrulama", "son_sinav"))}]
+
+
 def _kripto_sinavi() -> None:
     r = olasilik.kripto_sinavi()
     if not r:
@@ -158,6 +167,7 @@ def _guven() -> None:
         {"Soru": "Seviyede dönme / kırma yüzdesi doğru mu?", "Sonuç": g(t5["sonuc_gecti"]), "Açıklama": f"son dönemde ortalama sapma {s(100 * t5['donemler']['son_sinav']['son_sapma'])} puan"},
         {"Soru": "Güçlü seviye zayıftan belirgin daha çok tutuyor mu?", "Sonuç": g(t5["guclu_daha_cok_doner"]), "Açıklama": "fark " + " / ".join(s(100 * q) for q in t5["guclu_farki"]) + " puan; güç, tutma ihtimalini belirgin artırmadı"},
         *([{"Soru": "Seviyeler aynı uzaklıktaki rastgele çizgiden iyi mi?", "Sonuç": g(r["t8c"]["gecti"]), "Açıklama": "dönme payı " + " / ".join(f"{y(q['gercek'], 1)} (rastgele {y(q['sahte'], 1)})" for q in r["t8c"]["donemler"].values())}] if "t8c" in r else []),
+        *_erken_satiri(),
         *_deneme_satirlari(),
         {"Soru": "20 günlük olağan hareket alanı doğru mu?", "Sonuç": g(r["t6"]["gecti20"]), "Açıklama": f"fiyat {y(r['t6']['pay']['son_sinav']['z20'])} oranında alanın içinde kaldı (beklenen %68)"},
         {"Soru": "Bilanço ve ucuzluk puanı seçime katkı veriyor mu?", "Sonuç": g(r["t2"]["gecti"]), "Açıklama": "yalnız göreli güçten iyi değildi; kararda kullanılmıyor"},
@@ -211,7 +221,7 @@ def pdf_metni(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren
     pazar.ayarla(a)
     if not a["gecerli"]:
         return dict(kisa=[f"Analiz yapılamadı: {a['karar']['neden']}"], ayrinti=[])
-    ks = [f"Karar: {a['karar']['etiket']}, {a['karar']['neden']}. {an_dili.ne_zaman(a)}, {f(a['fiyat'])}.", yorum.kisa(a), *kutu.satirlar(a), ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE]
+    ks = [f"Karar: {a['karar']['etiket']}, {a['karar']['neden']}. {an_dili.ne_zaman(a)}, {f(a['fiyat'])}.", yorum.kisa(a), kutu.erken(a), *kutu.satirlar(a), ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE]
     x = a["x"]
     return dict(seri=x, planlar=a["anlam"]["planlar"], destek=[(b["ust"],) for b in a["seviyeler"]["destek"]], direnc=[(b["alt"],) for b in a["seviyeler"]["direnc"]],
                 kisa=[m.replace("**", "") for m in ks if m], ayrinti=[(q["baslik"], q["metin"]) for q in yorum.ayrinti(a)])
@@ -237,8 +247,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
                 dn_ = ""
             if a["canli"]:
                 st.markdown(anlik.kesin(a, dun_))
-            st.markdown("\n".join(f"- {m}" for m in kl))      # ilk görülen: iki fiyat; açıklaması altındaki paragrafta
-        st.markdown(yorum.kisa(a).replace("$", "\\$"))
+            st.markdown("\n".join(f"- {m}" for m in [*kl, kutu.erken(a), kutu.aralik(a)] if m))      # ilk görülen: iki fiyat; açıklaması altındaki paragrafta
+        st.markdown(yorum.oz(a).replace("$", "\\$"))
         if kl and dn_:
             st.markdown(dn_)
         if k["not"]:
@@ -271,9 +281,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
             st.warning(f"Tutarlılık kontrolü kaldı: {q['ad']}. {q['detay']}")
     for m in kiyas.farklar(a):
         st.info(m, icon=":material/info:")
-    with st.expander("Analist anlatıyor (1 dakika)", icon=":material/record_voice_over:", expanded=True):
-        for p_ in anlatim.anlat(a):
-            st.markdown(p_.replace("$", "\\$"))
+    with st.expander("Analist anlatıyor: neden?", icon=":material/record_voice_over:", expanded=True):
+        st.markdown(" ".join(anlatim.oz(a)).replace("$", "\\$"))
     sn = a["senaryo"]
     pl = {k_: sn[k_] for k_ in ("yakin", "cekilme", "kirilim") if sn.get(k_)}
     sec = None
@@ -283,7 +292,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     st.iframe(grafik.html(a, 700, sec), height=710, alt=f"{a['ad']} grafiği: mumlar, ortalamalar, destek ve dirençler, yapı kırılımları, RSI ve MACD")
     with st.container(border=True, key="kurum_kutu"):
         st.markdown("##### :material/record_voice_over: Kısa plan")
-        st.markdown("\n\n".join(m for m in kutu.satirlar(a) if m).replace("$", "\\$"))      # denetçiden geçmeyen satır boş gelir
+        st.markdown("\n\n".join(m for m in kutu.ekran(a) if m).replace("$", "\\$"))      # denetçiden geçmeyen satır boş gelir
         st.caption((f"{a['tarih']:%d.%m.%Y} kapanışına göre. " if not a["canli"] else f"{an_dili.ne_zaman(a)} ile yazıldı; şartlar yine günlük kapanışla tamamlanır. ") + ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE)
     st.caption("Ok tahmin değil, koşuldur: fiyat o seviyeyi günlük kapanışla geçerse bakılacak yer. Gri alan hissenin olağan hareket alanıdır. Bütün eski çizimler Katmanlar düğmesinde.")
     _islem_plani(a, sembol)
@@ -343,6 +352,9 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
             st.markdown(f"{f'{n_}.' if q_['etki'] != '!' else '→'} **{q_['ad']}** {im[q_['etki']]} {q_['bulgu']}")
         st.caption("Kararı ana yön, göreli güç ve alım yerinin çalışması belirler; öteki adımlar açıklar, puan toplanıp karar üretilmez.")
     with st.expander("Ayrıntılı analiz", icon=":material/article:"):
+        st.markdown("**Analistin uzun anlatımı**")
+        for p_ in anlatim.anlat(a):
+            st.markdown(p_.replace("$", "\\$"))
         for q in ay.values():
             if q["baslik"] not in dict(dort):
                 st.markdown(f"**{q['baslik']}**  \n{q['metin']}")

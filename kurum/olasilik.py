@@ -93,6 +93,13 @@ def plan_denemesi() -> dict:
 
 
 @lru_cache(maxsize=1)
+def erken_sinavi() -> dict:
+    """Ana yön yukarıyken kısa yönün aşağı dönmesi (olcum/erken_uyari_testi.py, PLAN.md 59). Dosya yoksa boş."""
+    f = DOSYA.with_name("erken_uyari.json")
+    return json.loads(f.read_text(encoding="utf-8")).get("E1", {}) if f.exists() else {}
+
+
+@lru_cache(maxsize=1)
 def kripto_sinavi() -> dict:
     """Okumaların kriptodaki sınavı (olcum/kurum_kripto_testi.py, PLAN.md 58). Dosya yoksa boş."""
     f = DOSYA.with_name("kurum_kripto.json")

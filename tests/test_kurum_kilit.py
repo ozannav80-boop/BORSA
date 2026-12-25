@@ -78,7 +78,7 @@ def test_kayip_gun_donuk_fiyat_ve_bayat_endeks_soylenir():
 def test_ekranda_once_iki_fiyat_sonra_yorum():
     from pathlib import Path
     e = (Path(__file__).resolve().parents[1] / "kurum" / "ekran.py").read_text(encoding="utf-8")
-    assert e.index("kilit.satirlar(a)") < e.index("st.markdown(yorum.kisa(a)") < e.index("st.markdown(dn_)")
+    assert e.index("kilit.satirlar(a)") < e.index("st.markdown(yorum.oz(a)") < e.index("st.markdown(dn_)")
 
 
 def test_sinirin_altindaki_oran_sinirda_gorunmez():

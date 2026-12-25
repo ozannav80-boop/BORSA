@@ -135,7 +135,7 @@ def denetle(a: dict) -> list[str]:
     ekle(a["rejim"]["kod"] == "guclu_yukselis" and k["karar"] == "UZAK DUR" and "ana yön" in k["neden"], "güçlü yükseliş ile ana yön aşağı çelişkisi")
     ekle(o["ana"] > 0 and a["rejim"]["kod"] in ("guclu_dusus", "zayif_dusus", "tepki"), "ana yön yukarı, koşul düşüş")
     ekle(o["ana"] < 0 and a["rejim"]["kod"] in ("guclu_yukselis", "zayif_yukselis", "duzeltme"), "ana yön aşağı, koşul yükseliş")
-    sorular.cevaplar(a), islem_plani.adimlar(a), islem_plani.dikkat(a), uzun.satirlar(a), kilit.satirlar(a), kutu.satirlar(a)
+    yorum.oz(a), anlatim.oz(a), kutu.aralik(a), sorular.cevaplar(a), islem_plani.adimlar(a), islem_plani.dikkat(a), uzun.satirlar(a), kilit.satirlar(a), kutu.satirlar(a)
     for q in a.get("cumle_hatasi", []):                                           # denetçinin ekrandan attığı cümleler (kurum/cumle.py)
         out.append(f"ham fiyatla uyuşmayan cümle ({q['kural']}): {q['cumle'][:140]}")
     try:
@@ -163,8 +163,9 @@ def main():
             d.to_pickle(ob)
     v = {s: d[s].dropna(subset=["Close"]) for s in L + ["XU100.IS"] if s in d.columns.get_level_values(0)}
     e = v.pop("XU100.IS")
-    ev = {s: x[["Open", "High", "Low", "Close", "Volume"]] for s, x in v.items() if len(x)}
-    guc, gen = canli.guc_puanlari(ev, e), canli.genislik(ev)
+    ev = {s: x for s, x in v.items() if len(x)}
+    dz = {s: canli.duzeltilmis(x) for s, x in ev.items()}                         # göreli güç uygulamadaki gibi temettüsü düzeltilmiş fiyatla (TOASO 25.12.2026: tarama UZAK DUR, uygulama BEKLE diyordu)
+    guc, gen = canli.guc_puanlari(dz, e), canli.genislik(dz)
     gecmis, say, sor, ozet = "--gecmis" in sys.argv, 0, collections.defaultdict(list), collections.Counter()
     rng = np.random.default_rng(7)
     for s, x in ev.items():
@@ -172,7 +173,7 @@ def main():
         for n in kes:
             t = x.index[n - 1]
             try:
-                a = motor.analiz(x.iloc[:n], e[e.index <= t], None, {"guc": guc.get(s)}, s, sektor_kapanis={q: z[z.index <= t] for q, z in canli.sektor_kapanis(s, ev).items()}, genislik=gen,
+                a = motor.analiz(x.iloc[:n], e[e.index <= t], None, {"guc": guc.get(s)}, s, sektor_kapanis={q: z[z.index <= t] for q, z in canli.sektor_kapanis(s, dz).items()}, genislik=gen,
                                  simdi=None if n == len(x) else pd.Timestamp(t).to_pydatetime().replace(hour=20, tzinfo=None))
                 r = denetle(a)
             except Exception as h:

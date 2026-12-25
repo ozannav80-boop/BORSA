@@ -49,7 +49,7 @@ def _durum(a: dict) -> str:
         return (f"{n} {a['oynaklik']['sikisma_gun']} günlük dar alanının {'üstünde' if a['anlam']['dar_cikis'] > 0 else 'altında'} kapattı; çıkışın kalıcı olup olmadığını sonraki günler gösterir." if a["anlam"]["dar_cikis"]
                 else f"{n} {a['oynaklik']['sikisma_gun']} gündür dar bir alanda sıkışıyor; sert hareket gelebilir ama yönü belli değil.")
     return {"genisleme": f"{n} olağanın çok üstünde sert hareket ediyor; böyle günlerde acele pahalıya gelir.", "donus": f"{n} yön değiştirmeye çalışıyor; ana yöne ters ilk kırılım geldi.",
-            "duzeltme": f"{n} uzun vadeli yükselişini koruyor ama son günlerde sert geri çekildi; zirvesinden {y(-zirve)} geride." if a["anlam"]["sert_5"] else f"{n} uzun vadeli yükselişini koruyor, zirvesinden {y(-zirve)} geride dinleniyor." if zirve <= -.03 else f"{n} uzun vadeli yükselişini koruyor, şu an dinleniyor.",
+            "duzeltme": f"{n} uzun vadeli yükselişini koruyor ama son günlerde sert geri çekildi; zirvesinden {y(-zirve)} geride." if a["anlam"]["sert_5"] else f"{n} uzun vadede hâlâ yukarı yönlü ama kısa ortalamalarının altında; son 60 günün zirvesinden {y(-zirve)} aşağıda." if zirve <= -.03 else f"{n} uzun vadede hâlâ yukarı yönlü ama şu an kısa ortalamalarının altında.",
             "tepki": f"{n} toparlanıyor ama hâlâ 200 günlük ortalamasının {y(-u)} altında." if u <= -.02 else f"{n} toparlanıyor ama uzun vadeli düşüş henüz bitmiş değil."}[k]
 
 
@@ -258,7 +258,25 @@ def kisa(a: dict) -> str:
     return " ".join(m for m in parca.values() if m)
 
 
+@pazar.metin
+@cumle.dogrula
+def oz(a: dict) -> str:
+    """Karar kartındaki tek iki cümle: hissenin hali ve varsa günün haberi. Kilit fiyatlar kartın maddelerinde, alım ve stop Kısa plan'da yazdığı için burada yinelenmez (25.12.2026, kullanıcı isteği)."""
+    pazar.ayarla(a)
+    if not a["gecerli"]:
+        return f"{a['ad']} için güvenilir yorum yapamıyorum: {a['karar']['neden']}"
+    n = a["anlam"]
+    e = n["olay"]
+    haber = n["gun"] or n["hacim_kat"] or (e and (e["taze"] or e["anilir"])) or n["uzama"] == "cok"      # _carpici'nin ilk dört bulgusu; gerisi analist anlatımında
+    return _durum(a) + (f" {_carpici(a)[0]}" if haber else "")
+
+
 # ------------------------------------------------------------------ ayrıntı
+def _uzak_notu(a: dict, soz: str) -> str:
+    """UZAK DUR'da ayrıntıdaki plan hesabı alım önerisi gibi okunmasın: Kısa plan "alım yok" derken burada giriş ve stop yazıyordu (25.12.2026)."""
+    return f"{soz}: {a['karar']['neden']}. " if a["anlam"]["durus"].startswith("uzak") else ""
+
+
 def _plan_metni(p: dict, a: dict) -> str:
     if p.get("calisti"):
         g = f"Bu alım yeri son kapanışta çalıştı: fiyat {'direnci hacimle aştı' if p['calisti'] == 'yukari' else 'desteğe inip yükselerek kapandı'}. Kurala göre giriş ertesi açılıştır, {f(p['giris_ust'])} üstünde açılırsa kovalanmaz. Kural geçmişte kazandırmadığı için yalnız izlenir."
@@ -444,7 +462,7 @@ def ayrinti(a: dict) -> list[dict]:
     ters = f"Buradaki büyük resim aylık ve haftalık ortalamalardan okunur ve {YON[z['ust']]}; karardaki ana yön 50 ve 200 günlük ortalamadan gelir ve {YON[ana]}. Yeni alımda ana yön esastır." if z["ust"] * ana < 0 else ""
     ekle("Zaman dilimleri arasındaki uyum", [z["cumle"], ters, z["ayrim"] or ""], " · ".join(f"{DILIM_AD[k]} {YON[v['yon']]}" for k, v in dl.items() if v))
     kr, ck, asg = sn["kirilim"], sn["cekilme"], sn["asagi"]
-    ekle("Olumlu senaryo (kırılım)", _plan_metni(kr, a) if kr else "Üstte kayıtlı direnç yok; kırılım planı kurulamaz, geri çekilme beklenir.")
+    ekle("Olumlu senaryo (kırılım)", _uzak_notu(a, "Bu bir alım planı değil, izleme yeridir") + _plan_metni(kr, a) if kr else "Üstte kayıtlı direnç yok; kırılım planı kurulamaz, geri çekilme beklenir.")
     if asg:
         ekle("Olumsuz senaryo", [f"İlk izlenecek ara destek {bolge(asg['ara'])}; altında kapanış, asıl desteğe kadar yol açar." if asg["ara"] else "",
                                  f"{f(asg['bolge']['alt'])} altına sarkma {'ikinci' if asg['ara'] else 'ilk'} uyarıdır; {f(asg['kayip'])} altında günlük kapanış {bolge(asg['bolge'])} desteğinin kaybedildiği anlamına gelir."
@@ -454,13 +472,13 @@ def ayrinti(a: dict) -> list[dict]:
         ekle("Olumsuz senaryo", "Altta güçlü bir destek görünmüyor; düşüşte tutunacak yer belli değil.")
     ol = sn["once"]
     dr1, ds1 = next((b for b in sv["direnc"] if b["sinif"] >= 1), None), next((b for b in sv["destek"] if b["sinif"] >= 1), None)
-    bk = [m_ for k_, m_ in sn["bekle"] if k_ != "arada"]
+    bk = [a["karar"]["neden"]] * a["anlam"]["durus"].startswith("uzak") + [m_ for k_, m_ in sn["bekle"] if k_ != "arada"]      # asıl neden önce yazılır
     ekle("Yatay senaryo", [f"Fiyat {bolge(ds1)} ile {bolge(dr1)} arasında kaldıkça yön çıkmaz; ortada işlem yapmanın getirisi riskine değmez." if dr1 and ds1 else "Net bir aralık yok.",
                            f"Bugün işlem yapmamak için neden: {'; '.join(bk)}." if bk else "",
                            f"Yalnız uzaklıklara bakan geçmiş tabloya göre 20 gün içinde önce {f(ol['ust_fiyat'])} görülme payı {y(ol['ust'])}, önce {f(ol['alt_fiyat'])} görülme payı {y(ol['alt'])}" + (f", ikisine de değmeme payı {y(ol['hic'])}." if ol["hic"] >= .01 else ".") if ol else "",
                            f"Bu hissenin 20 günlük olağan hareket alanı {f(sn_fiyat(a['bant'][20][0]))}–{f(sn_fiyat(a['bant'][20][1]))}." if 20 in a["bant"] else ""],
          "Bu paylar yön üstünlüğü değildir; yakın olan seviyeye değmek daha kolaydır." if ol else "")
-    ekle("İşlem fırsatları (geri çekilme)", _plan_metni(ck, a) if ck else "Altta alım için kullanılabilecek bir destek yok.")
+    ekle("İşlem fırsatları (geri çekilme)", _uzak_notu(a, "Şu an alım yok; hesap yalnız bilgi içindir") + _plan_metni(ck, a) if ck else "Altta alım için kullanılabilecek bir destek yok.")
     if sn.get("yakin"):
         ekle("Yakın geri çekilme planı", _yakin_metni(sn["yakin"], a), olasilik.yakin_sonuc())
     m = [f"Hissenin günlük olağan oynaması {y(oy['atr_yuzde'], 1)}."]

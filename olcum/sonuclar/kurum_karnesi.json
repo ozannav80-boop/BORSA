@@ -1,7 +1,7 @@
 {
- "kayit": 50,
+ "kayit": 200,
  "ilk_gun": "2026-12-22",
- "son_gun": "2026-12-22",
+ "son_gun": "2026-12-25",
  "acik": 0,
  "gozlem": {
   "n": 0,
@@ -23,5 +23,5 @@
   "pay": null,
   "hukum": "karar verilmez"
  },
- "guncelleme": "2026-12-22 19:01"
+ "guncelleme": "2026-12-25 19:02"
 }

@@ -5,9 +5,9 @@ UZAK DUR'da alım yeri yazmaz. Her satır cumle.py'de ham fiyatla ve planın ken
 """
 from __future__ import annotations
 
-from kurum import cumle, pazar, yorum
-from kurum.bicim import bolge, f, y
-from kurum.kilit import ASAGI
+from kurum import cumle, olasilik, pazar, yorum
+from kurum.bicim import bolge, f, s, y
+from kurum.kilit import ASAGI, sirada
 from kurum.plan_denetim import ilk_engel
 
 EN_COK, PLAN = 3, 2                                                              # yazılan bölge ve plan sayısı; kalanı aşağıdaki kartlarda ve tabloda
@@ -32,6 +32,36 @@ def _plan(p: dict, a: dict | None = None) -> str:
     return f"**Alım ({p['ad'].lower()}):** {ne}, ertesi açılışta en çok {f(p['giris_ust'])}; **stop** {f(p['stop'])}; **satım** yarısı {f(p['h1'])}, kalanı {f(p['h2'])}{engel}.{uzak}"
 
 
+def _yazilan(pl: list[dict]) -> list[dict]:
+    """Kutuda yazılan planlar: yakında plan varken uzaktaki yazılmaz."""
+    return ([p for p in pl if p["yakin"] or p.get("calisti")] or pl)[:PLAN]
+
+
+@pazar.metin
+@cumle.dogrula
+def erken(a: dict) -> str:
+    """Karttaki erken uyarı (PLAN.md 59, RAPOR_50): ana yön yukarıyken bozulma başladı. Boş alarmların çok olduğu aynı satırda yazar."""
+    pazar.ayarla(a)
+    if not a["gecerli"] or not a["anlam"]["erken"]:
+        return ""
+    e = olasilik.erken_sinavi()
+    k, d = sorted(-v["uyari"] for v in e["donem"].values()), [v["dondu"] for v in e["tarif"].values()]
+    return (f"**Erken uyarı:** fiyat 20 ve 50 günlük ortalamasının altında ama ana yön hâlâ yukarı. Geçmişte böyle hisseler sonraki 20 günde endeksin ortalama {s(100 * k[0])}–{s(100 * k[-1])} puan gerisinde kaldı; "
+            f"yine de her 10 uyarıdan yalnız {round(10 * min(d))}–{round(10 * max(d))} tanesinde ana yön 60 gün içinde aşağı döndü." + (" Günün kapanışıyla kesinleşir." if a["canli"] else ""))
+
+
+@pazar.metin
+@cumle.dogrula
+def aralik(a: dict) -> str:
+    """Karttaki tek satır: 20 günlük olağan aralık ve bunun dışında kalan satış yerleri. Sınav 20 gün SONRAKİ kapanışa baktı (PLAN 47 T6), aradaki günlere değil; öyle yazılır. Yalnız sınavı geçtiği pazarda çıkar."""
+    pazar.ayarla(a)
+    if not a["gecerli"] or 20 not in a["bant"] or not olasilik.bant_gecti(20):
+        return ""
+    alt, ust = (yorum.sn_fiyat(v) for v in a["bant"][20])
+    uzak = [f(v) for v in dict.fromkeys(v for p in _yazilan(a["anlam"]["planlar"]) for v in (p["h1"], p["h2"])) if v > ust]
+    return f"**20 günlük olağan aralık {f(alt)}–{f(ust)}** (geçmişte 20 gün sonraki kapanış, 3 kerenin yaklaşık 2'sinde böyle bir aralıkta kaldı; yön söylemez)." + (f" Kısa plandaki satış yeri {' ve '.join(uzak)} bunun üstünde." if uzak else "")
+
+
 def _bolgeler(a: dict, yan: str) -> str:
     ne = lambda b: f"yeni {b['uc']}, henüz sınanmadı" if b["yeni"] else "henüz sınanmadı" if b["uc"] == "bos" else "bir yıldan eski" if b["eski"] else b["guc"]
     l = [f"{bolge(b)} ({ne(b)})" for b in a["seviyeler"][yan][:EN_COK]]
@@ -52,10 +82,18 @@ def satirlar(a: dict) -> list[str]:
     pl, d, ge = n["planlar"], n["kilit"]["alt"], n["gorus"]
     out = [_soz(a, pl)]
     if pl:
-        out += [_plan(p, a) for p in ([p for p in pl if p["yakin"] or p.get("calisti")] or pl)[:PLAN]]      # yakında plan varken uzaktaki yazılmaz
+        out += [_plan(p, a) for p in _yazilan(pl)]
     else:
         ks, gr = yorum.kalkar_soz(ge), f"{f(ge['fiyat'])} üstünde günlük kapanış ana görüşü {'değiştirir' if ge['doner'] else 'yumuşatır'}" if ge and ge["yon"] > 0 else ""
         out.append("**Alım:** şu an yok." + ("" if not gr else f" {gr}, o zaman yeniden bakarım." if not ks else f" {ks[0].upper() + ks[1:]}; {gr}, alım yerini o zaman ararım." if ge["doner"] else f" {gr}; {ks}, o zaman yeniden bakarım."))
     if d:
-        out.append(f"**Satım (elinde varsa):** {f(d['fiyat'])} {ASAGI[d['rol']]}" + (f"; sıradaki yer {f(d['hedef'])}." if d["hedef"] is not None else "; altında kayıtlı destek yok."))
+        out.append(f"**Satım (elinde varsa):** {f(d['fiyat'])} {ASAGI[d['rol']]}" + sirada(d, a["fiyat"]))
     return out + [_bolgeler(a, "destek"), _bolgeler(a, "direnc")]
+
+
+def ekran(a: dict) -> list[str]:
+    """Ekrandaki hali: kartın başında zaten yazan karar ve nedeni bir daha söylenmez. PDF ve denetim satirlar(a)'yı okur."""
+    m = satirlar(a)
+    if not m or a["anlam"]["planlar"]:
+        return m
+    return m[1:]

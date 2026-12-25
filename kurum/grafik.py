@@ -84,7 +84,7 @@ def _yol(a: dict, plan: str | None, n: int = 0) -> dict | None:
     q = y[n]
     bas = q and (a["fiyat"] if q["tur"] == "calisan" else q["tetik"])
     ar = ara_direncler(a, bas, q["hedef"][0]) if q and q["yon"] > 0 and q["hedef"] else []      # çizimde görünen ara direnç cümlede de geçer
-    return q and {"arada": direncler(ar) if ar else None, "sart": pazar.uyarla(sartli(q))} | {k: pazar.uyarla(q[k]) if k in ("kosul", "vade") else q[k] for k in ("yon", "tur", "ad", "kosul", "tetik", "hedef", "iptal", "iptal_yon", "giris", "stop", "ro1", "ro", "uygun", "ara", "vade")}
+    return q and {"bosluk": bool(q["bosluk"] and q["yon"] < 0), "arada": direncler(ar) if ar else None, "sart": pazar.uyarla(sartli(q))} | {k: pazar.uyarla(q[k]) if k in ("kosul", "vade") else q[k] for k in ("yon", "tur", "ad", "kosul", "tetik", "hedef", "iptal", "iptal_yon", "giris", "stop", "ro1", "ro", "uygun", "ara", "vade")}
 
 
 def html(a: dict, yukseklik: int = 640, plan: str | None = None) -> str:

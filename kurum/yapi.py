@@ -12,8 +12,8 @@ import pandas as pd
 import piyasa_yapisi as PY
 
 GERI_TEST_GUN = 15
-AD = {"BOS": "yapı kırılımı (BOS): trend yönünde yeni adım", "CHoCH": "yön değişimi (CHoCH): trende ters ilk kırılım",
-      "MSS": "sert yön değişimi (MSS): trende ters ve güçlü mumla kırılım", "KIRILIM": "kırılım"}
+AD = {"BOS": "yapı kırılımı (BOS): günlük yapının yönünde yeni adım", "CHoCH": "yön değişimi (CHoCH): günlük yapıya ters ilk kırılım",
+      "MSS": "sert yön değişimi (MSS): günlük yapıya ters ve güçlü mumla kırılım", "KIRILIM": "kırılım"}
 KISA = {"BOS": "BOS", "CHoCH": "CHoCH", "MSS": "MSS", "KIRILIM": "Kırılım"}
 
 

@@ -381,6 +381,7 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["yapi"] = yapi.oku(x)
     a["trend"], a["oynaklik"] = gucler.trend(x), gucler.oynaklik(x)
     a["rejim"] = rejim.belirle(o["ana"], o["kisa"], a["trend"], a["yapi"], a["oynaklik"])
+    a["trend"]["guc"] = a["rejim"]["trend_guc"]                                  # bütün metinler aynı sözü okur
     a["momentum"] = gucler.momentum(x, o["ana"])
     a["hacim"] = gucler.hacim(x, vr["hacim_var"])
     a["goreli"] = _guvenli("Göreli güç", ht, lambda: gucler.goreli(xt, e, sektor_kapanis, sektor_endeks), dict(oy=None, var=False))
@@ -423,4 +424,6 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
         a["yollar"]["yakin"] = _yol(1, "calisan" if cal else "cekilme", yk["ad"], f"ertesi açılış {F(yk['giris_ust'])} üstünde değilse" if cal else _iner(yk['tetik'], a), yk["tetik"], [yk["h1"], yk["h2"]], yk["stop"], -1, yk)
     a["anlik"] = _anlik(a)
     a["anlam"] = anlam.kur(a)                                                    # bütün metinler anlamı buradan okur
+    if a["karar"]["neden"] == "alım yeri henüz çalışmadı" and not a["anlam"]["planlar"]:      # karar aynı, neden doğru yazılır: ortada beklenecek bir yer yok (BIMAS 25.12.2026: başlık "çalışmadı", kısa plan "yok" diyordu)
+        a["karar"]["neden"] = "kazancı riskine değen bir alım yeri yok"
     return a

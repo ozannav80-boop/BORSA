@@ -598,3 +598,32 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **`kurum/yakin.py` (yeni):** tablo ve Telegram mesajı aynı satırları okur. Planlar Teknik'in planlarıdır; UZAK DUR ve uzak plan giremez. `kurum_liste.json`'a `planlar` alanı eklendi, herkese açık denetim adet/para gibi alanı geçirmez.
 - **Telegram:** `bildirim.tablo_adimi` akşam görevinden sonra günde bir mesaj yollar (`--tablo`, `--tablo-gonder`, `--tablo-gonderim ac|kapat`). Önceki motorun olay bildirimleri ayrı anahtarda ve KAPALI. **Gönderim henüz başlamadı: `telegram_anahtar.txt` yok, kullanıcı oluşturacak.**
 - Testler `tests/test_yakin.py`; tam paket 1.153 geçti, 14 atlandı. Kullanıcı onayıyla `main`'e gönderildi. Yatırım tavsiyesi değildir.
+
+## 25.12.2026 · 50 hissenin tek tek ölçümü ve ilk sayfanın kısaltılması (kullanıcı isteği: "tek tek ölç biç, puanla, hataları bul yap; aynı şeyi anlatan çok cümle var, kısalt")
+- **Karne (`olcum/hisse_puani.py`, RAPOR_49):** her hisseye 100 üzerinden okuma puanı (hesap, veri, metin, harita, göstergelerin uyumu). Ortalama 91. Kazanç ölçmez, uygulama okumaz. Yön sözü 5 yılda 2.143 denemenin %51'inde tuttu: tek tek hissede yazı turadan ayırt edilemez.
+- **Düzelen altı hata (karar, plan, seviye 650 analizde birebir aynı):**
+  1. Arada destek yokken çok uzaktaki eski seviye "sıradaki yer" yazıyordu (MAVI 14,86, %40 aşağıda; ULKER, DOAS, TCELL); grafiğin 20 günlük oku da oraya gidiyordu. `kilit.sirada` tek söz: "altında yakın destek yok, kayıtlı ilk yer ...".
+  2. "Gözden geçirme yeri orasıdır" hangi fiyat belli değildi, uzaktaki desteği gösteriyordu (ULKER). Fiyat artık açık yazılır.
+  3. Grafikte "direnci direnci var".
+  4. Başlık "alım yeri henüz çalışmadı", kısa plan "alım yeri yok" diyordu (BIMAS). Plan yoksa neden sözü değişir; deftere de böyle yazılır.
+  5. "Para bu hisseyi tercih etmiş / para başka yerde" kalktı: yalnız getiri farkıdır, para akışını göstermez.
+  6. `olcum/kurum_tarama.py` göreli gücü temettüsüz fiyatla hesaplıyordu (TOASO: tarama UZAK DUR, uygulama BEKLE).
+- **İlk sayfa:** kart + analist + kısa plan ortalama 275 kelimeden 130'a indi. Kart = durum ve iki fiyat, analist = neden, kısa plan = ne yapılır. Uzun anlatım "Ayrıntılı analiz"in başında; hiçbir bölüm silinmedi. İşlem planında kutuyu tekrarlayan satırlar düştü (`islem_plani.ekran`, `kutu.ekran`); PDF ve denetim tam metni okur.
+- **Test:** `tests/test_ilk_sayfa.py`; `test_kurum_kilit` kartta `yorum.kisa` yerine `yorum.oz` arar. Tam paket 1.161 geçti, 14 atlandı. Commit edilmedi. Yatırım tavsiyesi değildir.
+
+## 25.12.2026 · Çelişen trend cümlesi (kullanıcı isteği: "Cümleyi düzelt")
+- **Hata:** Bitcoin'de aynı paragraf hem "trend gücü düşük" hem "Trend güçlü" diyordu. ADX hareketin gücünü ölçer, yönünü söylemez; güçlü hareket ana yönün tersineyken iki söz ayrışıyordu.
+- **Düzeltme:** trend gücünün sözü artık tek yerden, `rejim.belirle` → `trend_guc`. O durumda "ana yön aşağı ama son haftalarda yukarı hamleler ağır basıyor" ve "Trend karışık" yazar. Güç gerçekten azsa "trend güçlü değil" der. Rejim kodu, karar, plan ve seviye kuralı değişmedi.
+- **Denetim:** iki yeni sözün kuralı `cumle.py`'de, testi `test_anlam.py`'de. `kurum_tarama --gecmis` 650 analiz, sorun 0; test paketinde kalan yok; Bitcoin'in 100 geçmiş gününde çelişki 0. Commit edilmedi. Yatırım tavsiyesi değildir.
+
+## 25.12.2026 · Karta 20 günlük olağan aralık satırı (kullanıcı onayı: "Evet, ekle")
+- `kutu.aralik`: kartın üçüncü maddesi. Sınavı geçen tek aralık (PLAN 47 T6) ve bunun üstünde kalan satış yerleri (TUPRS 391,50; GARAN 151,50 ve 155). Karar, plan ve seviye değişmedi.
+- Sınav 20 gün SONRAKİ kapanışı ölçtü, aradaki günleri değil; metin öyle yazar. Yalnız BIST'te çıkar, öteki pazarlarda sınanmadı.
+- Denetçi aralığı kapanışlardan ayrıca hesaplar (`cumle._aralik`). 50 hissede doğru, 650 analizde sorun 0. Tam paket 1.163 geçti, 14 atlandı. Commit edilmedi. Yatırım tavsiyesi değildir.
+
+## 25.12.2026 · Erken uyarı ve üç metin kusuru (kullanıcı isteği: "geliştirilmesi gereken yerleri planla, bul ve düzelt")
+- **Bulunan asıl açık:** motor düşüşü geç söylüyordu (Bitcoin: kısa yön 22 Ekim'de 81.312'de döndü, ana yön aşağı 4 Aralık'ta 45.358'de geldi). Ön kayıt `461e0c2` (PLAN.md 59), sonuç RAPOR_50: ana yön yukarıyken kısa yönün aşağı dönmesi BIST'te üç dönemde de uyarı olarak GEÇTİ (öteki günlerden −1,32 / −1,54 / −2,24 puan). Uyarıların %62–78'inde ana yön 60 günde dönmedi.
+- **Kartta yeni satır (`kutu.erken`, `anlam._erken`):** yalnız BIST'te ve UZAK DUR değilken. Karar, plan, stop, hedef DEĞİŞMEDİ. Kripto ve ABD'de çıkmaz: kısa yön orada tutmamıştı. ATR iz çizgisi (Supertrend) zayıf geçti, eklenmedi.
+- **Metin:** (1) UZAK DUR'da ayrıntı giriş, stop ve kazanç hesabını alım planı gibi yazıyordu (42 hisse ve varlığın hepsi); başına "alım planı değil" ve nedeni geldi. (2) "İşlem yapmamak için neden" satırı asıl nedeni (ana yön aşağı) söylemiyordu. (3) BOS açıklamasındaki "trend yönünde" ana yönle karışıyordu (ASELS); "günlük yapının yönünde" oldu. (4) Uyarı varken "zirvesinden %37 geride dinleniyor" yazıyordu (TKFEN); artık "kısa ortalamalarının altında; son 60 günün zirvesinden %37 aşağıda".
+- **Kontrol edilip hata çıkmayan:** 25.12 hacimlerinin düşük olması (THYAO 0,2 kat) gerçek; günlük, saatlik ve anlık kaynak uyuşuyor.
+- **Kontroller:** `kurum_tarama --gecmis` 650 analiz, sorun 0. Tam paket 1.170 geçti, 14 atlandı. Test: `tests/test_erken_uyari.py`. Ön kayıt dışında commit edilmedi. Yatırım tavsiyesi değildir.

@@ -13,6 +13,13 @@ _NEDEN = {"gecildi": "kapanış {e} seviyesinin {y} geçti.", "yaklasti": "fiyat
 ASAGI = {"ilk_uyari": "altında günlük kapanış ilk uyarıdır", "destek_kaybi": "altında günlük kapanışta risk artar", "bozulma": "altında günlük kapanışta tablo bozulur"}
 
 
+def sirada(d: dict, fy: float) -> str:
+    """Aşağıdaki ilk fiyattan sonra nereye bakılır. Arada tutunacak yer yoksa uzaktaki eski seviye "sıradaki yer" diye yazılmaz (MAVI 25.12.2026: 24,80 altında "sıradaki yer 14,86", %40 aşağıda)."""
+    if d["hedef"] is None:
+        return "; altında kayıtlı destek yok."
+    return f"; altında yakın destek yok, kayıtlı ilk yer {f(d['hedef'])} ({y(d['hedef'] / fy - 1, 0, True)})." if d["bosluk"] else f"; sıradaki yer {f(d['hedef'])}."
+
+
 @pazar.metin
 @cumle.dogrula
 def satirlar(a: dict) -> list[str]:
@@ -23,7 +30,7 @@ def satirlar(a: dict) -> list[str]:
     k, fy = a["anlam"]["kilit"], a["fiyat"]
     u, d = k["ust"], k["alt"]
     ust = f"**Yukarıda {f(u['fiyat'])}** ({y(u['fiyat'] / fy - 1, 1, True)}): üstünde günlük kapanış" + (f" gelirse bakılacak yer {f(u['hedef'])}{', arada ' + direncler(u['aralar']) + ' var' if u['aralar'] else ''}{'; ' + f(u['hedef']) + ' direnç değil, uzaklık hesabıdır' if u['hesap'] else ''}." if u["hedef"] is not None else " gelirse üstte kayıtlı engel kalmaz.") if u else "**Yukarıda** kayıtlı bir direnç yok."
-    alt = f"**Aşağıda {f(d['fiyat'])}** ({y(d['fiyat'] / fy - 1, 1, True)}): {ASAGI[d['rol']]}" + (f"; sıradaki yer {f(d['hedef'])}." if d["hedef"] is not None else "; altında kayıtlı destek yok.") if d else "**Aşağıda** kayıtlı bir destek yok."
+    alt = f"**Aşağıda {f(d['fiyat'])}** ({y(d['fiyat'] / fy - 1, 1, True)}): {ASAGI[d['rol']]}" + sirada(d, fy) if d else "**Aşağıda** kayıtlı bir destek yok."
     return [ust, alt]
 
 

@@ -1740,6 +1740,7 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Tarif (şarta girmez):** uyarının ilk günlerinden kaçının ardından 60 günde ana yön aşağı döndü (kalanı boş alarm); dönenlerde kaç gün ve yüzde kaç daha yukarıda uyarmış oldu.
     - **Geçerse:** yalnız BIST'te, ana yön yukarıyken "erken uyarı" cümlesi çıkar. Karar, etiket, plan, stop ve hedef DEĞİŞMEZ; UZAK DUR kuralı aynı kalır.
     - **Geçmezse:** ekrana uyarı eklenmez; "sınandı, tutmadı" satırı güven tablosuna yazılır. ABD ve kriptoda kısa yön zaten tutmadı (T11, T16); sonuç ne olursa olsun oraya taşınmaz.
+    - **Sonuç T17 (25.12.2026): E1 GEÇTİ, E2 ZAYIF GEÇTİ** (RAPOR_50). E1 uyarı −1,01 / −1,47 / −3,14, fark −1,32 / −1,54 / −2,24 puan; ana yön uyarıların yalnız %22 / %38 / %36 kadarında 60 günde döndü. Ekrana yalnız E1 kondu; karar değişmedi.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
