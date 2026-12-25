@@ -125,14 +125,17 @@ def uyarla(m: str) -> str:
     return m
 
 
-def _gez(o):
-    return uyarla(o) if isinstance(o, str) else [_gez(q) for q in o] if isinstance(o, list) else tuple(_gez(q) for q in o) if isinstance(o, tuple) else {k: _gez(v) for k, v in o.items()} if isinstance(o, dict) else o
+def _gez(o, f=uyarla):
+    return f(o) if isinstance(o, str) else [_gez(q, f) for q in o] if isinstance(o, list) else tuple(_gez(q, f) for q in o) if isinstance(o, tuple) else {k: _gez(v, f) for k, v in o.items()} if isinstance(o, dict) else o
 
 
 def metin(islev):
-    """Analiz nesnesinden metin üreten işlevler için: pazarı seçer, çıkan yazıyı o pazara uyarlar."""
+    """Analiz nesnesinden metin üreten işlevler için: pazarı seçer, çıkan yazıyı o pazara (gün içinde ayrıca gün içi diline) uyarlar."""
+    from kurum.an_dili import cevir
+
     @wraps(islev)
     def sar(a, *k, **kw):
         ayarla(a)
-        return _gez(islev(a, *k, **kw))
+        o = _gez(islev(a, *k, **kw))
+        return _gez(o, lambda m: cevir(m, a)) if a.get("canli") else o
     return sar

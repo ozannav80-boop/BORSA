@@ -7,6 +7,7 @@ from __future__ import annotations
 import numpy as np
 
 from kurum import pazar
+from kurum.an_dili import ne_zaman
 from kurum.bicim import f, oran
 from kurum.veri_motoru import adima_yuvarla
 
@@ -23,13 +24,13 @@ def kontrol(a: dict, canli: dict | None = None) -> list[dict]:
     def ekle(ad: str, tamam: bool, detay: str = "") -> None:
         out.append(dict(ad=ad, tamam=bool(tamam), detay=detay))
 
-    ekle("Başlıktaki fiyat ile son mum aynı seriden", abs(float(c.iloc[-1]) - fy) < 1e-6 and (not canli or canli["gun"] != a["tarih"].date() or abs(canli["Close"] / fy - 1) < .001),
-         f"son kapanış {f(fy)} ({a['tarih']:%d.%m.%Y})")
+    ekle("Başlıktaki fiyat ile son mum aynı seriden", abs(float(c.iloc[-1]) - fy) < 1e-6 and (not canli or canli["gun"] != a["tarih"].date() or (a.get("canli") and canli.get("an") != a["canli"]["an"]) or abs(canli["Close"] / fy - 1) < .001),
+         f"{f(fy)}, {ne_zaman(a)}")
     ort = {n: float(c.tail(n).mean()) for n in (20, 50, 100, 200)}
     ekle("Ortalamalar mumlardan yeniden hesaplanınca aynı", all(abs(ort[n] - o["ort"][f"S{n}"]) < 1e-6 * fy for n in ort), " · ".join(f"{n} günlük {f(adima_yuvarla(v))}" for n, v in ort.items()))
     ekle("Ortalamalar kendi dönemlerinin en düşük ve en yükseği arasında", all(x["Low"].tail(n).min() <= v <= x["High"].tail(n).max() for n, v in ort.items()))
     ekle("Mumlar geçerli: en yüksek ve en düşük, açılış ve kapanışı kapsıyor", (x["High"].tail(250) >= x[["Open", "Close"]].tail(250).max(axis=1) - 1e-9).all() and (x["Low"].tail(250) <= x[["Open", "Close"]].tail(250).min(axis=1) + 1e-9).all())
-    ekle("Yalnız kapanmış günlük mum kullanıldı", a["veri"]["son_gun"] == a["tarih"], "zaman dilimi: günlük" + ("; bugünkü açık mum karara girmedi" if a["veri"]["acik_mum"] else ""))
+    ekle("Bugünkü açık mum tek ve son mum olarak okundu; önceki günlerin hepsi kapanmış" if a.get("canli") else "Yalnız kapanmış günlük mum kullanıldı", a["veri"]["son_gun"] == a["tarih"], "zaman dilimi: günlük" + ("; bugünkü açık mum karara girmedi" if a["veri"]["acik_mum"] else ""))
     dr, ds = sv["direnc"], sv["destek"]
     ekle("Dirençler fiyatın üstünde, destekler altında ve sıralı", all(b["ust"] > fy for b in dr) and all(b["alt"] <= fy + 1e-6 for b in ds) and all(p["ust"] <= q["alt"] for p, q in zip(dr, dr[1:])) and all(p["alt"] >= q["ust"] for p, q in zip(ds, ds[1:])))
     lo, hi = float(x["Low"].tail(260).min()), float(x["High"].tail(260).max())                # ölçek hatası (bölünme, kur) bir yıllık fiyat aralığının dışına taşar

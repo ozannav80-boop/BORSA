@@ -581,3 +581,15 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Arama:** tür Kripto'dayken XOM, JPM, THYAO yazınca aynı kısaltmalı küçük coin açılıyordu; bilinen hisse artık hisse açar.
 - **Kontroller:** 1.131 test geçti, 14 atlandı; 50 hissenin ekranı, 6 başka varlık, PDF, telefon görünümü ve akşam kaydının provası hatasız. Karar, plan, seviye 650 geçmiş analizde aynı.
 - 24.12'deki bütün işler 25.12.2026'da kullanıcı onayıyla `main` dalına gönderildi. Yatırım tavsiyesi değildir.
+
+## 25.12.2026 · Gün içinde canlı okuma (kullanıcı isteği: "dünkü kapanış verilerine göre konuşuyor, o anki canlı verilere baksın ya da 15 dk geç Yahoo'ya")
+- **Neden:** motor gün bitmeden bugünkü mumu atıyordu; canlı fiyat yalnız tek satırdaydı. Artık gün açıkken karar satırı, yorum, seviyeler, kısa plan, grafik, Araçlar ve PDF son gelen fiyatla kurulur. BIST'te Yahoo yaklaşık 15 dk geriden gelir; fiyatın saati yazar.
+- **Seçim:** fiyatın altında "Yorum hangi fiyata göre?" (Şu anki fiyat / Son kapanış). Yalnız gün açıkken çıkar, ilki varsayılandır. Açık sayfa fiyat değiştiyse 5 dakikada bir kendini yeniler (`anlik.eskidi`).
+- **Kapanış kuralı duruyor:** son kapanışın kararı "Kesin karar" diye üstte yazar. Gün içinde AL çıkmaz, şart oluşsa da BEKLE denir. Akşam defteri, ölçümler ve kayıtlı liste hep kapanışla çalışır (`motor.analiz(canli=False)` varsayılan); gün içi liste dosyaya yazılamaz (`liste.denetle` reddeder).
+- **Hacim:** yarım günün hacmi, son 20 günde aynı saate kadar işlem gören paya bölünüp gün sonuna taşınır (`veri_motoru.gun_sonu_hacmi`), metinde "gün sonu tahmini" yazar. Pay %15'in altındaysa "saat henüz erken" denir. 25 Aralık 13.00'te 50 hissede tahmin / gerçek ortancası 1,05, hisselerin %80'inde 0,71–1,49: kaba bir tahmindir.
+- **Dil:** `kurum/an_dili.py` gün bitmeden "kapattı / son gün / son kapanış" dedirtmez. Yeni bir kapanış sözü yazan karşılığını oraya ekler.
+- **Gün sınırı:** motor BIST gününü 18.10 yerine 18.30'a kadar açık sayar; 18.12'de gelen gecikmeli fiyat kapanış sanılıyordu.
+- **Bugün sayfası:** kayıtlı liste son kapanıştır. Seans saatlerinde "BIST 50'yi şimdi tara" düğmesi çıkar, o anki fiyatla okur (yaklaşık yarım dakika).
+- **Sınama:** 60 varlıkta 355 geçmiş gün içi an: ham fiyatla uyuşmayan cümle 0, kapanış sözü 0, AL 0; 6 anda gün içi karar son kapanıştakinden farklıydı. `kurum_tarama --gecmis` 650 analiz, sorun 0. Tam paket 1.147 geçti, 14 atlandı, 0 kaldı.
+- **Bakılamayan:** BIST kapalıyken yapıldı; BIST'in gün içi hali geçmiş saatlik veriyle canlandırıldı, gerçek canlı veriyle yalnız Bitcoin denendi. İlk seansta bir hisseyle bakılmalı. Gün içi okumanın kazandırdığı sınanmadı.
+- Test: `tests/test_canli_okuma.py`. Kullanıcı onayıyla `main` dalına gönderildi. Yatırım tavsiyesi değildir.

@@ -176,7 +176,7 @@ def onceki_gun(sembol, gun):
 @st.cache_data(ttl=55, show_spinner=False)
 def canli_gun(sembol):
     """Son işlem gününün anlık hali: 1 dakikalık mumlar + Yahoo'nun son fiyatı. Günlük tablo o günü geç ya da boş verse de çalışır.
-    {gun, Open, High, Low, Close, Volume, saat, onceki} ya da None. BIST için Yahoo yaklaşık 15 dakika gecikmelidir."""
+    {gun, Open, High, Low, Close, Volume, saat, onceki, an} ya da None. an: fiyatın tam zamanı. Kriptoda dakikalık hacim toplamı şişkindir, kaynağın son 24 saat hacmi kullanılır. BIST için Yahoo yaklaşık 15 dakika gecikmelidir."""
     try:
         t = yf.Ticker(sembol)
         h = fiyatsiz_satirlari_at(t.history(period="1d", interval="1m", auto_adjust=False))
@@ -196,7 +196,7 @@ def canli_gun(sembol):
             return None
         return dict(gun=z.date(), Open=float(h["Open"].iloc[0]), High=max(float(h["High"].max()), float(m.get("regularMarketDayHigh") or 0), son),
                     Low=min(float(h["Low"].min()), float(m.get("regularMarketDayLow") or 1e18), son), Close=son,
-                    Volume=float(max(h["Volume"].sum(), m.get("regularMarketVolume") or 0)), saat=f"{z.tz_convert('Europe/Istanbul'):%H:%M}", sembol=sembol, onceki=float(m.get("chartPreviousClose") or m.get("previousClose") or 0) or None)      # previousClose sabah erkenden yeni güne döner; chartPreviousClose istenen günden önceki kapanıştır
+                    Volume=float((m.get("regularMarketVolume") if str(sembol).endswith(("-USD", "-USDT")) else None) or max(h["Volume"].sum(), m.get("regularMarketVolume") or 0)), an=z, saat=f"{z.tz_convert('Europe/Istanbul'):%H:%M}", sembol=sembol, onceki=float(m.get("chartPreviousClose") or m.get("previousClose") or 0) or None)      # previousClose sabah erkenden yeni güne döner; chartPreviousClose istenen günden önceki kapanıştır
     except Exception as ex:
         _hata("anlık fiyat", sembol, ex)
         return None

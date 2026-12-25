@@ -1,13 +1,39 @@
-"""Seans içi durum cümlesi: canlı fiyat, son kapanışta hesaplanan seviyelerin neresinde. Seviye ve karar kapanışta oluşur, burada değişmez."""
+"""Gün içi satırları. Okuma şu anki fiyatlaysa kesin kararı ve fiyat değişince yenileme zamanını söyler; son kapanışlaysa durum cümlesini kurar: canlı fiyat, son kapanışta hesaplanan seviyelerin neresinde. Seviye ve karar kapanışta oluşur, burada değişmez."""
 from __future__ import annotations
 
+import pandas as pd
+
 from kurum import pazar
+from kurum.an_dili import saat
 from kurum.bicim import bolge, f, y
+
+
+YENILE_DK = 5                                                                    # açık sayfa bu kadar dakikada bir yeni fiyatla baştan okunur
+
+
+def eskidi(a: dict, c: dict | None) -> bool:
+    """Gün içi okuma yenilensin mi? Fiyat değiştiyse ve en az YENILE_DK dakika geçtiyse."""
+    k = a.get("canli")
+    if not k or k["an"] is None or not c or c.get("an") is None or not a.get("gecerli"):
+        return False
+    return c["an"] - k["an"] >= pd.Timedelta(minutes=YENILE_DK) and abs(c["Close"] / a["fiyat"] - 1) > 1e-6
+
+
+@pazar.metin
+def kesin(a: dict, dun: dict | None) -> str:
+    """Gün içi okumanın yanında duran kesin karar: son kapanışın kararı. Sinyal yalnız kapanışta oluşur."""
+    if not dun or not dun["gecerli"]:
+        return "Bu okuma şu anki fiyatladır; kesin karar gün kapanınca oluşur."
+    e, n = dun["karar"]["etiket"], a["karar"]["etiket"]
+    bas = f"**Kesin karar ({dun['tarih']:%d.%m.%Y} kapanışı, {f(dun['fiyat'])}): {e}.** "
+    return bas + (f"Şu anki fiyat {f(a['fiyat'])} ile {'yine ' + n if e == n else n + '; gün böyle kapanırsa karar değişir'}." )
 
 
 @pazar.metin
 def cumle(a: dict, c: dict | None) -> str | None:
     """c: veri.canli_gun çıktısı. Canlı gün motorun son kapanışından yeni değilse None (söylenecek yeni şey yok)."""
+    if a.get("canli"):
+        return f"Şu an {f(c['Close'])} (saat {c['saat']}). Aşağıdaki yorum saat {saat(a)} fiyatıyla ({f(a['fiyat'])}) yazıldı; {YENILE_DK} dakikada bir kendisi yenilenir." if a["gecerli"] and c and saat(a) and abs(c["Close"] / a["fiyat"] - 1) > 1e-6 else None
     if not a["gecerli"] or not c or c["gun"] <= a["tarih"].date():
         return None
     p, sv, b = c["Close"], a["seviyeler"], a["birincil"]

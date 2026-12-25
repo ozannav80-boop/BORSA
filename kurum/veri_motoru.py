@@ -18,7 +18,7 @@ from olcum.veri_duzelt import buyuk_sicramalar
 KOLON = ["Open", "High", "Low", "Close", "Volume"]
 EN_AZ_GUN = 260            # 200 günlük ortalama ve eğimi için
 BOSLUK_GUN, DONUK_GUN = 12, 5   # takvim günü / işlem günü
-KAPANIS = (18, 10)         # BIST kapanış seansı sonu
+KAPANIS = (18, 30)         # BIST kapanış seansı 18.10'da biter; Yahoo yaklaşık 15 dk gecikmeli olduğu için gün 18.30'a kadar açık sayılır (enstruman.py ile aynı)
 FIYAT_SINIRI = 0.10        # Yıldız ve Ana Pazar günlük fiyat marjı, baz fiyat = önceki kapanış, içeri yuvarlanır (borsaistanbul.com pazarlar ve
                            # piyasa işleyişi sayfaları, 22.12.2026'da okundu; "ikinci bir duyuruya kadar" geçerli). Alt Pazar vb. farklı olabilir.
 
@@ -32,6 +32,7 @@ class VeriRaporu(TypedDict):
     son_gun: pd.Timestamp | None
     gun: int
     hacim_var: bool
+    canli: bool            # son mum bugünün açık mumu ve okumaya katıldı
 
 
 def simdi_tr() -> datetime:
@@ -91,10 +92,38 @@ def kirintisiz(f: pd.DataFrame) -> pd.DataFrame:
     return f.where((f - r).abs() > 4e-7 * f.abs(), r)
 
 
-def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = True, sembol: str = "") -> tuple[pd.DataFrame, VeriRaporu]:
-    """Dönüş: (yalnız kapanmış ve geçerli mumlar, rapor). Hatalı satır düzeltilmez, atılır ve yazılır."""
+PAY_GUN, PAY_EN_AZ = 20, 0.15     # gün sonu hacmi: son 20 günün aynı saatteki payından; günün hacminin %15'i geçilmeden tahmin yapılmaz
+
+
+def gun_sonu_hacmi(x: pd.DataFrame, saatlik: pd.DataFrame | None, an: pd.Timestamp | None, surekli: bool = False) -> tuple[pd.DataFrame, float | None]:
+    """Açık günün yarım hacmini gün sonuna taşır: bu saate kadar olağan günlük hacmin ne kadarı işlem görüyorsa ona bölünür. Yoksa öğlen her hisse "hacimsiz" görünürdü.
+    Dönüş: (tablo, pay). Pay bilinmiyorsa günün hacmi son 20 günün ortalaması yazılır (ne destek ne engel sayılır) ve pay None'dur. surekli: kriptoda kaynak zaten son 24 saatin hacmini verir."""
+    if len(x) < PAY_GUN + 1 or surekli:
+        return x, 1.0 if surekli else None
+    pay, ix = None, pd.DatetimeIndex(x.index)
+    gunler = (ix.tz_localize(None) if ix.tz is not None else ix).normalize()
+    if saatlik is not None and len(saatlik) and an is not None and pd.DatetimeIndex(saatlik.index).tz is not None:
+        s = pd.DatetimeIndex(saatlik.index)
+        simdi, yerel = an.tz_convert(s.tz), s.tz_localize(None)
+        gecen = (simdi - simdi.normalize()).total_seconds() / 60 - (yerel.hour * 60 + yerel.minute)      # mumun başından günün bu saatine kadar geçen dakika
+        t = (saatlik["Volume"].fillna(0).to_numpy(float) * np.clip(np.asarray(gecen, float) / 60, 0, 1))
+        t = pd.Series(t, index=yerel.normalize()).groupby(level=0).sum()
+        g = pd.Series(x["Volume"].to_numpy(float), index=gunler).iloc[-PAY_GUN - 1:-1]
+        o = (t.reindex(g.index) / g.where(g > 0)).dropna()
+        if len(o) >= PAY_GUN // 2:
+            pay = float(min(o.median(), 1.0))
+    pay = pay if pay is not None and pay >= PAY_EN_AZ else None
+    v = float(x["Volume"].iloc[-1]) / pay if pay else float(x["Volume"].iloc[-PAY_GUN - 1:-1].mean())
+    x = x.copy()
+    x["Volume"] = x["Volume"].astype(float)
+    x.iloc[-1, x.columns.get_loc("Volume")] = v
+    return x, pay
+
+
+def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = True, sembol: str = "", canli: bool = False) -> tuple[pd.DataFrame, VeriRaporu]:
+    """Dönüş: (yalnız kapanmış ve geçerli mumlar, rapor). Hatalı satır düzeltilmez, atılır ve yazılır. canli: bugünün açık mumu atılmaz, son fiyatla okumaya katılır."""
     simdi = simdi or simdi_tr()
-    bos: VeriRaporu = dict(yeterli=False, kalite="zayıf", notlar=["Fiyat verisi yok."], acik_mum=None, acik_gun=None, son_gun=None, gun=0, hacim_var=False)
+    bos: VeriRaporu = dict(yeterli=False, kalite="zayıf", notlar=["Fiyat verisi yok."], acik_mum=None, acik_gun=None, son_gun=None, gun=0, hacim_var=False, canli=False)
     if d is None or not len(d) or not set(KOLON) <= set(d.columns):
         return pd.DataFrame(columns=KOLON, dtype=float), bos
     x = d[KOLON].astype(float).copy()
@@ -124,7 +153,8 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
     if not len(x):
         return x, bos
     acik = acik_gun = None
-    if (x.index[-1].date() == simdi.date() and (simdi.hour, simdi.minute) < KAPANIS and simdi.weekday() < 5) if bist else not son_mum_kesin(x.index[-1], sembol, simdi):
+    acik_mi = (x.index[-1].date() == simdi.date() and (simdi.hour, simdi.minute) < KAPANIS and simdi.weekday() < 5) if bist else not son_mum_kesin(x.index[-1], sembol, simdi)
+    if acik_mi and not canli:
         acik, acik_gun = {k: float(v) for k, v in x.iloc[-1].items()}, x.index[-1]
         x = x.iloc[:-1]
         notlar.append("Bugünkü mum henüz kapanmadı; karar dünkü kapanışa göredir.")
@@ -170,4 +200,4 @@ def dogrula(d: pd.DataFrame | None, simdi: datetime | None = None, bist: bool = 
         notlar.append(f"Yalnız {len(x)} günlük geçmiş var; en az {EN_AZ_GUN} gün gerekir.")
         ceza += 2
     return x, dict(yeterli=len(x) >= EN_AZ_GUN and gecen <= 10 and seri < 2 * DONUK_GUN, kalite="iyi" if ceza == 0 else "orta" if ceza <= 2 else "zayıf", notlar=notlar,
-                   acik_mum=acik, acik_gun=acik_gun, son_gun=x.index[-1], gun=len(x), hacim_var=hacim_var)
+                   acik_mum=acik, acik_gun=acik_gun, son_gun=x.index[-1], gun=len(x), hacim_var=hacim_var, canli=bool(acik_mi and canli))

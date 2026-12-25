@@ -24,7 +24,8 @@ def test_araclar_onceki_motoru_cagirmaz(ad):
     g = govde(ad)
     for yasak in ("islem_plani_onbellek", "_kisa_kart", "tam_tarama", "karar_dili", "aciga_satis", "SHORT"):
         assert yasak not in g, f"{ad} önceki motoru çağırıyor: {yasak}"
-    assert ("hesapla" if ad == "bist50_tarayici" else "kurum_nesne") in g
+    assert ("b50_tara_dugmesi" if ad == "bist50_tarayici" else "kurum_nesne") in g
+    assert "_kl.hesapla(canli_oku=True)" in govde("b50_tara_dugmesi")
 
 
 def test_uzak_durda_araclara_plan_gitmez():

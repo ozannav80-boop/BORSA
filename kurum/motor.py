@@ -77,12 +77,12 @@ def _ayrim(a: dict) -> str | None:
     return f"Saatlik yükseliş şimdilik bir tepki: günlük tepe ve dipler hâlâ alçalıyor, bu yapı {F(b)} üstünde kapanışla döner." if f < b else f"Saatlik yükseliş tepkiden fazlası olabilir: fiyat günlük düşüş yapısını bozan {F(b)} seviyesinin üstünde."
 
 
-def _islem(x: pd.DataFrame, fiyat: float, bist: bool, sembol: str) -> dict:
+def _islem(x: pd.DataFrame, fiyat: float, bist: bool, sembol: str, canli: bool = False) -> dict:
     """İşlem yapılabilirlik: ertesi günün fiyat sınırları, günlük işlem tutarı ve tavan/taban kilidi. Karara girmez, uyarır."""
     ciro = float((x["Close"] * x["Volume"]).tail(20).median())
     out = dict(taban=None, tavan=None, ciro=ciro, sig=False, kilit=0)
     if bist:
-        out["taban"], out["tavan"] = veri_motoru.fiyat_sinirlari(fiyat)
+        out["taban"], out["tavan"] = veri_motoru.fiyat_sinirlari(float(x["Close"].iloc[-2]) if canli else fiyat)      # gün içinde bugünün sınırı dünkü kapanıştandır
         esik = profil(sembol if sembol.endswith(".IS") else sembol + ".IS").likidite_esik
         out["sig"] = bool(esik and ciro < esik)
         alt, ust = veri_motoru.fiyat_sinirlari(float(x["Close"].iloc[-2]))
@@ -166,7 +166,7 @@ def _yakin_plan(a: dict) -> dict | None:
     r = risk.plan("yakin", p, o["fiyat"], o["atr"], a["sermaye"])
     if not r["uygun"]:
         return None
-    calisti = bool(dun and o["dusuk"] <= dun["giris"] < o["fiyat"] and o["yesil"] and abs(dun["giris"] - p["giris"]) < 1e-9)
+    calisti = bool(not a["canli"] and dun and o["dusuk"] <= dun["giris"] < o["fiyat"] and o["yesil"] and abs(dun["giris"] - p["giris"]) < 1e-9)
     return {**r, "h3": None, "kuruldu": x.index[p["kuruldu"]], "kalan": teknik.YAKIN_GUN - (n - 1 - p["kuruldu"]), "son_calisti": calisti,
             "bolge": dict(alt=veri_motoru.adima_yuvarla(p["bolge"]["alt"], -1), ust=veri_motoru.adima_yuvarla(p["bolge"]["ust"], -1))}
 
@@ -274,6 +274,7 @@ def _kalkar(a: dict, ge: dict) -> float | None:
     """'Uzak dur' uyarısının kalktığı fiyat; görüş fiyatından belirgin farklıysa ayrı basamak olarak yazılır (ASELS 23.12.2026: 366,75'te kalkıyor, yalnız 373 yazıyordu).
     Yarınki kapanış ortalamaya da girer: k > (son 199 kapanış + k) / 200 demek, k > son 199 kapanışın ortalaması demektir. Yön dönse de zayıf hisse uyarısı sürecekse None."""
     pn, c = KR.motor_puani(a["puanlar"]), a["x"]["Close"]
+    c = c.iloc[:-1] if a["canli"] else c                                       # gün içinde beklenen kapanış yarınki değil bugünkü: açık mum hesaba girmez
     if a["okuma"]["ana"] >= 0 or ge["yon"] < 0 or (pn is not None and pn < KR.ZAYIF) or len(c) < 199:
         return None
     u, k = float(c.iloc[-199:].sum()), float(c.iloc[-49:].sum())                # uyarı, 50 günlük ortalama 200 günlüğü geçerse de kalkar: (k + x) / 50 >= (u + x) / 200
@@ -331,17 +332,20 @@ def _etiketle(k: dict) -> dict:
 
 
 def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd.DataFrame | None = None, puanlar: dict | None = None, sembol: str = "", ad: str | None = None,
-           sektor_kapanis: dict | None = None, sektor_endeks: tuple | None = None, genislik: dict | None = None, sermaye: float = 100_000.0, simdi: datetime | None = None, bist: bool = True) -> dict:
-    """gunluk: OHLCV (bölünme düzeltilmiş). puanlar: {guc, kazanc, deger} 0-100. Yetersiz veride 'karar': VERİ YETERSİZ."""
+           sektor_kapanis: dict | None = None, sektor_endeks: tuple | None = None, genislik: dict | None = None, sermaye: float = 100_000.0, simdi: datetime | None = None, bist: bool = True, canli: bool = False, an: pd.Timestamp | None = None) -> dict:
+    """gunluk: OHLCV (bölünme düzeltilmiş). puanlar: {guc, kazanc, deger} 0-100. Yetersiz veride 'karar': VERİ YETERSİZ.
+    canli: bugünün açık mumu da okunur ("gün bu fiyattan kapansaydı"); an: o fiyatın saati. Ekran içindir: defterler, listeler ve sınavlar hep kapanışla çalışır."""
     pz = pazar.ayarla("bist" if bist else pazar.bul(sembol) if pazar.bul(sembol) != "bist" else "abd")
     simdi = simdi or veri_motoru.simdi_tr()
     if not pazar.hacimli() and gunluk is not None and "Volume" in gunluk:             # vadeli kontrat hacmi ay geçişlerinde sıfırlanır, gram fiyatında hiç yoktur
         gunluk = gunluk.assign(Volume=0.0)
-    x, vr = veri_motoru.dogrula(gunluk, simdi, bist, sembol)
-    temel = dict(pazar=pz["kod"], sembol=sembol, ad=ad or pazar.VARLIK_AD.get(sembol) or (pazar.KRIPTO_AD.get(sembol.split("-")[0]) if pz["kod"] == "kripto" else None) or sembol.replace(".IS", "").replace("-USDT", "").replace("-USD", ""), veri=vr, hatalar=[], sermaye=sermaye)
+    x, vr = veri_motoru.dogrula(gunluk, simdi, bist, sembol, canli)
+    temel = dict(pazar=pz["kod"], sembol=sembol, ad=ad or pazar.VARLIK_AD.get(sembol) or (pazar.KRIPTO_AD.get(sembol.split("-")[0]) if pz["kod"] == "kripto" else None) or sembol.replace(".IS", "").replace("-USDT", "").replace("-USD", ""), veri=vr, hatalar=[], sermaye=sermaye, canli=dict(an=an, pay=None) if vr["canli"] else None)
     if not vr["yeterli"]:
         return {**temel, "gecerli": False, "karar": dict(karar="VERİ YETERSİZ", etiket="VERİ YETERSİZ", kanitli=None, **{"not": ""}, neden=" ".join(vr["notlar"]) or "yeterli geçmiş yok", kod=None, plan=None, eksik=[])}
     ht: list[str] = temel["hatalar"]
+    if vr["canli"] and vr["hacim_var"]:
+        x, temel["canli"]["pay"] = _guvenli("Gün sonu hacmi", ht, lambda: veri_motoru.gun_sonu_hacmi(x, saatlik, an, pz["kod"] == "kripto"), (x, None))
     e = None
     if endeks is not None and len(endeks):
         e = endeks.copy()
@@ -404,9 +408,11 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     k = KR.karar(o, once, a["puan"])
     if vr["kalite"] == "zayıf" and k["karar"] == "AL":
         k = {**k, "karar": "BEKLE", "neden": "veri güvenilir değil", "eksik": ["veri güvenilir değil"]}
+    if temel["canli"] and k["karar"] == "AL":                                        # sinyal yalnız günlük kapanışta oluşur; gün içinde şart gelip gidebilir
+        k = {**k, "karar": "BEKLE", "kod": None, "plan": None, "neden": "alım şartı şu an sağlanıyor ama gün böyle kapanmadan geçerli olmaz", "eksik": ["günlük kapanış"]}
     a["karar"] = _etiketle(k)
     a["kanit"] = _kanit(dict(yapi=_yapi_oyu(a["yapi"]), trend=a["trend"]["oy"], momentum=a["momentum"]["oy"], hacim=a["hacim"]["oy"], goreli=a["goreli"]["oy"]), a["rejim"]["agirlik"])
-    a["islem"] = _islem(x, o["fiyat"], bist, sembol)
+    a["islem"] = _islem(x, o["fiyat"], bist, sembol, bool(temel["canli"]))
     a["senaryo"] = _senaryolar(a)
     a["senaryo"]["yakin"] = _guvenli("Yakın geri çekilme", ht, lambda: _yakin_plan(a), None)
     a["gecersizlik"], a["eksik"], a["celiski"] = _gorus(a), _eksik(a), _celiskiler(a)

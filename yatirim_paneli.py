@@ -3912,10 +3912,11 @@ def _teknik_karari(a):
         st.info("Teknik analiz şu an yapılamadı; bu araç plan gösteremiyor.")
         return []
     from kurum import pazar
+    from kurum.an_dili import ne_zaman
     pazar.ayarla(a)
     k, pl = a["karar"], a["anlam"]["planlar"]
     renk = {"AL": "green", "GÖZLEM": "blue", "BEKLE": "orange"}.get(k["etiket"], "red")
-    st.markdown(f"**Teknik kararı: :{renk}[{k['etiket']}]** · {k['neden']} · {a['tarih']:%d.%m.%Y} kapanışı")
+    st.markdown(f"**Teknik kararı: :{renk}[{k['etiket']}]** · {k['neden']} · {ne_zaman(a)}")
     if not pl:
         st.caption("UZAK DUR kararında alım planı yazılmaz." if k["karar"] == "UZAK DUR" else "Kazancı riskine değen bir alım yeri yok.")
     return pl
@@ -4057,22 +4058,34 @@ def _tarayicidan_ac(kod):
     st.rerun()
 
 
-def bist50_tarayici(yer="araclar"):
-    """Araçlar → Tarayıcı: BIST 50'nin Teknik kararları; düğme aynı motoru güncel veriyle yeniden çalıştırır (deftere ve dosyaya yazmaz)."""
+def b50_tara_dugmesi(anahtar):
+    """BIST 50'yi güncel veriyle yeniden okur; seans açıksa o anki fiyatla (25.12.2026). Deftere ve dosyaya yazmaz."""
     from kurum import liste as _kl
-    st.markdown("#### BIST 50 tarayıcı")
-    st.caption("Hisse sayfasındaki Teknik kararıyla aynı motor, aynı sayılar. Akşam görevi her iş günü yazar; istersen şimdi yenile.")
-    if st.button("BIST 50'yi şimdi tara", key=f"b50_tara_{yer}", type="primary", icon=":material/radar:", width="stretch"):
+    if st.button("BIST 50'yi şimdi tara", key=anahtar, type="primary", icon=":material/radar:", width="stretch"):
         try:
             with st.spinner("50 hissenin verisi alınıyor ve okunuyor (yaklaşık yarım dakika)..."):
-                yeni = _kl.hesapla()
+                yeni = _kl.hesapla(canli_oku=True)
             if not yeni:
                 raise ValueError("veri gelmedi")
             st.session_state["b50_teknik"] = yeni
         except Exception as ex:
             st.error(f"Tarama yapılamadı: {ex}. Biraz sonra yeniden dene.")
+
+
+def b50_liste():
+    """(gösterilecek liste, düğmeyle yenilenen liste ya da None): hangisi yeniyse o."""
+    from kurum import liste as _kl
     kayit, yeni = ha.guvenli(_kl.oku), st.session_state.get("b50_teknik")
-    d = yeni if yeni and (not kayit or yeni["yazildi"] >= kayit["yazildi"]) else kayit
+    return (yeni if yeni and (not kayit or yeni["yazildi"] >= kayit["yazildi"]) else kayit), yeni
+
+
+def bist50_tarayici(yer="araclar"):
+    """Araçlar → Tarayıcı: BIST 50'nin Teknik kararları; düğme aynı motoru güncel veriyle yeniden çalıştırır (deftere ve dosyaya yazmaz)."""
+    from kurum import liste as _kl
+    st.markdown("#### BIST 50 tarayıcı")
+    st.caption("Hisse sayfasındaki Teknik kararıyla aynı motor, aynı sayılar. Akşam görevi her iş günü yazar; istersen şimdi yenile (seans açıksa o anki fiyatla okur).")
+    b50_tara_dugmesi(f"b50_tara_{yer}")
+    d, yeni = b50_liste()
     with st.container(border=True):
         if not kurum_listesi_kutusu(d, f"b50_{yer}", _tarayicidan_ac):
             st.markdown("**BIST 50 Teknik kararları:** kayıt yok. Akşam görevi her iş günü 19:00'dan sonra yazar.")
@@ -4513,7 +4526,9 @@ def kurum_listesi_kutusu(d, yer, ac):
         return False
     k = d["kararlar"]
     g = {e: [z for z in k if z["etiket"] == e] for e in _kl.SIRA}
-    st.markdown(f"**BIST 50 Teknik kararları** · {_kl.tarih(d):%d.%m.%Y} kapanışı")
+    st.markdown(f"**BIST 50 Teknik kararları** · " + _kl.zaman(d))
+    if d.get("canli"):
+        st.caption("Gün bitmedi: bu liste gün içi fiyatla okundu, kapanışa kadar değişebilir. Kesin karar kapanışta oluşur.")
     st.markdown(f"{len(k)} hisse: " + ", ".join(f"{len(v)} {e}" for e, v in g.items() if v) + ".")
     from kurum import denetim as _dn
     dm = _dn.metin(d.get("denetim"))
@@ -4592,7 +4607,10 @@ def bugun_sayfasi():
 
     # 2) BIST 50 kararları: hisse sayfasındaki motorun aynısı (akşam görevi yazar). 23.12.2026, kullanıcı isteği: önceki motorun AL listesi, kararları ve taraması ekrandan kaldırıldı; dosyaları akşam görevi yazmayı sürdürür
     with st.container(border=True, key="bg_motor"):
-        if not kurum_listesi_kutusu(ha.guvenli(lambda: __import__("kurum.liste", fromlist=["oku"]).oku()), "bg", _bugun_ac):
+        if simdi.weekday() < 5 and (10, 0) <= (simdi.hour, simdi.minute) < (18, 30):       # seans saatleri: akşam kaydı dünkü kapanıştır, istenirse şimdiki fiyatla okunur
+            st.caption("Seans saatlerindeyiz. Kayıtlı liste son kapanışa göredir; şimdiki fiyatla (Yahoo, yaklaşık 15 dk gecikmeli) okumak için düğmeye bas.")
+            b50_tara_dugmesi("bg_tara")
+        if not kurum_listesi_kutusu(b50_liste()[0], "bg", _bugun_ac):
             st.markdown("**BIST 50 Teknik kararları:** kayıt yok. Akşam görevi her iş günü 19:00'dan sonra yazar.")
     # 3) aylık ilk-5
     with st.container(border=True, key="bg_ilk5"):
@@ -6388,6 +6406,21 @@ def kurum_kapsar(sembol, vturu):
     return vturu in ("hisse", "emtia", "doviz", "endeks") or (vturu == "kripto" and bul(sembol) == "kripto")
 
 
+def okuma_canli():
+    """Gün bitmediyse okuma şu anki fiyatla mı kurulsun? Varsayılan evet (25.12.2026, kullanıcı isteği); ekrandaki "Son kapanış" seçimi eski okumayı verir."""
+    from kurum.an_dili import KIP
+    return st.session_state.get("okuma_kipi", KIP[0]) != KIP[1]
+
+
+def canli_gunluk(hist, sembol):
+    """Göstergelerin günlük tablosu, bugünün açık mumuyla: yarım günün hacmi Teknik'teki gibi gün sonuna taşınır."""
+    from kurum.ekran import _saatlik
+    from kurum.veri_motoru import gun_sonu_hacmi
+    if not float(hist["Volume"].tail(20).sum()) > 0:
+        return hist
+    return gun_sonu_hacmi(hist, ha.guvenli(lambda: _saatlik(sembol)), (ha.guvenli(lambda: canli_gun(sembol)) or {}).get("an"), varlik_turu(sembol) == "kripto")[0]
+
+
 def kurum_nesne(sembol, vturu, hist=None):
     """Teknik'in analiz nesnesi: Araçlar aynı kararı ve planı buradan okur, kendi planını kurmaz."""
     return kurum_teknik(sembol, vturu, hist, ciz=None)
@@ -6428,10 +6461,11 @@ def kurum_teknik(sembol, vturu, hist=None, ciz=True):
     from kurum.canli import sektor_endeksi
     sk = sektor_endeksi(sembol) if bist_hisse(sembol, vturu) else None
     sk = sk and ha.guvenli(lambda: (sk[1], canli_ekle(ham_fiyat(sk[0]), canli_gun(sk[0]))["Close"]))
+    kip = dict(oku_canli=okuma_canli(), an_=(can or {}).get("an"))
     if not ciz:
-        return (ekran.pdf_metni if ciz is False else ekran.nesne)(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {}, sk)
+        return (ekran.pdf_metni if ciz is False else ekran.nesne)(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {}, sk, **kip)
     ekran.teknik_ekrani(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {},
-                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, ilk5=ha.guvenli(lambda: _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())) if bist_hisse(sembol, vturu) else None, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
+                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, **kip, ilk5=ha.guvenli(lambda: _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())) if bist_hisse(sembol, vturu) else None, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
 
 
 def kurum_temel(sembol, vturu, fiyat):
@@ -7594,8 +7628,8 @@ def main():
     on += _on_yukle(ek)
     _on_yukle_bekle(on)
 
-    # Plan ve bütün analizler SON KAPANMIŞ mumla kurulur (ölçümler ve akşam defteri gibi); kesinleşmemiş günün satırı
-    # yalnızca üstteki fiyat ve senaryo geçerlilik denetimi için kullanılır (PLAN.md 37, enstruman / gecerlilik).
+    # 25.12.2026, kullanıcı isteği: gün bitmediyse yeni motorun okuması şu anki fiyatla kurulur (okuma_canli); son kapanışın kararı yanında durur. Ölçümler, akşam defteri ve
+    # yeni motorun kapsamadığı varlıklar SON KAPANMIŞ mumla çalışır (PLAN.md 37, enstruman / gecerlilik).
     hist_canli = hist
     _hk, canli_satir = _ens.kapali_mumlar(hist, sembol)
     if _hk is not None and len(_hk) >= 2:
@@ -7603,6 +7637,10 @@ def main():
     else:
         canli_satir = None
     st.session_state["_canli"] = {"satir": canli_satir, "sembol": sembol}
+    hist_kapali, gun_acik = hist, canli_satir is not None and kurum_kapsar(sembol, vturu)
+    if gun_acik and okuma_canli():
+        _cg = ha.guvenli(lambda: canli_gunluk(hist_canli, sembol))
+        hist = hist_canli if _cg is None else _cg
     kripto = vturu == "kripto"
     gun_yil = 365 if kripto else 252
     KS_AYAR.update(ufuk=10, min_olas=0.25, maks_atr=3.0, usta=False, bist=sembol.endswith(".IS") and vturu == "hisse", sembol=sembol)
@@ -7633,10 +7671,14 @@ def main():
     iskelet.empty()
     ad_ = info.get("longName") or sembol if vturu == "hisse" else _ara.adi(sembol)      # hisse dışında Türkçe adı: "Doğalgaz", "Brent petrol"
     fiyat_basligi(sembol, ad_, para, son, onceki, pd.Timestamp(hist_canli.index[-1]).date())
+    if gun_acik:
+        from kurum.an_dili import KIP
+        st.segmented_control("Yorum hangi fiyata göre?", KIP, default=KIP[0], key="okuma_kipi", required=True,
+                             help="Gün bitmedi. 'Şu anki fiyat' yorumu, seviyeleri ve planı son gelen fiyatla kurar; kesin karar yine günlük kapanışta oluşur. 'Son kapanış' yalnız kapanmış günlere bakar.")
     if mk_hata:
         st.error(f"Motor kararı üretilemedi: {mk_hata}")
     haber_ak = ha.guvenli(lambda: haber_akisi(sembol, info, haberleri_yukle(SENTETIK.get(sembol, (sembol,))[0])))
-    kv = dict(p=None, nk=None, et=ha.guvenli(lambda: etken_onbellek(sembol, f"{hist.index[-1]:%Y-%m-%d}", hist, info.get("industry", ""), info.get("sector", ""))) if vturu == "hisse" else None) \
+    kv = dict(p=None, nk=None, et=ha.guvenli(lambda: etken_onbellek(sembol, f"{hist_kapali.index[-1]:%Y-%m-%d}", hist_kapali, info.get("industry", ""), info.get("sector", ""))) if vturu == "hisse" else None) \
         if yeni_motor else karar_verisi(mk, sembol, hist, dtum, vturu, info)
     BAGLAM.update(haber_baslik=(((haber_ak or {}).get("haberler") or [{}])[0] or {}).get("baslik"), etken_yazi=etken_yazisi(kv["et"]))
     plan_, nk_ = kv["p"], kv["nk"]

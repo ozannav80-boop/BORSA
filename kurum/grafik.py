@@ -52,7 +52,7 @@ def veri(a: dict, plan: str | None = None) -> dict:
                i0=g(b["son"]) if b["son"] is not None else max(0, len(x) - 60)) for b in a["seviyeler"]["direnc"] + a["seviyeler"]["destek"]]
     sm = a.get("smc") or dict(fvg=[], blok=[])
     vw, lk, kn = a.get("vwap"), a.get("likidite") or dict(ust=[], alt=[], supurme=None), a["trend"]["kanal"]
-    return dict(ad=a["ad"], hane=hn, kripto=a["pazar"] == "kripto", ond=pazar.PAZAR[a["pazar"]].get("ondalik", 2), t=[f"{t:%Y-%m-%d}" for t in x.index], acik=bool(ac), secili=bool(plan), birincil=_yol(a, plan), ikincil=_yol(a, plan, 1), o=_l(x["Open"]), h=_l(x["High"]), l=_l(x["Low"]), c=_l(x["Close"]), v=[float(v) for v in x["Volume"]],
+    return dict(ad=a["ad"], hane=hn, kripto=a["pazar"] == "kripto", ond=pazar.PAZAR[a["pazar"]].get("ondalik", 2), t=[f"{t:%Y-%m-%d}" for t in x.index], acik=bool(ac or a.get("canli")), secili=bool(plan), birincil=_yol(a, plan), ikincil=_yol(a, plan, 1), o=_l(x["Open"]), h=_l(x["High"]), l=_l(x["Low"]), c=_l(x["Close"]), v=[float(v) for v in x["Volume"]],
                 ort={k: _l(x[k]) for k in ("S20", "K21", "S50", "S100", "S200")}, bbu=_l(x["BBU"]), bbl=_l(x["BBL"]), rsi=_l(x["RSI"]), rsio=_l(x["RSIO"]), macd=_l(x["MACD"]), macds=_l(x["MACDS"]),
                 macdh=_l(x["MACDH"]), sev=sv, yapi=ol, dizi=dz, cizgi=cz, plan=p and dict(ad=p["ad"], tetik=p["tetik"], stop=p["stop"], h1=p["h1"], h2=p["h2"], h3=p.get("h3"), uygun=p["uygun"]),
                 taban=a.get("yeni_taban") and dict(alt=a["yeni_taban"]["alt"], ust=a["yeni_taban"]["ust"], i=g(a["yeni_taban"]["bas"])),

@@ -159,7 +159,8 @@ def _kutu_satim(h: _Ham, m: re.Match) -> bool:
 
 def _uzak_kalkar(h: _Ham, m: re.Match) -> bool:
     """Yarın tam bu fiyatta kapansa ana yön hâlâ aşağı mı, bir adım üstünde kapansa kalkıyor mu? Kapanışlardan ayrıca hesaplanır."""
-    v, uzun, orta = sayi(m[1]), h.c.iloc[-199:].sum(), h.c.iloc[-49:].sum()
+    c = h.c.iloc[:-1] if h.a.get("canli") else h.c                                # gün içinde "sıradaki kapanış" bugününkidir
+    v, uzun, orta = sayi(m[1]), c.iloc[-199:].sum(), c.iloc[-49:].sum()
 
     def asagi(k: float) -> bool:
         s200 = (uzun + k) / 200

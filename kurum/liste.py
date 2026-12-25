@@ -8,6 +8,7 @@ import json
 from datetime import date, datetime
 from pathlib import Path
 
+from kurum import an_dili
 from kurum.bicim import f, y
 
 DOSYA = Path(__file__).resolve().parent.parent / "olcum" / "sonuclar" / "kurum_liste.json"
@@ -29,6 +30,9 @@ def derle(analizler: list[dict]) -> dict:
     if not k:
         return {}
     d = dict(tarih=f"{max(a['tarih'] for a in analizler if a['gecerli']):%Y-%m-%d}", yazildi=f"{datetime.now():%Y-%m-%d %H:%M}", kararlar=sorted(k, key=lambda z: (SIRA.index(z["etiket"]), z["sembol"])))
+    gi = [a for a in analizler if a["gecerli"] and a.get("canli")]
+    if gi:                                                                     # gün içi okuma: dosyaya yazılmaz (denetle bu alanı kabul etmez)
+        d["canli"] = max((an_dili.saat(a) for a in gi if an_dili.saat(a)), default="gün içi")
     try:                                                                       # denetim çökse de liste yazılır
         from kurum import denetim
         d["denetim"] = denetim.tara(analizler)
@@ -77,6 +81,11 @@ def tarih(d: dict) -> date:
     return date.fromisoformat(d["tarih"])
 
 
+def zaman(d: dict) -> str:
+    """"24.12.2026 kapanışı" ya da "25.12.2026 saat 14:32 fiyatı"."""
+    return f"{tarih(d):%d.%m.%Y} " + (f"saat {d['canli']} fiyatı" if d.get("canli") else "kapanışı")
+
+
 def ilk5_notu(kodlar: list[str], d: dict | None) -> str | None:
     """Aylık listedeki bir hisse Teknik'te UZAK DUR ise neden ayrıştıklarını söyler; iki kutu birbirini yalanlıyor sanılmasın."""
     if not d:
@@ -98,24 +107,35 @@ def metin(z: dict) -> str:
     return m
 
 
-def hesapla(kur=derle) -> dict:
-    """Güncel veriyi indirip listeyi kurar; dosyaya ve deftere yazmaz (Araçlar > Tarayıcı düğmesi)."""
+def hesapla(kur=derle, canli_oku: bool = False) -> dict:
+    """Güncel veriyi indirip listeyi kurar; dosyaya ve deftere yazmaz (Araçlar > Tarayıcı düğmesi). canli_oku: seans açıksa bugünün açık mumuyla, o anki fiyattan okur."""
     from concurrent.futures import ThreadPoolExecutor
 
     import yfinance as yf
 
     import veri
     from analiz_motoru import bist50
+    from enstruman import son_mum_kesin
     from kurum import canli, motor
 
+    anlar, saatlik = {}, {}
+
     def al(s):
-        return s, veri.kaynak_duzelt(veri.canli_ekle(veri.fiyatsiz_satirlari_at(yf.Ticker(s).history(period="5y", auto_adjust=False)), veri.canli_gun(s)), s if s != "XU100.IS" else "")
+        c = veri.canli_gun(s)
+        h = veri.kaynak_duzelt(veri.canli_ekle(veri.fiyatsiz_satirlari_at(yf.Ticker(s).history(period="5y", auto_adjust=False)), c), s if s != "XU100.IS" else "")
+        if canli_oku and c and s != "XU100.IS" and not son_mum_kesin(c["gun"], s):
+            anlar[s] = c.get("an")
+            try:                                                               # yalnız gün sonu hacmi için; gelmezse hacim "belli değil" sayılır
+                saatlik[s] = yf.Ticker(s).history(period="60d", interval="60m", auto_adjust=False)
+            except Exception:
+                pass
+        return s, h
     with ThreadPoolExecutor(6) as p:
         v = {s: h for s, h in p.map(al, [*bist50(), "XU100.IS"]) if h is not None and len(h)}
     e = v.pop("XU100.IS")
     dz = {s: canli.duzeltilmis(h) for s, h in v.items()}
     guc, gen = canli.guc_puanlari(dz, e), canli.genislik(dz)
-    return kur([motor.analiz(h, e, None, {"guc": guc.get(s)}, s, genislik=gen) for s, h in v.items()])
+    return kur([motor.analiz(h, e, saatlik.get(s), {"guc": guc.get(s)}, s, genislik=gen, canli=canli_oku, an=anlar.get(s)) for s, h in v.items()])
 
 
 def olustur() -> dict:
