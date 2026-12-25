@@ -1,5 +1,9 @@
 # Telegram bildirimi: kurulum (adım adım)
 
+**Akşam tablosu ("Şarta en yakın hisseler", 25.12.2026):** 1–5. adımları bitirmen yeter; her iş günü akşam görevinden sonra tek mesaj gelir.
+Şimdi denemek için `python -m bildirim --tablo-gonder`, kapatmak için `python -m bildirim --tablo-gonderim kapat`. Aşağıdaki 8. adım yalnız önceki
+motorun olay bildirimlerini açar; tablo için gerekmez.
+
 Akşam görevi her iş günü kapanıştan sonra olayları bulur ve `bildirim_defteri.csv`'ye yazar. **Gerçek gönderim
 kapalıdır**; aşağıdaki adımları bitirip kendin açmadıkça Telegram'a mesaj gitmez. Bot anahtarını kimseyle paylaşma,
 sohbete yapıştırma. Depo herkese açık: anahtar yalnız bilgisayardaki tek bir dosyada durur.

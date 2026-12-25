@@ -195,6 +195,10 @@ def _bildirim(ozet, yazdir=print):
     if not isinstance(ozet, dict) or not ozet.get("tarama"):
         return None
     import bildirim
+    try:                                      # "Şarta en yakın hisseler" tablosu (kurum/yakin.py); olay adımından bağımsız
+        bildirim.tablo_adimi(ozet.get("son_gun"), yazdir)
+    except Exception as ex:
+        yazdir(f"Telegram tablosu atlandı ({type(ex).__name__}).")
     return bildirim.aksam_adimi(ozet["tarama"], yazdir=yazdir)
 
 

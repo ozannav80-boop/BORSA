@@ -4519,6 +4519,22 @@ import motor_liste as _ml  # noqa: E402
 import arama as _ara  # noqa: E402
 
 
+def yakin_tablosu(d):
+    """Şarta en yakın hisseler (25.12.2026, kullanıcı isteği). Akşam Telegram mesajı da aynı satırları yazar (kurum/yakin.py)."""
+    from kurum import yakin as _yk
+    from kurum.bicim import f as _f, y as _y
+    if not any("planlar" in z for z in d["kararlar"]):     # eski kayıt: plan alanı yok
+        return
+    l = _yk.satirlar(d)
+    st.markdown("**Şarta en yakın hisseler**")
+    if not l:
+        st.caption("Yakınında alım şartı olan hisse yok.")
+        return
+    st.dataframe(pd.DataFrame([{"Hisse": q["kod"], "Fiyat": _f(q["fiyat"]), "Beklenen şart": q["sart"], "Uzaklık": "geldi" if q["geldi"] else _y(q["uzak"], 1, True), "En çok alış": _f(q["ust"]),
+                                "Stop": _f(q["stop"]), "Satış (yarısı / kalanı)": f"{_f(q['h1'])} / {_f(q['h2'])}", "Başka eksiği": q["eksik"] or "yok"} for q in l]), hide_index=True, width="stretch")
+    st.caption(_yk.NOT)
+
+
 def kurum_listesi_kutusu(d, yer, ac):
     """BIST 50'nin Teknik kararları (yeni motor): hisse sayfasının üstündeki kararla aynıdır."""
     from kurum import liste as _kl
@@ -4530,6 +4546,7 @@ def kurum_listesi_kutusu(d, yer, ac):
     if d.get("canli"):
         st.caption("Gün bitmedi: bu liste gün içi fiyatla okundu, kapanışa kadar değişebilir. Kesin karar kapanışta oluşur.")
     st.markdown(f"{len(k)} hisse: " + ", ".join(f"{len(v)} {e}" for e, v in g.items() if v) + ".")
+    yakin_tablosu(d)
     from kurum import denetim as _dn
     dm = _dn.metin(d.get("denetim"))
     if dm and dm[0]:

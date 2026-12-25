@@ -593,3 +593,8 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Sınama:** 60 varlıkta 355 geçmiş gün içi an: ham fiyatla uyuşmayan cümle 0, kapanış sözü 0, AL 0; 6 anda gün içi karar son kapanıştakinden farklıydı. `kurum_tarama --gecmis` 650 analiz, sorun 0. Tam paket 1.147 geçti, 14 atlandı, 0 kaldı.
 - **Bakılamayan:** BIST kapalıyken yapıldı; BIST'in gün içi hali geçmiş saatlik veriyle canlandırıldı, gerçek canlı veriyle yalnız Bitcoin denendi. İlk seansta bir hisseyle bakılmalı. Gün içi okumanın kazandırdığı sınanmadı.
 - Test: `tests/test_canli_okuma.py`. Kullanıcı onayıyla `main` dalına gönderildi. Yatırım tavsiyesi değildir.
+
+## 25.12.2026 · Şarta en yakın hisseler: Bugün sayfası ve Telegram (kullanıcı isteği)
+- **`kurum/yakin.py` (yeni):** tablo ve Telegram mesajı aynı satırları okur. Planlar Teknik'in planlarıdır; UZAK DUR ve uzak plan giremez. `kurum_liste.json`'a `planlar` alanı eklendi, herkese açık denetim adet/para gibi alanı geçirmez.
+- **Telegram:** `bildirim.tablo_adimi` akşam görevinden sonra günde bir mesaj yollar (`--tablo`, `--tablo-gonder`, `--tablo-gonderim ac|kapat`). Önceki motorun olay bildirimleri ayrı anahtarda ve KAPALI. **Gönderim henüz başlamadı: `telegram_anahtar.txt` yok, kullanıcı oluşturacak.**
+- Testler `tests/test_yakin.py`; tam paket 1.153 geçti, 14 atlandı. Kullanıcı onayıyla `main`'e gönderildi. Yatırım tavsiyesi değildir.

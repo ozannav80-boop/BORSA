@@ -39,6 +39,9 @@ Kullanım:
   python -m bildirim --sohbet-bul            bota yazdığın mesajdan sohbet numaranı bulur, telegram_ayar.json'a yazar
   python -m bildirim --deneme-mesaji         tek bir deneme mesajı gönderir (gönderim kapalıyken de, yalnız elle)
   python -m bildirim --gonderim ac|kapat     akşam görevinde gerçek gönderimi açar / kapatır
+  python -m bildirim --tablo                 "Şarta en yakın hisseler" mesajını gösterir (göndermez)
+  python -m bildirim --tablo-gonder          aynı mesajı şimdi gönderir
+  python -m bildirim --tablo-gonderim ac|kapat   akşam tablosunu açar / kapatır (olay bildirimlerinden ayrı; varsayılan açık)
   python -m bildirim --sonuc                 defterdeki eski bildirimlerin sonucunu günceller
 Yatırım tavsiyesi değildir.
 """
@@ -56,6 +59,7 @@ KOK = Path(__file__).resolve().parent
 DEFTER = KOK / "bildirim_defteri.csv"
 ANAHTAR = KOK / "telegram_anahtar.txt"      # .gitignore: telegram*.txt
 AYAR = KOK / "telegram_ayar.json"           # .gitignore: telegram*.json
+TABLO_DURUM = KOK / "telegram_tablo.json"   # .gitignore: telegram*.json; en son hangi günün tablosu gitti
 TAKIP = KOK / "takip.csv"
 XU = "XU100.IS"
 
@@ -566,12 +570,12 @@ def ayar_oku(dosya=AYAR):
         a = json.loads(Path(dosya).read_text(encoding="utf-8"))
     except Exception:
         a = {}
-    return {"gonder": bool(a.get("gonder")), "sohbet_no": str(a.get("sohbet_no") or "").strip(),
+    return {"gonder": bool(a.get("gonder")), "tablo": bool(a.get("tablo", True)), "sohbet_no": str(a.get("sohbet_no") or "").strip(),
             "takip_ek": [str(s).strip().upper() for s in a.get("takip_ek") or [] if str(s).strip()]}
 
 
 def ayar_yaz(a, dosya=AYAR):
-    Path(dosya).write_text(json.dumps({"gonder": bool(a.get("gonder")), "sohbet_no": a.get("sohbet_no") or "",
+    Path(dosya).write_text(json.dumps({"gonder": bool(a.get("gonder")), "tablo": bool(a.get("tablo", True)), "sohbet_no": a.get("sohbet_no") or "",
                                        "takip_ek": list(a.get("takip_ek") or [])}, ensure_ascii=False, indent=1),
                            encoding="utf-8")
 
@@ -759,6 +763,36 @@ def aksam_adimi(tarama=None, simdi=None, yazdir=print, gonder_fn=None, ayar=None
 
 
 # ---------------------------------------------------------------- örnek (geçmiş günlerde ne çıkardı; hiçbir şey yazmaz)
+def tablo_adimi(veri_gunu=None, yazdir=print, gonder_fn=None, ayar=None, liste=None, durum=TABLO_DURUM, engel=None, zorla=False):
+    """Akşam tablosu (kurum/yakin.py): Bugün sayfasındaki "Şarta en yakın hisseler" ile aynı satırlar. 25.12.2026, kullanıcı isteği.
+    Günde bir kez; veri_gunu verilirse yalnız o günün kapanış listesi gider (eski liste yeniymiş gibi gönderilmez). Dönüş: gönderildi mi."""
+    from kurum import liste as KL, yakin
+    ayar = ayar_oku() if ayar is None else ayar
+    if not ayar.get("tablo", True) and not zorla:
+        yazdir("Telegram tablosu kapalı.")
+        return False
+    d = KL.oku() if liste is None else liste
+    if not d or (veri_gunu and d["tarih"] != str(veri_gunu)[:10]):
+        yazdir("Telegram tablosu gönderilmedi: o günün listesi yok.")
+        return False
+    try:
+        son = json.loads(Path(durum).read_text(encoding="utf-8")).get("son")
+    except Exception:
+        son = None
+    if son == d["tarih"] and not zorla:
+        yazdir("Telegram tablosu bu gün için zaten gönderildi.")
+        return False
+    engel = gonderim_engeli(dict(ayar, gonder=True)) if engel is None else (engel or None)      # kendi anahtarı "tablo"dur; olay bildirimleri kapalı kalsa da gider
+    if engel:
+        yazdir(f"Telegram tablosu gönderilmedi: {engel}.")
+        return False
+    ok, r = (gonder_fn or (lambda m: telegram_gonder(m, ayar)))(yakin.mesaj(d))
+    if ok:
+        Path(durum).write_text(json.dumps({"son": d["tarih"]}), encoding="utf-8")
+    yazdir("Telegram tablosu gönderildi." if ok else f"Telegram tablosu gönderilemedi: {temizle(r, anahtar_oku())}")
+    return bool(ok)
+
+
 def gecmis_olaylar(sembol, x, piyasa, kanit, gun=30):
     """Son `gun` işlem gününün her birinde, yalnız o güne kadarki veriyle çıkacak olaylar (eskiden yeniye)."""
     import trader_kurulum as T
@@ -846,7 +880,8 @@ def ornek(semboller, gun=30, yazdir=print, indirici=None):
 def durum_yaz(yazdir=print):
     a = ayar_oku()
     an = anahtar_oku()
-    yazdir(f"Gerçek gönderim: {'AÇIK' if a['gonder'] else 'kapalı'}")
+    yazdir(f"Olay bildirimleri: {'AÇIK' if a['gonder'] else 'kapalı'}")
+    yazdir(f"Akşam tablosu: {'AÇIK' if a['tablo'] else 'kapalı'}")
     yazdir(f"Anahtar dosyası ({ANAHTAR.name}): " + ("var" if an else "yok")
            + ("" if not an else (", biçim doğru" if ANAHTAR_BICIM.match(an) else ", biçim TANINMADI")))
     yazdir(f"Git dışında mı: {'evet' if git_disinda_mi() else 'HAYIR (gönderim yapılmaz)'}")
@@ -861,7 +896,8 @@ def durum_yaz(yazdir=print):
     else:
         yazdir("Bildirim defteri: henüz kayıt yok.")
     e = gonderim_engeli(a)
-    yazdir("Engel: " + (e or "yok, akşam görevi mesaj gönderir"))
+    yazdir("Olay bildirimi engeli: " + (e or "yok, akşam görevi mesaj gönderir"))
+    yazdir("Akşam tablosu engeli: " + ("kapalı" if not a["tablo"] else gonderim_engeli(dict(a, gonder=True)) or "yok, her akşam gider"))
 
 
 def sohbet_bul(yazdir=print):
@@ -915,6 +951,18 @@ def main(argv=None):
         e = gonderim_engeli(a)
         if a["gonder"] and e:
             print("Ama şu an gönderim olmaz:", e)
+    elif "--tablo" in argv:
+        from kurum import liste as KL, yakin
+        l = KL.oku()
+        print(yakin.mesaj(l) if l else "Liste yok.")
+    elif "--tablo-gonder" in argv:
+        tablo_adimi(zorla=True)
+    elif "--tablo-gonderim" in argv:
+        i = argv.index("--tablo-gonderim")
+        a = ayar_oku()
+        a["tablo"] = (argv[i + 1:i + 2] or [""])[0].lower() in ("ac", "aç", "acik", "on", "1")
+        ayar_yaz(a)
+        print("Akşam tablosu:", "AÇIK" if a["tablo"] else "kapalı")
     elif "--deneme-mesaji" in argv:
         a = dict(ayar_oku(), gonder=True)
         e = gonderim_engeli(a)
