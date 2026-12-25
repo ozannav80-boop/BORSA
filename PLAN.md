@@ -1730,6 +1730,18 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Sonuç T16 (22.12.2026): HİÇBİRİ TUTMADI** (RAPOR_47). UZAK DUR +0,11 / −1,07 / +0,14 puan; alım R +0,12 / −0,14 / +0,05, işlem 407 / 192 / 20. Kripto GÖZLEM kalır.
 
 
+59. **Erken uyarı: ana yön henüz yukarıyken bozulma (T17)** (ön kayıt 25.12.2026, sonuç görülmeden; `olcum/erken_uyari_testi.py` → RAPOR_50). Kullanıcı isteği: "geliştirilmesi gereken yerleri planla, bul ve düzelt".
+    Neden: Bitcoin 2026 sonbaharında kısa yön 22 Ekim'de (81.312) aşağı döndü, UZAK DUR 4 Aralık'ta (45.358) geldi; kıyaslanan başka bir göstergenin ATR iz çizgisi 5 Kasım'da dönmüştü. T10c kısa yönü BÜTÜN günlerde
+    sınadı; ana yön yukarıyken ayrıca hiç bakılmadı. Fikir tek bir Bitcoin örneğinden doğdu; o örnek kanıt sayılmaz ve bu ölçümde yoktur.
+    - **Evren ve ölçü T10c ile aynı:** BIST ayın likit 50'si, 5 günde bir, ertesi açılıştan 20. günün kapanışına, masraf sonrası, XU100'e göre fazla getiri. Yalnız ana yönün yukarı (1) olduğu günler alınır.
+    - **E1:** kısa yön aşağı (`teknik.yon`: fiyat 20 günlük, Kaufman ve 50 günlük ortalamanın altında). Kontrol: kısa yön aşağı değil.
+    - **E2:** ATR iz çizgisi (Supertrend; yaygın varsayılanı 10 gün ve 3 kat, başka değer denenmez) aşağıda. Kontrol: çizgi yukarıda.
+    - **Geçti denir ancak** üç dönemde de uyarı günü n ≥ 100, uyarı günlerinin fazla getirisi < 0 ve kontrolden en az 0,50 puan düşükse. Haftaya göre kümelenmiş %90 aralık yazılır; farkın aralığı sıfırı içeriyorsa "zayıf geçti" denir.
+    - **Tarif (şarta girmez):** uyarının ilk günlerinden kaçının ardından 60 günde ana yön aşağı döndü (kalanı boş alarm); dönenlerde kaç gün ve yüzde kaç daha yukarıda uyarmış oldu.
+    - **Geçerse:** yalnız BIST'te, ana yön yukarıyken "erken uyarı" cümlesi çıkar. Karar, etiket, plan, stop ve hedef DEĞİŞMEZ; UZAK DUR kuralı aynı kalır.
+    - **Geçmezse:** ekrana uyarı eklenmez; "sınandı, tutmadı" satırı güven tablosuna yazılır. ABD ve kriptoda kısa yön zaten tutmadı (T11, T16); sonuç ne olursa olsun oraya taşınmaz.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
