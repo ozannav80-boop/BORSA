@@ -1,6 +1,6 @@
 """GOREV_10 karnesi 5, 6, 9 ve DUZELTME C/F: bütün ekranlar aynı kararı ve fiyatı gösterir; veri hatası gizlenmez."""
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -8,6 +8,7 @@ import pytest
 
 import analiz_ekran as AE
 import analiz_motoru as AM
+from yardimci import sabit_ohlcv
 
 KOK = Path(__file__).resolve().parents[1]
 
@@ -19,6 +20,51 @@ def veri():
     if len(ev) < AM.GUC_MIN_HISSE or e is None:
         pytest.skip("önbellek yok")
     return ev, e
+
+
+# ---------------------------------------------------------------- sabit veri ve sabit saat: takvime, ağa ve makinedeki önbelleğe bağlı değil
+SABIT_AN = datetime(2026, 12, 11, 20, 0)                         # tests/veri/TUPRS_IS_20261211.csv'nin son günü, kapanıştan sonra
+
+
+@pytest.fixture(scope="module")
+def sabit_fiyatlar():
+    """TUPRS gerçek (depodaki kayıt); BIST 100 ve öteki hisseler aynı günlerde, tohumu sabit üretilmiş fiyatlar."""
+    t = pd.read_csv(KOK / "tests" / "veri" / "TUPRS_IS_20261211.csv", index_col=0, parse_dates=True)
+    out = {s: sabit_ohlcv(len(t), seed=i).set_axis(t.index) for i, s in enumerate(["XU100.IS", *AM.bist50()])}
+    return {**out, "TUPRS.IS": t}
+
+
+@pytest.fixture
+def sabit_ortam(sabit_fiyatlar, monkeypatch):
+    """Fiyatı depodan okutur, motorun saatini SABIT_AN'a alır. Güncellik denetimi açık kalır; dönen işlev saati değiştirir."""
+    import streamlit as st
+
+    import kurum.ekran as KE
+    import kurum.grafik as KG
+    import yatirim_paneli as P
+    from kurum import veri_motoru
+
+    def temizle():                                               # motorun önbellek anahtarında saat yok: saat değişince eski analiz dönmesin
+        st.cache_data.clear()
+        P._evren_onbellek.clear()
+        AM.evren_ayarla(None)
+
+    def saat(an):
+        temizle()
+        monkeypatch.setattr(veri_motoru, "simdi_tr", lambda: an)
+        monkeypatch.setattr(KG, "simdi_tr", lambda: an)
+    oku = lambda s, canli=True: sabit_fiyatlar[s].copy() if s in sabit_fiyatlar else None
+    monkeypatch.setattr(AM, "onbellek_yukle", oku)
+    monkeypatch.setattr(P, "ham_fiyat", oku)
+    monkeypatch.setattr(P, "benchmark_yukle", oku)
+    monkeypatch.setattr(P, "canli_gun", lambda s: None)
+    monkeypatch.setattr(P._ens, "beklenen_son_kapanis", lambda *a, **k: SABIT_AN.date())
+    monkeypatch.setattr(KE, "_saatlik", lambda s: None)
+    monkeypatch.setattr(KE, "_bilanco_gunu", lambda *a: None)
+    monkeypatch.setattr(KE, "_temettu_gunu", lambda *a: None)
+    saat(SABIT_AN)
+    yield saat
+    temizle()
 
 
 # ---------------------------------------------------------------- tek liste: Bugün, tarayıcı, Özet, Analiz
@@ -127,7 +173,7 @@ def _ekran(sembol, gorunum, kip):
 
 
 @pytest.fixture
-def ekran(veri):
+def ekran(sabit_ortam):
     import analiz_ekran as A_
     import motor_liste as ML
     import yatirim_paneli as P
@@ -150,12 +196,8 @@ def ekran(veri):
     P._ens.beklenen_son_kapanis, ML.oku, A_.celiski_kaydet = b, o, c
 
 
-def test_tek_motor_ve_tek_karar_gorunur(ekran, monkeypatch):
+def test_tek_motor_ve_tek_karar_gorunur(ekran):
     """23.12.2026 kullanıcı isteği: önceki motor ekrandan kalktı. Eski kayıtlı görünüm "Analiz" ise Özet açılır, sekmelerde Analiz yoktur."""
-    import kurum.ekran as KE
-    import yatirim_paneli as P
-    monkeypatch.setattr(P, "ham_fiyat", AM.onbellek_yukle)
-    monkeypatch.setattr(KE, "_saatlik", lambda s: None)
     for g in ("Özet", "Analiz", "Olasılık", "TRADER"):                             # kaldırılan sekmede kalmış oturum Özet'i açar
         at, m = ekran(gorunum=g)
         assert "Ne olursa ne yaparım?" in m and "Kısa plan" in m and "Flaş haberler" in m
@@ -175,13 +217,23 @@ def test_bayat_veride_karar_uretilmez(veri):
     assert a["karar"]["etiket"] == "VERİ YETERSİZ" and "güncel değil" in a["karar"]["neden"] and kutu.satirlar(a) == []
 
 
-def test_pdf_yeni_motoru_yazar(ekran, monkeypatch):
-    import kurum.ekran as KE
+def test_eski_fiyat_ekranda_ve_pdfte_reddedilir(ekran, sabit_ortam):
+    """Aynı sabit veri, saat 14 gün ileri: ekran da PDF de karar ve plan yazmaz, nedenini söyler. 10 gün sınırdır: karar çıkar ama uyarı yazar."""
     import yatirim_paneli as P
-    monkeypatch.setattr(P, "ham_fiyat", AM.onbellek_yukle)
-    monkeypatch.setattr(P, "canli_gun", lambda s: None)
-    monkeypatch.setattr(KE, "_saatlik", lambda s: None)
-    monkeypatch.setattr(P, "benchmark_yukle", AM.onbellek_yukle)
+    neden = "Son veri 11.12.2026 tarihli: güncel değil."
+    sabit_ortam(SABIT_AN + timedelta(days=14))
+    assert P.kurum_teknik("TUPRS.IS", "hisse", ciz=False) == dict(kisa=[f"Analiz yapılamadı: {neden}"], ayrinti=[])
+    _, m = ekran()
+    assert "Analiz yapılamadı" in m and neden in m and "Kısa plan" not in m and "Ne olursa ne yaparım?" not in m
+    sabit_ortam(SABIT_AN + timedelta(days=10))
+    a = P.kurum_nesne("TUPRS.IS", "hisse")
+    assert a["gecerli"] and neden in a["veri"]["notlar"]
+    sabit_ortam(SABIT_AN + timedelta(days=11))
+    assert P.kurum_nesne("TUPRS.IS", "hisse")["karar"]["etiket"] == "VERİ YETERSİZ"
+
+
+def test_pdf_yeni_motoru_yazar(sabit_ortam):
+    import yatirim_paneli as P
     t = P.kurum_teknik("TUPRS.IS", "hisse", ciz=False)
     assert t["kisa"][0].startswith("Karar: ") and any(m.startswith("Destek: ") for m in t["kisa"]) and "Yatırım tavsiyesi değildir" in t["kisa"][-1]
     assert len(t["ayrinti"]) > 10 and not any("**" in m for m in t["kisa"])
