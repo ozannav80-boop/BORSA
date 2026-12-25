@@ -598,3 +598,8 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **`kurum/yakin.py` (yeni):** tablo ve Telegram mesajı aynı satırları okur. Planlar Teknik'in planlarıdır; UZAK DUR ve uzak plan giremez. `kurum_liste.json`'a `planlar` alanı eklendi, herkese açık denetim adet/para gibi alanı geçirmez.
 - **Telegram:** `bildirim.tablo_adimi` akşam görevinden sonra günde bir mesaj yollar (`--tablo`, `--tablo-gonder`, `--tablo-gonderim ac|kapat`). Önceki motorun olay bildirimleri ayrı anahtarda ve KAPALI. **Gönderim henüz başlamadı: `telegram_anahtar.txt` yok, kullanıcı oluşturacak.**
 - Testler `tests/test_yakin.py`; tam paket 1.153 geçti, 14 atlandı. Kullanıcı onayıyla `main`'e gönderildi. Yatırım tavsiyesi değildir.
+
+## 25.12.2026 · İki test takvimden ve makinedeki fiyattan bağımsız oldu
+- **Neden kalıyordu:** `test_tek_motor_ve_tek_karar_gorunur` ve `test_pdf_yeni_motoru_yazar` fiyatı `olcum/onbellek_canli/`den, saati bilgisayardan alıyordu. Fiyat 10 günden eskiyse motor doğru davranıp "güncel değil" diyor, testler kalıyordu. Önbelleği hiç olmayan temiz kopyada ise atlanıyorlardı.
+- **Çözüm (yalnız `tests/test_ekranlar_ayni.py`):** `sabit_ortam` fiyatı depodaki `tests/veri/TUPRS_IS_20261211.csv`'den okur (endeks ve öteki hisseler sabit tohumla üretilir), motorun saatini 11.12.2026 20.00'ye alır. Uygulama kodu ve güncellik denetimi değişmedi.
+- **Yeni test:** `test_eski_fiyat_ekranda_ve_pdfte_reddedilir`: 14 gün eski fiyatta ekran ve PDF karar yazmaz; 10. gün uyarı, 11. gün "VERİ YETERSİZ".
