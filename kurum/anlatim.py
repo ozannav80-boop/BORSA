@@ -53,7 +53,7 @@ def _guc(a: dict) -> str:
     al, sat = mo > .25, mo < -.25
     hk, art = a["anlam"]["hacim_kat"], a["x"]["Close"].iloc[-1] > a["x"]["Close"].iloc[-2]
     yeni = bool(hk and art and al and hc is not None and -.25 <= hc <= .25 and a["momentum"]["rsi"] >= 50)      # hacim desteği yalnız son günde görünüyor
-    hiz = {"hızlanıyor": "artıyor", "yavaşlıyor": "azalıyor"}.get(a["momentum"]["degisim"], "dengede")
+    hiz = {"hızlanıyor": "artıyor", "yavaşlıyor": "azalıyor", "hızlanıyordu ama son gün hız kesti": "artıyordu ama son gün zayıfladı", "yavaşlıyordu ama son gün yeniden hızlandı": "azalıyordu ama son gün yeniden arttı"}.get(a["momentum"]["degisim"], "dengede")
     if hc is None:
         r_ = a["momentum"]["rsi"]
         m = ("Satışın hızı kesiliyor ama alıcı üstünlüğü henüz almadı" if al and r_ < 50 else "Yükselişin hızı kesiliyor ama satıcı da üstün değil" if sat and r_ > 50
@@ -89,7 +89,7 @@ def _yer(a: dict) -> str:
     ad = "dirence" if b["yon"] > 0 else "desteğe"
     ger = yorum.gecmis(b)
     son = ("burayı kapanışla geçmeden acele etmem" if b["yon"] > 0 else "tutunursa alıcı burayı savunuyor derim") if b["tepki"] else ("bu yüzden tek başına bir engel sayılmaz" if b["yon"] > 0 else "bu yüzden buraya tek başına güvenmem")
-    return f"{iki}{'Direnç' if b['yon'] > 0 else 'Destek'} {ger}; {son}." if iki else f"Şu an {bolge(b)} aralığındaki {ad} çok yakın: {ger}; {son}."
+    return f"{iki}{'Direnç' if b['yon'] > 0 else 'Destek'} {ger}; {son}." if iki else f"Şu an {bolge(b)} {'seviyesindeki' if b['alt'] == b['ust'] else 'aralığındaki'} {ad} çok yakın: {ger}; {son}."
 
 
 def _senaryo(a: dict) -> list[str]:
@@ -122,14 +122,14 @@ def _senaryo(a: dict) -> list[str]:
         elif yk["tur"] == "cekilme" and yk["dar"]:
             out.append(f"{f(yk['tetik'])} civarı alıcı bulabilecek bir yer ama hemen üstünde {f(yk['hedef'][0])} direnci var; " + (f"orası aşılmadan kazanç yeri dar, asıl yol {f(yk['hedef'][1])} yönünde açılır" if len(yk["hedef"]) > 1 else "kazanç yeri dar") + f". Stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter.")
         elif yk["tur"] == "cekilme":
-            out.append(f"Peşinden koşmam; {f(yk['tetik'])} civarına gelip orada alıcı bulursa ilk bakacağım yer {f(yk['hedef'][0])}, stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter." + (" İlk satışta kazanç yeri dar, asıl iş ikinci hedefe kalıyor." if a["anlam"]["alim"] and a["anlam"]["alim"]["ilk_dar"] else ""))
+            out.append((f"Fiyat beklediğim yerde ({f(yk['tetik'])}); gün içinde buraya değip yükselerek üstünde kapanırsa" if (a["senaryo"]["cekilme"] or {}).get("orada") else f"Peşinden koşmam; {f(yk['tetik'])} civarına gelip orada alıcı bulursa") + f" ilk bakacağım yer {f(yk['hedef'][0])}, stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter." + (" İlk satışta kazanç yeri dar, asıl iş ikinci hedefe kalıyor." if a["anlam"]["alim"] and a["anlam"]["alim"]["ilk_dar"] else ""))
         else:
             out.append(f"Kuralın alım yeri çalıştı: ilk bakılacak yer {f(yk['hedef'][0])}" + (f" (önce {direncler(yol)} geçilmeli)" if yol else "") + f", stop {f(yk['iptal'])}: fiyat oraya değerse bu fikir biter.")
     if son_ and out:
         out[-1] += son_
     yp = a["anlam"]["izle"]
     if yp:
-        out.append((f"Yakındaki {f(yp['tetik'])} desteğinde alıcı göründü:" if yp["son_calisti"] else f"Geri çekilirse {f(yp['tetik'])} civarında alıcı çıkar mı diye izlerim:") + f" satış yerleri {f(yp['h1'])} ve {f(yp['h2'])}, stop {f(yp['stop'])} (sınavı geçmedi, yalnız gözlem).")
+        out.append((f"Yakındaki {f(yp['tetik'])} desteğinde alıcı göründü:" if yp["son_calisti"] else f"Fiyat zaten {f(yp['tetik'])} civarında; burada alıcı çıkar mı diye izlerim:" if yp["orada"] else f"Geri çekilirse {f(yp['tetik'])} civarında alıcı çıkar mı diye izlerim:") + f" satış yerleri {f(yp['h1'])} ve {f(yp['h2'])}, stop {f(yp['stop'])} (sınavı geçmedi, yalnız gözlem).")
     tb = a.get("yeni_taban")
     if tb:
         out.append(f"Son günlerde dipler {bolge(tb)} arasında tutunuyor; yeni bir taban olabilir ama henüz onaylanmadı.")

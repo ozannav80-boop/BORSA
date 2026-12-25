@@ -25,7 +25,7 @@ def _sart(p: dict) -> str:
         return f"şart son kapanışta geldi; giriş ertesi açılış, {f(p['giris_ust'])} üstünde açılırsa girilmez"
     if p["kod"] == "yukari":
         return f"{f(p['tetik'])} üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim; giriş ertesi açılış, {f(p['giris_ust'])} üstünde açılırsa girilmez"
-    return f"{f(p['tetik'])} civarına inip o gün yükselerek ve bu fiyatın üstünde kapanış; giriş ertesi açılış, {f(p['giris_ust'])} üstünde açılırsa girilmez"
+    return (f"fiyat zaten {f(p['tetik'])} civarında: gün içinde buraya değip" if p["orada"] else f"{f(p['tetik'])} civarına inip") + f" o gün yükselerek ve bu fiyatın üstünde kapanış; giriş ertesi açılış, {f(p['giris_ust'])} üstünde açılırsa girilmez"
 
 
 def _bilanco(tarih: date | None, bugun: date) -> str:
@@ -83,4 +83,4 @@ def adimlar(a: dict, bilanco: date | None = None, bugun: date | None = None, bil
             ("Stop (fiyat değince çık, kapanışı bekleme)", [f"{ad(p)} {f(p['stop'])}.{kayip(p)}{ic(p)}" for p in pl] + ["Fiyat stopun altında açılırsa kayıp bundan büyük olur."]),
             ("Satış", [f"{ad(p)} yarısı {f(p['h1'])}, kalanı {f(p['h2'])} (1 lira riske {s(p['ro'])} lira kazanç yeri)." + (f" İlk satış yeri girişe yakın, orada 1 lira riske yalnız {s(max(p['ro1'], 0))} lira var; asıl kazanç ikinci satışa bağlı." if p["ilk_dar"] else "") + hesap(p) for p in pl]
              + ["İlk yarı satılınca kalanın stopu yerinde kalır; sınanan kural budur. Stopu yukarı çekmek sınanmadı."]),
-            ("Süre", [f"En çok {SURE} işlem günü. Stop ya da satış fiyatı görülmediyse elinde kalanı {SURE}. günün kapanışında sat."])] + bl
+            ("Süre", ["Şart gelene kadar bağlayıcı bir plan yoktur: seviyeler her akşam yeniden hesaplanır, dünkü değil o günkü planı izle.", f"Şart gelip alındıysa en çok {SURE} işlem günü. Stop ya da satış fiyatı görülmediyse elinde kalanı {SURE}. günün kapanışında sat."])] + bl

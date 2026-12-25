@@ -123,7 +123,7 @@ def _oz(durum="kirmizi", veri_gunu="2026-12-16", uygun=0):
 
 def test_kirmizi_piyasa_uygun_yok():
     g = BG.gorunum(_oz("kirmizi"), datetime(2026, 12, 16, 21, 0), _durum("2026-12-16 19:00"))
-    assert g["cumle"] == "Piyasa kırmızı, yeni kısa vade alımı için uygun değil."
+    assert g["cumle"] == "Piyasa kırmızı: borsanın geneli zayıf."
     assert g["uygun_yok"] == "Bugün uygun hisse yok, beklemek de bir karardır."
     assert g["renk"] == "red" and not g["eski"] and "13.209" in g["anlam"]
     assert g["sayim"] == "50 hisseden hiçbiri uygun değil, 7'si beklemede."
@@ -275,7 +275,7 @@ def _calis(oz, durum, an="2026-12-16 21:00", kayit=KAYIT):
 
 def test_ekran_kirmizi_uygun_yok(_geri_al):
     at, m = _calis(_oz("kirmizi"), _durum("2026-12-16 19:00"))
-    assert "Piyasa kırmızı, yeni kısa vade alımı için uygun değil." in m
+    assert "Piyasa kırmızı: borsanın geneli zayıf." in m
     assert "BIST 50 Teknik kararları" in m and "BIST 50 taraması" not in m and "Eski tarama" not in m and "tarama hiçbir" not in m and "borsanın geneli zayıf" in m
     assert "Testi geçti ama sonucu yıllara göre değişiyor." in m
     assert "değişebilir, şimdi işlem yapma" in m                         # önizleme (kesin değil)

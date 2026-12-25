@@ -17,6 +17,8 @@
   {"ad": "Haberler", "ara": ["Flaş haberler"]}
  ],
  "kaldirilan_not": "23.12.2026, kullanıcı isteği ('eski motor ... sil onun kısımlarını, sadece yeni motor kalsın'): önceki motorun ekran parçaları. Kodu ve defterleri duruyor; akşam canlı kaydı kullanıyor.",
+ "araclar_tek_motor": "24.12.2026, kullanıcı isteği (yalnız yeni motor kalsın; kökten çöz): VİOP'taki önceki motorun açığa satış planı, Risk'teki eski kısa vade planı ve Tarayıcı'daki eski 1-5 günlük tarama ekrandan kalktı; üçü de Teknik'i okur. Geri eklenmez, dosyaları akşam defterleri için durur.",
+ "kaldirilan_sekmeler": "24.12.2026, kullanıcı onayı ('İkisini de kaldır'): Olasılık ve TRADER sekmeleri. Kodu, sınavları ve akşam kayıtları duruyor. TRADER içindeki analist çağrıları ve işlem formları Araçlar > Analist karnesi içinde.",
  "kaldirilan": [
   {"ad": "İlk bakış: iki karar", "ara": ["HİSSE", "GİRİŞ"]},
   {"ad": "Fiyat merdiveni", "ara": ["FİYAT MERDİVENİ"]},

@@ -89,7 +89,11 @@ def test_momentum_sozu_yone_uyar(x):
         m = gucler.momentum(d)
         h = G.macd(c)[2]
         if abs(m["oy"]) > .25:
-            assert (m["degisim"] == "hızlanıyor") == ((h.iloc[-1] - h.iloc[-4]) * m["oy"] > 0)
+            assert m["degisim"].startswith("hızlanıyor") == ((h.iloc[-1] - h.iloc[-4]) * m["oy"] > 0)
+            h1, h3 = h.iloc[-1] - h.iloc[-2], h.iloc[-1] - h.iloc[-4]
+            g, at = (c.iloc[-1] - c.iloc[-2]) * np.sign(m["oy"]), G.gercek_aralik(d).ewm(alpha=1 / 14, adjust=False).mean().iloc[-1]
+            fiyat = g <= -.5 * at if h3 * m["oy"] > 0 else g >= .5 * at                       # MACD geç döner; fiyatın sert ters günü de sayılır (BARMA)
+            assert ("son gün" in m["degisim"]) == bool(h1 * h3 < 0 and abs(h1) >= .5 * abs(h3) or fiyat)      # ECILC 24.12.2026: %10 yükseldiği gün "satıcı hızlanıyor" yazıyordu
         else:
             assert m["degisim"].endswith("eğiliyor")
 

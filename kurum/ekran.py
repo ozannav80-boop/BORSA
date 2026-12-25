@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from kurum import pazar
-from kurum import anlatim, anlik, canli as CN, grafik, islem_plani, kilit, kiyas, kutu, motor, olasilik, saglama, sorular, temel, temel_yorum, uzun, yorum
+from kurum import anlatim, anlik, canli as CN, grafik, islem_plani, kilit, kiyas, kutu, motor, olasilik, plan_denetim, saglama, sorular, temel, temel_yorum, uzun, yorum
 from kurum.bicim import adet, bolge, f, oran, s, y
 
 RENK = {"AL": "green", "BEKLE": "orange", "UZAK DUR": "red", "GÖZLEM": "blue", "VERİ YETERSİZ": "gray"}
@@ -75,12 +75,36 @@ def _bilanco_gunu(sembol: str, bugun: str) -> date | None:
         return None
 
 
+@st.cache_data(ttl=43200, show_spinner=False)
+def _temettu_gunu(sembol: str, bugun: str) -> date | None:
+    """Kaynakta yazan sıradaki temettü (hak kullanım) günü. Yahoo BIST'te çoğu zaman yalnız geçmiş günü verir; o zaman None."""
+    try:
+        import yfinance as yf
+        t = (yf.Ticker(sembol).calendar or {}).get("Ex-Dividend Date")
+        return t if t and str(t) >= bugun else None
+    except Exception:
+        return None
+
+
+def _plan_kontrolu(a: dict, sembol: str, bilanco: date | None, bugun: date, hisse: bool) -> None:
+    """Her planın işlem öncesi kontrolü: zayıf yanları sayıyla. Karar ya da puan üretmez."""
+    for p in a["anlam"]["planlar"]:
+        l = plan_denetim.denetle(a, p, bilanco, _temettu_gunu(sembol, str(bugun)) if hisse else None, bugun)
+        n = plan_denetim.dikkat_sayisi(l)
+        with st.expander(f"{p['ad']} planının kontrolü: {n} zayıf yan" if n else f"{p['ad']} planının kontrolü", icon=":material/checklist:"):
+            for iyi, m in sorted(l, key=lambda q: q[0]):
+                st.markdown(f"{':material/check:' if iyi else ':orange[:material/warning:]'} {m}".replace("$", "\\$"))
+            st.caption("Bu liste planın kazandıracağını göstermez; benzer bir liste geçmiş sınavı geçemedi (RAPOR_37). Zayıf yanları görmek içindir.")
+
+
 def _islem_plani(a: dict, sembol: str) -> None:
     hisse, bugun = a["pazar"] in ("bist", "abd"), date.today()
     with st.container(border=True):
         st.markdown("##### İşlem planı :blue-badge[gözlem, al sinyali değil]")
-        for n, (bas, satir) in enumerate(islem_plani.adimlar(a, _bilanco_gunu(sembol, str(bugun)) if hisse else None, bugun, hisse), 1):
+        bl = _bilanco_gunu(sembol, str(bugun)) if hisse else None
+        for n, (bas, satir) in enumerate(islem_plani.adimlar(a, bl, bugun, hisse), 1):
             st.markdown(f"**{n}. {bas}**\n" + "\n".join(f"- {m}" for m in satir).replace("$", "\\$"))
+        _plan_kontrolu(a, sembol, bl, bugun, hisse)
         dk = islem_plani.dikkat(a)
         if dk:
             st.markdown("**Dikkat fiyatları ne demek?**")
@@ -176,14 +200,21 @@ def _yorum_sinavi() -> None:
     st.caption("Fark daha çok 'satıcıdan yana' denen hisselerin geride kalmasından geliyor; 'alıcıdan yana' denenler endeksi belirgin geçmedi. Yani yorum en çok **neden uzak durulacağını** iyi söylüyor. Ayrıntı: olcum/RAPOR_42_YORUM_SINAVI.md")
 
 
+def nesne(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, sektor: tuple | None = None) -> dict:
+    """Sayfadaki Teknik analizin nesnesi (aynı önbellek, aynı sermaye): Araçlar karar ve planı buradan okur."""
+    return _analiz(sembol, f"{ham.index[-1]:%Y-%m-%d}|{float(ham['Close'].iloc[-1]):.4f}|{endeks is not None}", float(st.session_state.get(f"kurum_sermaye_{sembol}", 100_000)), ham, endeks, evren or {}, sektor)
+
+
 def pdf_metni(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, sektor: tuple | None = None) -> dict:
     """PDF raporunun teknik bölümü: ekrandaki analizin aynısı, düz metin. {kisa: [...], ayrinti: [(başlık, metin)]}"""
-    a = _analiz(sembol, f"{ham.index[-1]:%Y-%m-%d}|{float(ham['Close'].iloc[-1]):.4f}|{endeks is not None}", float(st.session_state.get(f"kurum_sermaye_{sembol}", 100_000)), ham, endeks, evren or {}, sektor)
+    a = nesne(sembol, ham, endeks, evren, sektor)
     pazar.ayarla(a)
     if not a["gecerli"]:
         return dict(kisa=[f"Analiz yapılamadı: {a['karar']['neden']}"], ayrinti=[])
     ks = [f"Karar: {a['karar']['etiket']}, {a['karar']['neden']}. {a['tarih']:%d.%m.%Y} kapanışı, {f(a['fiyat'])}.", yorum.kisa(a), *kutu.satirlar(a), ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE]
-    return dict(kisa=[m.replace("**", "") for m in ks if m], ayrinti=[(q["baslik"], q["metin"]) for q in yorum.ayrinti(a)])
+    x = a["x"]
+    return dict(seri=x, planlar=a["anlam"]["planlar"], destek=[(b["ust"],) for b in a["seviyeler"]["destek"]], direnc=[(b["alt"],) for b in a["seviyeler"]["direnc"]],
+                kisa=[m.replace("**", "") for m in ks if m], ayrinti=[(q["baslik"], q["metin"]) for q in yorum.ayrinti(a)])
 
 
 def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None, canli=None, seans: bool = False, sektor: tuple | None = None, ilk5: dict | None = None) -> None:

@@ -540,3 +540,44 @@ Kullanıcı sıfırdan, tek kararlı teknik + temel motor istedi. Kod `kurum/`, 
 - Sınama: 434 döviz/endeks kutusu ayrı kodla (tek fark eşit puanlı bölge), 574 geçmiş analizde tutmayan cümle yok; gün içi satırı 204 varlıkta 8.493 canlı fiyatla; bütün sekmeler 7 varlıkta gerçek ekranda.
 - Açık konu (kullanıcı kararı): Olasılık ve TRADER sekmeleri kendi stopunu yazıyor (THYAO 305,00; Teknik 325,50).
 - Test: `tests/test_kurum_doviz.py`.
+
+## 24.12.2026 · Olasılık ve TRADER sekmeleri kaldırıldı (kullanıcı onayı: "İkisini de kaldır")
+- Hisse sayfasında üç sekme var: Özet + Teknik, Temel, Araçlar. Eski oturumda Olasılık ya da TRADER seçili kalmışsa Özet açılır. `olasilik_ekran.py`, `trader_ekran.trader_ekrani`, `trader_kurulum.py`, sınavları ve akşam kayıtları duruyor; geri eklenmez.
+- TRADER'ın içindeki kişisel formlar (analist çağrıları, gerçek işlemler, varsa sanal işlemler) Araçlar > Analist karnesi'nde (`trader_ekran.kayit_ekrani`); alım ya da stop önermez. "O gün uygulama ne diyordu" kıyası önceki motordan yeni motora geçti (`kurum/kiyas.analist_cagrisi`).
+- Açık konu (kullanıcı kararı): Araçlar > Risk'teki "kısa vade planını doldur", Araçlar > VİOP planı ve Araçlar > Tarayıcı'nın eski taraması hâlâ önceki motorun planını yazıyor. 10-11.12 önbelleğinde Risk düğmesi 47 hissenin 15'inde alım planı dolduruyor; bunların 10'unda Teknik UZAK DUR diyor.
+- Test: `tests/test_kayit_ekrani.py`, `test_ekranlar_ayni.py`.
+
+
+## 24.12.2026 · BIST 50 baştan sona denetim (kullanıcı isteği)
+50 hisse 24.12 kapanışıyla okundu: 40 UZAK DUR, 10 BEKLE, şartı oluşan alım yok. Yorumların tamamı gözle okundu, 50 grafik çizildi. Bulunan ve kökten düzelen altı hata (hepsi söz ya da gösterim; 650 geçmiş analizde karar, plan ve seviye farkı 0):
+1. **Momentum (`gucler.py`):** yön yalnız üç günlük değişime bakıyordu. ECILC %10 yükseldiği gün "satıcı hızlanıyor" yazıyordu. Son gün yönü belirgin tersine döndüyse artık "artıyordu ama son gün zayıfladı" denir.
+2. **"Dibinde / çok yakın" (`anlam.py`, `_dibinde`):** yalnız ATR'ye bakıyordu; ASTOR'da %5 uzaktaki direnç "dibinde" sayılıyordu. Artık fiyatın %3'üyle de sınırlı.
+3. **Dar alan (`anlam.py`, `_dar_cikis`):** GLRMK alanın tepesini aşmışken "sıkışıyor" yazıyordu; artık "dar alanının üstünde kapattı".
+4. **"Civarına inip" (`anlam.py`, `ORADA`):** TOASO zaten 290,75'teyken "290,75 civarına inip" yazıyordu; artık "fiyat zaten burada".
+5. **Tek fiyat:** "407,25 aralığındaki" yerine "seviyesindeki".
+6. **Direnç = fiyat (`seviye.py`):** fiyata kuruş altı farkla yapışık çizgi yuvarlanınca aynı yer hem destek hem direnç oluyordu (HEKTS 06.01.2026: 3,19). Fiyatın kendisi artık direnç sayılmaz.
+Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `test_kurum_matematik.py`'de.
+**Kontroller:** kapanışlar 43 hissede İş Yatırım'la, 7'sinde saatlik veriyle uyumlu; kutu ve seviyeler ayrı yazılmış hesapla 50/50 aynı; canlı defterin 150 satırı yeniden üretilince birebir aynı; 50 hissenin Özet ve Temel ekranı gerçek uygulamada hatasız; 2.000 geçmiş analizde sorun 0.
+**Canlı kaydın ilk iki günü motorun lehine değil:** 22.12'den 24.12'ye UZAK DUR %+2,4, BEKLE %+0,3, BIST 100 %+1,5. İki gün hüküm vermez, saklanmaz.
+
+## 24.12.2026 · Araçlar tek motora bağlandı, bilanço hesabı kökten düzeldi (kullanıcı isteği: "kökten çöz, biraz daha tara")
+**Araçlar artık Teknik'i okur (`kurum_nesne`, `_teknik_karari`), kendi planını kurmaz:**
+- **VİOP:** önceki motorun açığa satış planı kalktı (THYAO'da Teknik alım yeri beklerken 352,50'den SHORT yazıyordu). Karar ve plan Teknik'ten; UZAK DUR'da sözleşme hesabı yok. Teminat, kaldıraç, koruma hesabı duruyor.
+- **Risk:** düğme Teknik'in planını doldurur; UZAK DUR'da plan yok.
+- **Tarayıcı:** eski 1-5 günlük tarama kalktı; düğme aynı 50 hisseyi yeni motorla yeniden okur (`kurum.liste.hesapla`, dosyaya yazmaz). `tarayici.py` akşam defteri için duruyor.
+- **Teknik göstergeler:** destek/direnç tablosu ve grafikteki çizgiler Teknik'ten. **Canlı karne:** Teknik motorunun karnesi eklendi (yoktu); bozuk Türkçe küçük harfler düzeldi.
+**Bilanço (Temel ekranı ve "Teknik ve temel" aracı):**
+- **FAVÖK kaynağı yanlıştı.** Yahoo'nun hazır `ebitda` alanı BIST'te 29 hissede tablolardan ciddi sapıyordu (TCELL marjı %17, şirketin açıkladığı 2024: %41,9). Artık faaliyet kârı + amortisman, tablolardan (`temel_veri.favok_hesapla`). Şirketlerin açıkladığıyla sağlama: TCELL 42,4/41,9 · BIMAS 6,2/6,0 · PGSUS 23,7/24,1. ABD'de sonuç Yahoo ile aynı. Borç, nakit ve firma değeri de tablodan. Eski değerler `_ozet` ekiyle duruyor. Mali sağlık notu değişen: BIMAS, EKGYO, MAVI, SISE, ULKER.
+- **Para birimi:** THYAO, ENKAI (dolar) ve TAVHL (avro) tabloları TL fiyatla kıyaslanıyordu ("nakit akışı değeri 3,55 TL, %-99"). Araçta da artık hesaplanmıyor, nedeni yazılıyor (`hisse_analiz.para_uyusmaz`); rakiplerde de aynı.
+- **Net borç/FAVÖK** yazılan borçla aynı tanımdan (THYAO 0,1x yazıyordu, doğrusu 3,4x).
+**Geniş taramada (561 varlık, iki turda 4.472 analiz) bulunup düzelen metinler:** MACD geç döndüğü için %4 yükselen günde "satıcı artıyor" (BARMA; artık fiyatın sert ters günü de sayılır); aynı fiyattan başlayan iki direnç "asıl/ara" diye ayrılıyordu (GSRAY); yeni zirvenin altındaki yer "zayıf destek" yazıyordu (TOASO 30.01.2026; artık "yeni zirve, henüz sınanmadı").
+**Kontroller:** karar, plan ve seviye 650 geçmiş BIST analizinde değişmedi; kutu fiyatları 1.103 analizde ayrı hesapla kıyaslandı: ayrışan RAYSG ve VERTU'da iki bölgenin puanı tam eşit, PAPIL'de fiyatın kendisi direnç sayılmadığı için, fiyat hatası yok. Testler `tests/test_araclar_tek_motor.py`, `test_anlam.py`.
+**Önceki notun düzeltmesi:** "yılın zirvesi destek yazılabilir" kusuru da burada kapandı. Yatırım tavsiyesi değildir.
+
+## 24.12.2026 gece · Kurum kıyası, plan kontrolü, eski motorun son kalıntıları (kullanıcı isteği)
+- **Kurum kıyası (RAPOR_48):** Fiba ile kapanış 60/60, 5–100 günlük ortalamalar aynı. 200 günlükte kurum temettüyü düşüyor; iki hesap ayrı yön gösterirse ekranda yazıyor (bugün ALARK).
+- **`kurum/plan_denetim.py` (yeni):** her planın zayıf yanları sayıyla: yoldaki ilk engele göre oran, dar stop, gereken hacim, adet/günlük işlem, kötü gün kaybı, bilanço ve temettü günü. Karar, puan, fiyat üretmez. Kısa plan kutusu da "yolda önce X direnci var" der.
+- **Eski motor:** kapsanan varlıklarda artık arka planda da hesaplanmıyor (`mk`, `karar_verisi`); `tahmin_defteri.csv`'ye ekrandan satır yazılmıyor, akşam görevi kendi defterlerini sürdürüyor. PDF'in grafiği ve çizgileri Teknik'ten. Canlı karnede önceki motorların kayıtları kapalı bölümde. Bugün sayfasının üst cümlesi eski taramanın hükmü yerine borsanın durumunu yazıyor.
+- **Arama:** tür Kripto'dayken XOM, JPM, THYAO yazınca aynı kısaltmalı küçük coin açılıyordu; bilinen hisse artık hisse açar.
+- **Kontroller:** 1.131 test geçti, 14 atlandı; 50 hissenin ekranı, 6 başka varlık, PDF, telefon görünümü ve akşam kaydının provası hatasız. Karar, plan, seviye 650 geçmiş analizde aynı.
+- 24.12'deki bütün işler 25.12.2026'da kullanıcı onayıyla `main` dalına gönderildi. Yatırım tavsiyesi değildir.

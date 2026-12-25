@@ -23,8 +23,8 @@ def satir(a: dict) -> dict:
                 hedef=b["hedef"][0] if b and b["hedef"] else None, iptal=b and b["iptal"], uygun=bool(b and b["uygun"]), ara=bool(b and b["ara"]), dar=bool(b and b["dar"]))
 
 
-def yaz(analizler: list[dict], dosya: Path = DOSYA) -> dict:
-    """Boş liste dünkü dosyayı ezmez."""
+def derle(analizler: list[dict]) -> dict:
+    """Listeyi kurar, dosyaya yazmaz. Geçerli analiz yoksa boş sözlük."""
     k = [satir(a) for a in analizler if a["gecerli"]]
     if not k:
         return {}
@@ -34,7 +34,14 @@ def yaz(analizler: list[dict], dosya: Path = DOSYA) -> dict:
         d["denetim"] = denetim.tara(analizler)
     except Exception as h:
         d["denetim"] = dict(hata=type(h).__name__)
-    Path(dosya).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    return d
+
+
+def yaz(analizler: list[dict], dosya: Path = DOSYA) -> dict:
+    """Boş liste dünkü dosyayı ezmez."""
+    d = derle(analizler)
+    if d:
+        Path(dosya).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
     return d
 
 
@@ -91,8 +98,8 @@ def metin(z: dict) -> str:
     return m
 
 
-def olustur() -> dict:
-    """Güncel veriyi indirip listeyi yazar (deftere dokunmaz)."""
+def hesapla(kur=derle) -> dict:
+    """Güncel veriyi indirip listeyi kurar; dosyaya ve deftere yazmaz (Araçlar > Tarayıcı düğmesi)."""
     from concurrent.futures import ThreadPoolExecutor
 
     import yfinance as yf
@@ -108,7 +115,12 @@ def olustur() -> dict:
     e = v.pop("XU100.IS")
     dz = {s: canli.duzeltilmis(h) for s, h in v.items()}
     guc, gen = canli.guc_puanlari(dz, e), canli.genislik(dz)
-    return yaz([motor.analiz(h, e, None, {"guc": guc.get(s)}, s, genislik=gen) for s, h in v.items()])
+    return kur([motor.analiz(h, e, None, {"guc": guc.get(s)}, s, genislik=gen) for s, h in v.items()])
+
+
+def olustur() -> dict:
+    """Güncel veriyi indirip listeyi dosyaya yazar (deftere dokunmaz)."""
+    return hesapla(yaz)
 
 
 if __name__ == "__main__":

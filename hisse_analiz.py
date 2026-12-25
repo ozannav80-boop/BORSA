@@ -106,15 +106,40 @@ def teknik(hist):
     }
 
 
+def para_uyusmaz(info):
+    """Şirket tablolarını fiyattan başka parayla mı yayımlıyor? Öyleyse o para birimi, değilse None. (THYAO: fiyat TL, tablo USD. 24.12.2026'da nakit akışı değeri 3,55 TL
+    ve "fiyata göre %-99" yazıyordu.)"""
+    p, t = (info or {}).get("currency"), (info or {}).get("financialCurrency")
+    return t if p and t and p.upper() != t.upper() else None
+
+
+def para_notu(info):
+    t = para_uyusmaz(info)
+    return (f"Şirket tablolarını {t} ile yayımlıyor, fiyat ise {info['currency']}. Kaynak bu ikisini çevirmediği için fiyatı bilançoyla kıyaslayan ölçüler "
+            "(FD/FAVÖK, PD/DD, nakit akışı değeri, rakip çarpanları) hesaplanmadı.") if t else None
+
+
+def favok(fin, n):
+    """FAVÖK = faaliyet kârı + amortisman. Kaynağın hazır 'EBITDA' satırı enflasyon düzeltmesi kazancını (TMS 29) da içerir; iki kalemden biri yoksa ona dönülür (kurum/temel_veri.favok_hesapla ile aynı tanım)."""
+    f_, a = val(fin, ["Operating Income"], n), val(fin, ["Reconciled Depreciation"], n)
+    return f_ + a if ok(f_) and ok(a) else val(fin, ["EBITDA", "Normalized EBITDA"], n)
+
+
+def duzgun_bilgi(info, m):
+    """Yahoo özetinin BIST'te yanlış çıkan FAVÖK alanları yerine tablodan kurulanlar; rakip karşılaştırması bunu okur."""
+    return {**(info or {}), "ebitda": m.get("favok"), "enterpriseToEbitda": m.get("ev_ebitda"), **({"priceToBook": None} if para_uyusmaz(info) else {})} if m else dict(info or {})
+
+
 def temel(v):
     fin, bs, cf, info = v["fin"], v["bs"], v["cf"], v["info"]
+    ayri = para_uyusmaz(info)
     m = {}
     rev0 = val(fin, ["Total Revenue", "Operating Revenue"], 0)
     rev1 = val(fin, ["Total Revenue", "Operating Revenue"], 1)
     gp0, gp1 = val(fin, ["Gross Profit"], 0), val(fin, ["Gross Profit"], 1)
     ni0, ni1 = val(fin, ["Net Income", "Net Income Common Stockholders"], 0), val(
         fin, ["Net Income", "Net Income Common Stockholders"], 1)
-    ebitda = val(fin, ["EBITDA", "Normalized EBITDA"], 0)
+    ebitda = favok(fin, 0)
 
     ocf = val(cf, ["Operating Cash Flow", "Cash Flow From Continuing Operating Activities"], 0)
     capex = val(cf, ["Capital Expenditure"], 0)
@@ -125,19 +150,25 @@ def temel(v):
     debt = val(bs, ["Total Debt"], 0)
     cash = val(bs, ["Cash And Cash Equivalents",
                     "Cash Cash Equivalents And Short Term Investments"], 0)
-    netdebt = val(bs, ["Net Debt"], 0)
-    if netdebt is None and ok(debt) and ok(cash):
-        netdebt = debt - cash
+    # ekranda yazan borç ve nakdin farkı; kaynağın "Net Debt" satırı kiralama borcunu saymaz (THYAO 24.12.2026: "net 15,8 milyar borçlu, 0,1x" yazıyordu)
+    netdebt = debt - cash if ok(debt) and ok(cash) else val(bs, ["Net Debt"], 0)
 
     inv_g = growth(val(bs, ["Inventory"], 0), val(bs, ["Inventory"], 1))
     rec_g = growth(val(bs, ["Accounts Receivable", "Receivables"], 0),
                    val(bs, ["Accounts Receivable", "Receivables"], 1))
 
+    # son yılın FAVÖK marjı × son 12 ay satışı; firma değeri = piyasa değeri + borç - nakit
+    mali = info.get("sector") == "Financial Services"
+    g12, pd_, b12, n12 = (info.get(k) for k in ("totalRevenue", "marketCap", "totalDebt", "totalCash"))
+    marj = ratio(ebitda, rev0)
+    favok12 = None if ayri or mali or not ok(marj) else marj * (g12 if ok(g12) else rev0)
+    fd_favok = ratio(pd_ + (b12 if ok(b12) else 0) - (n12 if ok(n12) else 0), favok12) if ok(pd_) and favok12 and favok12 > 0 else None
+
     gm0, gm1 = ratio(gp0, rev0), ratio(gp1, rev1)
     nm0, nm1 = ratio(ni0, rev0), ratio(ni1, rev1)
     m.update(
         pe=info.get("trailingPE"), fpe=info.get("forwardPE"),
-        ev_ebitda=info.get("enterpriseToEbitda"), pb=info.get("priceToBook"),
+        ev_ebitda=fd_favok, favok=favok12, pb=None if ayri else info.get("priceToBook"),
         cur_ratio=info.get("currentRatio"),
         rev_g=growth(rev0, rev1), gm=gm0, nm=nm0,
         gm_d=(gm0 - gm1) if ok(gm0) and ok(gm1) else None,

@@ -9,7 +9,8 @@ from kurum.bicim import bolge, f
 from kurum.teknik import UZAMA_ATR
 
 YAKIN = 2.5               # ATR: "yakın destek / direnç" bundan yakın olandır
-DIBINDE = 0.75            # ATR: "hemen altında / hemen üstünde / arasında sıkışık"
+DIBINDE, DIBINDE_YUZDE = 0.75, 0.03   # ATR ve fiyatın payı, hangisi küçükse: "hemen altında / hemen üstünde / arasında sıkışık" (ASTOR 24.12.2026: günde %8 oynayan hissede %5 uzaktaki direnç "dibinde" sayılıyordu)
+ORADA = 0.25              # ATR: fiyat geri çekilme yerine bu kadar yakınsa "oraya inip" değil "zaten orada" denir (TOASO 24.12.2026)
 BUYUK_GUN = 1.2           # ATR: günün kendisi haberdir
 BUYUK_HACIM = 2.0         # olağanın katı: söylenmeden geçilmez. Tek eşik: gucler.hacim de bunu okur (ISCTR 23.12.2026: %8,7 yükseliş 2,1 kat hacimle geldi, söylenmedi)
 BANT_UCU = 0.1            # ATR: Bollinger bandına bundan yakın kapanış "dışında" değil "bandın ucunda"dır (ISCTR 23.12.2026: kapanış 12,21, bant 12,21)
@@ -47,6 +48,19 @@ def hesap_hedefi(a: dict, v: float | None) -> bool:
     """Satış yeri bir direnç mi, yoksa yalnız günlük oynamadan hesaplanan uzaklık mı? Kural hedefi girişten en çok 3 ve 5 ATR uzağa koyar."""
     pay = BANT_UCU * a["okuma"]["atr"]
     return v is not None and not any(b["alt"] - pay <= v <= b["ust"] + pay for b in a["seviyeler"]["direnc"] + a["okuma"]["direnc"])
+
+
+def _dibinde(a: dict) -> float:
+    """Bir yer fiyata en çok ne kadar uzaksa "hemen yanında" sayılır (fiyat birimi)."""
+    return min(DIBINDE * a["okuma"]["atr"], DIBINDE_YUZDE * a["fiyat"])
+
+
+def _dar_cikis(a: dict) -> int:
+    """Sıkışmanın son gününde kapanış, önceki sıkışma günlerinin aralığından çıktı mı? +1 üstüne, -1 altına, 0 içinde (GLRMK 24.12.2026: tepeyi aşmışken "sıkışıyor" yazıyordu)."""
+    oy, x = a["oynaklik"], a["x"]
+    g = x.iloc[-oy["sikisma_gun"]:-1] if oy["sikisma"] and oy["sikisma_gun"] >= 2 else x.iloc[:0]
+    c = float(x["Close"].iloc[-1])
+    return 0 if not len(g) else 1 if c > float(g["High"].max()) + EPS else -1 if c < float(g["Low"].min()) - EPS else 0
 
 
 def _gun(a: dict) -> float:
@@ -137,7 +151,7 @@ def kilit_neden(a: dict, eski: float, yon: int, yeni: float | None = None) -> st
     kenar = [v for q in ("direnc", "destek") for b in a["seviyeler"][q] for v in (b["alt"], b["ust"])]
     if not any(abs(v - eski) <= KILIT_OYNA * at for v in kenar):
         return "kalmadi"
-    return "yaklasti" if abs(fy - eski) <= DIBINDE * at else "duruyor"
+    return "yaklasti" if abs(fy - eski) <= _dibinde(a) else "duruyor"
 
 
 def _kilit(a: dict, asagi: dict | None) -> dict:
@@ -154,12 +168,16 @@ def kur(a: dict) -> dict:
     sv, fy, at, pl = a["seviyeler"], a["fiyat"], a["okuma"]["atr"], planlar(a)
     dr, ds = sv["direnc"], sv["destek"]
     r1, r2, d1 = dr[0] if dr else None, dr[1] if len(dr) > 1 else None, ds[0] if ds else None
-    ur, ud = r1 is not None and r1["alt"] - fy <= DIBINDE * at, d1 is not None and fy - d1["ust"] <= DIBINDE * at
+    dib = _dibinde(a)
+    ur, ud = r1 is not None and r1["alt"] - fy <= dib, d1 is not None and fy - d1["ust"] <= dib
+    for p in (a["senaryo"].get("cekilme"), a["senaryo"].get("yakin")):
+        if p:
+            p["orada"] = not (p.get("calisti") or p.get("son_calisti")) and abs(fy - p["tetik"]) <= ORADA * at
     asagi, hk = _asagi(a, pl), a["okuma"]["hacim"]
     gun = _gun(a)
     c = a["x"]["Close"]
     ara = a["anlik"] and a["anlik"]["ara"]
-    return dict(kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= DIBINDE * at), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
+    return dict(kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= dib), dar_cikis=_dar_cikis(a), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
                 ilk_direnc=r1, ikinci_direnc=r2, ilk_destek=d1, yakin_destek=d1 if d1 and fy - d1["ust"] <= YAKIN * at else None,
                 uzama="cok" if a["okuma"]["uzama"] > UZAMA[1] else "biraz" if a["okuma"]["uzama"] > UZAMA[0] else "yok",
                 yer="arada" if ur and ud else "direnc" if ur else "destek" if ud else "bos", asagi=asagi, gorus=a["gecersizlik"], durus=_durus(a, pl), roller=_roller(a, pl, asagi),

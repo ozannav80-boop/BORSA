@@ -1,4 +1,5 @@
-"""Panelin TRADER sekmesi (Streamlit). Hesaplar trader_kurulum.py'de; burada yalnızca ekran, kayıtlar ve formlar.
+"""Eski TRADER sekmesi (24.12.2026'da ekrandan kaldırıldı; trader_ekrani() panelde çağrılmaz) ve Araçlar → Analist karnesi
+(kayit_ekrani: analist çağrıları, gerçek işlemler; alım ya da stop üretmez). Hesaplar trader_kurulum.py'de; burada yalnızca ekran, kayıtlar ve formlar.
 Kişisel kayıtlar (sanal/gerçek işlemler, analist çağrıları, trader ayarı) kayitlar.py'den geçer.
 Yatırım tavsiyesi değildir."""
 import html
@@ -365,12 +366,13 @@ def _karne_goster(baslik, k):
         st.caption(f"{k['n']} işlem: henüz karar için az (en az 30).")
 
 
-def karne_bolumu(veriler):
+def karne_bolumu(veriler, sanal=True):
     xu = veriler.get("XU100.IS")
-    sd = sanal_durumlar(veriler)
-    kap = sd[sd["durum"] == "kapandi"] if len(sd) else sd
-    _karne_goster("Sanal işlemler", T.karne(kap[["giris_tarih", "cikis_tarih", "getiri", "R"]] if len(kap) else None, xu))
-    st.divider()
+    if sanal:
+        sd = sanal_durumlar(veriler)
+        kap = sd[sd["durum"] == "kapandi"] if len(sd) else sd
+        _karne_goster("Sanal işlemler", T.karne(kap[["giris_tarih", "cikis_tarih", "getiri", "R"]] if len(kap) else None, xu))
+        st.divider()
     st.markdown("**Gerçek işlemlerim** (elle gir; satılmadıysa satış boş kalır)")
     df = _oku(GERCEK, GERCEK_ALAN)
     for a in ("tarih", "satis_tarihi"):
@@ -428,9 +430,9 @@ def analist_bolumu(veriler):
             x = _tek_fiyat(s, gun)
         z = T.cagri_takip({"tarih": r["tarih"], "giris": r["giris"], "stop": r["zarar_kes"], "hedef1": r["hedef1"]},
                           x, xu) if x is not None and len(x) else {"durum": "fiyat yok"}
-        try:                                                  # uygulama o gün aynı yeri gösteriyor muydu (tepki_motoru)
-            import tepki_motoru as _tm
-            uk = _tm.analist_karsilastir(x, r["tarih"], r["giris"], s.endswith(".IS")) if x is not None and len(x) else {"eslesme": "veri yok", "metin": ""}
+        try:                                                  # Teknik o gün aynı yeri gösteriyor muydu (yalnız o güne kadarki veriyle)
+            from kurum.kiyas import analist_cagrisi
+            uk = analist_cagrisi(x, r["tarih"], r["giris"], s) if x is not None and len(x) else {"eslesme": "veri yok", "metin": ""}
         except Exception:
             uk = {"eslesme": "veri yok", "metin": ""}
         sat.append({"Kanal": r["kanal"], "Hisse": _kod(s), "Tarih": f"{pd.Timestamp(r['tarih']):%d.%m.%Y}",
@@ -463,6 +465,25 @@ def analist_bolumu(veriler):
                        "30 çağrı dolmadan karar verilmez.")
     st.caption("Kural: video tarihinden sonraki 10 iş gününde fiyat girişe gelirse girilmiş sayılır; sonra önce hedef 1 mi "
                "zarar kes mi (aynı gün olursa zarar kes), en fazla 60 iş günü. Maliyet tek yön %0,15.")
+
+
+def kayit_ekrani():
+    """Araçlar → Analist karnesi: TRADER sekmesinden kalan kişisel kayıtlar. Kurulum taramaz, alım ya da stop önermez."""
+    st.markdown("#### Analist karnesi ve işlemlerim")
+    st.caption("Analistin sözlerini ve kendi işlemlerini buraya yaz; sonucu fiyatla ölçülür. Alım ya da stop önermez. "
+               "Yatırım tavsiyesi değildir.")
+    veriler = _veri(f"{_simdi():%Y-%m-%d %H}")
+    if not veriler or "XU100.IS" not in veriler:
+        st.warning("Fiyat verisi indirilemedi: yazdıkların kaydedilir, sonuçları veri gelince hesaplanır.")
+    sanal_var = len(_oku(SANAL, SANAL_ALAN)) > 0
+    bol = st.segmented_control("Kayıt", ["Analist çağrıları", "Gerçek işlemlerim", *(["Sanal işlemler"] if sanal_var else [])],
+                               default="Analist çağrıları", key="kayit_bolum", label_visibility="collapsed") or "Analist çağrıları"
+    if bol == "Analist çağrıları":
+        analist_bolumu(veriler)
+    elif bol == "Gerçek işlemlerim":
+        karne_bolumu(veriler, sanal=False)
+    else:
+        sanal_bolumu(veriler, float(_ayar().get("sermaye", 100000.0)))
 
 
 NASIL = """

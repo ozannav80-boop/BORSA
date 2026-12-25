@@ -147,3 +147,95 @@ def test_ana_sayfada_ekrana_dusen_ifade_yok():
     agac = ast.parse((KOK / "yatirim_paneli.py").read_text(encoding="utf-8-sig"))
     kotu = [d.lineno for d in ast.walk(agac) if isinstance(d, ast.Expr) and isinstance(d.value, (ast.IfExp, ast.BoolOp, ast.Name, ast.Tuple))]
     assert not kotu, f"yatirim_paneli.py satır {kotu}: if/else olarak yaz"
+
+
+def test_yakinlik_yuzdeyle_de_sinirli(analizler):
+    """ASTOR 24.12.2026: günde %8 oynayan hissede %5 uzaktaki direnç "dibinde" yazıyordu."""
+    n = 0
+    for a in analizler:
+        g, fy, at = a["anlam"], a["fiyat"], a["okuma"]["atr"]
+        r, d = g["ilk_direnc"], g["ilk_destek"]
+        if g["yer"] in ("arada", "direnc"):
+            n += 1
+            assert r["alt"] - fy <= min(.75 * at, .03 * fy) + 1e-9
+        if g["yer"] in ("arada", "destek"):
+            n += 1
+            assert fy - d["ust"] <= min(.75 * at, .03 * fy) + 1e-9
+        genis = {**a, "okuma": {**a["okuma"], "atr": .08 * fy}}
+        assert anlam._dibinde(genis) == pytest.approx(.03 * fy)
+    assert n >= 5
+
+
+def test_fiyat_zaten_oradaysa_inip_denmez(analizler):
+    """TOASO 24.12.2026: fiyat 290,75 iken "290,75 civarına inip" yazıyordu."""
+    from kurum import kutu
+    n = 0
+    for a in analizler:
+        p = a["senaryo"]["cekilme"]
+        if not p or p.get("calisti"):
+            continue
+        assert p["orada"] == (abs(a["fiyat"] - p["tetik"]) <= .25 * a["okuma"]["atr"])
+        for metin in (kutu._plan({**p, "orada": True}), yorum._plan_metni({**p, "orada": True}, a), islem_plani._sart({**p, "orada": True})):
+            n += 1
+            assert "zaten" in metin and "civarına inip" not in metin and f(p["tetik"]) in metin
+        assert "civarına inip" in kutu._plan({**p, "orada": False})
+    assert n >= 9
+
+
+def test_dar_alandan_cikan_hisseye_sikisiyor_denmez(analizler):
+    """GLRMK 24.12.2026: önceki sıkışma günlerinin tepesini aşmışken "dar alanda sıkışıyor" yazıyordu."""
+    a = analizler[0]
+    x = a["x"]
+    ust, alt = float(x["High"].iloc[-6:-1].max()), float(x["Low"].iloc[-6:-1].min())
+    son = lambda v: {**a, "oynaklik": {**a["oynaklik"], "sikisma": True, "sikisma_gun": 6}, "x": x.assign(Close=x["Close"].where(x.index != x.index[-1], v))}
+    assert [anlam._dar_cikis(son(v)) for v in (ust * 1.001, (ust + alt) / 2, alt * .999)] == [1, 0, -1]
+    assert anlam._dar_cikis({**son(ust * 1.001), "oynaklik": {**a["oynaklik"], "sikisma": False}}) == 0
+    b = {**a, "rejim": {**a["rejim"], "kod": "sikisma"}, "oynaklik": {**a["oynaklik"], "sikisma": True, "sikisma_gun": 6}}
+    cik, ic = ({**b, "anlam": {**a["anlam"], "gun": 0.0, "dar_cikis": k}} for k in (1, 0))
+    assert "dar alanının üstünde kapattı" in yorum._durum(cik) and "sıkışıyor" not in yorum._durum(cik) and "sıkışıyor" in yorum._durum(ic)
+
+
+def test_denetci_yeni_sozleri_ham_fiyatla_sinar(analizler):
+    """Yeni cümleler bilerek yanlış yazılınca yakalanmalı."""
+    yakalanan = dict(guc=0, dar=0, orada=0)
+    for a in analizler:
+        fy, at = a["fiyat"], a["okuma"]["atr"]
+        ad = lambda metin: [k for k, _ in cumle.hatalar(metin, a)]
+        yakalanan["guc"] += sum("gücün hızı" in ad(f"Güç {t} ve {h}.") for t in ("alıcıda", "satıcıda") for h in ("artıyor", "azalıyor", "artıyordu ama son gün zayıfladı", "azalıyordu ama son gün yeniden arttı")) == 6      # her taraf için yalnız bir söz doğru
+        yakalanan["dar"] += sum("dar alandan çıktı" in ad(f"X 5 günlük dar alanının {q} kapattı.") for q in ("üstünde", "altında")) >= 1
+        yakalanan["orada"] += "fiyat zaten orada" in ad(f"Fiyat zaten {f(fy - at)} civarında; gün içinde buraya değip.") and "fiyat zaten orada" not in ad(f"Fiyat zaten {f(fy)} civarında; gün içinde buraya değip.")
+    assert all(v == len(analizler) for v in yakalanan.values()), yakalanan
+
+
+def test_fiyatin_kendisi_direnc_olamaz(analizler, monkeypatch):
+    """HEKTS 06.01.2026: fiyata kuruş altı farkla yapışık çizgi 3,19'a yuvarlanıp aynı anda hem destek hem direnç yazılmıştı."""
+    from kurum import seviye
+    a = analizler[0]
+    x, i = a["x"].copy(), len(a["x"]) - 1
+    c = seviye.adima_yuvarla(float(x["Close"].iloc[i]))                          # gerçek kapanış fiyat adımındadır
+    x.iloc[i, x.columns.get_loc("Close")] = c
+    kademe = seviye.fiyat_adimi(c)
+    temel = dict(puan=3.0, neden=["trend çizgisi"], donus=0)
+    for bolge_, beklenen in ((dict(alt=c + 1e-9, ust=c + 2e-9), None), (dict(alt=c + 1e-9, ust=c + 4 * kademe), c)):
+        monkeypatch.setattr(seviye.T, "seviyeler", lambda *k, **kw: ([{**temel, **bolge_}], [], None))
+        dr = [b for b in seviye.harita(x, i)["direnc"] if not b["eski"]]
+        assert all(b["alt"] > c + 1e-9 for b in dr)
+        assert bool(dr) == (beklenen is not None)
+
+
+def test_yeni_zirvenin_altindaki_yer_destek_gucu_almaz():
+    """TOASO 30.01.2026: fiyat yılın zirvesindeyken o zirve "zayıf destek" yazıyordu."""
+    import pandas as pd
+
+    from kurum import kutu, seviye
+    g = pd.bdate_range("2026-01-01", periods=60)
+    c = pd.Series([100.0] * 55 + [110, 112, 114, 116, 120], index=g)
+    x = pd.DataFrame(dict(Open=c, High=c, Low=c, Close=c, Volume=1.0))
+    assert seviye.uc_adi(x, 118, 120, -1) == "zirve" and seviye.uc_adi(x, 105, 106, -1) == "bos" and seviye.uc_adi(x, 99, 101, -1) is None
+    y = pd.Series([100.0] * 55 + [90, 88, 86, 84, 80], index=g)
+    y = pd.DataFrame(dict(Open=y, High=y, Low=y, Close=y, Volume=1.0))
+    assert seviye.uc_adi(y, 80, 81, -1) == "dip" and seviye.uc_adi(y, 94, 95, 1) == "bos" and seviye.uc_adi(y, 80, 82, 1) == "dip"
+    b = lambda uc: dict(alt=118.0, ust=120.0, yon=-1, yeni=uc in ("dip", "zirve"), uc=uc, eski=False, guc="zayıf", gelis=0, delik=0)
+    satir = lambda uc: kutu._bolgeler(dict(seviyeler=dict(destek=[b(uc)], direnc=[])), "destek")
+    assert "yeni zirve, henüz sınanmadı" in satir("zirve") and "(henüz sınanmadı)" in satir("bos") and "zayıf" in satir(None)
+    assert "yeni zirvesi" in yorum.gecmis(b("zirve"))

@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from kurum import teknik as T
-from kurum.veri_motoru import adima_yuvarla
+from kurum.veri_motoru import adima_yuvarla, fiyat_adimi
 from piyasa_yapisi import haftalik_veri
 
 GUC = ("zayıf", "orta", "güçlü")
@@ -28,6 +28,17 @@ def yeni_uc(x: pd.DataFrame, alt: float, ust: float, yn: int) -> bool:
     (DOAS 23.12.2026: günün kendi dibi 96,65 "destek" yazıyordu)."""
     once, son = x.iloc[:-YENI_GUN], x.iloc[-YENI_GUN:]
     return bool(len(once) and (once["Low"].min() > ust + 1e-9 >= son["Low"].min() if yn < 0 else once["High"].max() < alt - 1e-9 <= son["High"].max()))
+
+
+def uc_adi(x: pd.DataFrame, alt: float, ust: float, yn: int) -> str | None:
+    """Son günlerden önceki bir yılda hiç işlem görmemiş bölge: 'dip' / 'zirve' (son günlerin ucu) ya da 'bos' (yalnız üstünden atlanmış boşluk). Yoksa None.
+    Yeni zirvesine çıkan hissede o zirve fiyatın altında kalınca "zayıf destek" yazıyordu (CWENE, TOASO 30.01.2026: 322,25–326); orada alıcı henüz görülmemiştir."""
+    if yeni_uc(x, alt, ust, yn):
+        return "dip" if yn < 0 else "zirve"
+    once, pay = x.iloc[:-YENI_GUN], 1e-9
+    if not len(once) or not (once["High"].max() < alt - pay if yn < 0 else once["Low"].min() > ust + pay):
+        return None
+    return "zirve" if yn < 0 and ust >= x["High"].max() - pay else "dip" if yn > 0 and alt <= x["Low"].min() + pay else "bos"
 
 
 def _dokunus(x: pd.DataFrame, alt: float, ust: float, a: float, yn: int) -> dict:
@@ -81,9 +92,11 @@ def kart(x: pd.DataFrame, i: int, b: dict, yn: int, haftalik: list[float], prof:
     al, us = (adima_yuvarla(b["alt"], -1), adima_yuvarla(b["ust"], 1 if yn > 0 else -1)) if yuvarla else (b["alt"], b["ust"])
     if yuvarla and yn > 0 and al <= c:                                          # yuvarlama bölgeyi fiyatın öbür yanına taşımasın
         al = adima_yuvarla(b["alt"], 1)
+        if al <= c + 1e-9 < us:                                                 # alt kenar fiyatın tam üstüne yuvarlandıysa direnç bir sonraki kademeden başlar
+            al = adima_yuvarla(c + .5 * fiyat_adimi(c), 1)
     al, us = min(al, us), max(al, us)
     d = _dokunus(g, al, us, a, yn)                                               # sayım ekranda yazan bölgeyle yapılır: grafikten elle sayan aynı sayıyı bulur
-    return dict(alt=al, ust=us, merkez=(al + us) / 2, yon=yn, uzaklik=yakin / c - 1, atr_uzaklik=abs(yakin - c) / a, puan=b["puan"], sinif=s, guc=GUC[s], eski=bool(b.get("eski")), yeni=not b.get("eski") and yeni_uc(g, al, us, yn), neden=list(dict.fromkeys(neden)), haftalik=hft, **d,
+    return dict(alt=al, ust=us, merkez=(al + us) / 2, yon=yn, uzaklik=yakin / c - 1, atr_uzaklik=abs(yakin - c) / a, puan=b["puan"], sinif=s, guc=GUC[s], eski=bool(b.get("eski")), uc=(uc := None if b.get("eski") else uc_adi(g, al, us, yn)), yeni=uc in ("dip", "zirve"), neden=list(dict.fromkeys(neden)), haftalik=hft, **d,
                 gecerli="taze" if d["son"] is not None and (x.index[i] - d["son"]).days <= 90 else "eski" if d["son"] is not None else "henüz sınanmadı")
 
 
@@ -140,5 +153,7 @@ def harita(x: pd.DataFrame, i: int | None = None, prof: dict | None = None, yuva
     d, s = [kart(x, i, b, 1, hz, prof, yuvarla) for b in sec(dr)], [kart(x, i, b, -1, hz, prof, yuvarla) for b in sec(ds)]
     if not yuvarla:
         return dict(direnc=d, destek=s)
+    # fiyata kuruş altı farkla yapışık çizgi yuvarlanınca fiyatın kendisi olur: orası direnç değildir (HEKTS 06.01.2026: 3,19 hem destek hem direnç yazıyordu)
+    d = [b for b in d if b["ust"] > c + 1e-9]
     # fiyatın iki katından yukarıdaki ya da yarısından aşağıdaki yer bugünün haritası değildir (RALYH 400'den 4'e indi, 5,66'da 165 "direnç" görünüyordu)
     return dict(direnc=[b for b in _ayir(d, 1) if b["alt"] <= 2 * c], destek=[b for b in _ayir(s, -1) if b["ust"] >= .5 * c])

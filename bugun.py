@@ -28,9 +28,9 @@ DURUMLAR = ("yesil", "sari", "kirmizi", None)
 
 KANIT_NOTU = "Geçmiş testte kanıtlanmadı."
 ILK5_NOTU = "Testi geçti ama sonucu yıllara göre değişiyor."
-DURUM_CUMLE = {"kirmizi": "Piyasa kırmızı, yeni kısa vade alımı için uygun değil.",
-               "sari": "Piyasa sarı, kısa vade alımı ancak yarım boyutla düşünülür.",
-               "yesil": "Piyasa yeşil, kısa vade alımına engel yok.",
+DURUM_CUMLE = {"kirmizi": "Piyasa kırmızı: borsanın geneli zayıf.",
+               "sari": "Piyasa sarı: borsa uzun vadede ayakta, kısa vadesi zayıf.",
+               "yesil": "Piyasa yeşil: borsanın geneli güçlü.",
                None: "Piyasa ışığı hesaplanamadı: endeks verisi alınamadı."}
 KAYIT_YOK_CUMLE = "Piyasa durumu bilinmiyor: günlük tarama kaydı henüz yok."
 RENK = {"kirmizi": "red", "sari": "orange", "yesil": "green", None: "gray"}
@@ -198,7 +198,7 @@ def gorunum(oz, simdi, durum=None):
     p = oz.get("piyasa") or {}
     d = p.get("durum")
     e, s50, s200 = _sayi(p.get("endeks")), _sayi(p.get("sma50")), _sayi(p.get("sma200"))
-    anlam = {"kirmizi": f"BIST100 {e}, 200 günlük ortalamasının ({s200}) altında: borsanın geneli zayıf. "
+    anlam = {"kirmizi": f"BIST100 {e}, 200 günlük ortalamasının ({s200}) altında. "
                         "Hisse kararları aşağıdaki listede.",
              "sari": f"BIST100 {e}: 200 günlük ortalamanın ({s200}) üstünde, ama 50 günlük ({s50}) zayıf. "
                      "Hisse kararları aşağıdaki listede.",

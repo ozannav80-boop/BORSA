@@ -83,6 +83,58 @@ def _ceyrek_serbest(t) -> list[tuple]:
     return [(d, _f(q.at["Free Cash Flow", d])) for d in sorted(q.columns)] if q is not None and "Free Cash Flow" in q.index else []
 
 
+def _satir(d, adlar: tuple) -> list[tuple]:
+    """Tablodan ilk dolu satır: [(tarih, tutar)], eskiden yeniye."""
+    for a in adlar:
+        if d is not None and a in d.index:
+            z = [(k, _f(v)) for k, v in d.loc[a].sort_index().items() if _f(v) is not None]
+            if z:
+                return z
+    return []
+
+
+def favok_hesapla(gelir_tablosu, yillik_tablo, son12_gelir: float | None = None) -> dict | None:
+    """FAVÖK = faaliyet kârı + amortisman, tablolardan: art arda son dört çeyrek; aradan çeyrek eksikse eldeki en az üç çeyreğin marjı × son 12 ay satışı; o da yoksa son yıl.
+    Enflasyonda iki yıl önceki tutar bugünün borcuyla kıyaslanmaz (TCELL 24.12.2026: kaynakta bir çeyrek eksikti). Dönüş: {favok, gelir, kaynak}
+    Yahoo'nun özet alanı (ebitda) kullanılmaz: 24.12.2026'da TCELL marjını %17 gösteriyordu, şirketin açıkladığı %41,9. Bu hesap TCELL, BIMAS ve PGSUS'ta şirketin kendi rakamına
+    yarım puan yakın çıktı. Tablodaki hazır 'EBITDA' satırı da kullanılmaz: enflasyon düzeltmesi kazancını (TMS 29) içerir."""
+    gun, amo = ("Total Revenue", "Operating Revenue"), ("Reconciled Depreciation",)
+    q = [dict(_satir(gelir_tablosu, s)) for s in (("Operating Income",), amo, gun)]
+    y = [dict(_satir(yillik_tablo, s)) for s in (("Operating Income",), amo, gun)]
+    hep = sorted(set(q[0]) & set(q[1]) & set(q[2]))
+    g = hep[-4:]
+    birikimli = any(d in y[2] and y[2][d] and abs(q[2][d] / y[2][d] - 1) < .01 for d in g)      # yıl sonu çeyreği yılın tamamına eşitse tablo birikimlidir, toplanmaz
+    if len(g) == 4 and (g[-1] - g[0]).days <= 290 and not birikimli:
+        return dict(favok=sum(q[0][d] + q[1][d] for d in g), gelir=sum(q[2][d] for d in g), kaynak="son dört çeyrek")
+    e = [d for d in hep if (hep[-1] - d).days <= 460]
+    if len(e) >= 3 and son12_gelir and not birikimli and sum(q[2][d] for d in e) > 0:
+        return dict(favok=sum(q[0][d] + q[1][d] for d in e) / sum(q[2][d] for d in e) * son12_gelir, gelir=son12_gelir, kaynak=f"eldeki {len(e)} çeyreğin marjı")
+    g = sorted(set(y[0]) & set(y[1]) & set(y[2]))[-1:]
+    return dict(favok=y[0][g[0]] + y[1][g[0]], gelir=y[2][g[0]], kaynak=f"{g[0].year} yılı") if g else None
+
+
+def tablodan(out: dict, ceyrek, yillik, bilanco) -> None:
+    """Özet alanlarının yerine tablodan kurulan FAVÖK, borç, nakit ve firma değeri. Hepsi tablo para birimindedir; firma değeri ancak fiyatla aynı paradaysa kurulur.
+    Özet, para birimlerini karıştırabiliyor (TAVHL: özet TL, tablo avro). Eski değerler '_ozet' ekiyle kalır."""
+    for k in ("favok", "favok_marj", "borc", "nakit", "fd", "fd_favok"):
+        out[f"{k}_ozet"] = out.get(k)
+    ayni = not out.get("tablo_para") or out.get("para") == out["tablo_para"]      # kaynak para birimini boş bıraktıysa aynı sayılır (temel.olculer ile aynı kural)
+    f = favok_hesapla(ceyrek, yillik, out.get("gelir") if ayni else None)
+    out["favok_kaynak"] = f["kaynak"] if f else None
+    son = lambda *a: (_satir(bilanco, a) or [(None, None)])[-1][1]
+    borc, nakit = son("Total Debt"), son("Cash Cash Equivalents And Short Term Investments", "Cash And Cash Equivalents")
+    if f and f["gelir"]:
+        out["favok"], out["favok_marj"] = f["favok"], f["favok"] / f["gelir"]
+    if nakit is not None:                                                       # borç satırı hiç yoksa şirketin finansal borcu yoktur ya da bilinmiyor: ikisini ayıramayız, özet kalır
+        out["nakit"] = nakit
+        out["borc"] = borc if borc is not None else out.get("borc")
+    if ayni and out.get("piyasa_degeri") and out.get("borc") is not None and out.get("nakit") is not None:
+        out["fd"] = out["piyasa_degeri"] + out["borc"] - out["nakit"] + (son("Minority Interest") or 0)
+    elif not ayni:
+        out["fd"] = None
+    out["fd_favok"] = out["fd"] / out["favok"] if out.get("fd") and out.get("favok") and out["favok"] > 0 else None
+
+
 def topla(sembol: str) -> dict:
     """Tek hisse. Her parça ayrı denenir; biri gelmezse öbürü yine yazılır."""
     import yfinance as yf
@@ -107,6 +159,10 @@ def topla(sembol: str) -> dict:
         out["ceyrek_kar"], out["gelir_4c"] = ceyrek_kar(t), ceyrek_gelir(t)
     except Exception as h:
         out["hata_ceyrek"] = type(h).__name__
+    try:
+        tablodan(out, t.quarterly_income_stmt, t.income_stmt, t.quarterly_balance_sheet)
+    except Exception as h:
+        out["hata_favok"] = type(h).__name__
     try:
         cs = _ceyrek_serbest(t)
     except Exception as h:

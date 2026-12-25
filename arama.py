@@ -63,6 +63,12 @@ def b50() -> dict[str, str]:
         return {}
 
 
+def _bilinen_hisse(kod: str) -> bool:
+    """BIST 50 ya da büyük ABD hissesi mi? Tür Kripto'dayken de hisse açılır (24.12.2026: Bitcoin'e bakıp XOM yazan, aynı kısaltmalı küçük bir coine gidiyordu)."""
+    from kurum.temel_veri import ABD
+    return kod in b50() or kod in ABD
+
+
 def coz(metin: str, tur: str = HISSE) -> str | None:
     """Yazılanın sembolü ya da None (boş, anlamsız). Sıra: tam sembol, kripto sekmesindeki kod, BIST kodu, bilinen ad, BIST 50 adının başı, yazılan kod."""
     ham = (metin or "").strip()
@@ -83,7 +89,7 @@ def coz(metin: str, tur: str = HISSE) -> str | None:
         return kod if all(c.isascii() and (c.isalnum() or c in ".-=^") for c in kod) else None
     if tur == KRIPTO and s in _AD and _AD[s].endswith("-USD"):
         return _AD[s]
-    if tur == KRIPTO and kod.isascii() and kod.isalnum() and len(kod) <= 6 and s not in _AD:
+    if tur == KRIPTO and kod.isascii() and kod.isalnum() and len(kod) <= 6 and s not in _AD and not _bilinen_hisse(kod):
         return kod + "-USD"
     if kod in bist_kodlari():
         return kod + ".IS"

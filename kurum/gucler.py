@@ -80,7 +80,10 @@ def momentum(x: pd.DataFrame, rejim_yonu: int = 0) -> dict:
         p += 0.25 * uy["yon"]
     p = float(np.clip(p, -1, 1))
     taraf = 1 if p > .25 else -1 if p < -.25 else 0                              # MACD farkı artıyorsa alıcı hızlanır, satıcı yavaşlar
-    degisim = ("yukarı eğiliyor" if h3 > 0 else "aşağı eğiliyor") if not taraf else "hızlanıyor" if h3 * taraf > 0 else "yavaşlıyor"
+    h1, gun = float(h.iloc[-1] - h.iloc[-2]), float(c.iloc[-1] - c.iloc[-2]) * taraf      # ECILC 24.12.2026: %10 yükseldiği gün "satıcı hızlanıyor" yazıyordu; üç günlük yönü son gün tersine çevirdiyse öyle denir
+    at = float(G.gercek_aralik(x).ewm(alpha=1 / 14, adjust=False).mean().iloc[-1])       # MACD geç döner: fiyat son gün yarım günlük oynamadan çok ters gittiyse o da ters gündür (BARMA 24.12.2026: %4 yükselen gün)
+    ters = h1 * h3 < 0 and abs(h1) >= .5 * abs(h3) or (gun <= -.5 * at if h3 * taraf > 0 else gun >= .5 * at)
+    degisim = ("yukarı eğiliyor" if h3 > 0 else "aşağı eğiliyor") if not taraf else ("hızlanıyordu ama son gün hız kesti" if ters else "hızlanıyor") if h3 * taraf > 0 else "yavaşlıyordu ama son gün yeniden hızlandı" if ters else "yavaşlıyor"
     asiri = None
     if r >= 70:
         asiri = "güçlü trendde normal" if rejim_yonu > 0 else "yorulma belirtisi"

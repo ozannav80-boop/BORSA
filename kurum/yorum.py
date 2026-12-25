@@ -46,7 +46,8 @@ def _durum(a: dict) -> str:
     if k == "sikisma" and a["anlam"]["gun"]:                                          # ASTOR 21.12.2026: %10 düştüğü gün "sıkışıyor" denmez
         return f"{n} {a['oynaklik']['sikisma_gun']} günlük dar alanın ardından sert {'yükseldi' if a["anlam"]["gun"] > 0 else 'düştü'}; tek gün yönü kesinleştirmez."
     if k == "sikisma":
-        return f"{n} {a['oynaklik']['sikisma_gun']} gündür dar bir alanda sıkışıyor; sert hareket gelebilir ama yönü belli değil."
+        return (f"{n} {a['oynaklik']['sikisma_gun']} günlük dar alanının {'üstünde' if a['anlam']['dar_cikis'] > 0 else 'altında'} kapattı; çıkışın kalıcı olup olmadığını sonraki günler gösterir." if a["anlam"]["dar_cikis"]
+                else f"{n} {a['oynaklik']['sikisma_gun']} gündür dar bir alanda sıkışıyor; sert hareket gelebilir ama yönü belli değil.")
     return {"genisleme": f"{n} olağanın çok üstünde sert hareket ediyor; böyle günlerde acele pahalıya gelir.", "donus": f"{n} yön değiştirmeye çalışıyor; ana yöne ters ilk kırılım geldi.",
             "duzeltme": f"{n} uzun vadeli yükselişini koruyor ama son günlerde sert geri çekildi; zirvesinden {y(-zirve)} geride." if a["anlam"]["sert_5"] else f"{n} uzun vadeli yükselişini koruyor, zirvesinden {y(-zirve)} geride dinleniyor." if zirve <= -.03 else f"{n} uzun vadeli yükselişini koruyor, şu an dinleniyor.",
             "tepki": f"{n} toparlanıyor ama hâlâ 200 günlük ortalamasının {y(-u)} altında." if u <= -.02 else f"{n} toparlanıyor ama uzun vadeli düşüş henüz bitmiş değil."}[k]
@@ -227,7 +228,7 @@ def kisa(a: dict) -> str:
     if ck:
         secmeli.insert(0, ("alim", f"Geri çekilirse alıcı aranacak yer {f(ck['tetik'])}, stop {f(ck['stop'])}; ama kazanç yeri dar." if ck["ilk_dar"] else f"Daha rahat alım yeri {f(ck['tetik'])} civarı, stop {f(ck['stop'])}."))
     elif yk:
-        secmeli.insert(0, ("alim", f"{'Yakın destek çalıştı, yalnız gözlem:' if yk['son_calisti'] else 'Geri çekilirse izlenecek yakın yer'} {f(yk['tetik'])}, stop {f(yk['stop'])}."))
+        secmeli.insert(0, ("alim", f"{'Yakın destek çalıştı, yalnız gözlem:' if yk['son_calisti'] else 'Fiyat izlenecek yakın yerde:' if yk['orada'] else 'Geri çekilirse izlenecek yakın yer'} {f(yk['tetik'])}, stop {f(yk['stop'])}."))
     r1, d1 = n["ilk_direnc"], n["ilk_destek"]
     if n["yer"] == "arada":
         secmeli.insert(0, ("yer", [f"Şu an {bolge(d1)} desteği ile {bolge(r1)} direnci arasında sıkışık.", f"Hemen altında {bolge(d1)} desteği, hemen üstünde {bolge(r1)} direnci var.",
@@ -265,7 +266,7 @@ def _plan_metni(p: dict, a: dict) -> str:
         g = (f"{f(p['tetik'])} üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim gerekir; gün içi aşma yetmez. Giriş ertesi açılıştır, {f(p['giris_ust'])} üstünde açılırsa kovalanmaz. "
              f"Kaçırılırsa fiyatın {f(p['tetik'])} civarına dönüp tutunması ikinci fırsattır.")
     else:
-        g = f"Fiyat {f(p['tetik'])} civarına inip o gün yükselerek kapanmalı; yalnız değmesi yetmez. Giriş ertesi açılıştır, {f(p['giris_ust'])} üstünde açılırsa beklenir."
+        g = (f"Fiyat zaten {f(p['tetik'])} civarında; gün içinde buraya değip yükselerek üstünde kapanmalı, yalnız değmesi yetmez." if p["orada"] else f"Fiyat {f(p['tetik'])} civarına inip o gün yükselerek kapanmalı; yalnız değmesi yetmez.") + f" Giriş ertesi açılıştır, {f(p['giris_ust'])} üstünde açılırsa beklenir."
     kr, ro = p["kod"] == "yukari", oran(p["ro"])
     ek = f" Stop {f(p['stop'])} (fiyat değerse çıkılır), hedefler {f(p['h1'])} ve {f(p['h2'])}" + (f"; güçlü sürerse üçüncü yer {f(p['h3'])}. " if p.get("h3") else ". ") + (f"Masraf dahil 1 lira riske {ro} lira kazanç yeri var." if kr else f"Masraflar düşülünce riske atılan her liraya {ro} lira kazanç yeri kalıyor.")
     # hedeften önceki zayıf dirençler gizlenmez; kırılım planı da varsa geri çekilmede yalnız ilk hedefe kadar olanlar yazılır (gerisi orada yazıyor)
@@ -311,7 +312,7 @@ def gecmis(b: dict) -> str:
     if b["eski"]:
         return "bir yıldan eski bir yer, yakın zamanda sınanmadı"
     if b["yeni"]:
-        return f"son günlerin yeni {'zirvesi' if b['yon'] > 0 else 'dibi'}, henüz sınanmadı"
+        return f"son günlerin yeni {'zirvesi' if b['uc'] == 'zirve' else 'dibi'}, henüz sınanmadı"
     ust = b["yon"] > 0
     if not b["gelis"]:
         m = f"son bir yılda {'alttan' if ust else 'üstten'} sınanmadı"
@@ -365,7 +366,8 @@ def ayrinti(a: dict) -> list[dict]:
         m.append(f"Göreli güç haritasında yeri: {a['rotasyon']['ceyrek']}.")
     ekle("Genel piyasa görünümü", m, f"beta {s(a['risk']['beta'])}" if a["risk"] and a["risk"]["beta"] is not None else "")
     s200 = o["ort"]["S200"]
-    ekle("Ana trend", [f"Koşul: {a['rejim']['ad']} ({a['rejim']['neden']}).", f"Fiyat 200 günlük ortalamanın ({f(sn_fiyat(s200))}) {y(abs(o['fiyat'] / s200 - 1), 1)} {'üstünde' if o['fiyat'] > s200 else 'altında'}.",
+    from kurum.plan_denetim import ortalama_notu
+    ekle("Ana trend", [ortalama_notu(a), f"Koşul: {a['rejim']['ad']} ({a['rejim']['neden']}).", f"Fiyat 200 günlük ortalamanın ({f(sn_fiyat(s200))}) {y(abs(o['fiyat'] / s200 - 1), 1)} {'üstünde' if o['fiyat'] > s200 else 'altında'}.",
                        f"Trend {tr['guc']}, 20 günlük ortalamanın eğimi {EGIM[tr['hiz']]}; fiyat {tr['yas']} gündür 50 günlük ortalamanın {'üstünde' if tr['yas_yon'] > 0 else 'altında'}.",
                        f"Son {tr['kanal']['gun']} günün {'yükselen' if tr['egim60'] > .02 else 'alçalan' if tr['egim60'] < -.02 else 'yatay'} kanalında fiyat {'üst kenarın üstüne taşmış' if tr['kanal']['yer'] > 1 else 'alt kenarın altına sarkmış' if tr['kanal']['yer'] < 0 else 'üst kenara yakın' if tr['kanal']['yer'] > .75 else 'alt kenara yakın' if tr['kanal']['yer'] < .25 else 'orta bölgede'} (kanal {f(sn_fiyat(tr['kanal']['alt']))}–{f(sn_fiyat(tr['kanal']['ust']))})." if tr["r2"] >= .4 else ""],
          f"ADX {s(tr['adx'] or 0)} · 60 günlük eğim {y(tr['egim60'], 0, True)} · uyum R² {s(tr['r2'], 2)}")
@@ -465,7 +467,7 @@ def ayrinti(a: dict) -> list[dict]:
     if oy["anormal"]:
         m.append("Son gün olağanın çok üstünde oynadı; stop ve hedef uzaklıkları yanıltıcı olabilir.")
     elif oy["sikisma"]:
-        m.append("Fiyat dar bantta sıkışmış; kırılınca hareket sert olabilir.")
+        m.append("Fiyat son günlerin dar alanından çıktı; dar alandan çıkışlar sert olabilir." if a["anlam"]["dar_cikis"] else "Fiyat dar bantta sıkışmış; kırılınca hareket sert olabilir.")
     il = a["islem"]
     if il["tavan"]:
         m.append(f"Günlük %10 sınırı yüzünden ertesi gün {f(il['taban'])} altı ve {f(il['tavan'])} üstü görülemez.")

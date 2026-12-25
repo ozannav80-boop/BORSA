@@ -19,6 +19,8 @@ def test_yazilan_dogru_sembole_gider(yazi, sembol, tur):
 
 def test_kripto_sekmesinde_kod_coindir_hisse_sekmesinde_hisse():
     assert A.coz("LINK") == "LINK.IS" and A.coz("LINK", A.KRIPTO) == "LINK-USD" and A.coz("pepe", A.KRIPTO) == "PEPE-USD"
+    assert [A.coz(k, A.KRIPTO) for k in ("XOM", "JPM", "THYAO", "asels")] == ["XOM", "JPM", "THYAO.IS", "ASELS.IS"]      # bilinen hisse, aynı kısaltmalı küçük coine gitmez
+    assert [A.coz(k, A.KRIPTO) for k in ("DOGE", "PEPE", "LINK", "NEAR")] == ["DOGE-USD", "PEPE-USD", "LINK-USD", "NEAR-USD"]
     assert A.coz("aselsan", A.KRIPTO) == "ASELS.IS"                              # yanlış sekmede şirket adı yine bulunur
 
 

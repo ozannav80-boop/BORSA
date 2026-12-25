@@ -156,13 +156,13 @@ def test_tek_motor_ve_tek_karar_gorunur(ekran, monkeypatch):
     import yatirim_paneli as P
     monkeypatch.setattr(P, "ham_fiyat", AM.onbellek_yukle)
     monkeypatch.setattr(KE, "_saatlik", lambda s: None)
-    for g in ("Özet", "Analiz"):
+    for g in ("Özet", "Analiz", "Olasılık", "TRADER"):                             # kaldırılan sekmede kalmış oturum Özet'i açar
         at, m = ekran(gorunum=g)
         assert "Ne olursa ne yaparım?" in m and "Kısa plan" in m and "Flaş haberler" in m
         assert "ALIM YERİ" not in m and "Trader koçu" not in m and "Eski Özet" not in m
         assert len([x for x in at.number_input if x.label.startswith("Borsaya ayırdığın")]) == 1
         sek = next(l for l in ([o.content for o in q.proto.options] for q in at.get("button_group")) if "Temel" in l)
-        assert "Analiz" not in sek and "Temel" in sek and "TRADER" in sek
+        assert sek == ["Özet + Teknik", "Temel", "Araçlar"]                        # 24.12.2026 kullanıcı onayı: Olasılık ve TRADER kaldırıldı
 
 
 def test_bayat_veride_karar_uretilmez(veri):
