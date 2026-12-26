@@ -731,3 +731,9 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Çözüm:** `yatirim_paneli.py` her açılışta program dosyalarının damgasına bakar (2 ms); değiştiyse eski modülleri ve önbelleği bırakır. Eski sürüm çalışırken dosyalar değiştirilip dosya izleyicisi kapalı sınandı: hata oluştu, düzeltmeyle yeniden başlatmadan geçti; ikinci değişiklikte de.
 - **Yahoo toplu fiyat listesi** arada bir 30 saniye askıda kalıp düşüyordu (14 denemede 2). `evren.inatci`: 4 saniyede gelmeyen istek yeniden gönderilir. 30 gerçek denemede hata 0, en uzunu 5,4 sn.
 - **Test:** `test_arayuz.py` (+1), `test_yeni_sayfalar.py` (+1). Tam paket 1320 geçti, 14 atlandı. Yatırım tavsiyesi değildir.
+
+## 27.12.2026 · Bütün ekranlar ve düğmeler gerçek veriyle gezildi (kullanıcı sorusu: "fonksiyonlarda hata var mı")
+- **Gezi (ayrı kopyada):** 16 açılışta 134 ekran (hisse, ABD, altın, kripto, döviz, endeks, petrol; Özet, Temel'in yedi bölümü, 12 araç) ve THYAO araçlarındaki 10 düğme. Çöken ya da "üretilemedi" diyen yok. Statik tarama temiz.
+- **Düzeltilen 1:** vadeli kontrat değişirken üstteki fiyat yeni vadeden, grafik eski vadedendi (Brent 87,94 / 90,80; doğalgaz 3,13 / 3,44). `veri.vade_farki` ile açıkça yazıyor; motor değişmedi.
+- **Düzeltilen 2:** Araçlar > Teknik ve temel'de bankaya "[KRİTİK] serbest nakit akışı negatif" ve alacak artışı uyarısı çıkıyordu; finans şirketinde sanayi ölçüleri yazılmaz (`hisse_analiz.bayraklar(finans=)`).
+- **Test:** `tests/test_veri.py` (+2). Tam paket 1322 geçti, 14 atlandı. Yatırım tavsiyesi değildir.

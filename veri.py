@@ -243,6 +243,19 @@ def _arayi_doldur(h, c):
     return x.sort_index()
 
 
+def vade_farki(h, c, sembol):
+    """Vadeli kontrat değişirken Yahoo'nun anlık fiyatı yeni vadeye geçer, günlük tablo birkaç gün eski vadede kalır (27.12.2026: Brent 87,94 / 90,80; doğalgaz 3,126 / 3,444).
+    Aynı günün iki fiyatı %1'den çok ayrıysa (yeni vade, eski vade); yoksa None."""
+    if not str(sembol).endswith("=F") or h is None or not c:
+        return None
+    k = h["Close"].dropna()
+    if not len(k):
+        return None
+    son = pd.Timestamp(k.index[-1]).date()
+    yeni = c["Close"] if c["gun"] == son else c["onceki"] if c["gun"] > son else None      # yeni gün başladıysa önceki kapanışlar kıyaslanır
+    return (float(c["Close"]), float(k.iloc[-1])) if yeni and abs(yeni / float(k.iloc[-1]) - 1) > .01 else None
+
+
 def canli_ekle(h, c):
     """Günlük tabloya anlık günü ekler ya da o günün satırını tazeler. Arada eksik gün, bölünme ya da başka bir uyumsuzluk varsa dokunmaz."""
     if h is None or not len(h) or not c:

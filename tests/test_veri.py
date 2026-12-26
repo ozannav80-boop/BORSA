@@ -94,6 +94,26 @@ def test_veri_kontrol_bos():
     assert veri.veri_kontrol(sabit_ohlcv().iloc[:0], "AAPL") == [("KRİTİK", "Veri yok.")]
 
 
+def test_vadeli_kontrat_degisirken_iki_fiyat_ayri_soylenir():
+    """27.12.2026: Brent'te üstteki fiyat yeni vadeden, grafik eski vadedendi."""
+    from datetime import date
+    h = pd.DataFrame({"Close": [90.65, 90.80]}, index=pd.to_datetime(["2026-12-23", "2026-12-24"]))
+    c = dict(gun=date(2026, 12, 24), Close=87.94, onceki=88.22)
+    assert veri.vade_farki(h, c, "BZ=F") == (87.94, 90.80) and veri.vade_farki(h, {**c, "Close": 90.75}, "BZ=F") is None
+    assert veri.vade_farki(h, {**c, "gun": date(2026, 12, 28), "onceki": 87.94, "Close": 88.5}, "BZ=F") == (88.5, 90.80)
+    assert veri.vade_farki(h, {**c, "gun": date(2026, 12, 28), "onceki": 90.80, "Close": 85.}, "BZ=F") is None      # gerçek düşüş vade farkı sanılmaz
+    assert veri.vade_farki(h, c, "THYAO.IS") is None and veri.vade_farki(h, None, "BZ=F") is None and veri.vade_farki(h.iloc[:0], c, "BZ=F") is None
+
+
+def test_bankada_sanayi_uyarilari_yazilmaz():
+    """27.12.2026: GARAN'da kredi büyümesi "[KRİTİK] serbest nakit akışı negatif" diye görünüyordu."""
+    import hisse_analiz as ha
+    m = dict(ni=10., fcf=-5., rev_g=.4, ocf_ni=.1, nd_ebitda=6., gm_d=-.1, inv_g=1., rec_g=.8, cur_ratio=.5)
+    t = dict(sma200=100., fiyat=120., high52=130.)
+    assert len(ha.bayraklar(m, t)) >= 5 and [s for s, _ in ha.bayraklar(m, t, finans=True)] == ["DÜŞÜK"]
+    assert ha.bayraklar({**m, "ni": -1.}, t, finans=True)[0][0] == "KRİTİK"                # zarar bankada da kritiktir
+
+
 def test_canli_ekle():
     """Günlük tablo son günü geç verse de anlık veriden tamamlanır; ölçek uyuşmazsa dokunulmaz."""
     from datetime import date

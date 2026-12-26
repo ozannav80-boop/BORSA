@@ -220,7 +220,12 @@ def puanla(m, t):
 
 
 # ---------- bayraklar ----------
-def bayraklar(m, t):
+SANAYI_OLCUSU = dict.fromkeys(("fcf", "ocf_ni", "nd_ebitda", "gm_d", "inv_g", "rec_g", "cur_ratio"))      # banka ve sigortada anlamı yok: verilen kredi "alacak" ve "nakit çıkışı" görünür
+
+
+def bayraklar(m, t, finans=False):
+    """finans: banka, sigorta, aracı kurum. 27.12.2026: GARAN'da büyüyen kredi "[KRİTİK] serbest nakit akışı negatif" diye yazıyordu."""
+    m = {**m, **SANAYI_OLCUSU} if finans else m
     r = []
     if m["ni"] is not None and m["ni"] < 0:
         r.append(("KRİTİK", f"Son yıl net zarar: {f(m['ni'], 0)}"))

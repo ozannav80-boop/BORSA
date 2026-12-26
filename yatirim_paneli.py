@@ -77,7 +77,7 @@ import hisse_analiz as ha
 from gostergeler import _tr, adx, atr, gostergeler, macd, obv, rsi, stoch  # noqa: E402,F401
 
 # ======================= VERİ (veri.py) =======================
-from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, bolunme_duzelt, canli_ekle, kaynak_duzelt, kucuk_bolunmeler, canli_gun, sentetik_gram, vadeli_duzelt, varlik_turu,  # noqa: E402,F401
+from veri import (ONS_GRAM, SENTETIK, benchmark_yukle, bolunme_duzelt, canli_ekle, kaynak_duzelt, kucuk_bolunmeler, canli_gun, sentetik_gram, vade_farki, vadeli_duzelt, varlik_turu,  # noqa: E402,F401
                   veri_kontrol, yukle, yukle_varlik)
 
 
@@ -1128,7 +1128,7 @@ def temel_ozet(v, hist):
     bil = [b for b in bil if b[0] != "Teknik trend"]
     tp, tm = sum(b[1] for b in bil), sum(b[2] for b in bil)
     skor = round(tp / tm * 100) if tm else None
-    return skor, round(tm / 90 * 100), m, ha.bayraklar(m, t52), bil
+    return skor, round(tm / 90 * 100), m, ha.bayraklar(m, t52, finans=(v.get("info") or {}).get("sector") == "Financial Services"), bil
 
 
 # ======================= YARDIMCI =======================
@@ -6599,6 +6599,10 @@ def kurum_teknik(sembol, vturu, hist=None, ciz=True):
             yaz(f":material/build: {_ek[-1]:%d.%m.%Y} günü Yahoo'nun günlük tablosunda eksik; dakikalık veriden tamamlandı. O günün hacmi %4–11 düşük görünebilir.")
     if sembol in ("BZ=F", "CL=F", "NG=F", "HG=F", "PL=F"):
         yaz(":material/info: Fiyat en yakın vadeli kontratındır. Kontrat aydan aya geçerken fiyat işlem olmadan sıçrayabilir; o günlerin seviyelerine temkinli bak.")
+    _vf = ha.guvenli(lambda: vade_farki(ham, can, sembol))
+    if _vf and ciz:
+        st.warning(f"Üstteki {tr_sayi(_vf[0], 2)} yeni vadenin fiyatı; aşağıdaki karar, plan ve grafik eski vadeye göre ({tr_sayi(_vf[1], 2)}). Aşağıdaki fiyatları üstteki fiyatla kıyaslama. "
+                   "Yahoo günlük tabloyu yeni vadeye geçirince kendiliğinden düzelir.", title="Vadeli kontrat değişiyor", icon=":material/sync_alt:")
     if sembol in ("SI=F", "GRAM-GUMUS"):
         yaz(":material/build: Yahoo'nun gümüş günlük tablosu işlem görmeyen kontrattan geliyor; son iki yılın mumları saatlik veriden kuruldu.")
     kiyas = MOTOR_ENDEKS[sembol.endswith(".IS")] if vturu == "hisse" else None
