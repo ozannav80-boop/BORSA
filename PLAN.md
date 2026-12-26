@@ -1743,6 +1743,28 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Sonuç T17 (25.12.2026): E1 GEÇTİ, E2 ZAYIF GEÇTİ** (RAPOR_50). E1 uyarı −1,01 / −1,47 / −3,14, fark −1,32 / −1,54 / −2,24 puan; ana yön uyarıların yalnız %22 / %38 / %36 kadarında 60 günde döndü. Ekrana yalnız E1 kondu; karar değişmedi.
 
 
+60. **İyi şirket + ucuz fiyat, üstüne teknik alım yeri: ABD (T18, T19)** (ön kayıt 26.12.2026, sonuç görülmeden; `olcum/birlesik_testi.py` → RAPOR_51). Kullanıcı isteği: "ikisini karıştıran, iyi şirketi
+    teknik yardımıyla doğru fiyattan alabilen bir motor oluşturduk mu?" ... "Sınava başla".
+    Yeni olan: SEC bildirimlerinde her rakamın VERİLDİĞİ gün yazıyor. "Geçmiş bilanço yok, temel filtre sınanamaz" notu ABD için kalktı. Temel puan daha önce hiçbir dönemde ölçülmedi; üç dönem de bu soru için yenidir.
+    - **O günün bilgisi:** ay sonu t'de yalnız `filed` < t olan rakamlar (düzeltmeler verildikleri günden sonra). Fiyat t kapanışı. Tablo, ölçü, puan ve başlık panelin kendi kodundan (`sec`, `abd._sec_ile`, `olcu`, `karne`);
+      Yahoo'nun tamamladığı satırlar geçmişte bilinmediği için YOKTUR, boş kalır. Piyasa değeri = o gün bilinen seyreltilmiş pay sayısı × o günkü fiyat (bölünme düzeltilir).
+    - **Evren:** bugün Yahoo'da NYSE/Nasdaq'ta işlem gören, piyasa değeri 3 milyar doları aşan ve SEC'e bu biçimde bildirim yapan şirketler; her ay sonu bunların O GÜNKÜ piyasa değeriyle en büyük 300'ü. Aynı şirketin iki payı bir sayılır.
+      Bugün bulunan piyasa değeri Yahoo'nunkinden %30'dan çok sapan şirket pay sayısı güvenilmediği için baştan çıkar. Benzerler = aynı ay, aynı sektör.
+    - **Önyargı (önceden yazılıyor):** batan ve satılan şirketlerin fiyatı yok (hayatta kalma). Bu, en çok "ucuz" olanı güzel gösterir: ucuzken batan listede değildir. Yani GEÇMEDİ sonucu güvenilir, GEÇTİ sonucu yalnız adaylıktır.
+      Ana kıyas bu yüzden aynı evrenin eşit ağırlıklı ortalamasıdır; S&P 500 (SPY, temettü dâhil) ikinci kıyastır.
+    - **T18 seçim:** paneldeki başlık "İyi şirket, fiyatı benzerlerinden ucuz" (fiyatsız not ≥ 65, zarar yok, fiyat sözü "ucuz"). Her ay sonu seçilenler eşit ağırlıkla ertesi gün açılışında alınır, 126 işlem günü (6 ay) tutulur;
+      altı aylık dilim üst üste biner. Masraf her dilimin girişinde ve çıkışında %0,15. Temettü dâhil. Bir günde %75'ten çok oynayan hisse-ay veri hatası sayılır ve iki koldan da çıkar.
+    - **Dönemler:** 2012–2016, 2017–2021, 2022–2026 (SEC'in etiketli verisi 2009–2011'de başladığı için ilk seçim 31.01.2012).
+    - **T18 geçti denir ancak** üç dönemin ÜÇÜNDE de aylık ortalama getiri hem evren ortalamasından hem SPY'den yüksek, bir ayda ortanca seçilen hisse ≥ 10 ve bütün dönemin en büyük düşüşü SPY'ninkinden en çok 5 puan kötüyse.
+      Evrene göre farkın %90 aralığı (altı aylık blok bootstrap) sıfırı içeriyorsa "zayıf geçti" denir.
+    - **T19a eğilim:** T18 seçiminden, seçildiği gün ana yönü aşağı (`teknik.yon` < 0) olanlar alınmaz; payları kalanlara dağılır. **Bir şey katıyor denir ancak** üç dönemde de T18'den aylık en az 0,10 puan iyiyse.
+    - **T19b alım yeri beklemek:** T18'in her hissesi için en çok 63 işlem günü, paneldeki alım kuralının çalışması beklenir (`karar.karar`, güç puanı ABD'de hesaplanmadığı için o kapı açık sayılır); ertesi açılışta alınır, dilimin aynı
+      günü satılır. O güne kadar ve hiç çalışmazsa para SPY'de durur. **Bir şey katıyor denir ancak** üç dönemde de T18'den aylık en az 0,10 puan iyiyse.
+    - **Tarif (şarta girmez):** yalnız "iyi", yalnız "ucuz", puana göre beş dilim, F-Skoru ≥ 7; T19b'de kuralın kaç seçimde çalıştığı ve bekleyenin ortalama daha ucuza alıp almadığı.
+    - **Sonra:** T18 geçerse ABD'de "İyi şirket, ucuz fiyat" listesi "geçmişte tuttu, hayatta kalma önyargısı var" notuyla gösterilir; BIST'te ayrıca sınanmadan aynı söz kullanılmaz. Geçmezse liste yalnız gözlemdir ve "sınandı, geçmedi" yazar.
+      T19 bir şey katmıyorsa teknik alım yeri listede şart olmaz, yalnız bilgi olarak durur. Teknik karar (AL/BEKLE/UZAK DUR), plan ve defter hiçbir durumda DEĞİŞMEZ. Eşik, süre, ağırlık ve evren sonuçtan sonra oynatılmaz.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
