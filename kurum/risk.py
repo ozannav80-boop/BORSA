@@ -20,6 +20,11 @@ def _oran(g: float, zk: float, h1: float, h2: float) -> float:
     return .5 * (float(net_getiri(g, h1)) + float(net_getiri(g, h2))) / k if k > 0 else 0.0
 
 
+def kesir(ust: float) -> int:
+    """Adet kaçta bir hassasiyetle yazılır: hissede 1 (tam lot), kriptoda fiyata göre 100 ya da 10.000."""
+    return (10_000 if ust >= 100 else 100 if ust >= 1 else 1) if etkin().get("kesirli") else 1
+
+
 def plan(kod: str, p: dict, fiyat: float, atr: float, sermaye: float = 100_000.0) -> dict:
     """teknik.planlar çıktısı -> ekranda gösterilecek plan. Kapanış şartlıdır; giriş ertesi açılıştır."""
     tetik = adima_yuvarla(p["giris"], 1 if kod == "yukari" else -1)
@@ -35,7 +40,7 @@ def plan(kod: str, p: dict, fiyat: float, atr: float, sermaye: float = 100_000.0
     ro1, ro2 = k1 / -ka if ka < 0 else 0.0, 0.5 * (k1 + k2) / -ka if ka < 0 else 0.0
     uz = tetik / fiyat - 1
     mal = (ust + fiyat_adimi(ust)) * (1 + KOMISYON)                                  # bir lotun kayma ve komisyonlu maliyeti: kayıp oranı buna göredir (ADESE 0,43 TL: %1 yerine %1,02 çıkıyordu)
-    kes = (10_000 if ust >= 100 else 100 if ust >= 1 else 1) if etkin().get("kesirli") else 1      # kriptoda kesirli adet: 100.000 dolarla 0,44 Bitcoin alınabilir
+    kes = kesir(ust)                                                                 # kriptoda kesirli adet: 100.000 dolarla 0,44 Bitcoin alınabilir
     lot = max(0, min(math.floor(kes * sermaye * RISK_PAY / (mal * -ku)), math.floor(kes * sermaye * POZ_SINIR / ust))) if ku < 0 and not etkin().get("alinmaz") else 0      # endeks doğrudan alınmaz: adet yazılmaz
     lot = lot / kes if kes > 1 else lot
     neden = None

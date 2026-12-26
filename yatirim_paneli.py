@@ -4378,7 +4378,7 @@ def kayit_yeri(tur):
 
 
 def _kisisel_onbellek_temizle():
-    for k in ("a3_pf_taban", "a3_pf_sonuc"):
+    for k in ("a3_pf_taban", "a3_pf_sonuc", "_kisisel_hesap", "_kayip_freni"):
         st.session_state.pop(k, None)
 
 
@@ -5276,6 +5276,8 @@ def gunluk_goster():
     if st.button("Günlüğü kaydet", key="gunluk_kaydet"):
         try:
             _kayit.yaz("islem_gunlugu", duz)
+            for k in ("_kisisel_hesap", "_kayip_freni"):       # adet ve kayıp freni yeni kayda göre hemen yenilensin
+                st.session_state.pop(k, None)
             st.success("Kaydedildi.")
         except (_kayit.KayitHatasi, _kayit.GirisGerekli) as e:
             st.error(f"Kaydedilemedi: {e or 'giriş yap.'} Değişiklik saklanmadı.")
@@ -6478,7 +6480,7 @@ def kurum_teknik(sembol, vturu, hist=None, ciz=True):
     from kurum.canli import sektor_endeksi
     sk = sektor_endeksi(sembol) if bist_hisse(sembol, vturu) else None
     sk = sk and ha.guvenli(lambda: (sk[1], canli_ekle(ham_fiyat(sk[0]), canli_gun(sk[0]))["Close"]))
-    kip = dict(oku_canli=okuma_canli(), an_=(can or {}).get("an"))
+    kip = dict(oku_canli=okuma_canli(), an_=(can or {}).get("an"), hesap=ha.guvenli(kisisel_hesap))
     if not ciz:
         return (ekran.pdf_metni if ciz is False else ekran.nesne)(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {}, sk, **kip)
     ekran.teknik_ekrani(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {},
@@ -6777,6 +6779,20 @@ def piyasa_kapali():
         return None
     k, _ = _ens.kapali_mumlar(xu, "XU100.IS")
     return k
+
+
+def kisisel_hesap():
+    """Teknik'teki adet ve kayıp freni için kullanıcının işlem günlüğü: {acik, fren, uyari, coz}. Kişisel veri: global önbelleğe girmez,
+    oturumda 2 dk tutulur; günlük kaydedilince ya da veriler silinince hemen yenilenir."""
+    import time
+    from risk import gunluk as _gn
+    on = st.session_state.get("_kisisel_hesap")
+    if on and time.time() - on[0] < 120:
+        return on[1]
+    df, uyari = _gn.oku_ekran()
+    h = dict(acik=_gn.acik_islemler(df), fren=_gn.fren(df), uyari=uyari, coz=_ara.coz)
+    st.session_state["_kisisel_hesap"] = (time.time(), h)
+    return h
 
 
 def kayip_freni():

@@ -12,6 +12,7 @@ from kurum.olasilik import seviye_rastgeleden_iyi
 from kurum.anlam import SOZ, ara_direncler, bant_yeri
 from kurum.bicim import adet, bolge, direncler, f, oran, s, y
 from kurum.motor import AILE
+from kurum.pozisyon import lot_eki
 from kurum.yapi import AD as YAPI_AD, cumle as yapi_cumle
 from kurum.zaman import AD as DILIM_AD
 
@@ -496,8 +497,8 @@ def ayrinti(a: dict) -> list[dict]:
     if a["risk"]:
         m.append(f"Kötü bir günde (yirmi günde bir) kayıp {y(abs(a['risk']['kotu_gun']), 1)} ya da fazla olmuş; son bir yıldaki en derin geri çekilme {y(abs(a['risk']['dusus']))}.")
     p = next(iter(a["anlam"]["planlar"]), None)                                  # UZAK DUR'da plan, dolayısıyla lot da yoktur
-    if p and p["lot"]:
-        m.append(f"{f(a['sermaye'])} TL sermayede işlem başına %1 risk kuralıyla {p['ad'].lower()} planında en çok {adet(p['lot'])} lot; stop çalışırsa kayıp yaklaşık {f(round(p['en_cok_kayip']))} TL.")
+    if p and (p["lot"] or p.get("lot_neden")):
+        m.append(((f"{f(a['sermaye'])} TL sermayede işlem başına %1 risk kuralıyla {p['ad'].lower()} planında en çok {adet(p['lot'])} lot; stop çalışırsa kayıp yaklaşık {f(round(p['en_cok_kayip']))} TL." if p["lot"] else "") + lot_eki(p)).strip())
     ekle("Risk değerlendirmesi", m + [c for c in a["celiski"] if c != z["cumle"]][:2], "Fiyat stopun altında açılırsa kayıp daha büyük olur.")
     k, ge = a["karar"], a["gecersizlik"]
     son = {"AL": "Alım kuralının şartları tamam." if k["kanitli"] else "Karar gözlem.", "BEKLE": f"Karar bekle: {k['neden']}.", "UZAK DUR": f"Karar uzak dur: {k['neden']}." if k["etiket"] == "UZAK DUR" else f"Karar gözlem: {k['neden']}, yeni alım düşünülmez."}[k["karar"]] + (" " + k["not"] if k["not"] else "")

@@ -10,6 +10,7 @@ from datetime import date
 import numpy as np
 
 from kurum import cumle, pazar, yorum
+from kurum.pozisyon import lot_eki
 from kurum.anlam import hesap_hedefi
 from kurum.bicim import adet, bolge, f, s, y
 from kurum.kilit import sirada
@@ -79,7 +80,7 @@ def adimlar(a: dict, bilanco: date | None = None, bugun: date | None = None, bil
         return [("Şimdi", [f"Yeni alım yok: {k['neden']}." if uzak else f"Bekle: kazancı riskine değen bir plan yok.{yer}"]), ("Ne olursa yeniden bakılır?", ne)] + ([("Elinde varsa", el)] if el else []) + bl
     calisan = [p for p in pl if p.get("calisti") or p.get("son_calisti")]
     ad = lambda p: f"**{p['ad']}{'' if p['yakin'] else ' (uzak)'}:**"
-    kayip = lambda p: f" En çok {adet(p['lot'])} lot; {f(p['giris_ust'])} fiyatından girilse bile kayıp yaklaşık {f(round(p['en_cok_kayip']))} TL." if p["lot"] else ""
+    kayip = lambda p: (f" En çok {adet(p['lot'])} lot; {f(p['giris_ust'])} fiyatından girilse bile kayıp yaklaşık {f(round(p['en_cok_kayip']))} TL." if p["lot"] else "") + lot_eki(p)
 
     def ic(p):                                                                   # stopun yeri sınanan kuraldır, değiştirilmez; okuyan bilsin
         b = next((b for b in a["seviyeler"]["destek"] + a["seviyeler"]["direnc"] if b["alt"] < p["stop"] <= b["ust"] < p["giris"]), None)

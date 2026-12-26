@@ -19,6 +19,28 @@ KOLON = ["tarih", "sembol", "yon", "giris", "stop", "cikis", "lot", "cikis_tarih
 ANLAMLI_N = 30
 
 
+def _sayi(v):
+    """'10,5', '1.234,50', '10.5' ya da sayı → float; okunamazsa NaN. Günlük elle doldurulur, virgüllü yazılan fiyat kaybolmasın."""
+    s = str(v).strip().replace(" ", "")
+    if "," in s:
+        s = s.replace(".", "").replace(",", ".") if s.rfind(",") > s.rfind(".") else s.replace(",", "")
+    try:
+        x = float(s)
+    except ValueError:
+        return np.nan
+    return x if np.isfinite(x) else np.nan
+
+
+def _gun(v):
+    """Günlükteki tarih (GG.AA.YYYY ya da YYYY-AA-GG) → 'YYYY-AA-GG'. pandas kendi başına 05.12.2026'yı 12 Mayıs okur.
+    Boş ya da okunamayan değer olduğu gibi kalır."""
+    s = str(v).strip()
+    if not s or s.lower() in ("nan", "none", "nat"):
+        return np.nan
+    t = pd.to_datetime(s, errors="coerce", dayfirst=not s[:4].isdigit())
+    return v if pd.isna(t) else f"{t:%Y-%m-%d}"
+
+
 def oku(dosya=None):
     """dosya verilirse o CSV; verilmezse kişisel kayıt deposu (kayitlar.py: bilgisayarda islem_gunlugu.csv, sitede
     kullanıcının kendi veritabanı kayıtları). Sitede giriş yoksa boş tablo. Okunamazsa kayitlar.KayitHatasi."""
@@ -44,7 +66,19 @@ def oku(dosya=None):
     for k in KOLON:
         if k not in df:
             df[k] = np.nan
+    for k in ("giris", "stop", "cikis", "lot"):
+        df[k] = df[k].map(_sayi).astype(float)
+    df["cikis_tarih"] = df["cikis_tarih"].map(_gun)
     return df[KOLON]
+
+
+def acik_islemler(df):
+    """Günlükteki açık işlemler (çıkışı boş): [{sembol, yon, giris, stop, lot}]; yazılmamış fiyat ya da adet None. Sembolsüz satır atlanır."""
+    if df is None or not len(df):
+        return []
+    dolu = lambda v: float(v) if pd.notna(v) and v > 0 else None
+    return [dict(sembol=str(r.sembol).strip(), yon=int(r.yon), giris=dolu(r.giris), stop=dolu(r.stop), lot=dolu(r.lot))
+            for r in df[df["cikis"].isna()].itertuples() if pd.notna(r.sembol) and str(r.sembol).strip()]
 
 
 def oku_ekran():
@@ -140,4 +174,32 @@ def koruma(df, bugun=None):
     elif n >= ARDISIK_ZARAR:
         out.update(aktif=True, neden=f"Kayıp freni: son {n} işlem üst üste zararla kapandı; bugün yeni işlem yok, sonraki "
                                      "işlemde risk yarıya.")
+    return out
+
+
+def fren(df, bugun=None):
+    """Kayıp freninin aşaması, KORUMA_KURAL'ın sözüyle: {durum: "dur" | "yarim" | None, neden}.
+    Son çıkış gününe bakılır: o gün −2R ya da daha kötüyse veya üst üste 3 zarar varsa o gün "dur", sonraki günlerde "yarim".
+    Ardından kapanan bir işlem şartı bozunca fren kalkar. koruma() ayrı durur: o, son 3 işlem zararsa her gün "yeni işlem yok" der."""
+    out = {"durum": None, "neden": None}
+    if df is None or not len(df):
+        return out
+    k = pd.DataFrame({"R": r_carpani(df), "t": pd.to_datetime(df["cikis_tarih"], errors="coerce")}).dropna()
+    if bugun is None:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        bugun = datetime.now(ZoneInfo("Europe/Istanbul")).date()
+    bugun = pd.Timestamp(bugun).normalize()
+    k = k.assign(t=k["t"].dt.normalize())
+    k = k[k["t"] <= bugun].sort_values("t", kind="stable")
+    if not len(k):
+        return out
+    son = k["t"].iloc[-1]
+    gun_R = float(k.loc[k["t"] == son, "R"].sum())
+    n = int((k["R"].to_numpy(float)[::-1] < 0).cumprod().sum())
+    if gun_R > GUNLUK_R + 1e-9 and n < ARDISIK_ZARAR:
+        return out
+    neden = f"son {n} işlemin üst üste zararla kapandı" if n >= ARDISIK_ZARAR else \
+        f"{'bugün' if son == bugun else f'{son:%d.%m.%Y} günü'} kapanan işlemlerin toplamı " + f"{gun_R:.1f}R".replace("-", "−").replace(".", ",")
+    out.update(durum="dur" if son == bugun else "yarim", neden=neden)
     return out

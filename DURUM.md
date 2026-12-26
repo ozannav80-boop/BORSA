@@ -627,3 +627,13 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Metin:** (1) UZAK DUR'da ayrıntı giriş, stop ve kazanç hesabını alım planı gibi yazıyordu (42 hisse ve varlığın hepsi); başına "alım planı değil" ve nedeni geldi. (2) "İşlem yapmamak için neden" satırı asıl nedeni (ana yön aşağı) söylemiyordu. (3) BOS açıklamasındaki "trend yönünde" ana yönle karışıyordu (ASELS); "günlük yapının yönünde" oldu. (4) Uyarı varken "zirvesinden %37 geride dinleniyor" yazıyordu (TKFEN); artık "kısa ortalamalarının altında; son 60 günün zirvesinden %37 aşağıda".
 - **Kontrol edilip hata çıkmayan:** 25.12 hacimlerinin düşük olması (THYAO 0,2 kat) gerçek; günlük, saatlik ve anlık kaynak uyuşuyor.
 - **Kontroller:** `kurum_tarama --gecmis` 650 analiz, sorun 0. Tam paket 1.170 geçti, 14 atlandı. Test: `tests/test_erken_uyari.py`. Ön kayıt dışında commit edilmedi. Yatırım tavsiyesi değildir.
+
+## 26.12.2026 · Teknik'teki adet açık işlemleri görür, kayıp freni hisse sayfasında (kullanıcı onayı: "İkisini de yap")
+- **Adet (`kurum/pozisyon.py`, yeni):** İşlem günlüğündeki açık işlemlerin stoptaki toplam kaybı paranın %4'ünü, aynı sektördeki işlem sayısı 2'yi, aynı varlığa giren para %20'yi aşamaz; aşacaksa adet küçülür ya da yazılmaz, nedeni yanında yazar.
+  Başka para birimindeki işlem toplama girmez, stopu yazılmamış işlem "riski hesaba katılamadı" diye söylenir. Plan kartı, işlem planı, ayrıntı ve PDF aynı adedi okur. Karar, giriş, stop, hedef ve oran DEĞİŞMEZ.
+- **Kayıp freni:** eski Özet'le birlikte ekrandan düşmüştü. Günlükte o gün −2R ya da üst üste 3 zarar varsa sayfanın başında uyarı çıkar: o gün adet yazılmaz, sonraki işlemde risk yarıya iner (`risk/gunluk.fren`, `KORUMA_KURAL`'ın sözü).
+  `koruma()` olduğu gibi durur; o, son 3 işlem zararsa her gün "yeni işlem yok" der. Kurallar ölçülmedi, yalnız kaybı sınırlar.
+- **Bulunan hata:** günlükteki 05.12.2026 tarihi 12 Mayıs okunuyor, "10,5" gibi virgüllü fiyat hiç okunmuyordu; fren ve Araçlar > Risk bu işlemleri sessizce atlıyordu. `risk/gunluk.oku` düzeldi.
+- **Kişisel veri:** herkese ortak analiz önbelleğine girmez, her oturum kendi kopyasına uygular. Akşam görevi, defterler ve ölçümler kullanmaz.
+- **Açık fark:** Araçlar > Risk kayıp frenini uygulamaz ve varsayılan riski %0,5'tir (Teknik %1); ayrıca sermaye düşüş freni yalnız oradadır.
+- Yeni adet cümlelerinin kuralı `cumle.py`'de. Test: `tests/test_pozisyon.py`. Gerçek ekranda örnek günlükle ayrı kopyada denendi (THYAO, ASELS, GARAN, SISE, TUPRS, Bitcoin; telefon görünümü). `kurum_tarama --gecmis` 650 analiz, sorun 0. Tam paket 1.182 geçti, 14 atlandı, 0 kaldı. Kullanıcı onayıyla `main`'e gönderildi. Yatırım tavsiyesi değildir.

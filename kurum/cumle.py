@@ -106,6 +106,18 @@ def _esit(yazilan: float, gercek: float) -> bool:
     return abs(yazilan - gercek) <= max(.003 * gercek, .0051 if gercek >= .1 else 0)
 
 
+def _adet(h: _Ham, lot: float, kayip: float, ust: float | None = None) -> bool:
+    """Yazılan adet: stopta kaybı plan fiyatından yeniden hesaplanır; %1 kuralını ve açık işlemlerle birlikte %4 sınırını aşamaz."""
+    S, z = h.a["sermaye"], h.a.get("pozisyon")
+    acik = sum(max(0.0, (q["giris"] - q["stop"]) * q["yon"]) * q["lot"] for q in z["acik"] if q["giris"] and q["stop"] and q["lot"]) if z else 0.0
+    for p in h.plan:
+        g = p["giris_ust"]
+        k = lot * (g - p["stop"] + p["masraf"] * g)                               # masraf payı yaklaşık; bu yüzden küçük bir pay bırakılır
+        if (ust is None or _esit(ust, g)) and abs(k - kayip) <= .6 + .02 * k and kayip <= .01 * S + .6 and (not z or kayip + acik <= .04 * S + .6) and not (z and z["fren"] == "dur"):
+            return True
+    return False
+
+
 def _plan_stop(h: _Ham, v: float) -> bool:
     pl = [p for p in (h.a["senaryo"]["kirilim"], h.a["senaryo"]["cekilme"], h.a["senaryo"].get("yakin")) if p]
     return any(abs(p["stop"] - v) < h.pay for p in pl)
@@ -317,6 +329,9 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("erken uyarı", r"\*\*Erken uyarı:\*\* fiyat 20 ve 50 günlük ortalamasının altında ama ana yön hâlâ yukarı", lambda h, m: float(h.sma(200).iloc[-1]) < h.f < min(float(h.sma(20).iloc[-1]), float(h.sma(50).iloc[-1])) and not h.uzak_dur),
     ("ağır basan hamle", r"son haftalarda (yukarı|aşağı) hamleler ağır basıyor", lambda h, m: _hamle(h)[1] * (1 if m[1] == "yukarı" else -1) > -1e-6),
     ("trend güçlü değil", r"ama trend güçlü değil", lambda h, m: _hamle(h)[0] < 25 + 1e-6),
+    ("plan adedi", r"En çok " + N + r" lot; " + N + r" fiyatından girilse bile kayıp yaklaşık " + N, lambda h, m: _adet(h, sayi(m[1]), sayi(m[3]), sayi(m[2]))),
+    ("sermayeye göre adet", r"planında en çok " + N + r" lot; stop çalışırsa kayıp yaklaşık " + N, lambda h, m: _adet(h, sayi(m[1]), sayi(m[2]))),
+    ("adet yazılmaz", r"Şimdi adet yazılmaz", lambda h, m: any(p.get("lot_tam") and not p["lot"] for p in h.plan)),
     ("olağan aralık", r"olağan aralık " + N + "–" + N, _aralik),
     ("satış yeri aralığın üstünde", r"Kısa plandaki satış yeri (.+?) bunun üstünde", _aralik_ustu),
     ("yılın zirvesi", r"son bir yılın zirvesinde", lambda h, m: h.f >= .985 * float(h.a["x"]["High"].tail(250).max())),
