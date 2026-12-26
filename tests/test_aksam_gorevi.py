@@ -325,6 +325,8 @@ def test_gonder_yalnizca_listedeki_dosyalar_gider(depo):
                      "kararlar": [{"sembol": "THYAO.IS", "gun": "2026-12-31", "fiyat": 300.0, "hisse": "ORTA", "giris": "UZAK DUR",
                                    "sart": 1, "kanit": "ölçülmedi", "iptal": 290.0, "alim": []}]}, yerel / "olcum" / "sonuclar" / "motor_kararlari.json")
     (yerel / "olcum" / "sonuclar" / "kurum_liste.json").write_text(json.dumps(_teknik_liste()), encoding="utf-8")   # Teknik listesi (23.12.2026)
+    for ad, icerik in _temel_dosyalar().items():                     # Şirketler sayfasının verisi (26.12.2026)
+        (yerel / "olcum" / "sonuclar" / ad).write_text(json.dumps(icerik), encoding="utf-8")
     ok, m = A.gonder(yerel, git=git, dene=True)
     assert ok and "siralama_defteri.csv" in m and "tarama_ozeti.json" in m and "takip" not in m
     assert _g(yerel, "rev-parse", "HEAD") == _g(uzak, "rev-parse", "main")   # dene: hiçbir şey değişmedi
@@ -398,6 +400,46 @@ def test_teknik_listesi_yalniz_piyasa_verisiyle_gider(tmp_path):
     assert A.kisisel_veri_denetimi(tmp_path) == ["kurum_liste.json: okunamadı"]
     if liste.oku():                                                           # gerçek dosya da denetimden geçer
         assert liste.denetle(liste.oku()) == []
+
+
+def _temel_dosyalar():
+    s = {"tur": "sanayi", "donem": [2026, 9], "endeksli": True, "fiyat": 300.0, "net": 5, "net_yillar": {"2025": 4}, "ad": "Türk Hava Yolları"}
+    return {"temel_evren.json": {"cekim": "2026-12-31", "kaynak": "x", "eksik": ["ISFIN.IS:tablo yok"], "sirket": {"THYAO.IS": s}},
+            "temel_evren_abd.json": {"cekim": "2026-12-31", "kaynak": "x", "sirket": {"BRK-B": dict(s, ceyrek="2026-09-30")}},
+            "temel_sektor.json": {"cekim": "2026-12-31", "kaynak": "x", "kol": {"THYAO.IS": "Airlines"}},
+            "temel_tablo.json": {"THYAO.IS": {"kod": "THYAO", "tur": "sanayi", "son": "2026-09", "cekim": "2026-12-31", "para": "TRY", "kaynak": "x",
+                                              "donem": {"2026-09": {"net": 5, "satis": 90}}}},
+            "tufe.json": {"kaynak": "x", "adres": "x", "cekim": "2026-12-31", "aylar": {"2026-11": [31.1, 0.9]}}}
+
+
+def test_sirketler_sayfasinin_verisi_yalniz_sirket_bilgisiyle_gider(tmp_path):
+    """Gönderilmezse sitedeki şirket listesi son elle gönderimde donar. Fazla alan, yabancı sembol ya da yarım dosya gönderimi durdurur."""
+    from bilanco import denetim
+    k = tmp_path / "olcum" / "sonuclar"
+    k.mkdir(parents=True)
+
+    def dene(ad=None, degistir=None):
+        for a, d in _temel_dosyalar().items():
+            if a == ad:
+                degistir(d)
+            (k / a).write_text(json.dumps(d), encoding="utf-8")
+        return A.kisisel_veri_denetimi(tmp_path)
+    assert dene() == []
+    assert {f"olcum/sonuclar/{a}" for a in denetim.DOSYALAR} <= set(A.GONDERILECEK)
+    E, U, S, T, F = denetim.DOSYALAR
+    for ad, boz in ((E, lambda d: d.update(portfoy=1)), (E, lambda d: d["sirket"]["THYAO.IS"].update(adet=10)), (E, lambda d: d["sirket"]["THYAO.IS"].update(net="not")),
+                    (E, lambda d: d["sirket"].update({"Ayşe": {}})), (E, lambda d: d.update(eksik=["C:/Users/x"])), (U, lambda d: d["sirket"]["BRK-B"].update(maliyet=1)),
+                    (U, lambda d: d["sirket"].update({"THYAO.IS": {}})), (S, lambda d: d["kol"].update({"THYAO.IS": {"adet": 1}})), (S, lambda d: d.update(adet=1)),
+                    (T, lambda d: d["THYAO.IS"].update(adet=1)), (T, lambda d: d["THYAO.IS"]["donem"]["2026-09"].update(maliyetim=1)), (T, lambda d: d.update(portfoy={})),
+                    (F, lambda d: d.update(sermayem=1)), (F, lambda d: d["aylar"].update(x=[1, 2])), (F, lambda d: d.pop("aylar"))):
+        s = dene(ad, boz)
+        assert len(s) == 1 and s[0].startswith(f"{ad}: "), (ad, s)
+    dene()
+    (k / E).write_text('{"sirket": {', encoding="utf-8")                      # yazılırken kesilmiş dosya
+    assert A.kisisel_veri_denetimi(tmp_path) == [f"{E}: okunamadı"]
+    for ad in denetim.DOSYALAR:                                               # gerçek dosyalar da denetimden geçer
+        yol = A.KOK / "olcum" / "sonuclar" / ad
+        assert yol.exists() and denetim.dosya_denetle(yol) == [], ad
 
 
 def test_gercek_gitignore_kisisel_kayitlari_gizler_defteri_birakir():

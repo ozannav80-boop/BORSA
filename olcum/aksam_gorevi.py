@@ -48,7 +48,10 @@ BASARI_ORANI = 0.90
 # Siteye gereken, kişisel veri içermeyen dosyalar. Portföy, takip, işlem ve diğer canlı defterler burada YOK.
 GONDERILECEK = ("siralama_defteri.csv", "olcum/sonuclar/siralama.json", "olcum/sonuclar/aksam_durum.json",
                 "olcum/sonuclar/tarama_ozeti.json", "olcum/sonuclar/al_listesi.json",
-                "olcum/sonuclar/motor_kararlari.json", "olcum/sonuclar/kurum_liste.json")
+                "olcum/sonuclar/motor_kararlari.json", "olcum/sonuclar/kurum_liste.json",
+                # Şirketler sayfası ve Temel (26.12.2026, kullanıcı onayı); alanlarını bilanco/denetim.py sınar
+                "olcum/sonuclar/temel_evren.json", "olcum/sonuclar/temel_evren_abd.json", "olcum/sonuclar/temel_sektor.json",
+                "olcum/sonuclar/temel_tablo.json", "olcum/sonuclar/tufe.json")
 # Bu adlar hiçbir koşulda gönderilmez (ikinci kilit; .gitignore'daki kişisel kayıtlar).
 ASLA = ("portfoy", "takip", "islem_gunlugu", "sanal_islemler", "gercek_islemler", "analist_cagrilari",
         "trader_ayar", "tahmin_defteri", "secret", "token", ".env", "aksam_ayar", "telegram", "bildirim")
@@ -330,6 +333,11 @@ def kisisel_veri_denetimi(kok=KOK, dosyalar=GONDERILECEK):
         except Exception:
             ic = ["okunamadı"]
         sorun += [f"kurum_liste.json: {s}" for s in ic]
+    from bilanco import denetim              # Şirketler sayfası: yalnız bilanço, fiyat, sektör ve TÜFE
+    for ad in denetim.DOSYALAR:
+        f = Path(kok) / "olcum" / "sonuclar" / ad
+        if f.exists():
+            sorun += [f"{ad}: {s}" for s in denetim.dosya_denetle(f)]
     return sorun
 
 

@@ -697,3 +697,9 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Ekran:** Şirketler > "İyi ve ucuz" gözlem listesi (BIST 50'de yanında Teknik kararı), üstünde sınavın hükmü; Temel > "Puan nasıl hesaplandı?" aynı hükmü yazar (`karne.sinav_notu`, `sonuclar/birlesik.json`'dan). Karar, plan ve defter değişmedi.
 - **Altyapı:** `olcum/birlesik_veri.py` (1.759 ABD şirketi, SEC veriliş günleri, fiyatlar; 538 MB önbellek, depoya girmez), `olcum/birlesik_testi.py`, `sec.kur(..., bilinen=)` o gün bilinmeyen bildirimi okumaz. Test: `tests/test_birlesik.py`.
 - **Sırada olabilecek:** BIST'te aynı sınav, bilançoların açıklandığı günler toplanırsa. Eşik oynatıp ABD'de yeniden denemek YOK. Commit edildi, siteye gönderilmedi. Yatırım tavsiyesi değildir.
+
+## 26.12.2026 · Şirketler sayfasının verisi her akşam siteye gider (kullanıcı onayı: "Evet, ekle")
+- `aksam_gorevi.GONDERILECEK`'e beş dosya eklendi: `temel_evren`, `temel_evren_abd`, `temel_sektor`, `temel_tablo`, `tufe` (.json). Eklenmese sitedeki şirket listesi son elle gönderimde donardı.
+- **Denetim (`bilanco/denetim.py`, yeni):** yalnız bilinen alanlar ve borsa sembolleri geçer; adet, maliyet gibi bir alan, yabancı sembol ya da yarım dosya varsa o akşam HİÇBİR dosya gönderilmez, nedeni günlüğe yazar. `olcu.py`'ye yeni ölçü eklenirse adı oraya da yazılır (test yakalar).
+- **Boyut:** beş dosya sıkışık yaklaşık 0,5 MB; depo her akşam en çok bu kadar büyür. `temel_sektor` akşam yenilenmez, yalnız `python -m bilanco.evren --sektor` ile değişir.
+- **Kontrol:** 607 şirketin kaydı ve 610 ham tablo yeniden üretilip denetimden geçti, sorun 0; yerel sahte depoyla gönderim sınandı. Tam paket 1.271 geçti, 14 atlandı, 0 kaldı. Gerçek akşam gönderimi henüz görülmedi. Yatırım tavsiyesi değildir.
