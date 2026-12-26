@@ -108,8 +108,8 @@ def metin(z: dict) -> str:
     return m
 
 
-def hesapla(kur=derle, canli_oku: bool = False) -> dict:
-    """Güncel veriyi indirip listeyi kurar; dosyaya ve deftere yazmaz (Araçlar > Tarayıcı düğmesi). canli_oku: seans açıksa bugünün açık mumuyla, o anki fiyattan okur."""
+def topla(canli_oku: bool = False) -> dict:
+    """BIST 50'nin güncel verisi ve ortak ölçüleri: {fiyat: {sembol: OHLCV}, endeks, saatlik, anlar, guc, genislik}. anlar: günü bitmemiş hisselerin son fiyat saati (yalnız canli_oku)."""
     from concurrent.futures import ThreadPoolExecutor
 
     import yfinance as yf
@@ -117,7 +117,7 @@ def hesapla(kur=derle, canli_oku: bool = False) -> dict:
     import veri
     from analiz_motoru import bist50
     from enstruman import son_mum_kesin
-    from kurum import canli, motor
+    from kurum import canli
 
     anlar, saatlik = {}, {}
 
@@ -136,7 +136,19 @@ def hesapla(kur=derle, canli_oku: bool = False) -> dict:
     e = v.pop("XU100.IS")
     dz = {s: canli.duzeltilmis(h) for s, h in v.items()}
     guc, gen = canli.guc_puanlari(dz, e), canli.genislik(dz)
-    return kur([motor.analiz(h, e, saatlik.get(s), {"guc": guc.get(s)}, s, genislik=gen, canli=canli_oku, an=anlar.get(s)) for s, h in v.items()])
+    return dict(fiyat=v, endeks=e, saatlik=saatlik, anlar=anlar, guc=guc, genislik=gen)
+
+
+def coz(t: dict, s: str, canli_oku: bool = False) -> dict:
+    """Toplanan veriden tek hissenin analizi."""
+    from kurum import motor
+    return motor.analiz(t["fiyat"][s], t["endeks"], t["saatlik"].get(s), {"guc": t["guc"].get(s)}, s, genislik=t["genislik"], canli=canli_oku, an=t["anlar"].get(s))
+
+
+def hesapla(kur=derle, canli_oku: bool = False) -> dict:
+    """Güncel veriyi indirip listeyi kurar; dosyaya ve deftere yazmaz (Araçlar > Tarayıcı düğmesi). canli_oku: seans açıksa bugünün açık mumuyla, o anki fiyattan okur."""
+    t = topla(canli_oku)
+    return kur([coz(t, s, canli_oku) for s in t["fiyat"]])
 
 
 def olustur() -> dict:

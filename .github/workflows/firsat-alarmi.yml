@@ -1,0 +1,47 @@
+# Fırsat alarmı: alım yerine gelen BIST 50 hisseleri, senaryosuyla (firsat_bulut.py, ALARM_KURULUM.md). Bilgisayar kapalıyken de çalışır.
+# Önbellekte yalnız hangi hissenin haber verildiği durur (piyasa bilgisi). Saatler UTC'dir: Türkiye = UTC + 3.
+name: Fırsat alarmı
+on:
+  schedule:
+    - cron: "25,55 7-14 * * 1-5"   # 10.25–17.55, seans içi
+    - cron: "50 15 * * 1-5"        # 18.50, kapanış
+    - cron: "35 16 * * 1-5"        # 19.35, kapanış turu atlanırsa
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: firsat-alarmi
+  cancel-in-progress: false
+jobs:
+  bak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      TELEGRAM_ANAHTAR: ${{ secrets.TELEGRAM_ANAHTAR }}
+      TELEGRAM_SOHBET: ${{ secrets.TELEGRAM_SOHBET }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.TELEGRAM_ANAHTAR != ''
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        if: env.TELEGRAM_ANAHTAR != ''
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-firsat.txt
+      - uses: actions/cache/restore@v4
+        if: env.TELEGRAM_ANAHTAR != ''
+        with:
+          path: firsat_durum.json
+          key: firsat-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: firsat-
+      - if: env.TELEGRAM_ANAHTAR != ''
+        run: |
+          pip install -q -r requirements-firsat.txt
+          python firsat_bulut.py
+      - uses: actions/cache/save@v4
+        if: always() && env.TELEGRAM_ANAHTAR != '' && hashFiles('firsat_durum.json') != ''
+        with:
+          path: firsat_durum.json
+          key: firsat-${{ github.run_id }}-${{ github.run_attempt }}

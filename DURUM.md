@@ -717,3 +717,11 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Sektörler (`sayfalar/sektor.py`):** iş kolu başına günlük değişim, önceki günkü piyasa değeriyle ağırlıklı. Üçten az şirketli kol ve %25'ten büyük değişim (işlenmemiş bölünme) dışarıda.
 - **Fiyat alarmı (`alarm_bulut.py`, `.github/workflows/fiyat-alarmi.yml`):** bilgisayar kapalıyken GitHub zamanlayıcısında çalışır; alarm Telegram'dan yazılır, liste botun sabit mesajında durur. Günlük herkese açık olduğu için betik kişisel hiçbir şey yazmaz. **Henüz canlı değil:** kod 27.12.2026 gönderildi (kullanıcı onayı); `ALARM_KURULUM.md`'deki adımlar kullanıcıda; GitHub'ın bilgisayarından Yahoo fiyatının geldiği gerçek ortamda görülmedi.
 - **Test:** `tests/test_alarm.py` ve `tests/test_yeni_sayfalar.py` yeni. Tam paket 1.308 geçti, 14 atlandı; atlanan veritabanı testleri yerel sunucu açılıp ayrıca çalıştırıldı, geçti. Yatırım tavsiyesi değildir.
+
+## 27.12.2026 · Fırsat alarmı: alım yerine gelen BIST 50 hisseleri, senaryosuyla (kullanıcı isteği)
+- **`firsat_bulut.py` + `.github/workflows/firsat-alarmi.yml`:** hafta içi seansta yarım saatte bir, kapanışta iki kez; bilgisayar kapalıyken GitHub'da çalışır, fiyat alarmıyla aynı Telegram kurulumunu kullanır.
+- **Yeni kural yok:** plan son kapanışın Teknik planı, senaryo `kutu.senaryolar`, şu anki fiyatla. Üç olay: alım yerine geldi, kırılım fiyatını geçti, şart kapanışla tamamlandı. UZAK DUR'da ve şu anki fiyatla planı kalmayan hissede haber yok (BIMAS 25.12: "alım yerine geldi" ile "alım yeri yok" aynı mesajdaydı, testi var).
+- **AL demez:** alım kuralı sınavı geçmedi (RAPOR_39, 44, 46); her mesajda yazar. Haber verilen hissede şart kapanışta gelmezse akşam tek mesajla söylenir.
+- **Sıklık:** son 40 işlem gününde 70 haber, günde ortalama 1,75, en çok 6 (günlük mumdan yaklaşık sayım; kazanç ölçümü değildir). Günde en çok 6 hisse, aynı haber 7 gün yinelenmez.
+- `kurum/liste.hesapla` ikiye ayrıldı (`topla`, `coz`); sonucu aynı.
+- **Test:** `tests/test_firsat.py`. Tam paket 1318 geçti, 14 atlandı. Yahoo yoğunken `test_site_aramayla_acilir_ve_hizli` bir kez süreden kaldı (30 sn); tek başına ve yeniden çalıştırınca geçti. Gerçek GitHub çalışması henüz görülmedi. Yatırım tavsiyesi değildir.
