@@ -1763,13 +1763,15 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Tarif (şarta girmez):** yalnız "iyi", yalnız "ucuz", puana göre beş dilim, F-Skoru ≥ 7; T19b'de kuralın kaç seçimde çalıştığı ve bekleyenin ortalama daha ucuza alıp almadığı.
     - **Sonra:** T18 geçerse ABD'de "İyi şirket, ucuz fiyat" listesi "geçmişte tuttu, hayatta kalma önyargısı var" notuyla gösterilir; BIST'te ayrıca sınanmadan aynı söz kullanılmaz. Geçmezse liste yalnız gözlemdir ve "sınandı, geçmedi" yazar.
       T19 bir şey katmıyorsa teknik alım yeri listede şart olmaz, yalnız bilgi olarak durur. Teknik karar (AL/BEKLE/UZAK DUR), plan ve defter hiçbir durumda DEĞİŞMEZ. Eşik, süre, ağırlık ve evren sonuçtan sonra oynatılmaz.
+    - **Sonuç T18 (26.12.2026): GEÇMEDİ** (RAPOR_51). 300 şirketin ortalamasına göre aylık −0,15 / −0,15 / +0,40 puan, S&P 500'e göre −0,15 / −0,30 / +0,27; %90 aralık −0,16 … +0,24. Yıllık %13,2, S&P 500 %14,3.
+    - **Sonuç T19 (26.12.2026): a) KATMIYOR** (−0,07 / −0,10 / +0,22), **b) KATMIYOR** (+0,17 / +0,22 / −0,16). Alım kuralı seçimlerin %25'inde çalıştı ve ortalama %4,1 daha pahalıya aldırdı. Ekrana yalnız gözlem listesi kondu; karar değişmedi.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
   yalnızca canlı defterle değerlendirilebilir.
-- Temel analiz filtresi geçmiş bilanço verisi olmadığı için test edilemiyor (yfinance yalnızca son 4–5 dönem).
+- Temel analiz filtresi: ABD'de SEC bildirim tarihleriyle ölçüldü, geçmedi (madde 60, RAPOR_51). BIST'te bilançoların açıklandığı günler toplanmadan ölçülemez.
 - ~~Haftalık yapıya göre stop~~ → ölçüldü, iyileştirmedi (madde 5).
 
 ## Claude Code'a verilecek komut örnekleri

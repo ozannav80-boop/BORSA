@@ -1,6 +1,7 @@
 """Şirket karnesi: altı soruda şirketin durumu, sektöründeki yeri ve tek cümlelik sonucu. Yalnız aynı borsanın şirketleriyle kıyaslar. AL/SAT üretmez. Yatırım tavsiyesi değildir."""
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 
 from bilanco import enflasyon as E, evren, olcu, tablo, usta
@@ -9,6 +10,7 @@ from kurum.bicim import s, y
 
 IYI, ORTA, ZAYIF, YOK = "iyi", "orta", "zayif", "yok"
 FIYAT = ("fk", "fd_favok", "pddd")
+IYI_UCUZ = "İyi şirket, fiyatı benzerlerinden ucuz"
 BUTUN = "Bütün borsa (sanayi ve hizmet)"
 BASARI = {SANAYI: ("roe_gercek", "roce", "favok_marj", "net_marj", "satis_buyume", "faaliyet_kar_buyume"), BANKA: ("roe_gercek", "faiz_marji", "gider_gelir", "satis_buyume", "kar_buyume"), SIGORTA: ("roe_gercek", "net_marj", "satis_buyume", "kar_buyume")}
 
@@ -212,8 +214,20 @@ def _fiyat(o: dict, c: dict, x: dict) -> dict:
     return dict(durum=UCUZ if p >= 60 else PAHALI if p <= 40 else ORTA, sayi=ad, ucuzluk=p, cumle=f"{kim} benzerlerine göre {('çoğu ölçüde ' if karsi else '') + ad if p >= 60 or p <= 40 else ('ortalamada ' if alt or ust else '') + 'ne ucuz ne pahalı'}: {', '.join(para)}.{f" {' ve '.join(karsi)} ise tersini söylüyor." if karsi else ''}{ek}")
 
 
+@lru_cache(maxsize=1)
+def sinav_notu() -> str:
+    """RAPOR_51'in tek cümlesi; rakam değil hüküm, kayıtlı sonuçtan okunur."""
+    p = evren.SONUC / "birlesik.json"
+    if not p.exists():
+        return "Yüksek puanın kazandırdığı ölçülmedi."
+    j = json.loads(p.read_text(encoding="utf-8"))
+    g, n = j["t18"]["sonuc"] != "GEÇMEDİ", sum(v > 0 for v in j["t18"]["spye_gore"])
+    return ("ABD'de 2012–2026'da sınandı: iyi ve ucuz şirketleri altı ay tutmak " + ("üç dönemde de endeksi geçti, ama batan şirketler veride yok." if g else f"üç dönemin {('hiçbirinde', 'yalnız birinde', 'ikisinde', 'üçünde')[n]} endeksi geçti; sınavı geçemedi." if n else "üç dönemin hiçbirinde endeksi geçemedi.") + " Teknik alım yerini beklemek" +
+            (" sonucu iyileştirdi." if j["t19b"]["sonuc"] == "KATIYOR" else " de güvenilir bir katkı vermedi.") + " BIST'te sınanmadı.")
+
+
 # ---------- temel puan ----------
-IYI_SINIR, ORTA_SINIR = 65, 40                                                     # bizim seçtiğimiz sınırlar; kazandırdığı ölçülmedi
+IYI_SINIR, ORTA_SINIR = 65, 40                                                     # bizim seçtiğimiz sınırlar; ABD'de sınandı, geçmedi (RAPOR_51)
 AGIRLIK = {SANAYI: (("Kârlılık", 25), ("Büyüme", 15), ("Borç", 15), ("Nakit", 15), ("F-Skoru", 15), ("Fiyat", 15)), BANKA: (("Kârlılık", 30), ("Büyüme", 15), ("Sermaye", 15), ("Kredi kalitesi", 15), ("Tutumluluk", 10), ("Fiyat", 15)),
            SIGORTA: (("Kârlılık", 35), ("Büyüme", 15), ("Sermaye", 15), ("Hasar", 20), ("Fiyat", 15))}
 
@@ -375,6 +389,12 @@ def notlar(t: dict, o: dict) -> list[str]:
     """Tabloyu yanlış okumamak için bilinmesi gerekenler."""
     n = []
     if t.get("para", "TRY") != "TRY":
+        if "SEC" in (t.get("kaynak") or ""):
+            n.append("Rakamlar şirketin SEC'e verdiği resmî bildirimlerden. Faaliyet kârı bildirildiği hâliyledir: bir kerelik büyük gider ya da satış kazancı da içinde olabilir; ayrı yazmayan şirkette vergi ve faiz öncesi kâr kullanılır.")
+            if t.get("yahoo_kalem"):
+                n.append(f"SEC bildiriminde ayrı etiketlenmediği için Yahoo'dan alınan satırlar: {', '.join(t['yahoo_kalem'])}.")
+        else:
+            n.append("Bu şirketin güncel tablosu SEC'in açık verisinde bulunamadı ya da SEC o an yanıt vermedi; rakamlar Yahoo Finance'ten.")
         if t.get("geride"):
             g = t["geride"].split("-")
             n.append(f"Şirket daha yeni bir çeyrek açıkladı ama kaynağın tabloları henüz güncellenmedi; buradaki rakamların bir kısmı {g[2]}.{g[1]}.{g[0]} tarihli.")

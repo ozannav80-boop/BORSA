@@ -56,9 +56,10 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_46_PLAN_DENEME | KURUM planında zayıf direnci orana katmak (T14) ve stopu bölgenin 0,25 ATR dışına almak (T15) (PLAN.md 56–57) | T14 KARAR VERİLEMEZ (105 / 35 / 24 işlem), T15 GEÇMEDİ. Alım kuralının geçmiş veride son denemesi; bir daha denenmez |
 | RAPOR_47_KRIPTO | KURUM UZAK DUR, ana yön, kısa yön, momentum ve alım planı 33 coinde, coin ortalamasına göre 20 gün (PLAN.md 58) | HİÇBİRİ TUTMADI; yalnız 2024–2025'te çalıştı. Kripto GÖZLEM kalır |
 | RAPOR_50_ERKEN_UYARI | Ana yön yukarıyken kısa yön aşağı (E1) ve ATR iz çizgisi / Supertrend 10-3 aşağı (E2), BIST likit 50, 20 gün, endekse göre (PLAN.md 59) | E1 GEÇTİ (fark −1,32 / −1,54 / −2,24), E2 ZAYIF GEÇTİ. Boş alarm çok (%62–78). Kartta uyarı satırı; karar değişmez |
+| RAPOR_51_BIRLESIK | Temel puan: "İyi şirket, benzerlerinden ucuz" 6 ay tutma (T18); üstüne ana yön süzgeci (T19a) ve KURUM alım yerini bekleme (T19b); ABD en büyük 300, SEC veriliş tarihleriyle, 2012–2026 (PLAN.md 60) | GEÇMEDİ: ortalamaya göre aylık −0,15 / −0,15 / +0,40 puan. Teknik KATMIYOR; beklemek %4,1 daha pahalıya aldırdı. BIST'te sınanmadı |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.
 - Wyckoff fazı, Elliott sayımı: mekanik tanım serbest parametre çok → ölçülemez kabul edildi.
-- Temel analiz filtresi: geçmiş bilanço verisi yok (yfinance son 4–5 dönem) → test edilemez.
+- Temel analiz filtresi: ABD'de RAPOR_51 ile ölçüldü. BIST'te bilançoların açıklandığı günler olmadan test edilemez.
 - Gün içi (15 dk / 1 saat) olaylar: 60 dakikalık veri yalnızca son ~730 gün; geliştirme dönemi yok, üç dönem şartı kurulamaz.

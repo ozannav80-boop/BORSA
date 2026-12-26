@@ -1,6 +1,7 @@
 """Şirketler: bütün Borsa İstanbul'u temel ölçülere göre sıralama, sektörler ve usta listeleri. Kayıtlı dosyayı okur, ağa çıkmaz. Listede olmak alım sinyali değildir."""
 from __future__ import annotations
 
+import json
 from typing import Callable
 
 import pandas as pd
@@ -11,9 +12,10 @@ from bilanco.ekran import _mr, olcu_yaz, tablo_html, yaz
 from bilanco.tablo import SANAYI
 
 # ad -> (sıralama anahtarı, büyükten küçüğe mi, açıklama)
+IYI_UCUZ = "İyi ve ucuz"
 SIRA = {"En yüksek puan": ("puan", True, "Kârlılık, büyüme, borç, nakit, F-Skoru ve fiyatın ağırlıklı ortalaması."), "F-Skoru": ("f", True, "Piotroski'nin dokuz sorusu: şirket geçen yıldan daha mı iyi?"), "En çok kazanan": ("roe_gercek", True, "Ortakların parasına, enflasyon düşüldükten sonra en çok kazandıranlar."),
         "En hızlı büyüyen": ("satis_buyume", True, "Bu yıl satışı, enflasyonun üstünde en çok artanlar. Çok küçük tabandan ya da satın almadan gelen sıçramalar olabilir."), "En az borçlu": ("net_borc_favok", False, "Eksi sayı, borcundan çok nakdi olan demektir."),
-        "En düşük F/K": ("fk", False, "Düşük F/K tek başına ucuzluk değildir: kâr bir kerelik ya da düşmek üzere olabilir."), "Nakit makinesi": ("nakit_verimi", True, "100 liralık hisseye karşı kasada en çok serbest nakit kalanlar.")}
+        "En düşük F/K": ("fk", False, "Düşük F/K tek başına ucuzluk değildir: kâr bir kerelik ya da düşmek üzere olabilir."), IYI_UCUZ: ("puan", True, "Karnesi \"İyi şirket, fiyatı benzerlerinden ucuz\" olanlar, yanında BIST 50 hisselerinin son Teknik kararı. Yalnız gözlem listesidir. "), "Nakit makinesi": ("nakit_verimi", True, "100 liralık hisseye karşı kasada en çok serbest nakit kalanlar.")}
 KOLON = (("puan", "Puan"), ("f", "F-Skoru"), ("roe_gercek", "Kârlılık"), ("satis_buyume", "Büyüme"), ("net_borc_favok", "Borç (yıl)"), ("fk", "F/K"), ("pddd", "PD/DD"))
 
 
@@ -59,7 +61,16 @@ def sayfa(ac: Callable[[str], None]) -> None:
         _ustalar(d, ac)
     else:
         _sirala(d, ac)
-    st.caption("Listede üstte olmak alım sinyali değildir; bu sıralamaların kazandırdığı ölçülmedi. Yatırım tavsiyesi değildir.")
+    st.caption("Listede üstte olmak alım sinyali değildir; bu sıralamaların Borsa İstanbul'da kazandırdığı ölçülmedi. Yatırım tavsiyesi değildir.")
+
+
+def _teknik() -> dict[str, str]:
+    """BIST 50'nin akşam yazılan Teknik kararı. Bu listede şart değildir, yalnız yan yana görünsün diye."""
+    from kurum import liste
+    try:
+        return {q["sembol"]: q["etiket"] for q in json.loads(liste.DOSYA.read_text(encoding="utf-8"))["kararlar"]}
+    except (OSError, ValueError, KeyError):
+        return {}
 
 
 def _suz(d: pd.DataFrame, anahtar: str) -> pd.DataFrame:
@@ -74,8 +85,10 @@ def _suz(d: pd.DataFrame, anahtar: str) -> pd.DataFrame:
 def _sirala(d: pd.DataFrame, ac) -> None:
     ad = st.pills("Neye göre?", list(SIRA), default="En yüksek puan", key="si_sira", required=True) or "En yüksek puan"
     k, buyuk, ne = SIRA[ad]
-    st.caption(ne)
+    st.caption(ne + (K.sinav_notu() if ad == IYI_UCUZ else ""))
     d = _suz(d, "si")
+    if ad == IYI_UCUZ:
+        d = d[d["baslik"] == K.IYI_UCUZ]
     z = d[d[k].notna()].sort_values([k, "piyasa"], ascending=[not buyuk, False])
     if k == "net_borc_favok":
         z = z[z["tur"] == SANAYI]
@@ -83,6 +96,9 @@ def _sirala(d: pd.DataFrame, ac) -> None:
         st.info("Bu süzgeçte şirket yok; süzgeci genişlet.")
         return
     ek = None
+    if ad == IYI_UCUZ:
+        tk = _teknik()
+        z, ek = z.assign(tk=z["sembol"].map(tk)), ("tk", "Teknik")
     if k == "nakit_verimi":
         z, ek = z.assign(nv=(100 * z[k].astype(float)).round(1)), ("nv", "Nakit verimi (%)")
     _liste(z.head(100), ac, "sira", ek)

@@ -93,6 +93,15 @@ def yillik_hiz(seri: dict[int, float], n: int) -> float | None:
 
 def hesapla(t: dict) -> dict:
     """Fiyattan bağımsız bütün ölçüler."""
+    o = _hesapla(t)
+    if "cb" in t:                                                                 # ABD: büyüme, son çeyreğin geçen yılın aynı çeyreğine göre değişimi (banka ve sigorta dâhil)
+        for k, z in (("satis_buyume", "satis"), ("faaliyet_kar_buyume", "fvok"), ("kar_buyume", "net")):
+            if k in o:
+                o[k] = t["cb"].get(z)
+    return o
+
+
+def _hesapla(t: dict) -> dict:
     d, tr = t["son"], {**t["donem"][t["son"]], **t.get("guncel", {})}
     gecen = (d[0] - 1, d[1])
     o: dict = dict(tur=t["tur"], donem=d, endeksli=t["endeksli"], aktif=tr.get("aktif"), ozkaynak=tr.get("ozkaynak"), sermaye=tr.get("sermaye"))
@@ -160,15 +169,16 @@ def hesapla(t: dict) -> dict:
     o["para_istedi"] = [y for y in yillar(t, 3) if (t["donem"][(y, 12)].get("sermaye_artirim") or 0) > .01 * abs(t["donem"][(y, 12)].get("ozkaynak") or 1)]
     o["serbest_yillar"] = {y: v for y in yillar(t, 5) if None not in (i_ := deger(t, (y, 12), "isletme_nakit"), c_ := deger(t, (y, 12), "capex")) and (v := i_ + c_) is not None}
     o["f"] = f_skor(t)
-    if "cb" in t:                                                                 # ABD: büyüme, son çeyreğin geçen yılın aynı çeyreğine göre değişimi
-        for k, z in (("satis_buyume", "satis"), ("faaliyet_kar_buyume", "fvok"), ("kar_buyume", "net")):
-            o[k] = t["cb"].get(z)
     return o
 
 
 def f_skor(t: dict) -> dict | None:
-    """Piotroski'nin dokuz sorusu, son iki tam yıl. Oranlar kullanıldığı için enflasyon karşılaştırmayı bozmaz."""
-    y = yillar(t, 3)
+    """Piotroski'nin dokuz sorusu, son iki tam yıl. ABD'de yeni verilen yıllık bildirimin bazı satırları geç etiketlenir (DE 2026): o yıl hesaplanamıyorsa bir önceki yıla bakılır; yılı ekranda yazar."""
+    return _f_skor(t, yillar(t, 3)) or (_f_skor(t, yillar(t, 3)[:-1]) if "cb" in t else None)
+
+
+def _f_skor(t: dict, y: list[int]) -> dict | None:
+    """Oranlar kullanıldığı için enflasyon karşılaştırmayı bozmaz."""
     if t["tur"] != SANAYI or len(y) < 2:
         return None
     a, c = t["donem"][(y[-2], 12)], t["donem"][(y[-1], 12)]

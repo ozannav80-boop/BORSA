@@ -1,4 +1,4 @@
-"""ABD şirketleri: Yahoo'nun yıllık ve çeyreklik tabloları, tablo.py ile aynı biçimde. ABD şirketi yalnız ABD şirketleriyle kıyaslanır.
+"""ABD şirketleri, tablo.py ile aynı biçimde. Mali tablolar SEC'e verilen resmî bildirimlerden (sec.py); fiyat, piyasa değeri, sektör ve SEC'te eksik kalan satırlar Yahoo'dan. ABD şirketi yalnız ABD şirketleriyle kıyaslanır.
 
 python -m bilanco.abd   büyük ABD şirketlerinin ölçülerini yeniler (olcum/sonuclar/temel_evren_abd.json)
 """
@@ -13,7 +13,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from bilanco import evren, olcu
+from bilanco import evren, olcu, sec
 from bilanco.tablo import BANKA, SANAYI, SIGORTA
 
 DOSYA = evren.SONUC / "temel_evren_abd.json"
@@ -21,7 +21,7 @@ AKIS = dict(satis=("Total Revenue", "Operating Revenue"), brut=("Gross Profit",)
             faiz=("Interest Expense",), vergi_oncesi=("Pretax Income",), net_faiz=("Net Interest Income",), isletme_nakit=("Operating Cash Flow",), capex=("Capital Expenditure",), temettu=("Cash Dividends Paid", "Common Stock Dividend Paid"), sermaye_artirim=("Net Common Stock Issuance",))
 STOK = dict(donen=("Current Assets",), nakit=("Cash Cash Equivalents And Short Term Investments", "Cash And Cash Equivalents"), alacak=("Receivables", "Accounts Receivable"), stok=("Inventory",), maddi=("Net PPE",), aktif=("Total Assets",), kisa_yuk=("Current Liabilities",),
             fb_kisa=("Current Debt And Capital Lease Obligation", "Current Debt"), fb_uzun=("Long Term Debt And Capital Lease Obligation", "Long Term Debt"), ozkaynak=("Common Stock Equity", "Stockholders Equity"), oz_toplam=("Total Equity Gross Minority Interest",),
-            sermaye=("Ordinary Shares Number", "Share Issued"), azinlik=("Minority Interest",))
+            sermaye=("Ordinary Shares Number", "Share Issued"), azinlik=("Minority Interest",), imtiyazli=("Preferred Stock", "Preferred Stock Equity"))
 
 
 def _al(tb, sut, adlar) -> float | None:
@@ -49,7 +49,70 @@ def _tamamla(v: list, gun, toplam: float | None) -> list:
     return [*v, (gun, toplam - sum(x for _, x in v[-3:]))]
 
 
+AYNI_CEYREK = 35                                                                  # Yahoo çeyreği ay sonuna yuvarlar: PEP'in 5 Eylül'de biten çeyreği orada 30 Eylül
+PARCALI = ("nakit", "fb_kisa", "fb_uzun")                                         # SEC'te parça parça etiketlenen satırlar: eksik toplanmışsa (Yahoo'dan küçükse) aynı günün Yahoo rakamı kullanılır
+KALEM_AD = dict(nakit="nakit", fb_kisa="kısa vadeli borç", fb_uzun="uzun vadeli borç", brut="brüt kâr", amortisman="amortisman", capex="yatırım harcaması", isletme_nakit="ana işten giren nakit", alacak="alacaklar", stok="stoklar", fin_gider="faiz gideri", arge="ar-ge",
+                temettu="temettü", donen="dönen varlıklar", kisa_yuk="kısa vadeli borçlar", maddi="maddi varlıklar", ozkaynak="özkaynak")
+
+
+def _tamamlanan(s: dict, y: dict, brut_guvenilir: bool) -> tuple[dict, set[str]]:
+    """Aynı dönemin SEC (s) ve Yahoo (y) kalemlerini birleştirir: SEC üstündür, yalnız eksik ya da yarım satır Yahoo'dan gelir. Dönüş: kalemler, Yahoo'dan gelen satırlar."""
+    z, ek = dict(s), set()
+    if not brut_guvenilir:
+        z.pop("brut", None)
+    for k, v in y.items():
+        if k == "imtiyazli":
+            continue
+        if k not in z or k == "sermaye_artirim" or k in PARCALI and not .95 * v <= z[k] <= 1.3 * v:
+            z[k] = v
+            ek.add(k)
+    if "ozkaynak" in s and not s.get("imtiyazli") and y.get("imtiyazli"):         # imtiyazlı pay SEC'te etiketsizse (BAC) adi ortakların payını bulmak için Yahoo'dan okunur
+        z["ozkaynak"] = s["ozkaynak"] - y["imtiyazli"]
+        ek.add("ozkaynak")
+    z.pop("imtiyazli", None)
+    return z, ek
+
+
+def _sec_ile(y: dict, s: dict | None) -> dict:
+    """Yahoo'dan kurulmuş tabloya SEC'in rakamlarını koyar. SEC'in son çeyreği Yahoo'dan eskiyse (birleşik bildirim yapan elektrik şirketleri) tablo Yahoo'da kalır."""
+    gun = lambda q: date.fromisoformat(q) if q else date.min
+    if not s or (gun(y["ceyrek"]) - gun(s["ceyrek"])).days > AYNI_CEYREK:
+        return y
+    ay, ek = y["donem"], set()
+    son = max(s["donem"])
+    a, b = s["donem"][son].get("brut"), ay.get(son, {}).get("brut")
+    guv = not s["brut_turetildi"] or None not in (a, b) and abs(a - b) <= .05 * abs(b)      # maliyeti tek etikette toplamayan şirkette (UNH) türetilen brüt kâr yanlış çıkar
+    donem = {d: _tamamlanan(z, ay.get(d, {}), guv)[0] for d, z in s["donem"].items()}
+    ayni = abs((gun(y["ceyrek"]) - gun(s["ceyrek"])).days) <= AYNI_CEYREK
+    s12, e1 = _tamamlanan(s["son12"], y["son12"] if ayni else {}, guv)
+    gn, e2 = _tamamlanan(s["guncel"], y["guncel"] if ayni else {}, guv)
+    for k in set(donem[son]) - set(s12):                                          # son 12 ayı bulunamayan akış kalemi eski yılın tamamıyla doldurulmaz; yavaş değişen ikisi dışında
+        if k in AKIS or k in ("fin_gider", "karsilik", "gider"):
+            s12[k] = donem[son][k] if k in ("amortisman", "capex") else None
+    if y["sektor"] == "Financial Services" and y["son12"].get("fvok") is None and s["fvok_turetildi"]:
+        for z in (s12, *donem.values()):                                          # aracı kurumda vergi ve faiz öncesi kâr "ana iş kârı" değildir: faiz zaten işin kendisi
+            z.pop("fvok", None)
+    return {**y, "donem": donem, "son": son, "son12": s12, "guncel": gn, "cb": {**(y["cb"] if ayni else {}), **s["cb"]}, "ceyrek": s["ceyrek"], "yil_sonu": s["yil_sonu"], "kaynak": sec.KAYNAK, "yahoo_kalem": sorted(KALEM_AD[k] for k in e1 | e2 if k in KALEM_AD)}
+
+
 def cek(sembol: str) -> dict | None:
+    """Şirketin tablosu: önce SEC, olmazsa Yahoo (kaynak alanı hangisi olduğunu söyler)."""
+    import yfinance as yf
+    y = yahoo(sembol)
+    if y is None:
+        return None
+    try:
+        t = _sec_ile(y, sec.cek(sembol, y["tur"], None if sembol in sec.CIK else yf.Ticker(sembol).sec_filings))
+    except Exception:                                                             # SEC yanıt vermedi: Yahoo'nun tablosu durur, kaynağı ekranda yazar
+        t = y
+    for z in (t["guncel"], *t["donem"].values()):
+        z.pop("imtiyazli", None)
+    yeni = t.pop("yeni_ceyrek", None)
+    t["geride"] = t["ceyrek"] if yeni and t["ceyrek"] and (yeni - date.fromisoformat(t["ceyrek"])).days > 45 else None
+    return t
+
+
+def yahoo(sembol: str) -> dict | None:
     """tablo.cek ile aynı biçim: para USD, dönem anahtarı mali yıl (yıl, 12); 'son12' son dört çeyrek, 'guncel' son çeyrek bilançosu, 'cb' çeyreklik yıllık büyüme."""
     import yfinance as yf
     t = yf.Ticker(sembol)
@@ -87,14 +150,13 @@ def cek(sembol: str) -> dict | None:
     gun = {k: v for k, a in STOK.items() if qb is not None and len(qb.columns) and (v := _al(qb, max(qb.columns), a)) is not None}
     son = max(donem)
     yeni = date.fromtimestamp(i["mostRecentQuarter"]) if i.get("mostRecentQuarter") else None
-    eski = min(max(b.columns).date() for b in (t.quarterly_income_stmt, qb) if b is not None and len(b.columns)) if gun else None
-    return dict(kod=sembol, geride=str(eski) if yeni and eski and (yeni - eski).days > 45 else None, tur=tur, son=son, donem=donem, son12=_duzelt(s12, tur), guncel=gun, cb=cb, ceyrek=str(max(qb.columns).date()) if gun else None, yil_sonu=str(max(t.income_stmt.columns).date()), cekim=str(date.today()), para=i.get("financialCurrency") or "USD", fiyat_para=i.get("currency") or "USD",
+    return dict(kod=sembol, yeni_ceyrek=yeni, tur=tur, son=son, donem=donem, son12=_duzelt(s12, tur), guncel=gun, cb=cb, ceyrek=str(max(qb.columns).date()) if gun else None, yil_sonu=str(max(t.income_stmt.columns).date()), cekim=str(date.today()), para=i.get("financialCurrency") or "USD", fiyat_para=i.get("currency") or "USD",
                 kaynak="Yahoo Finance", endeksli=False, ad=i.get("longName") or sembol, kol=evren.SEKTOR_TR.get(i.get("sector"), i.get("sector")), sektor=i.get("sector"), piyasa=i.get("marketCap"), fiyat=i.get("currentPrice"), temettu_verimi=(i.get("dividendYield") or 0) / 100)
 
 
 def kayit(t: dict) -> dict:
     o = olcu.hesapla(t)
-    o["azinlik"] = t["guncel"].get("azinlik")
+    o["azinlik"], o["kaynak"], o["ceyrek"] = t["guncel"].get("azinlik"), t["kaynak"], t["ceyrek"]
     uy = t["para"] == t["fiyat_para"]                                              # tablosu başka parada olan (TSM) şirketin çarpanı hesaplanmaz
     return evren._sade({**{k: v for k, v in o.items() if v is not None}, "ad": t["ad"], "sektor": t["sektor"], "kol": t["kol"], "piyasa": t["piyasa"] if uy else None, "fiyat": t["fiyat"]})
 
@@ -118,7 +180,7 @@ def tazele(isci: int = 3) -> int:
     if len(d) < 50:
         print("ABD listesi eksik geldi, eskisi duruyor", len(d))
         return 0
-    DOSYA.write_text(json.dumps(dict(cekim=str(date.today()), kaynak="Yahoo Finance", sirket=d), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    DOSYA.write_text(json.dumps(dict(cekim=str(date.today()), kaynak=f"{sec.KAYNAK}; fiyat, sektör ve eksik satırlar Yahoo Finance", sirket=d), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("yazıldı", len(d))
     return len(d)
 

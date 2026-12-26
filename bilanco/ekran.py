@@ -148,7 +148,7 @@ def _karne(a: dict) -> None:
     yaz("<div class='bl-izgara'>" + "".join(f"<div class='bl-kart'><div class='bl-kart-ust'><span class='bl-soru'>{e(q['soru'])}</span>{rozet(q['durum'])}</div><div class='bl-sayi'>{e(str(q['sayi']))}</div><div class='bl-metin'>{e(q['cumle'])}</div></div>" for q in a["karne"]["sorular"]) + "</div>")
     with st.expander("Puan nasıl hesaplandı?", icon=":material/calculate:"):
         yaz(tablo_html(["Parça", "Not", "Ağırlık"], [[f"<b>{e(ad)}</b><div class='bl-neden'>{e(m or 'veri yok')}</div>", "–" if v is None else f"<b>{v:.0f}</b>", f"%{w}"] for ad, w, v, m in a["karne"]["puan"]["parca"]], alt="Temel puanın parçaları"))
-        st.caption("Puan, notların ağırlıklı ortalamasıdır; verisi olmayan parçanın ağırlığı ötekilere dağılır. " + ("F-Skoru (Piotroski) son iki tam yılı dokuz soruda kıyaslar. " if a["o"]["tur"] == SANAYI else "F-Skoru bankada ve sigortada hesaplanmaz. ") + f"Başlıktaki söz fiyatsız nota göredir ({'yok' if a['karne']['puan']['kalite'] is None else round(a['karne']['puan']['kalite'])}): {K.IYI_SINIR} ve üstü iyi, {K.ORTA_SINIR} altı zayıf; ucuz diye şirket iyi sayılmaz. Ağırlıklar ve sınırlar bizim seçimimizdir; yüksek puanın kazandırdığı ölçülmedi.")
+        st.caption("Puan, notların ağırlıklı ortalamasıdır; verisi olmayan parçanın ağırlığı ötekilere dağılır. " + ("F-Skoru (Piotroski) son iki tam yılı dokuz soruda kıyaslar. " if a["o"]["tur"] == SANAYI else "F-Skoru bankada ve sigortada hesaplanmaz. ") + f"Başlıktaki söz fiyatsız nota göredir ({'yok' if a['karne']['puan']['kalite'] is None else round(a['karne']['puan']['kalite'])}): {K.IYI_SINIR} ve üstü iyi, {K.ORTA_SINIR} altı zayıf; ucuz diye şirket iyi sayılmaz. Ağırlıklar ve sınırlar bizim seçimimizdir; {K.sinav_notu()}")
     if a["dikkat"]:
         yaz("<div class='bl-not'><b>Dikkat edilecekler</b><ul class='bl-liste'>" + "".join(f"<li>{e(q)}</li>" for q in a["dikkat"]) + "</ul></div>")
     st.caption(("Ucuz ya da pahalı sözü yalnız Borsa İstanbul'daki benzer şirketlerle kıyastır; ABD hisseleriyle karşılaştırılmaz." if a["bist"] else "Ucuz ya da pahalı sözü yalnız büyük ABD şirketleriyle kıyastır; Borsa İstanbul'la karşılaştırılmaz.") + " Bu karne şirketi tanıtır, alım zamanını söylemez.")
@@ -555,7 +555,7 @@ def _notlar(a: dict) -> None:
         if m:
             st.markdown("\n\n".join(m).replace("$", "\\$"))
     st.markdown("##### Bu rakamlar nereden geliyor?")
-    st.markdown((f"Mali tablolar İş Yatırım'ın yayımladığı KAP bildirimlerinden, enflasyon TCMB'nin tablosundan ({E.ay_adi(E.son_ay())}: yıllık {y(E.yillik(), 1)}), fiyatlar Yahoo Finance'ten (yaklaşık 15 dakika gecikmeli)." if a["bist"] else "Mali tablolar ve fiyatlar Yahoo Finance'ten.")
+    st.markdown((f"Mali tablolar İş Yatırım'ın yayımladığı KAP bildirimlerinden, enflasyon TCMB'nin tablosundan ({E.ay_adi(E.son_ay())}: yıllık {y(E.yillik(), 1)}), fiyatlar Yahoo Finance'ten (yaklaşık 15 dakika gecikmeli)." if a["bist"] else f"Mali tablolar: {a['t']['kaynak']}. SEC hisse fiyatı yayımlamaz: fiyat, piyasa değeri ve sektör Yahoo Finance'ten.")
                 + " Bilançonun aslı her zaman üstündür: " + ("kap.org.tr." if a["bist"] else "sec.gov."))
     st.caption("Temel analiz, sayfadaki teknik kararı değiştirmez. Bilanço ve ucuzluk puanının hisse seçimine katkısı kendi ölçümlerimizde kanıtlanmadı. Uzun vadeli yatırımda şirketi tanımak için kullan. " + TAVSIYE)
 

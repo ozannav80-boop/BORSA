@@ -289,3 +289,95 @@ def test_abd_eksik_ceyrek_tamamlanir():
 def test_sifir_yuzde_isaretsiz_yazilir():
     from kurum.bicim import y
     assert [y(v, 0, True) for v in (.001, -.001, .08, -.08)] == ["%0", "%0", "%+8", "%−8"] and y(.0004, 1) == "%0,0"
+
+
+# ---------- ABD: SEC bildirimleri (26.12.2026, kullanıcı isteği) ----------
+def _f(bas, son, v, form="10-Q", verilis=None):
+    return dict(start=bas, end=son, val=v, form=form, filed=verilis or son) if bas else dict(end=son, val=v, form=form, filed=verilis or son)
+
+
+def _sec_ornek():
+    """Mali yılı aralıkta biten şirket: 2024 ve 2025 tam yıl, 2026'nın dokuz ayı."""
+    def akis(y24, y25, d25, d26, a25, a26):
+        return [_f("2024-01-01", "2024-12-31", y24, "10-K"), _f("2025-01-01", "2025-12-31", y25, "10-K"), _f("2025-01-01", "2025-09-30", d25), _f("2026-01-01", "2026-09-30", d26), _f("2025-01-01", "2025-06-30", a25), _f("2026-01-01", "2026-06-30", a26)]
+    an = lambda *v: [_f(None, g, x) for g, x in zip(("2024-12-31", "2025-12-31", "2026-09-30"), v)]
+    k = {"Revenues": akis(90, 100, 70, 90, 45, 58), "NetIncomeLoss": akis(9, 10, 7, 9, 4, 5), "OperatingIncomeLoss": akis(14, 15, 10, 14, 6, 9), "NetCashProvidedByUsedInOperatingActivities": akis(12, 13, 9, 12, 5, 7), "Assets": an(180, 200, 220), "StockholdersEquity": an(80, 90, 100),
+         "PreferredStockValue": an(0, 5, 5), "LongTermDebtCurrent": an(7, 7, 7), "ShortTermBorrowings": an(7, 7, 7), "LongTermDebtNoncurrent": an(20, 20, 20), "Depreciation": akis(1, 1, 1, 1, 1, 1), "DepreciationDepletionAndAmortization": akis(4, 4, 3, 4, 2, 2)}
+    return {et: {"units": {"USD": v}} for et, v in k.items()}
+
+
+def _sahte_sec(monkeypatch, kayit):
+    from bilanco import sec
+    monkeypatch.setattr(sec, "_json", lambda yol: {"facts": {"us-gaap": kayit}})
+    return sec
+
+
+def test_sec_son_12_ay_ve_ceyrek(monkeypatch):
+    t = _sahte_sec(monkeypatch, _sec_ornek()).cek("AAPL", T.SANAYI)
+    assert t["ceyrek"] == "2026-09-30" and t["yil_sonu"] == "2025-12-31" and list(t["donem"]) == [(2024, 12), (2025, 12)]
+    assert t["son12"]["satis"] == 100 + 90 - 70 and t["son12"]["net"] == 10 + 9 - 7
+    assert t["cb"]["satis"] == pytest.approx((90 - 58) / (70 - 45) - 1)              # çeyrek ayrı yazılmamış: birikimli iki dönemin farkı
+    assert t["guncel"]["ozkaynak"] == 95 and t["guncel"]["fb_kisa"] == 7 and t["son12"]["amortisman"] == 4 + 4 - 3      # imtiyazlı pay düşer; aynı borç iki etikette iki kez sayılmaz; amortismanın parçası değil toplamı
+
+
+def test_sec_eksik_donem_uydurulmaz_ve_12_aylik_ceyrek_yil_sanilmaz(monkeypatch):
+    k = _sec_ornek()
+    k["Revenues"]["units"]["USD"] = [f for f in k["Revenues"]["units"]["USD"] if f["end"] != "2025-09-30"]      # geçen yılın aynı dönemi yok
+    k["NetIncomeLoss"]["units"]["USD"].append(_f("2025-10-01", "2026-09-30", 12))    # Amazon'un çeyrek bildirimindeki 12 aylık tutar
+    t = _sahte_sec(monkeypatch, k).cek("AAPL", T.SANAYI)
+    assert "satis" not in t["son12"] and max(t["donem"]) == (2025, 12)
+
+
+def test_sec_duzeltilmis_rakam_gecerlidir_ve_52_haftalik_yil(monkeypatch):
+    from bilanco import sec
+    k = _sec_ornek()
+    k["Revenues"]["units"]["USD"].append(_f("2025-01-01", "2025-12-31", 101, "10-K", "2027-02-01"))
+    assert _sahte_sec(monkeypatch, k).cek("AAPL", T.SANAYI)["donem"][(2025, 12)]["satis"] == 101
+    assert sec.mali_yil("2023-01-01") == 2022 and sec.mali_yil("2026-01-25") == 2026
+
+
+def _yahoo_ornek(**ek):
+    return {**dict(kod="AAPL", yeni_ceyrek=date(2026, 9, 30), tur=T.SANAYI, son=(2025, 12), donem={(2025, 12): dict(satis=60.0, net=10.0, aktif=200.0, stok=3.0)}, son12=dict(satis=70.0, net=12.0, stok=3.0), guncel=dict(aktif=220.0, fb_kisa=30.0, stok=4.0), cb={}, ceyrek="2026-09-30",
+                   yil_sonu="2025-12-31", kaynak="Yahoo Finance", sektor="Technology"), **ek}
+
+
+def test_sec_ustundur_eksik_satiri_yahoo_tamamlar_ve_yazar(monkeypatch):
+    sec = _sahte_sec(monkeypatch, _sec_ornek())
+    t = abd._sec_ile(_yahoo_ornek(), sec.cek("AAPL", T.SANAYI))
+    assert t["kaynak"] == sec.KAYNAK and t["son12"]["satis"] == 120 and t["guncel"]["stok"] == 4 and t["guncel"]["fb_kisa"] == 30      # yarım etiketlenmiş borç
+    assert "stoklar" in t["yahoo_kalem"] and "kısa vadeli borç" in t["yahoo_kalem"]
+    n = " ".join(K.notlar({**t, "para": "USD"}, dict(tur=T.SANAYI)))
+    assert "resmî bildirim" in n and "stoklar" in n
+    e = abd._sec_ile(_yahoo_ornek(ceyrek="2027-03-31"), sec.cek("AAPL", T.SANAYI))    # SEC geride kaldıysa eski rakam gösterilmez
+    assert e["kaynak"] == "Yahoo Finance" and "SEC" in " ".join(K.notlar({**e, "para": "USD"}, dict(tur=T.SANAYI)))
+
+
+def test_sec_yanit_vermezse_yahoo_kalir(monkeypatch):
+    from bilanco import sec
+    monkeypatch.setattr(abd, "yahoo", lambda s: _yahoo_ornek())
+    monkeypatch.setattr(sec, "_json", lambda yol: (_ for _ in ()).throw(OSError("yok")))
+    t = abd.cek("AAPL")
+    assert t["kaynak"] == "Yahoo Finance" and t["son12"]["satis"] == 70 and "yeni_ceyrek" not in t
+
+
+def test_sec_numarasi_sembolle_dogrulanmadan_kullanilmaz(monkeypatch):
+    from bilanco import sec
+    monkeypatch.setattr(sec, "_json", lambda yol: {"tickers": ["PLTR"]})
+    b = [{"edgarUrl": "https://finance.yahoo.com/sec-filing/PLTR/0001321655-26-000048_1321655"}]
+    assert sec.numara("PLTR", b) == (1321655,) and sec.numara("BASKA", b) == () and sec.numara("AAPL") == (320193,)
+    assert "@" not in sec.ISTEMCI                                                 # istemci adında kişisel bilgi yok
+
+
+def test_abd_bankasinin_buyumesi_son_ceyrektir():
+    """JPM: ekranda "son çeyrekte" yazarken yıllık büyüme gösteriliyordu."""
+    z = dict(satis=100.0, faaliyet_gelir=100.0, net=20.0, aktif=1000.0, ozkaynak=100.0)
+    t = dict(tur=T.BANKA, son=(2025, 12), donem={(2024, 12): z, (2025, 12): {**z, "faaliyet_gelir": 103.0}}, son12={}, guncel={}, cb=dict(satis=.08, net=-.02), endeksli=False, para="USD")
+    o = olcu.hesapla(t)
+    assert o["satis_buyume"] == .08 and o["kar_buyume"] == -.02
+
+
+def test_abd_listesinin_cogu_resmi_kaynaktan():
+    d = abd.oku()["sirket"]
+    if not any("kaynak" in o for o in d.values()):
+        pytest.skip("liste eski")
+    assert sum("SEC" in (o.get("kaynak") or "") for o in d.values()) >= .85 * len(d) and all(o.get("kaynak") for o in d.values())
