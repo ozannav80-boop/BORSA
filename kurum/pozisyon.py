@@ -1,7 +1,8 @@
 """Adet, açık işlemlere ve kayıp frenine göre küçülür. Karar, giriş, stop, hedef ve oran DEĞİŞMEZ; yalnız "en çok kaç lot" değişir.
 
 Açık işlemler kişiseldir: ortak önbellekteki analize yazılmaz, her oturum kendi kopyasına uygular (kurum/ekran.kisisel). Akşam görevi ve ölçümler bunu kullanmaz.
-Sınırlar risk/boyut.py'dekilerdir (Araçlar > Risk ile aynı): açık işlemlerin toplam riski en çok %4, aynı sektörde en çok 2 işlem. Kazandırdıkları ölçülmedi, yalnız kaybı sınırlar.
+Sınırların tek kaynağı risk/boyut.sinirla'dır, Araçlar > Risk de onu okur: açık işlemlerin toplam riski en çok %4, aynı sektörde en çok 2 işlem, tek varlığa en çok %20, kayıp ve düşüş freni.
+Kazandırdıkları ölçülmedi, yalnız kaybı sınırlar.
 """
 from __future__ import annotations
 
@@ -10,16 +11,10 @@ from typing import Callable
 
 from kurum import pazar
 from kurum.bicim import adet
-from kurum.risk import POZ_SINIR, RISK_PAY, kesir
-from risk.boyut import SEKTOR_MAKS, TOPLAM_RISK
-from risk.sektor import sektor
+from kurum.risk import RISK_PAY, kesir
+from risk.boyut import POZ_SINIR, TOPLAM_RISK, paraya_ayir, sinirla
 
 GUNLUK_YERI = "Araçlar > Diğer > İşlem günlüğü"
-
-
-def acik_risk(z: dict) -> float:
-    """Açık işlemin stopa kadar kaybı. Stop girişin ötesine (kâra) çekildiyse 0."""
-    return max(0.0, (z["giris"] - z["stop"]) * z["yon"]) * z["lot"]
 
 
 def _planlar(a: dict) -> list[dict]:
@@ -28,29 +23,24 @@ def _planlar(a: dict) -> list[dict]:
     return list({id(p): p for p in (sn.get("yakin"), sn["cekilme"], sn["kirilim"], *a["anlam"]["planlar"]) if p}.values())
 
 
-def uygula(a: dict, acik: list[dict], fren: dict | None = None, coz: Callable[[str], str | None] = lambda s: s) -> dict:
+def uygula(a: dict, acik: list[dict], fren: dict | None = None, coz: Callable[[str], str | None] = lambda s: s, kapanan: dict | None = None) -> dict:
     """a: motorun nesnesi (yerinde değişir). acik: risk.gunluk.acik_islemler. coz: günlükte yazılan ad -> sembol ("THYAO" -> "THYAO.IS").
+    kapanan: günlükte kapanan işlemlerin toplamı (risk.gunluk.hesap); a["sermaye"] bu toplamı içerir, düşüş freni zirveyi buradan bulur.
     Yazılanlar: a["pozisyon"] ve planlarda lot, en_cok_kayip, lot_tam (sınırsız adet), lot_neden."""
     if not a["gecerli"]:
         return a
     S, para = a["sermaye"], pazar.ayarla(a)["para"]
     acik = [{**z, "sembol": coz(z["sembol"]) or z["sembol"]} for z in acik]
-    bizim = [z for z in acik if pazar.PAZAR[pazar.bul(z["sembol"])]["para"] == para]
-    tam = [z for z in bizim if z["giris"] and z["stop"] and z["lot"]]
-    top = sum(map(acik_risk, tam))
-    ayni = sum(z["giris"] * z["lot"] for z in bizim if z["sembol"] == a["sembol"] and z["giris"] and z["lot"])
-    sk = sektor(a["sembol"]) if a["pazar"] == "bist" else "Diğer"
-    sk_n = sum(sektor(z["sembol"]) == sk for z in bizim) if sk != "Diğer" else 0
-    durum = (fren or {}).get("durum")
-    a["pozisyon"] = dict(acik=bizim, risk=top, sinir=TOPLAM_RISK * S, eksik=len(bizim) - len(tam), diger=len(acik) - len(bizim), fren=durum)
-    engel = "kayıp freni açık, bugün yeni işlem yok" if durum == "dur" else f"aynı sektörde ({sk}) zaten {sk_n} açık işlemin var, sınır {SEKTOR_MAKS}" if sk_n >= SEKTOR_MAKS else None
-    pay = S * RISK_PAY * (.5 if durum == "yarim" else 1)
-    kalan = max(0.0, TOPLAM_RISK * S - top)
+    bizim, diger = paraya_ayir(acik, para)
+    kp = (kapanan or {}).get(para)
+    sn = sinirla(S, bizim, a["sembol"], fren, S - kp["toplam"] + kp["zirve"] if kp else None)
+    a["pozisyon"] = dict(acik=bizim, risk=sn["risk"], sinir=TOPLAM_RISK * S, eksik=sn["eksik"], diger=diger, fren=(fren or {}).get("durum"), dusus=sn["dusus"], kapanan=kp)
+    engel, ayni, kalan, pay = sn["engel"], sn["ayni"], sn["kalan"], S * RISK_PAY * sn["carpan"]
     for p in _planlar(a):
         if not p["lot"]:
             continue
         lot, birim, kes = p["lot"], p["en_cok_kayip"] / p["lot"], kesir(p["giris_ust"])
-        aday = [(lot, None), (_asagi(pay / birim, kes), "kayıp freni riski yarıya indirdi" if durum == "yarim" else None),
+        aday = [(lot, None), (_asagi(pay / birim, kes), " ve ".join(sn["yari"]) or None),
                 (_asagi(kalan / birim, kes), "açık işlemlerinin toplam riski paranın %4 sınırına dayandı"),
                 (_asagi(max(0.0, POZ_SINIR * S - ayni) / p["giris_ust"], kes), "bu varlıkta zaten açık işlemin var, tek yere en çok paranın %20 kadarı konur")]
         yeni, neden = (0, engel) if engel else min(aday, key=lambda q: q[0])
@@ -84,7 +74,17 @@ def ozet(a: dict) -> str:
     if z["diger"]:
         m.append(f"Başka para birimindeki {z['diger']} açık işlem bu toplama girmez.")
     m.append({"dur": "Kayıp freni açık: bugün yeni işlem yok.", "yarim": "Kayıp freni: sonraki işlemde risk yarıya iner."}.get(z["fren"], "Kayıp freni kapalı."))
+    m += [kapanan_metni(z.get("kapanan"), a["sermaye"], para)] if z.get("kapanan") else []
+    m += {"dur": ["Düşüş freni açık: paran en yüksek hâlinden %15 ya da fazla aşağıda, yeni işlem yok."], "yarim": ["Düşüş freni: paran en yüksek hâlinden %10 ya da fazla aşağıda, risk yarıya iner."]}.get(z.get("dusus"), [])
     return f"Adet, {GUNLUK_YERI} kayıtlarına göre hesaplandı. " + " ".join(m)
+
+
+def kapanan_metni(kp: dict, S: float, para: str) -> str:
+    """Günlükte kapanan işlemlerin paraya etkisi (Teknik ve Araçlar > Risk aynı cümleyi yazar)."""
+    n = round(kp["toplam"])
+    return (f"Kapanan işlemlerinin toplamı {'+' if n > 0 else '−' if n < 0 else ''}{adet(abs(n))} {para}; hesap şu anki paranla ({adet(round(S))} {para}) yapıldı."
+            + (f" {kp['eksik']} kapanan işlemde giriş ya da adet yazmadığı için sonucu buna girmedi." if kp["eksik"] else "")
+            + (f" {kp['tarihsiz']} kapanan işlemde çıkış tarihi yok: kayıp freni onu sayamıyor." if kp.get("tarihsiz") else ""))
 
 
 def fren_metni(fren: dict | None) -> str:

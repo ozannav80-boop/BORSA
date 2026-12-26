@@ -48,17 +48,18 @@ def _d(x):
 
 
 def viop_risk_hesabi(sermaye, giris, stop, hedef=None, hedef2=None, yon=1, carpan=100, teminat_orani="0.15",
-                     risk="0.01", fark="1", komisyon=VIOP_KOMISYON, teminat_kullanim=TEMINAT_KULLANIM):
+                     risk="0.01", fark="1", komisyon=VIOP_KOMISYON, teminat_kullanim=TEMINAT_KULLANIM, yari=False):
     """Kaç sözleşme? Seviyeler SPOT fiyattır; fark = teorik vadeli / spot (vadeli karşılığı için çarpan).
     Sözleşme başı kayıp = |giriş − zarar kes| × fark × çarpan + iki yön komisyon. Sözleşme = aşağı yuvarla(risk bütçesi /
     sözleşme başı kayıp), teminat sınırıyla (sermaye × teminat_kullanim / bir sözleşme teminatı) kırpılır.
     Dönüş (Decimal): engel, sozlesme, risk_butce, birim_kayip, teminat_bir, teminat, kasa_riski (oran), stop_kayip,
-    hedef_kazanc, rr_net, hedef2_kazanc, rr2_net, kaldirac, kalite, notlar[], uyarilar[]."""
+    hedef_kazanc, rr_net, hedef2_kazanc, rr2_net, rr_ort, kaldirac, kalite, notlar[], uyarilar[].
+    yari: yarısı ilk, yarısı ikinci hedefte satılır (Teknik'in planı); kalite iki satışın ortalamasıyla ölçülür."""
     S, g, s, h, h2 = _d(sermaye), _d(giris), _d(stop), _d(hedef), _d(hedef2)
     f, c, tm, r, k = _d(fark) or Decimal(1), _d(carpan), _d(teminat_orani), _d(risk), _d(komisyon) or Decimal(0)
     out = {"engel": None, "sozlesme": 0, "risk_butce": Decimal(0), "birim_kayip": None, "teminat_bir": None,
            "teminat": Decimal(0), "kasa_riski": Decimal(0), "stop_kayip": Decimal(0), "hedef_kazanc": None, "rr_net": None,
-           "hedef2_kazanc": None, "rr2_net": None, "kaldirac": None, "kalite": "yok", "notlar": [], "uyarilar": []}
+           "hedef2_kazanc": None, "rr2_net": None, "rr_ort": None, "kaldirac": None, "kalite": "yok", "notlar": [], "uyarilar": []}
 
     def engel(n):
         out["engel"] = n
@@ -88,8 +89,11 @@ def viop_risk_hesabi(sermaye, giris, stop, hedef=None, hedef2=None, yon=1, carpa
             kaz = (yon * (hh - g) * f * c - masraf) * n
             out[f"hedef{ad}_kazanc"] = kaz
             out[f"rr{ad}_net"] = kaz / out["stop_kayip"]
-    if out["rr_net"] is not None:
-        out["kalite"] = "dusuk" if out["rr_net"] < VIOP_RR_ESIK else "yeterli"
+    if yari and out["rr_net"] is not None and out["rr2_net"] is not None:
+        out["rr_ort"] = (out["rr_net"] + out["rr2_net"]) / 2
+    ro = out["rr_net"] if out["rr_ort"] is None else out["rr_ort"]
+    if ro is not None:
+        out["kalite"] = "dusuk" if ro < VIOP_RR_ESIK else "yeterli"
         if out["kalite"] == "dusuk":
             out["uyarilar"].append("Düşük kalite: masraf sonrası R/Ö 1,5'in altında. Pas.")
     if out["kaldirac"] > 5:

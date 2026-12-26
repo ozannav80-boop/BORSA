@@ -8,8 +8,9 @@ from kurum.teknik import RO_MIN
 from kurum.veri_motoru import adima_yuvarla
 from kurum.pazar import etkin, fiyat_adimi, net_getiri
 from olcum.maliyet import KOMISYON
+from risk.boyut import POZ_SINIR
 
-RISK_PAY, POZ_SINIR = 0.01, 0.20             # işlem başına sermayenin %1'i; tek hisseye en çok %20
+RISK_PAY = 0.01                              # işlem başına sermayenin %1'i; tek hisseye en çok POZ_SINIR (%20)
 UZAK_ATR, UZAK_YUZDE = 2.0, 0.06             # bundan uzaktaki alım yeri "bugünün planı" sayılmaz
 AD = {"yukari": "Kırılım", "cekilme": "Geri çekilme", "yakin": "Yakın geri çekilme"}
 

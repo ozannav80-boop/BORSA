@@ -638,6 +638,23 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Açık fark:** Araçlar > Risk kayıp frenini uygulamaz ve varsayılan riski %0,5'tir (Teknik %1); ayrıca sermaye düşüş freni yalnız oradadır.
 - Yeni adet cümlelerinin kuralı `cumle.py`'de. Test: `tests/test_pozisyon.py`. Gerçek ekranda örnek günlükle ayrı kopyada denendi (THYAO, ASELS, GARAN, SISE, TUPRS, Bitcoin; telefon görünümü). `kurum_tarama --gecmis` 650 analiz, sorun 0. Tam paket 1.182 geçti, 14 atlandı, 0 kaldı. Kullanıcı onayıyla `main`'e gönderildi. Yatırım tavsiyesi değildir.
 
+## 26.12.2026 · "Kaç lot" hesabı tek kaynakta (kullanıcı isteği: "tüm bunları düzelt, tam tarama yap, her şeyi iki kez kontrol et, kökten çöz")
+- **Kök neden:** adet hesabı ve kullanıcının parası ekran ekran ayrı kuruluyordu; testler her parçayı tek başına sınıyor, ekranların birbirini tutup tutmadığına bakmıyordu.
+- **Tek kaynak:** sınırlar `risk/boyut.sinirla` (işlemde %1, toplam %4, sektörde 2 işlem, tek varlığa %20, kayıp ve düşüş freni), günlük özeti `risk/gunluk.hesap`, para `para_kutusu.py`. Teknik, Araçlar > Risk ve VİOP bunları okur; yeni bir ekran kendi sınırını kurmaz.
+- **Düzelen hatalar:**
+  1. Adedi yazılmamış açık işlem Araçlar > Risk'i hataya düşürüyordu; artık hesap sürer, "riski hesaba katılamadı" yazar. Stopu yazılmamış işlem de sessizce atlanmıyor.
+  2. Dolar riski ve dolar kârı TL'ye ekleniyordu; para birimleri ayrıldı. Dolarlı varlıkta form "TL" yazmaz.
+  3. Aynı plana iki adet: varsayılan risk %1 oldu, "planı doldur" planın izin verdiği en yüksek alış fiyatını yazar, %20 sınırı Risk aracında da var.
+  4. Kayıp freni Risk aracında ve VİOP'ta, düşüş freni (%10/%15) ve kapanan işlemlerin sonucu Teknik'te de var.
+  5. Para kutusu her hissede ayrıydı ve sekme değişince 100.000'e dönüyordu; artık para birimi başına tek sayı.
+  6. Teknik'in uygun bulduğu plana Risk ve VİOP "Pas" diyordu (yalnız ilk satışa bakıyorlardı); Teknik gibi iki satışın ortalaması okunur (`yari=True`).
+  7. Takip: "10,5" okunmuyor, satır kaydederken siliniyordu; 05.12.2026 12 Mayıs oluyordu. Aynı okuma Analist karnesi formlarında da düzeldi.
+  8. Girişi yazılmamış kapanmış işlem sermayeyi boş sayıya çeviriyordu; çıkış tarihi yazılmamış zarar freni sessizce atlatıyordu (artık söylenir).
+- **Değişmeyen:** karar, plan fiyatları, seviyeler, akşam görevi, defterler. Günlük boşken Teknik'teki adet de aynı.
+- **Kontrol:** 50 hissenin 650 analizinde 9 günlük durumuyla 4.248 plan: Teknik, Risk aracı ve ayrı yazılmış üçüncü hesap aynı, fark 0. Kişisel ekranlar bozuk ve eksik kayıtla 129 kez açıldı, çökme yok. Tam paket 1.219 geçti, 14 atlandı, 0 kaldı. Gerçek ekran örnek günlükle ayrı kopyada denendi (TUPRS, ASELS, Bitcoin; Risk, VİOP, telefon).
+- **Bilinen kalan:** `koruma()` (yalnız dolar dışı kripto paritelerindeki eski Özet) üst üste 3 zararda her gün "yeni işlem yok" der, `fren()` sonraki gün yarıya iner. VİOP ekranı sayıları İngilizce ondalıkla yazar (5,204.29). Seans içi okuma BIST'te gerçek seansta denenmedi.
+- Test: `tests/test_risk_tek_kaynak.py`. Göndermeden önce tam paket yeniden koştu: 1.270 geçti, 14 atlandı, 0 kaldı. Kullanıcı onayıyla `main`'e gönderildi. Yatırım tavsiyesi değildir.
+
 ## 26.12.2026 · Temel analiz motoru, usta yatırımcılar ve telefon menüsü (kullanıcı isteği: "asıl kısım temel analiz ... Buffett'ın taktikleri ... raporu uygulamaya ekle ... ana menüyü, özellikle telefon menüsünü geliştir")
 - **Yeni klasör `bilanco/`:** `enflasyon` (TCMB'nin TÜFE tablosu), `tablo` (İş Yatırım'daki KAP tabloları: 10 yıl, 20 çeyrek), `olcu` (bütün oranlar tek yerde), `karne` (altı soru, okuma, dikkat), `usta` (Buffett, Graham, Lynch, Smith, Greenblatt, Piotroski, Fisher, banka soruları), `gecmis`, `deger`, `evren` (607 BIST şirketi), `abd` (80 ABD şirketi), `ekran` (yedi bölüm), `tazele` (akşam). AL/SAT üretmez, teknik kararı değiştirmez.
 - **Satın alma gücü kuralı (en kritik yer, `tablo._guc`):** TMS 29 uygulayan şirkette kaynak, geçen yılın ara dönem kârını bir yıl sonraki raporun, geçen yılın TAMAMINI ise son yayımlanan raporun parasıyla tutar. Kanıt: 2025 yıl sonu nakdi = Eylül 2026 raporunun dönem başı nakdi (6 şirkette 1,000), 2024 sonu ile oran 1,243 = enflasyon. Önce yanlış kurulmuştu; BIMAS'ın 2025 büyümesi %6 yerine %32 çıkıyordu. Hangi şirketin TMS 29 uyguladığı kendi rakamından anlaşılır (39 dövizli şirket böyle bulundu).

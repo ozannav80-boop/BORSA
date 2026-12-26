@@ -6,6 +6,7 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
+import para_kutusu
 from kurum import pazar
 from kurum import an_dili, anlatim, anlik, canli as CN, grafik, islem_plani, kilit, kiyas, kutu, motor, olasilik, plan_denetim, pozisyon, saglama, sorular, temel, temel_yorum, uzun, yorum
 from kurum.bicim import adet, bolge, f, oran, s, y
@@ -40,8 +41,17 @@ def _analiz(sembol: str, gun: str, sermaye: float, _ham, _endeks, _evren, _sekto
 
 def kisisel(a: dict, hesap: dict | None) -> dict:
     """Adetleri kullanıcının açık işlemlerine ve kayıp frenine göre küçültür. _analiz önbelleği herkese ortaktır ve her çağrıda kopya verir: kişisel veri oraya girmez.
-    hesap: {acik, fren, uyari, coz} ya da None (kişisel kayıt okunmadı)."""
-    return a if hesap is None else pozisyon.uygula(a, hesap["acik"], hesap["fren"], hesap["coz"])
+    hesap: risk.gunluk.hesap çıktısı ({acik, fren, kapanan, coz}) + uyari, ya da None (kişisel kayıt okunmadı)."""
+    return a if hesap is None else pozisyon.uygula(a, hesap["acik"], hesap["fren"], hesap["coz"], hesap.get("kapanan"))
+
+
+def para_adi(sembol: str) -> str:
+    return pazar.PAZAR[pazar.bul(sembol)]["para"]
+
+
+def sermaye(para: str, hesap: dict | None) -> float:
+    """Adetlerin dayandığı para: kutuya yazılan tutar + günlükte kapanan işlemlerin sonucu. Teknik ve Araçlar > Risk aynı sayıyı buradan okur."""
+    return max(0.0, para_kutusu.oku(para) + ((hesap or {}).get("kapanan") or {}).get(para, {"toplam": 0.0})["toplam"])
 
 
 @st.cache_data(ttl=900, max_entries=60, show_spinner=False)
@@ -219,7 +229,7 @@ def _yorum_sinavi() -> None:
 
 def nesne(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, sektor: tuple | None = None, oku_canli: bool = False, an_: pd.Timestamp | None = None, hesap: dict | None = None) -> dict:
     """Sayfadaki Teknik analizin nesnesi (aynı önbellek, aynı sermaye): Araçlar karar ve planı buradan okur."""
-    return kisisel(_analiz(sembol, f"{ham.index[-1]:%Y-%m-%d}|{float(ham['Close'].iloc[-1]):.4f}|{endeks is not None}", float(st.session_state.get(f"kurum_sermaye_{sembol}", 100_000)), ham, endeks, evren or {}, sektor, oku_canli, an_), hesap)
+    return kisisel(_analiz(sembol, f"{ham.index[-1]:%Y-%m-%d}|{float(ham['Close'].iloc[-1]):.4f}|{endeks is not None}", sermaye(para_adi(sembol), hesap), ham, endeks, evren or {}, sektor, oku_canli, an_), hesap)
 
 
 def pdf_metni(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, sektor: tuple | None = None, oku_canli: bool = False, an_: pd.Timestamp | None = None, hesap: dict | None = None) -> dict:
@@ -244,7 +254,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     if fm:
         st.warning(fm, title="Kayıp freni", icon=":material/front_hand:")
     with st.spinner("Grafik okunuyor..."):
-        a = _analiz(sembol, f"{ham.index[-1]:%Y-%m-%d}|{float(ham['Close'].iloc[-1]):.4f}|{endeks is not None}", float(st.session_state.get(an, 100_000)), ham, endeks, evren or {}, sektor, oku_canli, an_)
+        a = _analiz(sembol, f"{ham.index[-1]:%Y-%m-%d}|{float(ham['Close'].iloc[-1]):.4f}|{endeks is not None}", sermaye(para_adi(sembol), hesap), ham, endeks, evren or {}, sektor, oku_canli, an_)
     a = kisisel(a, hesap)
     k, pz = a["karar"], pazar.ayarla(a)
     dun_ = None
@@ -312,8 +322,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         if pz.get("alinmaz"):
             st.caption("Endeks doğrudan alınıp satılmaz; bu yerler yön okumak içindir, adet yazılmaz.")
         elif pl:
-            st.session_state.setdefault(an, 100_000)
-            st.number_input(f"{'Kriptoya' if pz['kod'] == 'kripto' else 'Dövize' if pz.get('ondalik') else 'Borsaya'} ayırdığın toplam para ({pz['para']})", min_value=1_000, step=5_000, key=an, on_change=esitle and esitle[0], args=esitle and esitle[1], help=pazar.uyarla("Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır. Açık işlemlerin toplam riski en çok %4, aynı sektörde en çok 2 işlem olur.") if pz["kod"] != "kripto" else "Adet, tek işlemde en çok %1 kayıp ve tek coine en çok %20 para kuralıyla hesaplanır. Açık işlemlerin toplam riski en çok %4 olur.")
+            para_kutusu.kutu(f"{'Borsaya' if pz['kod'] == 'bist' else 'Yatırıma'} ayırdığın toplam para ({pz['para']})", pz["para"], an, sonra=esitle, help=f"Bir kez yaz: bütün {pz['para']} varlıklarında ve Araçlar > Risk'te aynı sayı kullanılır. Günlükte kapanan işlemlerin sonucu kendiliğinden eklenir. " + pazar.uyarla("Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır. Açık işlemlerin toplam riski en çok %4, aynı sektörde en çok 2 işlem olur." if pz["kod"] != "kripto" else "Adet, tek işlemde en çok %1 kayıp ve tek coine en çok %20 para kuralıyla hesaplanır. Açık işlemlerin toplam riski en çok %4 olur."))
             if hesap is not None:
                 st.caption(hesap["uyari"] or pozisyon.ozet(a))
         st.caption(("Şart günlük kapanışla tamamlanır, stop fiyat değince çalışır. Alındıysa en çok 20 işlem günü tutulur. " if pl else "") + ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; izlemek içindir. ") + TAVSIYE)

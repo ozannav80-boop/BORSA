@@ -31,6 +31,11 @@ def _sayi(v):
     return x if np.isfinite(x) else np.nan
 
 
+def yon_oku(v):
+    """Günlükteki yön → 1 (alım) ya da -1 (açığa satış). Boşsa alım."""
+    return -1 if str(v).strip().replace("I", "ı").lower() in ("short", "açığa", "açığa satış", "kısa", "sat", "-1", "-1.0") else 1
+
+
 def _gun(v):
     """Günlükteki tarih (GG.AA.YYYY ya da YYYY-AA-GG) → 'YYYY-AA-GG'. pandas kendi başına 05.12.2026'yı 12 Mayıs okur.
     Boş ya da okunamayan değer olduğu gibi kalır."""
@@ -62,7 +67,7 @@ def oku(dosya=None):
         df = pd.read_csv(dosya, encoding="utf-8-sig")
     df = df.rename(columns={"adet": "lot", "cikis_tarihi": "cikis_tarih"})
     if "yon" in df:
-        df["yon"] = df["yon"].map(lambda v: -1 if str(v).strip().lower() in ("short", "-1", "sat") else 1)
+        df["yon"] = df["yon"].map(yon_oku)
     for k in KOLON:
         if k not in df:
             df[k] = np.nan
@@ -121,15 +126,30 @@ def karne(df):
     return out
 
 
+def hesap(df, coz=lambda s: s, bugun=None):
+    """Ekranların okuduğu tek kişisel hesap: {acik, fren, kapanan, coz}. Semboller burada tam ada çevrilir ("THYAO" → "THYAO.IS"), para birimi ondan bulunur.
+    kapanan: {"TL"/"dolar": {toplam, zirve (toplamın gördüğü en yüksek yer, en az 0), eksik (girişi ya da adedi yazılmamış, toplama girmeyen işlem), tarihsiz (çıkış tarihi olmayan, kayıp freninin sayamadığı işlem)}}."""
+    from kurum.pazar import PAZAR, bul
+    tam = lambda s: coz(str(s).strip()) or str(s).strip()
+    kap = {}
+    if df is not None and len(df):
+        k = df[df["cikis"].notna() & df["sembol"].notna()]
+        for para, q in k.groupby(k["sembol"].map(lambda s: PAZAR[bul(tam(s))]["para"])):
+            son, zirve = sermaye_egrisi(q, 0.0)
+            kap[para] = dict(toplam=son, zirve=zirve, eksik=int((q["giris"].isna() | q["lot"].isna()).sum()),
+                             tarihsiz=int(pd.to_datetime(q["cikis_tarih"], errors="coerce").isna().sum()))
+    return dict(acik=[{**z, "sembol": tam(z["sembol"])} for z in acik_islemler(df)], fren=fren(df, bugun), kapanan=kap, coz=coz)
+
+
 def sermaye_egrisi(df, baslangic):
-    """Kapanmış işlemlerin TL kâr/zararıyla sermaye eğrisi → (güncel sermaye, zirve)."""
+    """Kapanmış işlemlerin kâr/zararıyla sermaye eğrisi → (güncel sermaye, zirve). df tek para biriminde olmalı. Girişi ya da adedi yazılmamış işlem atlanır."""
     r = df.copy()
     for k in ("giris", "cikis", "lot", "yon"):
         r[k] = pd.to_numeric(r[k], errors="coerce")
     r = r[r["cikis"].notna()]
     if "cikis_tarih" in r:
         r = r.sort_values("cikis_tarih")
-    kz = ((r["cikis"] - r["giris"]) * r["yon"].fillna(1) * r["lot"].fillna(0)).to_numpy(float)
+    kz = ((r["cikis"] - r["giris"]) * r["yon"].fillna(1) * r["lot"]).fillna(0).to_numpy(float)
     egri = baslangic + np.concatenate([[0.0], np.cumsum(kz)])
     return float(egri[-1]), float(egri.max())
 

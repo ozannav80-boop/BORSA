@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from risk.gunluk import _gun, _sayi
+
 TEK_YON = 0.0015            # komisyon %0,10 + kayma %0,05 (olcum/evren.py ile aynı varsayım)
 TAKIP = Path(__file__).with_name("takip.csv")
 TAKIP_KOLON = ["tarih", "sembol", "islem", "adet", "fiyat", "masraf"]
@@ -129,12 +131,12 @@ def takip_oku(dosya=None):
 def takip_temizle(df):
     """Geçerli satırlar: tarih, sembol, islem Al/Sat, adet > 0, fiyat > 0. Sembol büyük harf, BIST için .IS eklenir."""
     df = df.copy()
-    df["tarih"] = pd.to_datetime(df["tarih"], errors="coerce").dt.normalize()
+    df["tarih"] = pd.to_datetime(df["tarih"].map(_gun), errors="coerce").dt.normalize()      # 05.12.2026 = 5 Aralık
     df["sembol"] = df["sembol"].astype(str).str.strip().str.upper()
     df.loc[~df["sembol"].str.contains(r"\.|\^|=|-", regex=True), "sembol"] += ".IS"
     df["islem"] = df["islem"].astype(str).str.strip().str.capitalize()
     for k in ("adet", "fiyat", "masraf"):
-        df[k] = pd.to_numeric(df[k], errors="coerce")
+        df[k] = df[k].map(_sayi).astype(float)                                                # "10,5" okunmayınca satır siliniyordu
     ok = df["tarih"].notna() & df["islem"].isin(["Al", "Sat"]) & (df["adet"] > 0) & (df["fiyat"] > 0) & (df["sembol"] != "NAN.IS")
     df = df[ok].copy()
     df["masraf"] = df["masraf"].where(df["masraf"].notna(), df["adet"] * df["fiyat"] * TEK_YON)

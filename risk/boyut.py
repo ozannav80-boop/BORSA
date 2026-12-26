@@ -13,6 +13,7 @@ VARSAYILAN_RISK = 0.005
 UST_RISK = 0.01
 TOPLAM_RISK = 0.04
 SEKTOR_MAKS = 2
+POZ_SINIR = 0.20                 # tek varlığa paranın en çok %20'si
 FREN_YARI, FREN_DUR = 0.10, 0.15
 
 
@@ -66,8 +67,52 @@ def pozisyon(sermaye, giris, stop, risk=VARSAYILAN_RISK, zirve=None, acik=None, 
             "notlar": notlar}
 
 
+def _var(v):
+    return v is not None and math.isfinite(float(v)) and float(v) > 0
+
+
+def tam_mi(z):
+    """Açık işlemin giriş, stop ve adedi yazılmış mı? Yazılmamışsa riski hesaplanamaz."""
+    return all(_var(z.get(k)) for k in ("giris", "stop", "lot"))
+
+
+def acik_risk(z):
+    """Açık işlemin stopa kadar kaybı. Stop girişin ötesine (kâra) çekildiyse ya da bilgi eksikse 0. yon: 1 alım, -1 açığa satış."""
+    return max(0.0, (z["giris"] - z["stop"]) * (z.get("yon") or 1)) * z["lot"] if tam_mi(z) else 0.0
+
+
 def toplam_acik_risk(acik):
-    return float(sum(max(0.0, (p["giris"] - p["stop"])) * p.get("lot", 0) for p in acik or []))
+    return float(sum(map(acik_risk, acik or [])))
+
+
+def paraya_ayir(acik, para):
+    """(bu para birimindeki açık işlemler, başka para birimindekilerin sayısı). Dolar riski TL toplamına girmez. Sembol tam yazılmış olmalı (gunluk.hesap)."""
+    from kurum.pazar import PAZAR, bul
+    bizim = [z for z in acik or [] if PAZAR[bul(z["sembol"])]["para"] == para]
+    return bizim, len(acik or []) - len(bizim)
+
+
+def sinirla(S, acik, sembol=None, fren=None, zirve=None):
+    """Yeni işlemin sınırları, tek kaynak: Teknik'teki adet (kurum/pozisyon) ile Araçlar > Risk (risk_hesabi) aynı sayıları okur.
+    acik: aynı para birimindeki açık işlemler (paraya_ayir). fren: gunluk.fren çıktısı. zirve: paranın en yüksek hâli.
+    Dönüş: engel (None ya da neden), carpan (1 / 0,5 / 0), yari (yarıya inmenin nedenleri), risk, kalan (yeni işleme kalan risk payı), ayni (bu varlıktaki para), eksik."""
+    acik = list(acik or [])
+    sk = sektor(sembol) if sembol and str(sembol).upper().endswith(".IS") else "Diğer"      # yalnız BIST: aynı kısaltmalı yabancı hisse karışmasın
+    n = sum(sektor(z["sembol"]) == sk for z in acik) if sk != "Diğer" else 0
+    kayip, (carpan, dusus, d) = (fren or {}).get("durum"), dusus_freni(S, zirve)
+    yz = f"%{d * 100:.1f}".replace(".", ",")
+    engel = None
+    if kayip == "dur":
+        engel = "kayıp freni açık, bugün yeni işlem yok"
+    elif dusus == "dur":
+        engel = f"düşüş freni açık: paran en yüksek hâlinden {yz} aşağıda (sınır %15), yeni işlem yok"
+    elif n >= SEKTOR_MAKS:
+        engel = f"aynı sektörde ({sk}) zaten {n} açık işlemin var, sınır {SEKTOR_MAKS}"
+    yari = (["kayıp freni riski yarıya indirdi"] if kayip == "yarim" else []) + ([f"düşüş freni riski yarıya indirdi (paran en yüksek hâlinden {yz} aşağıda)"] if dusus == "yarim" else [])
+    risk = toplam_acik_risk(acik)
+    ayni = sum(float(z["giris"]) * float(z["lot"]) for z in acik if sembol and str(z["sembol"]).upper() == str(sembol).upper() and _var(z.get("giris")) and _var(z.get("lot")))
+    return {"engel": engel, "carpan": 0.0 if engel else .5 if yari else 1.0, "yari": yari, "risk": risk, "kalan": max(0.0, TOPLAM_RISK * S - risk), "ayni": ayni,
+            "eksik": sum(not tam_mi(z) for z in acik), "dusus": dusus}
 
 
 def yarim_kelly(isabet, ort_kazanc_R, ort_kayip_R):
@@ -115,12 +160,14 @@ def yz_ek(x, h=1):
 
 
 def risk_hesabi(sermaye, giris, stop, hedef=None, risk=Decimal("0.005"), zirve=None, acik=None, sembol=None,
-                bist=True, komisyon=KOMISYON_D, kesirli=False, hedef2=None):
+                bist=True, komisyon=KOMISYON_D, kesirli=False, hedef2=None, fren=None, poz_sinir=None, yari=False):
     """Kaç lot alınmalı? Dönüş (Decimal alanlar): engel (None ya da neden), lot, risk_orani, risk_butce, giris, stop,
     hedef (BIST'te fiyat adımına yuvarlanmış), alis_birim, satis_birim, birim_kayip, pozisyon_tl, sermaye_payi,
     stop_kayip, stop_oran, hedef_kazanc, rr_net, masraf_payi, taban_kayip, notlar[], uyarilar[].
     PLAN.md 37: hedef2 (TP2) verilirse hedef2_kazanc ve rr2_net; kalite = 'dusuk' (masraf sonrası R/Ö < 1,5: pas),
-    'yeterli' ya da 'yok' (hedef yok)."""
+    'yeterli' ya da 'yok' (hedef yok).
+    acik: aynı para birimindeki açık işlemler. fren: gunluk.fren çıktısı. poz_sinir: tek varlığa konabilecek pay (0.20); verilmezse sınır paranın tamamıdır.
+    yari: Teknik'in planı gibi yarısı ilk, yarısı ikinci hedefte satılır; kalite iki satışın ortalamasıyla (rr_ort) ölçülür."""
     from tarayici import adima_yuvarla, fiyat_adimi
     S, g, s, h = _dz(sermaye), _dz(giris), _dz(stop), _dz(hedef)
     k = _dz(komisyon)
@@ -129,7 +176,7 @@ def risk_hesabi(sermaye, giris, stop, hedef=None, risk=Decimal("0.005"), zirve=N
            "alis_birim": None, "satis_birim": None, "birim_kayip": None, "pozisyon_tl": Decimal(0),
            "sermaye_payi": Decimal(0), "stop_kayip": Decimal(0), "stop_oran": Decimal(0), "hedef_kazanc": None,
            "rr_net": None, "masraf_payi": None, "taban_kayip": None, "notlar": [], "uyarilar": [],
-           "hedef2": _dz(hedef2), "hedef2_kazanc": None, "rr2_net": None, "kalite": "yok"}
+           "hedef2": _dz(hedef2), "hedef2_kazanc": None, "rr2_net": None, "rr_ort": None, "kalite": "yok"}
     notlar, uy = out["notlar"], out["uyarilar"]
 
     def engel(neden):
@@ -151,18 +198,17 @@ def risk_hesabi(sermaye, giris, stop, hedef=None, risk=Decimal("0.005"), zirve=N
             out["hedef2"] = adima_yuvarla(out["hedef2"])
     if s >= g:
         return engel("Zarar kes, giriş fiyatından düşük olmalı")
-    # düşüş freni, sektör ve toplam açık risk: pozisyon() ile aynı kurallar
-    carpan, durum, d = dusus_freni(float(S), zirve)
-    if durum == "dur":
-        return engel(f"Düşüş freni: sermaye zirveden {_yz(d)} aşağıda (≥ %15), yeni işlem yok")
-    if durum == "yarim":
-        r = r / 2
-        notlar.append(f"Düşüş freni: sermaye zirveden {_yz(d)} aşağıda, risk yarıya indi")
+    # frenler, sektör, toplam açık risk ve tek varlık sınırı: Teknik'teki adetle aynı kaynak
+    buyuk = lambda m: m[0].upper() + m[1:]
+    sn = sinirla(float(S), acik, sembol, fren, zirve)
+    if sn["engel"]:
+        return engel(buyuk(sn["engel"]))
+    r = r * Decimal(str(sn["carpan"]))
+    notlar += [buyuk(m) for m in sn["yari"]]
+    if sn["eksik"]:
+        uy.append(f"{sn['eksik']} açık işlemde giriş, stop ya da adet yazmıyor: riski hesaba katılamadı, gerçek riskin daha büyük.")
     out["risk_orani"] = r
-    acik = acik or []
-    if sembol and sektor(sembol) != "Diğer" and sum(1 for p in acik if sektor(p["sembol"]) == sektor(sembol)) >= SEKTOR_MAKS:
-        return engel(f"Aynı sektörde ({sektor(sembol)}) zaten {SEKTOR_MAKS} açık pozisyon var")
-    kalan = max(Decimal(str(TOPLAM_RISK)) * S - Decimal(str(toplam_acik_risk(acik))), Decimal(0))
+    kalan = max(Decimal(str(TOPLAM_RISK)) * S - Decimal(str(sn["risk"])), Decimal(0))
     butce = min(S * r, kalan)
     if butce <= 0:
         return engel("Açık işlemlerin toplam riski sınırda (sermayenin %4'ü), yeni işlem yok")
@@ -186,6 +232,15 @@ def risk_hesabi(sermaye, giris, stop, hedef=None, risk=Decimal("0.005"), zirve=N
     if lot * al > S:
         lot = (S / al).quantize(q, rounding=ROUND_DOWN)
         notlar.append("Pozisyon sermayeyi aşacağı için küçültüldü (kaldıraç yok); gerçek risk daha düşük")
+    if poz_sinir is not None:
+        yer = max(Decimal(str(poz_sinir)) * S - Decimal(str(sn["ayni"])), Decimal(0))
+        if lot * g > yer:
+            lot = (yer / g).quantize(q, rounding=ROUND_DOWN)
+            notlar.append(f"Tek varlığa paranın en çok {_yz(poz_sinir, 0)} kadarı konur; adet buna göre küçültüldü"
+                          + (" (bu varlıkta zaten açık işlemin var)" if sn["ayni"] else ""))
+            if lot <= 0:
+                return engel(f"Bu varlıkta zaten açık işlemin var, tek yere en çok paranın {_yz(poz_sinir, 0)} kadarı konur" if sn["ayni"] else
+                             f"Paranın {_yz(poz_sinir, 0)} kadarı 1 adet almaya yetmiyor")
     if lot <= 0:
         return engel("Bu risk bütçesiyle 1 lot bile fazla: zarar kes girişe göre çok uzak ya da sermaye küçük")
     out["lot"] = lot
@@ -197,11 +252,15 @@ def risk_hesabi(sermaye, giris, stop, hedef=None, risk=Decimal("0.005"), zirve=N
     if h and h > g:
         out["hedef_kazanc"] = lot * (satis(h) - al)
         out["rr_net"] = out["hedef_kazanc"] / out["stop_kayip"]
-        out["kalite"] = "dusuk" if out["rr_net"] < RR_UYARI else "yeterli"
     h2 = out["hedef2"]
     if h2 and h2 > g:
         out["hedef2_kazanc"] = lot * (satis(h2) - al)
         out["rr2_net"] = out["hedef2_kazanc"] / out["stop_kayip"]
+        if yari and out["rr_net"] is not None:
+            out["rr_ort"] = (out["rr_net"] + out["rr2_net"]) / 2
+    ro = out["rr_net"] if out["rr_ort"] is None else out["rr_ort"]
+    if ro is not None:
+        out["kalite"] = "dusuk" if ro < RR_UYARI else "yeterli"
     if s > g * (1 - TABAN):
         out["taban_kayip"] = lot * (al - satis(g * (1 - TABAN)))
     # uyarılar (PLAN.md 36'daki sabit eşikler)
@@ -210,7 +269,7 @@ def risk_hesabi(sermaye, giris, stop, hedef=None, risk=Decimal("0.005"), zirve=N
                   "kayıp planlanandan büyük olur.")
     if h is not None and h <= g:
         uy.append("Hedef, girişin üstünde değil.")
-    elif out["rr_net"] is not None and out["rr_net"] < RR_UYARI:
+    elif ro is not None and ro < RR_UYARI:
         uy.append("Hedef riske göre küçük: masraf sonrası kazanç, zarar kesteki kaybın 1,5 katından az.")
     if out["masraf_payi"] > MASRAF_UYARI:
         uy.append(f"Masraf, zarar kesteki kaybın {yz_ek(out['masraf_payi'], 0)}: zarar kes girişe çok yakın.")

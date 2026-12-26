@@ -15,6 +15,7 @@ import streamlit as st
 import kayitlar as K
 import trader_kurulum as T
 from olcum.evren import BIST
+from risk.gunluk import _gun, _sayi
 
 KOK = Path(__file__).resolve().parent
 SANAL, GERCEK, CAGRI = "sanal_islemler", "gercek_islemler", "analist_cagrilari"   # kayitlar.py türleri
@@ -376,7 +377,9 @@ def karne_bolumu(veriler, sanal=True):
     st.markdown("**Gerçek işlemlerim** (elle gir; satılmadıysa satış boş kalır)")
     df = _oku(GERCEK, GERCEK_ALAN)
     for a in ("tarih", "satis_tarihi"):
-        df[a] = pd.to_datetime(df[a], errors="coerce")
+        df[a] = pd.to_datetime(df[a].map(_gun), errors="coerce")
+    for a in ("alis", "adet", "zarar_kes", "satis"):
+        df[a] = df[a].map(_sayi).astype(float)
     ed = st.data_editor(df, num_rows="dynamic", hide_index=True, width="stretch", key="tr_gercek",
                         column_config={"tarih": st.column_config.DateColumn("Alış tarihi"),
                                        "sembol": st.column_config.TextColumn("Hisse (ör. THYAO)"),
@@ -402,7 +405,9 @@ def karne_bolumu(veriler, sanal=True):
 def analist_bolumu(veriler):
     st.markdown("**YouTube'da gördüğüm çağrılar** · tarih, hisse, kanal, giriş, zarar kes, hedefler")
     df = _oku(CAGRI, CAGRI_ALAN)
-    df["tarih"] = pd.to_datetime(df["tarih"], errors="coerce")
+    df["tarih"] = pd.to_datetime(df["tarih"].map(_gun), errors="coerce")
+    for a in ("giris", "zarar_kes", "hedef1", "hedef2"):
+        df[a] = df[a].map(_sayi).astype(float)
     ed = st.data_editor(df, num_rows="dynamic", hide_index=True, width="stretch", key="tr_cagri",
                         column_config={"tarih": st.column_config.DateColumn("Video tarihi"),
                                        "sembol": st.column_config.TextColumn("Hisse (ör. TUPRS)"),
