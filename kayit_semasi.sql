@@ -12,13 +12,18 @@ create schema if not exists panel;
 create table if not exists panel.kayit (
     kullanici   text        not null check (length(kullanici) >= 4),
     tur         text        not null check (tur in ('portfoy', 'takip', 'islem_gunlugu', 'sanal_islemler',
-                                                    'gercek_islemler', 'analist_cagrilari', 'trader_ayar')),
+                                                    'gercek_islemler', 'analist_cagrilari', 'trader_ayar', 'favori')),
     sira        integer     not null,
     satir_ozet  text        not null,
     veri        jsonb       not null,
     guncelleme  timestamptz not null default now(),
     primary key (kullanici, tur, sira)
 );
+
+-- 27.12.2026: önceden kurulmuş tabloya "favori" türü eklenir (kayıtlara dokunmaz)
+alter table panel.kayit drop constraint if exists kayit_tur_check;
+alter table panel.kayit add constraint kayit_tur_check check (tur in ('portfoy', 'takip', 'islem_gunlugu', 'sanal_islemler',
+                                                    'gercek_islemler', 'analist_cagrilari', 'trader_ayar', 'favori'));
 
 alter table panel.kayit enable row level security;
 alter table panel.kayit force row level security;

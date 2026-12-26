@@ -22,7 +22,7 @@ def test_menude_butun_sayfalar_var():
     at = AppTest.from_function(oku, default_timeout=60).run()
     assert not at.exception, at.exception
     m = at.session_state["_menu"]
-    assert [q[0] for q in m] == ["ana", "bugun", "sirketler", "ustalar", "enflasyon", "araclar"] == [k for k, *_ in arayuz.SAYFALAR]
+    assert [q[0] for q in m] == ["ana", "bugun", "sirketler", "sektorler", "karsilastir", "ustalar", "enflasyon", "araclar"] == [k for k, *_ in arayuz.SAYFALAR]
     for (k, baslik, sim, adres), (_, ad, kisa, simge, yol, altta, ne) in zip(m, arayuz.SAYFALAR):
         assert baslik == ad and sim == simge and ne and len(kisa) <= 10 and (k == "ana" or adres == yol), k
     assert sum(q[5] for q in arayuz.SAYFALAR) == 4                                 # telefonda dört sayfa + Menü: parmakla basılacak genişlik kalsın
@@ -56,6 +56,37 @@ def test_uygulama_acilir_alt_menu_ve_kisa_yollar():
     assert any("Ne yapmak istersin" in m.value for m in at.markdown)
     ad = {getattr(p.proto, "label", "") for p in at.get("page_link")}
     assert {"Analiz", "Bugün", "Şirketler", "Ustalar", "**Buffett neye bakar?**"} <= ad and sum("Araçlarım" in a for a in ad) == 1
+
+
+def _ana_sayfa():
+    import streamlit as st
+
+    from arama import b50
+    from sayfalar import ana
+    kod = sorted(b50())
+    ana._kotasyon = lambda: {f"{k}.IS": dict(fiyat=10.0 + i, degisim=float(i - 25)) for i, k in enumerate(kod)}
+    ana.durum_karti(dict(var=True, renk="red", cumle="Piyasa <kırmızı>", anlam="Endeks altında. Hisse kararları aşağıda."), dict(kararlar=[dict(etiket="BEKLE")] * 2 + [dict(etiket="UZAK DUR")] * 3), ("AL", "BEKLE", "UZAK DUR"), "25.12.2026")
+    ana.hareketli(lambda q: st.session_state.update(_acilan=q), [st.empty(), st.empty()])
+
+
+def test_ana_sayfa_durum_karti_ve_hareketli_satirlari():
+    """Kart yalnız var olan kararları sayar; hareketli satırının kendisi düğmedir ve o hisseyi açar."""
+    from streamlit.testing.v1 import AppTest
+
+    from arama import b50
+    from sayfalar import ana
+    eski, kod = ana._kotasyon, sorted(b50())
+    try:
+        at = AppTest.from_function(_ana_sayfa, default_timeout=60).run()
+        assert not at.exception, at.exception
+        h = " ".join(str(x.proto.body) for x in at.get("html"))
+        assert "Piyasa &lt;kırmızı&gt;" in h and "<b>2</b> BEKLE" in h and "<b>3</b> UZAK DUR" in h and "</b> AL" not in h and "Hisse kararları" not in h
+        assert [b.key for b in at.button] == [f"an_ac_yuk_{k}" for k in kod[::-1][:5]] + [f"an_ac_dus_{k}" for k in kod[:5]]
+        assert ":green[" in at.button[0].label and ":red[" in at.button[5].label
+        at.button(key=f"an_ac_dus_{kod[1]}").click().run()
+        assert not at.exception and at.session_state["_acilan"] == kod[1]
+    finally:
+        ana._kotasyon = eski
 
 
 @pytest.mark.parametrize("ad", ["sirketler", "ustalar", "enflasyon"])

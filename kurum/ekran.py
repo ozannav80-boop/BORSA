@@ -244,11 +244,11 @@ def pdf_metni(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren
                 kisa=[m.replace("**", "") for m in ks if m], ayrinti=[(q["baslik"], q["metin"]) for q in yorum.ayrinti(a)])
 
 
-def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None, canli=None, seans: bool = False, sektor: tuple | None = None, ilk5: dict | None = None, oku_canli: bool = False, an_: pd.Timestamp | None = None, hesap: dict | None = None) -> None:
+def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None, canli=None, seans: bool = False, sektor: tuple | None = None, ilk5: dict | None = None, oku_canli: bool = False, an_: pd.Timestamp | None = None, hesap: dict | None = None, gecmis=None) -> None:
     """Teknik görünüm. ham: temettü düzeltmesiz günlük fiyat. esitle: (işlev, girdiler), para kutusu değişince çağrılır.
     canli: anlık fiyatı veren işlev; seans açıksa durum satırı dakikada bir kendisi yenilenir.
     oku_canli: gün bitmediyse bütün okuma şu anki fiyatla kurulur (son kapanışın kararı "kesin karar" olarak yanında durur); an_: o fiyatın saati.
-    hesap: kullanıcının açık işlemleri ve kayıp freni (kisisel)."""
+    hesap: kullanıcının açık işlemleri ve kayıp freni (kisisel). gecmis: uzun kapanış geçmişini veren işlev (grafikteki 5 yıllık getiri)."""
     an = f"kurum_sermaye_{sembol}"
     fm = pozisyon.fren_metni(hesap and hesap["fren"])
     if fm:
@@ -309,7 +309,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         ad_ = {sn[p["kod"]]: p["ad"] for p, _ in pl if p["kod"] in sn}
         sec = st.segmented_control("Grafikte gösterilecek plan", ["motor", *ad_], format_func=lambda q: "Motorun seçimi" if q == "motor" else ad_[q], default="motor", key=f"kurum_plan_{sembol}")
         sec = None if sec == "motor" else sec
-    st.iframe(grafik.html(a, 700, sec), height=710, alt=f"{a['ad']} grafiği: mumlar, ortalamalar, destek ve dirençler, yapı kırılımları, RSI ve MACD")
+    st.iframe(grafik.html(a, 780, sec, gecmis() if gecmis else None), height=790, alt=f"{a['ad']} grafiği: mumlar, ortalamalar, destek ve dirençler, yapı kırılımları, RSI ve MACD")
     with st.container(border=True, key="kurum_kutu"):
         st.markdown("##### Plan")
         if not pl:

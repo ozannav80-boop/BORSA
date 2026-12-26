@@ -703,3 +703,17 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Denetim (`bilanco/denetim.py`, yeni):** yalnız bilinen alanlar ve borsa sembolleri geçer; adet, maliyet gibi bir alan, yabancı sembol ya da yarım dosya varsa o akşam HİÇBİR dosya gönderilmez, nedeni günlüğe yazar. `olcu.py`'ye yeni ölçü eklenirse adı oraya da yazılır (test yakalar).
 - **Boyut:** beş dosya sıkışık yaklaşık 0,5 MB; depo her akşam en çok bu kadar büyür. `temel_sektor` akşam yenilenmez, yalnız `python -m bilanco.evren --sektor` ile değişir.
 - **Kontrol:** 607 şirketin kaydı ve 610 ham tablo yeniden üretilip denetimden geçti, sorun 0; yerel sahte depoyla gönderim sınandı. Tam paket 1.271 geçti, 14 atlandı, 0 kaldı. Gerçek akşam gönderimi henüz görülmedi. Yatırım tavsiyesi değildir.
+
+## 26.12.2026 · Ana sayfa sadeleşti (kullanıcı isteği: "ana menüyü güzelleştir, Fintables/Midas gibi sade, anlaşılabilir olsun")
+- **Yeni sıra:** büyük arama kutusu, altında türler ve tek satır hızlı seçim; çerçevesiz piyasa şeridi; yan yana üç kutu (Borsanın durumu, En çok yükselenler, En çok düşenler); "Ne yapmak istersin?" kartları. Hisse açılınca arama çubuğu eski yerinde ve düzeninde.
+- **Tekrar kalktı:** hareketli hisseler hem listede hem altındaki düğmelerde yazıyordu; şimdi satırın kendisi düğme. BIST 50 kararları renkli çubukla da görünür (`sayfalar/ana.durum_karti`). Kısa yol kartlarının her yeri basılır.
+- **Hız:** fiyat isteyen parçalar en son çizilir; menü fiyatları beklemez. Hiçbir sayfa, düğme ya da özellik kaldırılmadı; karar, plan ve defter kodu değişmedi.
+- **Test:** `tests/test_arayuz.py` (+1), `tests/test_bugun.py` durum kartını yeni yerinde okur. Tam paket altı parçada çalıştı, kalan yok. 27.12.2026 siteye gönderildi (kullanıcı onayı). Yatırım tavsiyesi değildir.
+
+## 27.12.2026 · Vadeye göre getiri, Favorilerim, Karşılaştır, Sektörler ve bilgisayarsız fiyat alarmı (kullanıcı isteği)
+- **Getiri (`kurum/getiri.py`, tek hesap; grafik ile Karşılaştır aynı sayıyı yazar):** Teknik grafiğin altında 1 hafta, 1/3/6 ay, yılbaşı, 1/3/5 yıl. Basınca grafik o döneme gelir ve başlangıç kapanışını yazar. Geçmişi yetmeyen vade yazılmaz; temettü ve enflasyon hariç.
+- **Favorilerim (`sayfalar/favori.py`):** varlık sayfasında yıldız, ana sayfada fiyat kutuları. Kayıt `kayitlar.py`'den geçer (`favoriler.csv`, depoya girmez). Sitede çalışması için `kayit_semasi.sql` Supabase'de BİR KEZ yeniden çalıştırılmalı (yeni tür "favori"; eski kayıtlar durur, yerel Postgres'te sınandı).
+- **Karşılaştır (`sayfalar/karsilastir.py`):** aynı borsadan iki hisse; getiri çizgisi, vade tablosu ve `evren.OLCU` ölçüleri. ✓ o ölçüde iyi olan; öneri değildir. Banka ile sanayide yalnız ortak ölçüler.
+- **Sektörler (`sayfalar/sektor.py`):** iş kolu başına günlük değişim, önceki günkü piyasa değeriyle ağırlıklı. Üçten az şirketli kol ve %25'ten büyük değişim (işlenmemiş bölünme) dışarıda.
+- **Fiyat alarmı (`alarm_bulut.py`, `.github/workflows/fiyat-alarmi.yml`):** bilgisayar kapalıyken GitHub zamanlayıcısında çalışır; alarm Telegram'dan yazılır, liste botun sabit mesajında durur. Günlük herkese açık olduğu için betik kişisel hiçbir şey yazmaz. **Henüz canlı değil:** kod 27.12.2026 gönderildi (kullanıcı onayı); `ALARM_KURULUM.md`'deki adımlar kullanıcıda; GitHub'ın bilgisayarından Yahoo fiyatının geldiği gerçek ortamda görülmedi.
+- **Test:** `tests/test_alarm.py` ve `tests/test_yeni_sayfalar.py` yeni. Tam paket 1.308 geçti, 14 atlandı; atlanan veritabanı testleri yerel sunucu açılıp ayrıca çalıştırıldı, geçti. Yatırım tavsiyesi değildir.

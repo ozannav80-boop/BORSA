@@ -90,10 +90,53 @@ CSS = """
 .bl-tablo table{border-collapse:collapse;width:100%;font-size:.92rem;} .bl-tablo th{color:var(--y2);font-weight:500;font-size:.83rem;text-align:right;padding:10px 12px;border-bottom:1px solid #2A3548;white-space:nowrap;} .bl-tablo td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--kenar);white-space:nowrap;font-variant-numeric:tabular-nums;color:#E5E9F0;}
 .bl-tablo tr:last-child td{border-bottom:0;} .bl-tablo th:first-child,.bl-tablo td:first-child{text-align:left;position:sticky;left:0;background:var(--kart);z-index:1;} .bl-tablo td:first-child{white-space:normal;min-width:128px;color:var(--y1);} .bl-tablo tr.vurgu td{background:#1B2440;} .bl-tablo .poz{color:var(--iyi)!important;} .bl-tablo .neg{color:var(--zayif)!important;}
 @media (max-width:768px){.bl-izgara,.bl-izgara.uclu{grid-template-columns:1fr;gap:10px;} .bl-ustalar{grid-template-columns:repeat(2,minmax(0,1fr));} .bl-baslik{font-size:1.18rem;} .bl-tablo td,.bl-tablo th{padding:10px 8px;} .bl-tablo td:first-child{min-width:104px;} .bl-olcu{grid-template-columns:minmax(0,1.35fr) .75fr .75fr 1fr;gap:6px;} .bl-olcu .bl-cubuk{width:44px;}}
-/* ---- ana sayfa ---- */
-.an-serit{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:2px 0 6px;} .an-kutu{background:var(--kart);border:1px solid var(--kenar);border-radius:12px;padding:11px 13px;} .an-kutu .d{font-family:'JetBrains Mono',monospace;font-size:1.1rem;font-weight:600;color:var(--y1);margin:2px 0;white-space:nowrap;} .an-kutu .y{font-size:.86rem;font-weight:600;}
-@media (max-width:1100px){.an-serit{grid-template-columns:repeat(3,minmax(0,1fr));}} @media (max-width:560px){.an-serit{grid-template-columns:repeat(2,minmax(0,1fr));}}
-.an-liste{display:flex;flex-direction:column;} .an-satir{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--kenar);font-size:.95rem;} .an-satir:first-child{border-top:0;} .an-satir span:last-child{font-family:'JetBrains Mono',monospace;font-weight:600;}
+/* ---- ana sayfa (26.12.2026, kullanıcı isteği: "Fintables/Midas gibi sade, anlaşılabilir") ---- */
+.st-key-ana_arama{max-width:760px;margin:0 auto;padding:6px 0 4px;}
+.st-key-ana_arama h1{font-size:1.9rem!important;font-weight:700!important;letter-spacing:-.025em;text-align:center;padding:0!important;}
+.st-key-ana_arama [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"] > p{text-align:center;color:var(--y2);margin:0 0 6px!important;} .st-key-ana_arama [data-testid="stHeading"]{margin-bottom:-6px;}
+.st-key-ana_arama [data-testid="stTextInputRootElement"], .st-key-ana_arama [data-testid="stTextInputRootElement"] > div{min-height:52px;}
+.st-key-ana_arama [data-testid="stTextInputRootElement"]{border-radius:14px!important;}
+.st-key-ana_arama input{font-size:1.05rem!important;}
+.st-key-ana_arama .st-key-yenile button{min-height:52px;border-radius:14px;}
+.st-key-ana_arama .st-key-tur_sec{margin:0 auto;}
+.stApp:has(.st-key-ana_arama) .st-key-hizli_satir [role="radiogroup"]{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;padding-bottom:2px;}
+.stApp:has(.st-key-ana_arama) .st-key-hizli_satir button{flex:0 0 auto!important;}
+.an-serit{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--kenar);border-bottom:1px solid var(--kenar);margin:4px 0;} .an-kutu{padding:12px 16px;border-left:1px solid var(--kenar);} .an-kutu:first-child{border-left:0;padding-left:2px;}
+.an-kutu .d{font-variant-numeric:tabular-nums;font-size:1.15rem;font-weight:600;color:var(--y1);margin:1px 0;white-space:nowrap;} .an-kutu .y{font-size:.86rem;font-weight:600;font-variant-numeric:tabular-nums;}
+@media (max-width:1000px){.an-serit{grid-template-columns:repeat(3,minmax(0,1fr));} .an-kutu{padding:10px 12px;} .an-kutu:nth-child(3n+1){border-left:0;padding-left:2px;} .an-kutu:nth-child(n+4){border-top:1px solid var(--kenar);}}
+.st-key-acilis_kutu, [class*="st-key-an_hareket_"], [class*="st-key-an_kart_"]{background:var(--kart)!important;border-color:var(--kenar)!important;border-radius:14px!important;}
+.an-baslik{font-size:1rem;font-weight:600;color:var(--y1);margin-bottom:8px;} .an-baslik span, .an-dagilim-ad span{font-weight:400;font-size:.82rem;color:var(--y2);margin-left:4px;}
+.an-hukum{font-size:1.08rem;font-weight:600;line-height:1.4;margin-bottom:4px;}
+.an-dagilim-ad{font-size:.9rem;font-weight:500;color:var(--y1);margin:16px 0 8px;} .an-dagilim{display:flex;gap:3px;height:8px;} .an-dagilim i{border-radius:8px;}
+.an-aciklama{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:.86rem;color:var(--y2);} .an-aciklama b{color:var(--y1);} .an-aciklama i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
+.an-k0{background:#10B981;} .an-k1{background:#818CF8;} .an-k2{background:#F59E0B;} .an-k3{background:#EF4444;} .an-k4{background:#4B5563;}
+/* favoriler: her kutu düğme */
+[class*="st-key-fv_"] button{background:var(--kart)!important;border:1px solid var(--kenar)!important;border-radius:12px!important;padding:10px 14px!important;min-height:78px;justify-content:flex-start!important;} [class*="st-key-fv_"] button:hover{border-color:#6366F1!important;}
+[class*="st-key-fv_"] button > div, [class*="st-key-fv_"] button > div > span, [class*="st-key-fv_"] button [data-testid="stMarkdownContainer"]{width:100%!important;}
+[class*="st-key-fv_"] button p{display:block!important;width:100%;text-align:left!important;font-size:1.05rem!important;font-variant-numeric:tabular-nums;line-height:1.4!important;} [class*="st-key-fv_"] button p > strong{display:block;font-size:.84rem;font-weight:500;color:var(--y2);} [class*="st-key-fv_"] button p > span{font-size:.86rem;font-weight:600;margin-left:4px;}
+.st-key-varlik_ust > div:first-child{flex:1 1 260px!important;min-width:0!important;} .st-key-varlik_ust > div:has(.st-key-favori_dugme){flex:0 0 auto!important;width:auto!important;}
+.st-key-favori_dugme button[kind="primary"] [data-testid="stIconMaterial"]{color:#FBBF24!important;font-variation-settings:'FILL' 1;}
+/* sektör haritası: genişlik piyasa değeriyle, renk değişimle */
+.st-key-sk_harita > div{min-width:0!important;} .st-key-sk_harita button{min-height:72px;border:0!important;border-radius:8px!important;padding:8px 10px!important;} .st-key-sk_harita button:hover{filter:brightness(1.18);} .st-key-sk_harita button:focus-visible{outline:2px solid #fff!important;}
+.st-key-sk_harita button p{white-space:normal!important;font-size:1.02rem!important;font-weight:600;line-height:1.3!important;color:#fff!important;font-variant-numeric:tabular-nums;} .st-key-sk_harita button p strong{display:block;font-size:.82rem;font-weight:500;}
+[class*="st-key-sk_a3_"] button{background:#0E7A53!important;} [class*="st-key-sk_a2_"] button{background:#11633F!important;} [class*="st-key-sk_a1_"] button{background:#164A37!important;} [class*="st-key-sk_s0_"] button{background:#2A3446!important;}
+[class*="st-key-sk_e1_"] button{background:#5A2630!important;} [class*="st-key-sk_e2_"] button{background:#832A32!important;} [class*="st-key-sk_e3_"] button{background:#B02A2F!important;}
+.st-key-sk_harita > div:has(> [class*="_1_"]), .st-key-sk_harita > [class*="_1_"]{flex:1 1 108px!important;} .st-key-sk_harita > div:has(> [class*="_2_"]), .st-key-sk_harita > [class*="_2_"]{flex:2 1 126px!important;} .st-key-sk_harita > div:has(> [class*="_3_"]), .st-key-sk_harita > [class*="_3_"]{flex:3 1 144px!important;} .st-key-sk_harita > div:has(> [class*="_4_"]), .st-key-sk_harita > [class*="_4_"]{flex:4 1 162px!important;} .st-key-sk_harita > div:has(> [class*="_5_"]), .st-key-sk_harita > [class*="_5_"]{flex:5 1 180px!important;} .st-key-sk_harita > div:has(> [class*="_6_"]), .st-key-sk_harita > [class*="_6_"]{flex:6 1 198px!important;}
+.ks-onde{color:var(--iyi)!important;} .ks-tablo table{table-layout:fixed;} .ks-tablo td:first-child, .ks-tablo th:first-child{width:46%;} .ks-tablo td{white-space:normal!important;}
+/* hareketli hisseler: satırın tamamı düğme */
+[class*="st-key-an_ac_"] button{padding:9px 8px!important;margin:0 -8px;width:calc(100% + 16px)!important;min-height:42px;border-radius:8px!important;border:0!important;background:transparent!important;}
+[class*="st-key-an_ac_"] button:hover{background:#1B2440!important;}
+[class*="st-key-an_ac_"] button > div, [class*="st-key-an_ac_"] button > div > span, [class*="st-key-an_ac_"] button [data-testid="stMarkdownContainer"]{width:100%!important;flex:1 1 100%;}
+[class*="st-key-an_ac_"] button p{display:flex;align-items:baseline;gap:10px;width:100%;font-variant-numeric:tabular-nums;font-size:.95rem!important;} [class*="st-key-an_ac_"] button p > strong{min-width:58px;text-align:left;} [class*="st-key-an_ac_"] button p > span:last-child{margin-left:auto;font-weight:600;}
+/* kısa yollar: kartın her yeri basılır */
+[class*="st-key-an_kart_"]{position:relative;padding:14px 16px!important;transition:border-color .15s;} [class*="st-key-an_kart_"]:hover{border-color:#6366F1!important;}
+[class*="st-key-an_kart_"] [data-testid="stPageLink-NavLink"]{padding:0!important;margin:0 0 4px!important;background:transparent!important;gap:8px;} [class*="st-key-an_kart_"] [data-testid="stPageLink-NavLink"]::after{content:"";position:absolute;inset:0;z-index:1;border-radius:14px;}
+[class*="st-key-an_kart_"] [data-testid="stIconMaterial"]{color:#A5B4FC!important;font-size:1.3rem!important;}
+@media (max-width:768px){
+ .st-key-ana_arama h1{font-size:1.45rem!important;}
+ .st-key-ana_arama .st-key-yenile button{width:52px;padding:0!important;} .st-key-ana_arama .st-key-yenile button [data-testid="stMarkdownContainer"]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+ .an-kutu .d{font-size:1rem;} .an-kutu{padding:9px 8px;}
+}
 </style>
 """
 
@@ -102,6 +145,8 @@ SAYFALAR = (
     ("ana", "Analiz", "Analiz", ":material/search:", None, True, "Hisse, altın, döviz ya da kripto ara; teknik ve temel analizini aç."),
     ("bugun", "Bugün", "Bugün", ":material/today:", "bugun", True, "Piyasanın durumu, BIST 50 kararları ve aylık ilk 5."),
     ("sirketler", "Şirketler", "Şirketler", ":material/leaderboard:", "sirketler", True, "Borsa İstanbul'daki şirketleri kârlılık, borç, büyüme ve fiyata göre sırala; sektörlere bak."),
+    ("sektorler", "Sektörler", "Sektörler", ":material/grid_view:", "sektorler", False, "Bugün hangi sektör yükseldi, hangisi düştü? Renkli harita."),
+    ("karsilastir", "Karşılaştır", "Kıyasla", ":material/compare_arrows:", "karsilastir", False, "İki hissenin getirisi, fiyatı, kârlılığı ve borcu yan yana."),
     ("ustalar", "Usta yatırımcılar", "Ustalar", ":material/school:", "ustalar", True, "Buffett, Graham, Lynch ve ötekiler neye bakar; bilanço nasıl okunur?"),
     ("enflasyon", "Enflasyon hesabı", "Enflasyon", ":material/trending_up:", "enflasyon", False, "Paran enflasyonu, doları ve altını yendi mi?"),
     ("araclar", "Araçlarım", "Araçlarım", ":material/construction:", "araclarim", False, "Portföy, takip listesi, aylık sıralama, işlem günlüğü."))
@@ -114,7 +159,7 @@ def alt_menu(sayfa: dict, secili: str) -> None:
             if altta:
                 with st.container(key=f"alt_{'secili' if k == secili else 'sayfa'}_{k}"):
                     st.page_link(sayfa[k], label=kisa, icon=simge, help=None, width="stretch")
-        with st.container(key="alt_secili_menu" if secili in ("enflasyon", "araclar") else "alt_sayfa_menu"):
+        with st.container(key="alt_secili_menu" if secili in ("sektorler", "karsilastir", "enflasyon", "araclar") else "alt_sayfa_menu"):
             with st.popover("Menü", icon=":material/menu:", width="stretch"):
                 for k, ad, _, simge, _, _, ne in SAYFALAR:
                     st.page_link(sayfa[k], label=f"**{ad}**  \n{ne}", icon=simge, width="stretch")

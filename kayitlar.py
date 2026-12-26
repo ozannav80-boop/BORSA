@@ -1,4 +1,4 @@
-"""Kişisel kayıtların TEK kapısı: portföy, takip, işlem günlüğü, sanal/gerçek işlemler, analist çağrıları, trader ayarı.
+"""Kişisel kayıtların TEK kapısı: portföy, takip, favoriler, işlem günlüğü, sanal/gerçek işlemler, analist çağrıları, trader ayarı.
 
 Bütün okuma/yazma buradan geçer. İki çalışma biçimi:
   - "csv"        : bilgisayardaki panel (Streamlit Secrets'ta giriş ayarı yok). Eskisi gibi proje klasöründeki CSV/JSON
@@ -45,6 +45,7 @@ TURLER = {
                         "kolon": ["tarih", "sembol", "alis", "adet", "zarar_kes", "satis_tarihi", "satis"]},
     "analist_cagrilari": {"ad": "Analist çağrıları", "dosya": "analist_cagrilari.csv",
                           "kolon": ["tarih", "sembol", "kanal", "giris", "zarar_kes", "hedef1", "hedef2"]},
+    "favori": {"ad": "Favoriler", "dosya": "favoriler.csv", "kolon": ["sembol"]},
     "trader_ayar": {"ad": "Trader ayarı", "dosya": "trader_ayar.json", "json": True},
 }
 TABLOLAR = [t for t, z in TURLER.items() if not z.get("json")]

@@ -4528,6 +4528,16 @@ def enflasyon_sayfasi():
     enflasyon.sayfa(_ara.coz, _ara.adi)
 
 
+def sektor_sayfasi():
+    from sayfalar import ana, sektor
+    sektor.sayfa(_bugun_ac, ana._kotasyon)
+
+
+def karsilastir_sayfasi():
+    from sayfalar import karsilastir
+    karsilastir.sayfa(_temel_ac)
+
+
 def araclar_sayfasi():
     """Hisse seçmeden açılan araçlar; aynı işlevler hisse sayfasındaki Araçlar sekmesinde de durur."""
     from sayfalar import araclar
@@ -4539,7 +4549,7 @@ def araclar_sayfasi():
 
 def sayfa_nesneleri():
     """Menüdeki bütün sayfalar: {anahtar: st.Page}. Adları ve simgeleri arayuz.SAYFALAR'dadır."""
-    islev = dict(sirketler=sirketler_sayfasi, ustalar=ustalar_sayfasi, enflasyon=enflasyon_sayfasi, araclar=araclar_sayfasi)
+    islev = dict(sirketler=sirketler_sayfasi, sektorler=sektor_sayfasi, karsilastir=karsilastir_sayfasi, ustalar=ustalar_sayfasi, enflasyon=enflasyon_sayfasi, araclar=araclar_sayfasi)
     return {"ana": analiz_sayfasi(), "bugun": bugun_sayfa_nesnesi(), **{k: st.Page(islev[k], title=ad, icon=simge, url_path=yol) for k, ad, _, simge, yol, _, _ in _arayuz.SAYFALAR if k in islev}}
 
 
@@ -6561,8 +6571,9 @@ def kurum_teknik(sembol, vturu, hist=None, ciz=True):
     kip = dict(oku_canli=okuma_canli(), an_=(can or {}).get("an"), hesap=ha.guvenli(kisisel_hesap))
     if not ciz:
         return (ekran.pdf_metni if ciz is False else ekran.nesne)(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {}, sk, **kip)
+    from bilanco.ekran import _fiyatlar as _uzun_gecmis
     ekran.teknik_ekrani(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {},
-                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, **kip, ilk5=ha.guvenli(lambda: _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())) if bist_hisse(sembol, vturu) else None, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
+                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, **kip, gecmis=None if sembol in SENTETIK else lambda: ha.guvenli(lambda: _uzun_gecmis(sembol)[0]), ilk5=ha.guvenli(lambda: _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())) if bist_hisse(sembol, vturu) else None, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
 
 
 def kurum_temel(sembol, vturu, fiyat):
@@ -7654,13 +7665,26 @@ def arama_cubugu():
     if st.session_state.get("tur_sec") not in _ara.TURLER:
         st.session_state["tur_sec"] = _ara.turu(_ara.coz(metin) or "")
     tur = st.session_state["tur_sec"]
-    with st.container(key="ust_satir", horizontal=True, vertical_alignment="center", gap="small"):
+    sembol = _ara.coz(metin, tur)
+
+    def turler():
         st.segmented_control("Varlık türü", _ara.TURLER, key="tur_sec", required=True, on_change=_tur_degisti, label_visibility="collapsed", width="content")
+
+    def kutu():
         with st.container(key="ara_satir", horizontal=True, wrap=False, vertical_alignment="center", gap="small"):      # telefonda da kutu ile Yenile yan yana
             st.text_input("Ara", placeholder="Ara: THYAO, aselsan, AAPL, bitcoin, gram altın", key="sembol_girdi", on_change=_arandi, icon=":material/search:", label_visibility="collapsed")
             if st.button("Yenile", icon=":material/refresh:", key="yenile", help="Fiyatları yeniden çek"):
                 st.cache_data.clear()
-    sembol = _ara.coz(metin, tur)
+    if sembol:
+        with st.container(key="ust_satir", horizontal=True, vertical_alignment="center", gap="small"):
+            turler()
+            kutu()
+    else:                                                  # ana sayfa: önce büyük arama kutusu, altında türler (26.12.2026, kullanıcı isteği: sade ana menü)
+        with st.container(key="ana_arama", gap="small"):
+            st.title("Neyi incelemek istersin?", anchor=False)
+            st.markdown("Kodunu ya da adını yaz; analiz hemen açılır.")
+            kutu()
+            turler()
     liste = [s for _, s in _ara.HIZLI[tur]]
     st.session_state[f"hizli_{tur}"] = sembol if sembol in liste else None
     with st.container(key="hizli_satir"):                 # telefonda tek satır, yana kayar
@@ -7671,26 +7695,31 @@ def arama_cubugu():
 
 
 def acilis_ozeti():
-    """Henüz bir şey aranmadıysa: piyasanın durumu tek cümle ve Bugün sayfasına geçiş. Yalnız akşam görevinin dosyalarını okur, ağdan veri istemez."""
+    """Henüz bir şey aranmadıysa: piyasa şeridi, borsanın durumu, günün hareketlileri ve öteki sayfalar. Karar hesaplamaz; akşam görevinin dosyalarını ve anlık fiyatları gösterir."""
     from kurum import liste as _kl
     from sayfalar import ana as _ana
     simdi = _aksam.istanbul_simdi()
     g = ha.guvenli(lambda: _bg.gorunum(_bg.ozet_oku(), simdi, _aksam.durum_oku()))
     d = ha.guvenli(_kl.oku)
-    fiyat_var = ha.guvenli(lambda: _ana.serit(canli_gun, lambda l: _on_yukle_bekle(_on_yukle(l), 8), benchmark_yukle))
-    with st.container(border=True, key="acilis_kutu"):
-        st.markdown("Yukarıdan bir tür seç ya da aradığını yaz; analiz hemen açılır.")
-        if g:
-            st.markdown(f":{g['renk']}[{g['cumle']}]" + (f"  \n{g['anlam'].split(' Hisse kararları')[0]}" if g["var"] else ""))
-        if d:
-            say = {e: sum(z["etiket"] == e for z in d["kararlar"]) for e in _kl.SIRA}
-            st.caption(f"BIST 50 Teknik kararları, {_kl.tarih(d):%d.%m.%Y} kapanışı: " + ", ".join(f"{n} {e}" for e, n in say.items() if n) + ".")
-        if st.button("Bugünün listesini aç", icon=":material/today:", key="acilis_bugun"):
-            st.switch_page(bugun_sayfa_nesnesi())
+    serit_yeri = st.container()
+    favori_yeri = st.container()
+    with st.grid(3, min_column_width=290):                 # üç kutu yan yana; telefonda alt alta
+        with st.container(border=True, key="acilis_kutu", height="stretch"):
+            ha.guvenli(lambda: _ana.durum_karti(g, d, _kl.SIRA, f"{_kl.tarih(d):%d.%m.%Y}" if d else ""))
+            if st.button("Bugünün listesini aç", icon=":material/arrow_forward:", icon_position="right", key="acilis_bugun", width="stretch"):
+                st.switch_page(bugun_sayfa_nesnesi())
+        yerler = [st.empty(), st.empty()]
     ha.guvenli(lambda: _ana.kisayollar(sayfa_nesneleri()))
-    if fiyat_var:
-        _guvenli(lambda: _ana.hareketli(_bugun_ac), "Günün hareketlileri")
+    not_yeri = st.empty()
     st.caption("Yatırım tavsiyesi değildir.")
+    with serit_yeri:                                       # ağ isteyen parçalar en son: menü fiyatları beklemeden görünür
+        fiyat_var = ha.guvenli(lambda: _ana.serit(canli_gun, lambda l: _on_yukle_bekle(_on_yukle(l), 8), benchmark_yukle))
+    from sayfalar import favori as _fav
+    with favori_yeri:
+        _guvenli(lambda: _fav.bolum(_bugun_ac, lambda s: _ana._al(canli_gun, benchmark_yukle, s), _ara.adi, lambda l: _on_yukle_bekle(_on_yukle([(canli_gun, s) for s in l if s not in SENTETIK]), 8)), "Favorilerim")
+    if fiyat_var:
+        _guvenli(lambda: _ana.hareketli(_bugun_ac, yerler), "Günün hareketlileri")
+        not_yeri.caption("Fiyatlar Yahoo Finance'ten, yaklaşık 15 dakika gecikmeli. Çok yükselmek ya da düşmek tek başına alım satım nedeni değildir.")
 
 
 def main():
@@ -7794,7 +7823,11 @@ def main():
 
     iskelet.empty()
     ad_ = info.get("longName") or sembol if vturu == "hisse" else _ara.adi(sembol)      # hisse dışında Türkçe adı: "Doğalgaz", "Brent petrol"
-    fiyat_basligi(sembol, ad_, para, son, onceki, pd.Timestamp(hist_canli.index[-1]).date())
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", key="varlik_ust"):
+        with st.container():
+            fiyat_basligi(sembol, ad_, para, son, onceki, pd.Timestamp(hist_canli.index[-1]).date())
+        from sayfalar import favori as _fav
+        ha.guvenli(lambda: _fav.dugme(sembol))
     if gun_acik:
         from kurum.an_dili import KIP
         st.segmented_control("Yorum hangi fiyata göre?", KIP, default=KIP[0], key="okuma_kipi", required=True,

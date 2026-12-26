@@ -53,7 +53,7 @@ GONDERILECEK = ("siralama_defteri.csv", "olcum/sonuclar/siralama.json", "olcum/s
                 "olcum/sonuclar/temel_evren.json", "olcum/sonuclar/temel_evren_abd.json", "olcum/sonuclar/temel_sektor.json",
                 "olcum/sonuclar/temel_tablo.json", "olcum/sonuclar/tufe.json")
 # Bu adlar hiçbir koşulda gönderilmez (ikinci kilit; .gitignore'daki kişisel kayıtlar).
-ASLA = ("portfoy", "takip", "islem_gunlugu", "sanal_islemler", "gercek_islemler", "analist_cagrilari",
+ASLA = ("portfoy", "takip", "favori", "islem_gunlugu", "sanal_islemler", "gercek_islemler", "analist_cagrilari",
         "trader_ayar", "tahmin_defteri", "secret", "token", ".env", "aksam_ayar", "telegram", "bildirim")
 SIRALAMA_KOLON = {"veri_gunu", "sira", "sembol", "puan", "fiyat", "kayit"}
 DURUM_ANAHTAR = {"slot", "son_basari", "veri_gunu", "ay_sonu", "son_deneme", "son_hata", "son_hata_zaman", "deneme",

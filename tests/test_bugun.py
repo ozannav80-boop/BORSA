@@ -319,7 +319,7 @@ def test_site_aramayla_acilir_ve_hizli():
     t0 = time.perf_counter()
     at.run()                                         # ikinci açılış (modüller yüklü): yalnız dosya okuma
     sure = time.perf_counter() - t0
-    m = " ".join(str(x.value) for x in [*at.markdown, *at.caption])
+    m = " ".join([str(x.value) for x in [*at.markdown, *at.caption]] + [str(x.proto.body) for x in at.get("html")])      # durum kartı 26.12.2026'dan beri st.html
     assert "analiz hemen açılır" in m and "BIST 50 Teknik kararları" in m and "Aylık ilk 5" not in m
     assert "Apple" not in m and "AAPL ·" not in m
     assert sure < 5, sure
