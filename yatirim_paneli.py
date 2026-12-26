@@ -29,6 +29,46 @@ import streamlit as st
 import yfinance as yf
 from plotly.subplots import make_subplots
 
+
+
+def _program_damgasi(kok):
+    """Programın bütün .py dosyalarının (ad, zaman, boyut) özeti; yaklaşık 200 dosya, birkaç milisaniye."""
+    import os
+    kls = [str(kok)] + [d.path for d in os.scandir(kok) if d.is_dir() and not d.name.startswith((".", "_")) and d.name not in ("eski", "tests", "yedek", "venv")]
+    return hash(tuple(sorted((d.path, d.stat().st_mtime_ns, d.stat().st_size) for k in kls for d in os.scandir(k) if d.name.endswith(".py"))))
+
+
+def _eski_modulleri_birak(kok, moduller):
+    """Bellekteki program modüllerini siler; sonraki import diskteki yeni dosyayı okur. Kütüphanelere ve ana dosyaya dokunmaz. Dönüş: silinen adlar."""
+    import os
+    duz = lambda y: os.path.normcase(os.path.abspath(str(y)))
+    k = duz(kok) + os.sep
+
+    def bizim(m):
+        yol = [getattr(m, "__file__", None)] if getattr(m, "__file__", None) else list(getattr(m, "__path__", None) or [])
+        return any(duz(y).startswith(k) and "site-packages" not in str(y) for y in yol)
+    out = [ad for ad, m in list(moduller.items()) if ad != "__main__" and m is not None and bizim(m)]
+    for ad in out:
+        moduller.pop(ad, None)
+    return out
+
+
+if __name__ == "__main__":
+    # 27.12.2026: site her gönderimde ana dosyayı yeniler ama yardımcı dosyaların eski halini bellekte tutuyordu
+    # ("teknik_ekrani() got an unexpected keyword argument 'hesap'"). Program dosyası değiştiyse hepsi yeniden okunur.
+    import sys
+    import threading
+    import types
+    if "pytest" not in sys.modules:
+        _dm = sys.modules.setdefault("_panel_damga", types.ModuleType("_panel_damga"))
+        with _dm.__dict__.setdefault("kilit", threading.Lock()):
+            _yeni = _program_damgasi(Path(__file__).resolve().parent)
+            if getattr(_dm, "damga", None) != _yeni:
+                if _eski_modulleri_birak(Path(__file__).resolve().parent, sys.modules):
+                    st.cache_data.clear()              # eski kodun ürettiği sonuçlar yeni ekrana uymayabilir
+                    st.cache_resource.clear()
+                _dm.damga = _yeni
+
 import enstruman as _ens  # noqa: E402  (enstrüman profilleri: tür, seans, kesin mum, likidite)
 import hisse_analiz as ha
 

@@ -29,6 +29,32 @@ def test_menude_butun_sayfalar_var():
     assert "@media (max-width:768px)" in arayuz.CSS and "position:fixed" in arayuz.CSS
 
 
+def test_program_dosyasi_degisince_eski_moduller_birakilir(tmp_path):
+    """27.12.2026: site yeni ana dosyayı eski yardımcı dosyalarla çalıştırıp hata verdi. Kütüphaneler ve ana dosya bellekte kalmalı."""
+    import os
+    import types
+
+    import yatirim_paneli as P
+    (tmp_path / "kurum").mkdir()
+    (tmp_path / "eski").mkdir()
+    for a in ("a.py", "kurum/b.py", "eski/c.py", "veri.json"):
+        (tmp_path / a).write_text("x = 1", encoding="utf-8")
+
+    def m(ad, yol, paket=False):
+        z = types.ModuleType(ad)
+        z.__dict__.update({"__path__": [str(yol)]} if paket else {"__file__": str(yol)})
+        return z
+    mod = {"__main__": m("__main__", tmp_path / "a.py"), "a": m("a", tmp_path / "a.py"), "kurum": m("kurum", tmp_path / "kurum", True), "kurum.b": m("kurum.b", tmp_path / "kurum" / "b.py"),
+           "pandas": m("pandas", tmp_path.parent / "lib" / "pandas.py"), "ic": m("ic", tmp_path / "venv" / "site-packages" / "ic.py"), "bos": None, "sys": types.ModuleType("sys")}
+    assert P._eski_modulleri_birak(tmp_path, mod) == ["a", "kurum", "kurum.b"] and set(mod) == {"__main__", "pandas", "ic", "bos", "sys"}
+    d = P._program_damgasi(tmp_path)
+    (tmp_path / "veri.json").write_text("2", encoding="utf-8")
+    (tmp_path / "eski" / "c.py").write_text("x = 22", encoding="utf-8")
+    assert P._program_damgasi(tmp_path) == d                                             # veri dosyası her akşam değişir: program değişmiş sayılmaz
+    os.utime(tmp_path / "kurum" / "b.py", ns=(1, 1))
+    assert P._program_damgasi(tmp_path) != d
+
+
 def test_rapor_ile_sayfa_ayni_bolumleri_kullanir():
     b = ustalar.bolumler()
     assert all(b.get(v) for v in ustalar.BOLUM.values() if v) and all(b.get(a) for a in ustalar.USTA)

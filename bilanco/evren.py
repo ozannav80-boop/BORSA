@@ -11,7 +11,7 @@ import json
 import math
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -67,6 +67,31 @@ AYNI_SIRKET = {"ISATR", "ISBTR", "ISKUR", "KRDMA", "KRDMB"}                     
 EN_AZ = 3                                                                          # bir grupta en az bu kadar başka şirket yoksa bir üst gruba çıkılır (THYAO: Pegasus, TAV, Çelebi)
 
 
+def inatci(is_, l, sabir: float = 4.0, deneme: int = 3, isci: int = 4) -> list:
+    """is_(q) sonuçları, l sırasıyla. Yahoo arada bir isteği 30 saniye askıda bırakıp düşürüyor (27.12.2026: 14 denemede 2): sabir saniyede gelmeyen ya da hata veren istek yeniden gönderilir, ilk gelen alınır.
+    deneme turunda hâlâ eksik varsa son hata yükselir; yarım liste dönmez."""
+    l = list(l)
+    p, out, giden, hata = ThreadPoolExecutor(isci * deneme), {}, {}, None
+    try:
+        for t in range(deneme):
+            for q in l:
+                if q not in out:
+                    giden[p.submit(is_, q)] = q
+            son = time.monotonic() + sabir * (1 if t < deneme - 1 else 2)
+            while len(out) < len(l) and giden and time.monotonic() < son:
+                for f in wait(giden, max(.01, son - time.monotonic()), FIRST_COMPLETED)[0]:
+                    q = giden.pop(f)
+                    if f.exception():
+                        hata = f.exception()
+                    else:
+                        out.setdefault(q, f.result())
+            if len(out) == len(l):
+                return [out[q] for q in l]
+        raise hata or TimeoutError("fiyat listesi zamanında gelmedi")
+    finally:
+        p.shutdown(wait=False, cancel_futures=True)                               # askıdaki istek beklenmez
+
+
 def kotasyon() -> dict[str, dict]:
     """Borsa İstanbul'daki bütün şirketler: ad, fiyat, piyasa değeri, sektör. On bir istek, bir iki saniye."""
     import yfinance as yf
@@ -81,12 +106,11 @@ def kotasyon() -> dict[str, dict]:
             if o >= r["total"] or not r["quotes"]:
                 return [(s, q) for q in out]
     d = {}
-    with ThreadPoolExecutor(4) as p:
-        for l in p.map(bir, SEKTOR_TR):
-            for s, q in l:
-                if q.get("regularMarketPrice") and q["symbol"].removesuffix(".IS") not in AYNI_SIRKET:
-                    d[q["symbol"]] = dict(ad=q.get("longName") or q.get("shortName") or q["symbol"], fiyat=float(q["regularMarketPrice"]), piyasa=q.get("marketCap"), degisim=q.get("regularMarketChangePercent"), hacim=q.get("averageDailyVolume3Month"),
-                                          yil_getiri=q.get("fiftyTwoWeekChangePercent"), sektor=s)
+    for l in inatci(bir, SEKTOR_TR):
+        for s, q in l:
+            if q.get("regularMarketPrice") and q["symbol"].removesuffix(".IS") not in AYNI_SIRKET:
+                d[q["symbol"]] = dict(ad=q.get("longName") or q.get("shortName") or q["symbol"], fiyat=float(q["regularMarketPrice"]), piyasa=q.get("marketCap"), degisim=q.get("regularMarketChangePercent"), hacim=q.get("averageDailyVolume3Month"),
+                                      yil_getiri=q.get("fiftyTwoWeekChangePercent"), sektor=s)
     return d
 
 

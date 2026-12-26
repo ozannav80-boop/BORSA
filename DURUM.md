@@ -725,3 +725,9 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Sıklık:** son 40 işlem gününde 70 haber, günde ortalama 1,75, en çok 6 (günlük mumdan yaklaşık sayım; kazanç ölçümü değildir). Günde en çok 6 hisse, aynı haber 7 gün yinelenmez.
 - `kurum/liste.hesapla` ikiye ayrıldı (`topla`, `coz`); sonucu aynı.
 - **Test:** `tests/test_firsat.py`. Tam paket 1318 geçti, 14 atlandı. Yahoo yoğunken `test_site_aramayla_acilir_ve_hizli` bir kez süreden kaldı (30 sn); tek başına ve yeniden çalıştırınca geçti. Gerçek GitHub çalışması henüz görülmedi. Yatırım tavsiyesi değildir.
+
+## 27.12.2026 · Site gönderimden sonra eski dosyalarla çalışıyordu; fiyat listesi 30 saniye takılıyordu (kullanıcının gördüğü hata)
+- **Hata:** sitede "teknik_ekrani() got an unexpected keyword argument 'hesap'". Sunucu ana dosyayı yeniliyor, `kurum/`, `bilanco/`, `sayfalar/` gibi modüllerin eski halini bellekte tutuyordu (bellekteki `kurum/ekran.py` 2f64cd6'dan, 26.12, eskiydi).
+- **Çözüm:** `yatirim_paneli.py` her açılışta program dosyalarının damgasına bakar (2 ms); değiştiyse eski modülleri ve önbelleği bırakır. Eski sürüm çalışırken dosyalar değiştirilip dosya izleyicisi kapalı sınandı: hata oluştu, düzeltmeyle yeniden başlatmadan geçti; ikinci değişiklikte de.
+- **Yahoo toplu fiyat listesi** arada bir 30 saniye askıda kalıp düşüyordu (14 denemede 2). `evren.inatci`: 4 saniyede gelmeyen istek yeniden gönderilir. 30 gerçek denemede hata 0, en uzunu 5,4 sn.
+- **Test:** `test_arayuz.py` (+1), `test_yeni_sayfalar.py` (+1). Tam paket 1320 geçti, 14 atlandı. Yatırım tavsiyesi değildir.

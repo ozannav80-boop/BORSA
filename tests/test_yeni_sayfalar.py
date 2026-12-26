@@ -104,6 +104,30 @@ def test_sektor_agirlikli_degisim_ve_eleme():
     assert [S.renk(v) for v in (6, 1.2, .3, 0, -.3, -1.2, -6)] == ["a3", "a2", "a1", "s0", "e1", "e2", "e3"]
 
 
+def test_askida_kalan_istek_yeniden_gonderilir():
+    """27.12.2026: Yahoo arada bir isteği 30 saniye bekletip düşürüyordu; Sektörler sayfası o kadar bekleyip hata veriyordu."""
+    import threading
+    import time
+    say, kilit, bitir = {}, threading.Lock(), threading.Event()
+
+    def is_(q):
+        with kilit:
+            n = say[q] = say.get(q, 0) + 1
+        if q == "asili" and n == 1:
+            bitir.wait(20)
+        if q == "hatali" and n == 1:
+            raise OSError("düştü")
+        if q == "bozuk":
+            raise OSError("hep düşer")
+        return q.upper()
+    t = time.monotonic()
+    assert evren.inatci(is_, ["a", "asili", "hatali", "b"], sabir=.2) == ["A", "ASILI", "HATALI", "B"] and time.monotonic() - t < 3
+    assert say["a"] == say["b"] == 1                                                     # gelen istek ikinci kez gönderilmez
+    with pytest.raises(OSError):
+        evren.inatci(is_, ["a", "bozuk"], sabir=.1)                                      # eksik liste tam gibi dönmez
+    bitir.set()
+
+
 def _sektor():
     import streamlit as st
 
