@@ -225,3 +225,67 @@ def test_kaynak_yavasken_kayitli_tablo_hemen_acilir(monkeypatch):
     ekran.tablo_iste("BIMAS.IS").result(5)
     assert "yedek" not in ekran._tablo("BIMAS.IS")                                 # derin tablo gelince ona geçer
     ekran._depo()["isler"].clear()
+
+
+# ---------- 26.12.2026 sınavı: 50 BIST + 30 ABD hissesinde bulunan hatalar ----------
+def test_kaynagin_sahte_enflasyonu_geri_alinir():
+    """Dolarla tablo tutan şirketin yıl sonu rakamı kaynakta enflasyonla çarpılmış duruyor; THYAO'nun 2025 rakamı Yahoo'daki açıklanan tutarın 1,243 katıydı."""
+    ham, t = T.oku(json.loads(json.dumps(VERI["THYAO"]))), al("THYAO")
+    assert not t["endeksli"]
+    k = E.carpan((2025, 12), t["son"])
+    assert k > 1.1 and t["donem"][(2025, 12)]["net"] == pytest.approx(ham["donem"][(2025, 12)]["net"] / k) and t["donem"][t["son"]] == ham["donem"][ham["son"]]
+    assert t["donem"][(2023, 12)] == ham["donem"][(2023, 12)] and T.hazirla(t)["donem"][(2025, 12)]["net"] == pytest.approx(ham["donem"][(2025, 12)]["net"] / k)      # ikinci çağrı yeniden bölmez
+    for s in ("BIMAS", "GARAN"):
+        assert al(s)["donem"] == T.oku(json.loads(json.dumps(VERI[s])))["donem"], s
+
+
+def _x(m, akran, bist=True):
+    return dict(bist=bist, akran=akran, medyan=m, para="TL")
+
+
+def test_fiyat_sozu_yanindaki_olcuyle_celismez():
+    """ASELS "pahalı" derken FD/FAVÖK'ü benzerlerinin yarısıydı; THYAO "ucuz" derken FD/FAVÖK'ü benzerlerinden yüksekti."""
+    ak = {str(i): dict(fk=None, fd_favok=v, pddd=p) for i, (v, p) in enumerate(((40., 1.), (45., 1.2), (50., 1.5), (20., 1.3)))}
+    q = K._fiyat(dict(net=1.0, tur=T.SANAYI), dict(fk=34.0, fd_favok=24.0, pddd=5.0), _x(dict(fd_favok=45.0, pddd=1.25), ak))
+    assert q["sayi"] == "karışık" and "kıyaslanacak yeterli benzeri yok" in q["cumle"]
+    ak = {str(i): dict(fk=f, fd_favok=v, pddd=p) for i, (f, v, p) in enumerate(((10., 7., .7), (12., 8., .8), (9., 6., .6), (11., 7., .7)))}
+    q = K._fiyat(dict(net=1.0, tur=T.SANAYI), dict(fk=5.0, fd_favok=2.6, pddd=1.3), _x(dict(fk=10.5, fd_favok=7.0, pddd=.7), ak))
+    assert q["sayi"] == "ucuz" and "çoğu ölçüde ucuz" in q["cumle"] and "PD/DD ise tersini söylüyor" in q["cumle"]
+
+
+def test_zarar_eden_sirkette_kar_gercek_diye_yesil_yanmaz():
+    q = K._gercek_kar(dict(tur=T.SANAYI, net=-5.0, favok=10.0, nakit_donusum=1.6, serbest=3.0), _x({}, {}))
+    assert q["durum"] == K.ORTA and q["cumle"].startswith("Ortada kâr yok")
+    assert "0,0 yıl" not in K._borc(dict(tur=T.SANAYI, net_borc=1e9, net_borc_favok=.03, cari=1.5), _x({}, {}))["cumle"]
+
+
+def test_temel_puan_acik_kurallardan_cikar(nesneler):
+    for k, a in nesneler.items():
+        p = a["karne"]["puan"]
+        assert sum(w for _, w, *_ in p["parca"]) == 100 and all(v is None or 0 <= v <= 100 for _, _, v, _ in p["parca"]), k
+        var = [(w, v) for _, w, v, _ in p["parca"] if v is not None]
+        assert p["puan"] == pytest.approx(sum(w * v for w, v in var) / sum(w for w, _ in var)), k
+        assert ("F-Skoru" in {q[0] for q in p["parca"]}) == (a["o"]["tur"] == T.SANAYI), k
+    f = nesneler["BIMAS"]["o"]["f"]
+    assert f["puan"] == sum(f["maddeler"].values()) and f["soru"] == 9
+    assert {q[0]: q[2] for q in nesneler["BIMAS"]["karne"]["puan"]["parca"]}["F-Skoru"] == pytest.approx(100 * f["puan"] / 9)
+
+
+def test_puan_verisi_eksikse_verilmez_zararda_karlilik_sifirdir():
+    x = _x({}, {})
+    p = K.temel_puan(dict(tur=T.SANAYI, net=-1.0, roe_gercek=-.2), {}, x)
+    assert p["puan"] is None and {q[0]: q[2] for q in p["parca"]}["Kârlılık"] == 0
+
+
+def test_abd_eksik_ceyrek_tamamlanir():
+    """NVDA'nın Ekim 2026 çeyreği Yahoo'nun çeyrek listesinde yoktu; son 12 ay toplamında vardı."""
+    g = [pd.Timestamp(q) for q in ("2025-10-31", "2026-01-31", "2026-04-30", "2026-07-31")]
+    v = list(zip(g, (57.0, 68.1, 81.6, 96.2)))
+    son = abd._tamamla(v, pd.Timestamp("2026-10-31"), 361.8)
+    assert len(son) == 5 and son[-1][1] == pytest.approx(115.9)
+    assert abd._tamamla(v, g[-1], 302.9) == v and abd._tamamla([v[0], v[2], v[3]], pd.Timestamp("2026-10-31"), 361.8) == [v[0], v[2], v[3]]      # aradaki çeyrek eksikse uydurulmaz
+
+
+def test_sifir_yuzde_isaretsiz_yazilir():
+    from kurum.bicim import y
+    assert [y(v, 0, True) for v in (.001, -.001, .08, -.08)] == ["%0", "%0", "%+8", "%−8"] and y(.0004, 1) == "%0,0"

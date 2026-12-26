@@ -52,7 +52,7 @@ def veri(a: dict, plan: str | None = None) -> dict:
                i0=g(b["son"]) if b["son"] is not None else max(0, len(x) - 60)) for b in a["seviyeler"]["direnc"] + a["seviyeler"]["destek"]]
     sm = a.get("smc") or dict(fvg=[], blok=[])
     vw, lk, kn = a.get("vwap"), a.get("likidite") or dict(ust=[], alt=[], supurme=None), a["trend"]["kanal"]
-    return dict(ad=a["ad"], hane=hn, kripto=a["pazar"] == "kripto", ond=pazar.PAZAR[a["pazar"]].get("ondalik", 2), t=[f"{t:%Y-%m-%d}" for t in x.index], acik=bool(ac or a.get("canli")), secili=bool(plan), birincil=_yol(a, plan), ikincil=_yol(a, plan, 1), o=_l(x["Open"]), h=_l(x["High"]), l=_l(x["Low"]), c=_l(x["Close"]), v=[float(v) for v in x["Volume"]],
+    return dict(ad=a["ad"], hane=hn, kripto=a["pazar"] == "kripto", ond=pazar.PAZAR[a["pazar"]].get("ondalik", 2), t=[f"{t:%Y-%m-%d}" for t in x.index], acik=bool(ac or a.get("canli")), secili=bool(plan), planli=_planli(a, plan), birincil=_yol(a, plan), ikincil=_yol(a, plan, 1), o=_l(x["Open"]), h=_l(x["High"]), l=_l(x["Low"]), c=_l(x["Close"]), v=[float(v) for v in x["Volume"]],
                 ort={k: _l(x[k]) for k in ("S20", "K21", "S50", "S100", "S200")}, bbu=_l(x["BBU"]), bbl=_l(x["BBL"]), rsi=_l(x["RSI"]), rsio=_l(x["RSIO"]), macd=_l(x["MACD"]), macds=_l(x["MACDS"]),
                 macdh=_l(x["MACDH"]), sev=sv, yapi=ol, dizi=dz, cizgi=cz, plan=p and dict(ad=p["ad"], tetik=p["tetik"], stop=p["stop"], h1=p["h1"], h2=p["h2"], h3=p.get("h3"), uygun=p["uygun"]),
                 taban=a.get("yeni_taban") and dict(alt=a["yeni_taban"]["alt"], ust=a["yeni_taban"]["ust"], i=g(a["yeni_taban"]["bas"])),
@@ -65,6 +65,12 @@ def veri(a: dict, plan: str | None = None) -> dict:
                 vwap=vw and _l(vw["seri"].reindex(x.index).astype(float)), vwapu=vw and _l(vw["ust"].reindex(x.index).astype(float)), vwapa=vw and _l(vw["alt"].reindex(x.index).astype(float)), fvg=[dict(alt=z["alt"], ust=z["ust"], y=z["yon"], i=g(z["tarih"])) for z in sm["fvg"] if z["tarih"] >= x.index[0]],
                 blok=[dict(alt=z["alt"], ust=z["ust"], y=z["yon"], i=g(z["tarih"]), ad=z["tur"] + (" (sınandı)" if z["sinandi"] else "")) for z in sm["blok"] if z["tarih"] >= x.index[0]],
                 form=[dict(ad=f["ad"], durum=f["durum"], n=[[g(t), q] for t, q in f["noktalar"]], y=f["yon"], cizgi="ucgen" in f["kod"] or "kanal" in f["kod"] or "takoz" in f["kod"]) for f in a["formasyon"][:2]])
+
+
+def _planli(a: dict, plan: str | None) -> bool:
+    """Çizilen yol ekrandaki Plan kutusunda da var mı? Yoksa grafik "stop" ve "hedef" demez (BIMAS 25.12.2026: Plan "alım şu an yok" derken grafikte stop ve hedef yazıyordu)."""
+    q = _yol(a, plan)
+    return bool(q and q["yon"] > 0 and any(abs(p["tetik"] - q["tetik"]) < 1e-9 for p in a["anlam"]["planlar"]))
 
 
 def sartli(q: dict) -> str:

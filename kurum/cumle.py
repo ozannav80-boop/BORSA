@@ -334,6 +334,7 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("adet yazılmaz", r"Şimdi adet yazılmaz", lambda h, m: any(p.get("lot_tam") and not p["lot"] for p in h.plan)),
     ("olağan aralık", r"olağan aralık " + N + "–" + N, _aralik),
     ("satış yeri aralığın üstünde", r"Kısa plandaki satış yeri (.+?) bunun üstünde", _aralik_ustu),
+    ("iki kilit fiyatın arası", N + r" ile " + N + r" arasında kapandıkça", lambda h, m: sayi(m[1]) - h.pay <= h.f < sayi(m[2])),
     ("yılın zirvesi", r"son bir yılın zirvesinde", lambda h, m: h.f >= .985 * float(h.a["x"]["High"].tail(250).max())),
 )]
 

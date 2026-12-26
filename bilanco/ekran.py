@@ -137,12 +137,18 @@ def _ust(a: dict) -> None:
     b, m, r = a["karne"]["sonuc"]
     renk = {"green": "iyi", "orange": "orta", "red": "zayif", "gray": "yok"}[r]
     d = K.donem_adi(a["o"]["donem"]) if a["bist"] else f"son çeyrek {pd.Timestamp(a['t']['ceyrek']):%d.%m.%Y}" if a["t"].get("ceyrek") else "son yıl"
-    yaz(f"<div class='bl-ust bl-kenar-{renk}'><div class='bl-etiket'>Şirket karnesi</div><div class='bl-baslik'>{e(b)}</div><div class='bl-metin'>{e(m)}</div>"
+    pu, fs = a["karne"]["puan"], a["o"].get("f")
+    kutu = lambda ad, v, ust, p: f"<div class='bl-pkutu'><div class='bl-etiket'>{ad}</div><div class='bl-psayi'><b>{v}</b> / {ust}</div><span class='bl-cubuk tam'><i class='bl-{'yok' if p is None else 'iyi' if p >= K.IYI_SINIR else 'orta' if p >= K.ORTA_SINIR else 'zayif'}' style='width:{max(3, p or 0):.0f}%'></i></span></div>"
+    sk = kutu("Temel puan", "–" if pu["puan"] is None else f"{pu['puan']:.0f}", 100, pu["puan"]) + (kutu("F-Skoru", fs["puan"], fs["soru"], 100 * fs["puan"] / fs["soru"]) if fs else "")
+    yaz(f"<div class='bl-ust bl-kenar-{renk}'><div class='bl-puanlar'>{sk}</div><div class='bl-etiket'>Şirket karnesi</div><div class='bl-baslik'>{e(b)}</div><div class='bl-metin'>{e(m)}</div>"
         f"<div class='bl-alt'>Son bilanço: {e(d)} · Piyasa değeri {e(K.lira(a['c'].get('piyasa'), a['para']))} · Kaynak: {e(a['t']['kaynak'])} · {TAVSIYE}</div></div>")
 
 
 def _karne(a: dict) -> None:
     yaz("<div class='bl-izgara'>" + "".join(f"<div class='bl-kart'><div class='bl-kart-ust'><span class='bl-soru'>{e(q['soru'])}</span>{rozet(q['durum'])}</div><div class='bl-sayi'>{e(str(q['sayi']))}</div><div class='bl-metin'>{e(q['cumle'])}</div></div>" for q in a["karne"]["sorular"]) + "</div>")
+    with st.expander("Puan nasıl hesaplandı?", icon=":material/calculate:"):
+        yaz(tablo_html(["Parça", "Not", "Ağırlık"], [[f"<b>{e(ad)}</b><div class='bl-neden'>{e(m or 'veri yok')}</div>", "–" if v is None else f"<b>{v:.0f}</b>", f"%{w}"] for ad, w, v, m in a["karne"]["puan"]["parca"]], alt="Temel puanın parçaları"))
+        st.caption("Puan, notların ağırlıklı ortalamasıdır; verisi olmayan parçanın ağırlığı ötekilere dağılır. " + ("F-Skoru (Piotroski) son iki tam yılı dokuz soruda kıyaslar. " if a["o"]["tur"] == SANAYI else "F-Skoru bankada ve sigortada hesaplanmaz. ") + f"Başlıktaki söz fiyatsız nota göredir ({'yok' if a['karne']['puan']['kalite'] is None else round(a['karne']['puan']['kalite'])}): {K.IYI_SINIR} ve üstü iyi, {K.ORTA_SINIR} altı zayıf; ucuz diye şirket iyi sayılmaz. Ağırlıklar ve sınırlar bizim seçimimizdir; yüksek puanın kazandırdığı ölçülmedi.")
     if a["dikkat"]:
         yaz("<div class='bl-not'><b>Dikkat edilecekler</b><ul class='bl-liste'>" + "".join(f"<li>{e(q)}</li>" for q in a["dikkat"]) + "</ul></div>")
     st.caption(("Ucuz ya da pahalı sözü yalnız Borsa İstanbul'daki benzer şirketlerle kıyastır; ABD hisseleriyle karşılaştırılmaz." if a["bist"] else "Ucuz ya da pahalı sözü yalnız büyük ABD şirketleriyle kıyastır; Borsa İstanbul'la karşılaştırılmaz.") + " Bu karne şirketi tanıtır, alım zamanını söylemez.")

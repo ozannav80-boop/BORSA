@@ -113,7 +113,7 @@ def _kar(o: dict, x: dict) -> dict:
     es = (.10, .03) if x["bist"] else (.15, .08)
     en = " (dolar ya da avro bazlı tablosuna göre)" if o.get("dovizli") else " (enflasyon düşüldükten sonra)" if x["bist"] else ""
     return dict(durum=IYI if r >= es[0] else ORTA if r >= es[1] else ZAYIF, sayi=y(r),
-                cumle=f"Ortakların 100 lirasıyla son 12 ayda {s(100 * r, 0 if r >= .1 else 1)} lira kazandı{en}.{' Bu oran, özkaynağı çok küçük olduğu için bu kadar yüksek; asıl kârlılık için satıştan kalan paya bak.' if r > .8 else ''}" if r >= 0 else f"Kâr yazdı ama enflasyonun gerisinde: ortakların 100 lirası gerçekte {s(100 + 100 * r, 0)} liraya indi.")
+                cumle=f"Ortakların 100 lirasıyla son 12 ayda {s(100 * r, 0 if r >= .1 else 1)} lira kazandı{en}.{' Oranın bu kadar yüksek çıkması, özkaynağının kârına göre küçük kalmasındandır; satıştan kalan paya da bak.' if r > .8 else ''}" if r >= 0 else f"Kâr yazdı ama enflasyonun gerisinde: ortakların 100 lirası gerçekte {s(100 + 100 * r, 0)} liraya indi.")
 
 
 def _sektor(sembol: str, o: dict, x: dict) -> dict:
@@ -157,6 +157,8 @@ def _borc(o: dict, x: dict) -> dict:
         return dict(durum=ZAYIF, sayi=lira(nb, x["para"]), cumle="Ana işi para kazandırmadığı için borcunu kazancıyla ödeyemiyor." + ek)
     if k > 20:
         return dict(durum=ZAYIF, sayi="20 yıldan çok", cumle="Ana işinin kazancı, borcunun yanında yok denecek kadar az." + ek)
+    if k < .1:
+        return dict(durum=IYI, sayi="borcu çok az", cumle="Borcu ile kasasındaki para neredeyse eşit: rahat." + ek)
     return dict(durum=IYI if k < 1.5 else ORTA if k <= 3.5 else ZAYIF, sayi=f"{s(k)} yıl", cumle=f"Net borcunu ana işinin {s(k)} yıllık kazancıyla kapatır: {'rahat' if k < 1.5 else 'taşınabilir' if k <= 3.5 else 'ağır'}." + ek)
 
 
@@ -182,6 +184,8 @@ def _gercek_kar(o: dict, x: dict) -> dict:
     elif sb is not None and sb < 0 and n >= 0:
         m += " Yatırım harcaması bunu aştığı için serbest nakdi eksi."
         d = ORTA if d == IYI else d
+    if (o.get("net") or 0) < 0 and n >= 0:                                        # zarar eden şirkette "kârı gerçek" diye yeşil yakılmaz
+        m, d = "Ortada kâr yok, zarar var; yine de ana işinden nakit giriyor. " + m, ORTA if d == IYI else d
     return dict(durum=d, sayi="2 katından çok" if n > 2 else "eksi" if n < -1 else y(n), cumle=m)
 
 
@@ -194,19 +198,69 @@ def _fiyat(o: dict, c: dict, x: dict) -> dict:
     if p is None:
         return dict(durum=YOK, cumle="Kâr etmediği için fiyat oranları hesaplanamıyor." if (o.get("net") or 0) <= 0 else "Fiyatını kıyaslayacak yeterli veri yok.", sayi="veri yok", ucuzluk=None)
     m = x["medyan"]
-    para = [f"{ad} {s(c[k])} (benzerlerinde {s(m[k])})" for k, ad in (("fk", "F/K"), ("fd_favok", "FD/FAVÖK"), ("pddd", "PD/DD")) if c.get(k) and m.get(k)]
+    adlar = (("fk", "F/K"), ("fd_favok", "FD/FAVÖK"), ("pddd", "PD/DD"))
+    para = [f"{ad} {s(c[k])} ({f'benzerlerinde {s(m[k])}' if m.get(k) else 'kıyaslanacak yeterli benzeri yok'})" for k, ad in adlar if c.get(k)]
+    alt, ust = ([ad for k, ad in adlar if c.get(k) and m.get(k) and yon(c[k] / m[k])] for yon in (lambda q: q < .9, lambda q: q > 1.1))      # ekranda görünen ölçülerden benzerlerinin altında ve üstünde kalanlar
     tek = [q for k in FIYAT if (q := yuzdelik(v.get(k), [z.get(k) for z in x["akran"].values()], evren.OLCU[k][1])) is not None]
-    if 40 < p < 60 and max(tek) >= 65 and min(tek) <= 35:                          # bir ölçü ucuz, öteki pahalı diyor: ortalaması "olağan" diye yazılmaz
+    lehte, karsi = (alt, ust) if p >= 60 else (ust, alt) if p <= 40 else ([], [])
+    if 40 < p < 60 and (max(tek) >= 65 and min(tek) <= 35 or alt and ust) or karsi and len(karsi) >= len(lehte):      # bir ölçü ucuz, öteki pahalı diyor: ortalaması tek söz olarak yazılmaz (26.12.2026: ASELS "pahalı" derken FD/FAVÖK'ü benzerlerinin yarısıydı)
         return dict(durum=ORTA, sayi="karışık", ucuzluk=p, cumle=f"Ölçüler birbirini tutmuyor, ucuz ya da pahalı denemez: {', '.join(para)}.")
     ad = "ucuz" if p >= 60 else "pahalı" if p <= 40 else "benzerleri kadar"
     kim = "Borsa İstanbul'daki" if x["bist"] else "ABD borsasındaki"
     g = x.get("fk_gecmis")
     ek = f" Kendi geçmişindeki F/K ortası {s(g)}." if g and c.get("fk") else ""
-    return dict(durum=UCUZ if p >= 60 else PAHALI if p <= 40 else ORTA, sayi=ad, ucuzluk=p, cumle=f"{kim} benzerlerine göre {ad if p >= 60 or p <= 40 else 'ne ucuz ne pahalı'}: {', '.join(para)}.{ek}")
+    return dict(durum=UCUZ if p >= 60 else PAHALI if p <= 40 else ORTA, sayi=ad, ucuzluk=p, cumle=f"{kim} benzerlerine göre {('çoğu ölçüde ' if karsi else '') + ad if p >= 60 or p <= 40 else ('ortalamada ' if alt or ust else '') + 'ne ucuz ne pahalı'}: {', '.join(para)}.{f" {' ve '.join(karsi)} ise tersini söylüyor." if karsi else ''}{ek}")
+
+
+# ---------- temel puan ----------
+IYI_SINIR, ORTA_SINIR = 65, 40                                                     # bizim seçtiğimiz sınırlar; kazandırdığı ölçülmedi
+AGIRLIK = {SANAYI: (("Kârlılık", 25), ("Büyüme", 15), ("Borç", 15), ("Nakit", 15), ("F-Skoru", 15), ("Fiyat", 15)), BANKA: (("Kârlılık", 30), ("Büyüme", 15), ("Sermaye", 15), ("Kredi kalitesi", 15), ("Tutumluluk", 10), ("Fiyat", 15)),
+           SIGORTA: (("Kârlılık", 35), ("Büyüme", 15), ("Sermaye", 15), ("Hasar", 20), ("Fiyat", 15))}
+
+
+def _olcek(v: float | None, sifir: float, yuz: float) -> float | None:
+    """v'yi iki uç arasında 0–100'e çevirir; arası doğrusal, dışı kırpılır."""
+    return None if v is None else max(0.0, min(100.0, 100 * (v - sifir) / (yuz - sifir)))
+
+
+def _ort(*v: float | None) -> float | None:
+    z = [q for q in v if q is not None]
+    return sum(z) / len(z) if z else None
+
+
+def temel_puan(o: dict, c: dict, x: dict) -> dict:
+    """100 üzerinden tek puan: {puan, kalite (fiyatsız), parca: [(ad, ağırlık, 0-100 not ya da None, dayanak)]}.
+    Her not açık bir kuraldan çıkar; verisi olmayan parçanın ağırlığı ötekilere dağılır, yarısından çoğu eksikse puan verilmez."""
+    tr, bi, t = {**o, **c}, x["bist"], o["tur"]
+    yz = lambda k: yuzdelik(tr.get(k), [z.get(k) for z in x["akran"].values()], evren.OLCU[k][1])
+    r, zarar = o.get("roe_gercek"), (o.get("net") or 0) < 0
+    n = {"Kârlılık": (0.0, "son 12 ayda zarar") if zarar else (_olcek(r, *((-.10, .10) if t != SANAYI and bi else (0, .20) if bi else (0, .30))), None if r is None else f"özkaynak kârlılığı {y(r, 0 if abs(r) >= .1 else 1)}")}
+    a, f = o.get("satis_buyume"), o.get("faaliyet_kar_buyume") if t == SANAYI else o.get("kar_buyume")
+    n["Büyüme"] = (_ort(_olcek(a, -.10, .15), _olcek(f, -.20, .30)), ", ".join(q for q in (a is not None and f"{'gelir' if t == BANKA else 'prim' if t == SIGORTA else 'satış'} {y(a, 0, True)}", f is not None and f"{'faaliyet kârı' if t == SANAYI else 'net kâr'} " + (y(f, 0, True) if -1 < f <= 2 else deg(f))) if q) or None)
+    p = puan(tr, list(x["akran"].values()), FIYAT)
+    n["Fiyat"] = (p, None if p is None else f"benzerlerinin %{s(p, 0)} kadarından ucuz")
+    if t == SANAYI:
+        nb, k, nd, fs = o.get("net_borc"), o.get("net_borc_favok"), o.get("nakit_donusum"), o.get("f")
+        n["Borç"] = (100.0, "borcundan çok nakdi var") if nb is not None and nb <= 0 else (_olcek(k, 4, 0), f"net borç, yıllık FAVÖK'ün {s(k)} katı") if k is not None else (0.0, "borcu var, ana işi kazandırmıyor") if nb is not None else (None, None)
+        nn = _olcek(nd, .2, .9) if nd is not None else 0.0 if (o.get("favok") or 0) < 0 else None
+        if nn is not None and not zarar and o.get("faaliyet_payi") is not None and o["faaliyet_payi"] < .5:
+            nn = min(nn, 60.0)                                                    # kârın çoğu ana işten değilse nakit notu tavanlıdır
+        n["Nakit"] = (nn, None if nn is None else "ana işi zararda" if nd is None else f"FAVÖK'ün {y(nd)} kadarı nakde döndü" if 0 <= nd <= 2 else "nakit çıktı" if nd < 0 else "FAVÖK'ten çok nakit girdi")
+        n["F-Skoru"] = (100 * fs["puan"] / fs["soru"], f"{fs['puan']} / {fs['soru']} ({fs['yil']} yılı)") if fs else (None, None)
+    else:
+        v = o.get("ozkaynak_aktif")
+        n["Sermaye"] = (_olcek(v, *((.05, .12) if t == BANKA else (.10, .35))), None if v is None else f"varlıkların {y(v, 1)} kadarı özkaynak")
+        for ad, k in (("Kredi kalitesi", "karsilik_orani"), ("Tutumluluk", "gider_gelir")) if t == BANKA else (("Hasar", "hasar_prim"),):
+            n[ad] = (yz(k), None if o.get(k) is None else f"{evren.OLCU[k][0].lower()} {y(o[k], 1)}")
+    l = [(ad, w, *(n[ad] if n[ad][0] is not None else (None, "veri yok"))) for ad, w in AGIRLIK[t]]
+
+    def topla(ps):
+        var = [(w, v) for _, w, v, _ in ps if v is not None]
+        return sum(w * v for w, v in var) / sum(w for w, _ in var) if sum(w for w, _ in var) >= .6 * sum(w for _, w, *_ in ps) else None
+    return dict(puan=topla(l), kalite=topla([q for q in l if q[0] != "Fiyat"]), parca=l)
 
 
 SORU = (("kar", "Para kazanıyor mu?"), ("sektor", "Sektöründe başarılı mı?"), ("buyume", "Büyüyor mu?"), ("borc", "Borcu rahat mı?"), ("gercek", "Kârı gerçek mi?"), ("fiyat", "Fiyatı nasıl?"))
-PUAN = {IYI: 1.0, ORTA: .5, ZAYIF: 0.0}
 
 
 def karne(sembol: str, o: dict, c: dict, x: dict) -> dict:
@@ -220,16 +274,15 @@ def karne(sembol: str, o: dict, c: dict, x: dict) -> dict:
         ad = dict(SORU)
     for v in z.values():
         v["cumle"] = usta.para_dili(v["cumle"], x["bist"])
-    p = [PUAN[z[k]["durum"]] for k in ("kar", "sektor", "buyume", "borc", "gercek") if z[k]["durum"] in PUAN]
-    kal = sum(p) / len(p) if len(p) >= 3 else None
-    return dict(sorular=[dict(kod=k, soru=ad[k], **z[k]) for k, _ in SORU], kalite=kal, sonuc=_sonuc(kal, z, o))
+    pu = temel_puan(o, c, x)
+    return dict(sorular=[dict(kod=k, soru=ad[k], **z[k]) for k, _ in SORU], kalite=None if pu["kalite"] is None else pu["kalite"] / 100, puan=pu, sonuc=_sonuc(pu["kalite"], z, o))
 
 
 def _sonuc(kal: float | None, z: dict, o: dict) -> tuple[str, str, str]:
     f = z["fiyat"]["durum"]
     if kal is None:
         return "Karar verecek kadar veri yok", "Şirketin tabloları eksik; kendi bilançosuna KAP'tan bak.", "gray"
-    k = "iyi" if kal >= .7 else "orta" if kal >= .35 else "zayif"
+    k = "iyi" if kal >= IYI_SINIR else "orta" if kal >= ORTA_SINIR else "zayif"
     if o.get("net") is not None and o["net"] < 0:
         k = "zayif" if k != "iyi" else "orta"
     ad = {"iyi": "İyi şirket", "orta": "Orta halli şirket", "zayif": "Zayıf şirket"}[k]
@@ -300,7 +353,7 @@ def dikkat(sembol: str, o: dict, c: dict, x: dict) -> list[str]:
     if None not in (a, f) and a > 0 and f < -.1:
         m.append("Satışı artarken ana işinin kârı azaldı: maliyeti fiyatına yansıtamıyor olabilir.")
     sb, al = o.get("stok_buyume"), o.get("alacak_buyume")
-    if None not in (a, sb) and sb > a + .2 and x.get("kol") not in ("Gayrimenkul", "İnşaat ve taahhüt", "Holding"):      # orada stok, yapılmakta olan projedir
+    if None not in (a, sb) and sb > a + .2 and (o.get("stok_pay") is None or o["stok_pay"] >= .05) and x.get("kol") not in ("Gayrimenkul", "İnşaat ve taahhüt", "Holding"):      # orada stok, yapılmakta olan projedir
         m.append("Stokları satışından belirgin hızlı artıyor; mal elde kalıyor olabilir.")
     if None not in (a, al) and al > a + .3:
         m.append("Müşterilerden alacağı satışından belirgin hızlı artıyor; parasını geç topluyor olabilir.")
@@ -322,6 +375,9 @@ def notlar(t: dict, o: dict) -> list[str]:
     """Tabloyu yanlış okumamak için bilinmesi gerekenler."""
     n = []
     if t.get("para", "TRY") != "TRY":
+        if t.get("geride"):
+            g = t["geride"].split("-")
+            n.append(f"Şirket daha yeni bir çeyrek açıkladı ama kaynağın tabloları henüz güncellenmedi; buradaki rakamların bir kısmı {g[2]}.{g[1]}.{g[0]} tarihli.")
         return n
     if t["endeksli"]:
         n.append("Bu şirket enflasyon muhasebesi (TMS 29) uyguluyor: geçen yılın rakamları bugünkü parayla yeniden yazılmış. Buradaki büyüme oranları bu yüzden gerçek büyümedir.")
@@ -351,5 +407,5 @@ def toplu(anahtar: str) -> dict[str, dict]:
         c = olcu.carpan(o, o.get("piyasa"))
         x = baglam(k, o, c, h, True, o.get("kol"), para="TL")
         z = karne(k, o, c, x)
-        out[k] = dict(kalite=z["kalite"], ucuzluk=next(q for q in z["sorular"] if q["kod"] == "fiyat").get("ucuzluk"), baslik=z["sonuc"][0], renk=z["sonuc"][2], ustalar={u["anahtar"]: (u["evet"], u["soru"]) for u in usta.hepsi(o, c, x)}, green=(x["greenblatt"] or {}).get("toplam"))
+        out[k] = dict(kalite=z["kalite"], puan=z["puan"]["puan"], f=(o.get("f") or {}).get("puan"), ucuzluk=next(q for q in z["sorular"] if q["kod"] == "fiyat").get("ucuzluk"), baslik=z["sonuc"][0], renk=z["sonuc"][2], ustalar={u["anahtar"]: (u["evet"], u["soru"]) for u in usta.hepsi(o, c, x)}, green=(x["greenblatt"] or {}).get("toplam"))
     return out

@@ -80,6 +80,8 @@ CSS = """
 .bl-esik{color:var(--y2);font-size:.88rem;} .bl-neden{font-size:.88rem;color:var(--y2);line-height:1.5;margin-top:3px;}
 .bl-not{background:#10182B;border:1px solid #26324A;border-radius:12px;padding:12px 14px;font-size:.93rem;line-height:1.55;color:#DCE1EA;margin:4px 0;}
 .bl-liste{margin:6px 0 0;padding-left:18px;} .bl-liste li{margin:4px 0;line-height:1.5;}
+.bl-neden{font-size:.86rem;color:var(--y2);font-weight:400;white-space:normal;line-height:1.35;}
+.bl-puanlar{display:grid;grid-template-columns:repeat(2,minmax(0,200px));gap:10px;margin-bottom:14px;} .bl-pkutu{background:#0B1120;border:1px solid var(--kenar);border-radius:12px;padding:10px 14px;} .bl-psayi{font-family:'JetBrains Mono',monospace;color:var(--y2);font-size:1rem;} .bl-psayi b{font-size:1.7rem;color:var(--y1);}
 .bl-oku{padding:13px 0;border-top:1px solid var(--kenar);} .bl-oku:first-child{border-top:0;} .bl-gor{font-size:1rem;line-height:1.6;color:var(--y1);margin:3px 0;}
 .bl-olcu{display:grid;grid-template-columns:minmax(0,1.5fr) .7fr .7fr 1.1fr;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--kenar);font-size:.93rem;color:#DCE1EA;} .bl-kart-ust + .bl-olcu{border-top:0;} .bl-olcu b{font-family:'JetBrains Mono',monospace;color:var(--y1);font-weight:600;text-align:right;} .bl-olcu > .bl-kucuk{text-align:right;} .bl-cubuk-h{white-space:nowrap;text-align:right;}
 .bl-olcu-bas{border:0;padding:0 16px;font-size:.8rem;color:var(--y2);} .bl-olcu-bas b{font-family:inherit;font-weight:500;color:var(--y2);}

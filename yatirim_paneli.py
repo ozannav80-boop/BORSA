@@ -7782,7 +7782,6 @@ def main():
             st.divider()
             st.markdown("##### Flaş haberler")
             _guvenli(lambda: flas_haberler(haber_ak, kv["et"]), "Haberler")
-            st.caption("Motor haberi okumaz; sert bir günün nedeni burada olabilir.")
         else:
             ozet_ekrani(kv, mk, sembol, dtum, para, vturu, flags, haber_ak)
     elif daha == "Temel":

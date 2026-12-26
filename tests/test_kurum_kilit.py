@@ -75,10 +75,12 @@ def test_kayip_gun_donuk_fiyat_ve_bayat_endeks_soylenir():
     assert not a["goreli"]["var"] and any("güncel değil" in n for n in a["veri"]["notlar"]) and "endeksten" not in yorum.kisa(a) and np.isfinite(a["fiyat"])
 
 
-def test_ekranda_once_iki_fiyat_sonra_yorum():
+def test_ekranda_once_durum_sonra_iki_fiyat():
+    """26.12.2026 sadeleşmesi: iki kilit fiyat artık Senaryolar kutularında, durum cümlesinin ve grafiğin arasında."""
     from pathlib import Path
     e = (Path(__file__).resolve().parents[1] / "kurum" / "ekran.py").read_text(encoding="utf-8")
-    assert e.index("kilit.satirlar(a)") < e.index("st.markdown(yorum.oz(a)") < e.index("st.markdown(dn_)")
+    e = e[e.index("def teknik_ekrani"):]
+    assert e.index("yorum.oz(a)") < e.index("kutu.senaryolar(a)") < e.index("grafik.html(") < e.index("kutu.plan_kartlari(a)") + 10_000 and "kilit.dunden(a" in e
 
 
 def test_sinirin_altindaki_oran_sinirda_gorunmez():

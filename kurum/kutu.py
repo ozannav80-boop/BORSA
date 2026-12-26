@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from kurum import cumle, olasilik, pazar, yorum
 from kurum.bicim import bolge, f, s, y
-from kurum.kilit import ASAGI, sirada
+from kurum.kilit import ASAGI, satirlar as kilit_satirlari, sirada
 from kurum.plan_denetim import ilk_engel
 
 EN_COK, PLAN = 3, 2                                                              # yazılan bölge ve plan sayısı; kalanı aşağıdaki kartlarda ve tabloda
@@ -97,3 +97,31 @@ def ekran(a: dict) -> list[str]:
     if not m or a["anlam"]["planlar"]:
         return m
     return m[1:]
+
+
+def plan_kartlari(a: dict) -> list[tuple[dict, list[str]]]:
+    """Plan bölümü: her planın denetlenmiş satırı (satirlar) maddelere ayrılır; yeni söz ya da fiyat eklenmez."""
+    l = [m for m in satirlar(a) if m.startswith("**Alım (")]
+    pl = _yazilan(a["anlam"]["planlar"]) if a["gecerli"] else []
+    if len(l) != len(pl):                                                        # denetçi bir satırı attıysa hangi planın kaldığı belirsizdir: hiçbiri yazılmaz, uyarı ekranda çıkar
+        return []
+    return [(p, [q[0].upper() + q[1:] if not q.startswith("**") else f"**{q[2].upper()}{q[3:]}" for q in m.split("; ")]) for p, m in zip(pl, l)]
+
+
+def plansiz(a: dict) -> str:
+    return next((m for m in satirlar(a) if m.startswith("**Alım:**")), "")
+
+
+@pazar.metin
+@cumle.dogrula
+def senaryolar(a: dict) -> list[tuple[str, str]]:
+    """Üç kısa senaryo: iki kilit fiyat (kilit.satirlar, aynı söz) ve arası. Yeni fiyat üretmez."""
+    pazar.ayarla(a)
+    if not a["gecerli"]:
+        return []
+    k, ge = a["anlam"]["kilit"], a["gecersizlik"]
+    ust, alt = kilit_satirlari(a)
+    out = [("Yükselirse", ust), ("Düşerse", alt + (f" Bu görüş {f(ge['fiyat'])} altında günlük kapanışla {ge['fiil']}." if ge and ge["yon"] < 0 and (not k["alt"] or ge["fiyat"] != k["alt"]["fiyat"]) else ""))]
+    if k["ust"] and k["alt"]:
+        out.append(("Arada kalırsa", f"{f(k['alt']['fiyat'])} ile {f(k['ust']['fiyat'])} arasında kapandıkça tablo değişmez" + ("; plandaki şart gelmedikçe beklenir." if a["anlam"]["planlar"] else ", yeni alım aranmaz.")))
+    return out

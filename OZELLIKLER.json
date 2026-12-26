@@ -2,18 +2,9 @@
  "not": "Hisse sayfasında korunması gereken özellikler. tests/test_ozellik_kaybi.py her birini AppTest ile ekranda arar. Silmek/gizlemek kullanıcının adıyla onayını gerektirir (CLAUDE.md).",
  "ozellikler": [
   {"ad": "Karar ve nedeni", "ara": ["UZAK DUR|BEKLE|GÖZLEM|AL"]},
-  {"ad": "İki kilit fiyat", "ara": ["Yukarıda", "Aşağıda"]},
-  {"ad": "Düne göre", "ara": ["Düne göre"]},
-  {"ad": "Analist anlatıyor", "ara": ["Analist anlatıyor"]},
-  {"ad": "Kısa plan kutusu", "ara": ["Kısa plan", "Destek:", "Direnç:"]},
-  {"ad": "İşlem planı", "ara": ["Şimdi"]},
-  {"ad": "Destekler ve dirençler", "ara": ["Destekler ve dirençler"]},
-  {"ad": "Senaryolar", "ara": ["Ne olursa ne yaparım?"]},
-  {"ad": "Uzun vade ve aylık sıralama", "ara": ["Uzun vade", "Aylık ilk 5"]},
-  {"ad": "Sorular", "ara": ["Sorular ve kısa cevaplar"]},
-  {"ad": "Karar adımları", "ara": ["Motor bu karara nasıl geldi?"]},
-  {"ad": "Ayrıntılı analiz", "ara": ["Ayrıntılı analiz"]},
-  {"ad": "Sınav sonuçları", "ara": ["Bu yorumlar geçmişte ne kadar tuttu?", "Hangi çizgiye ne kadar güvenilir?", "Bu motora ne kadar güvenebilirim?"]},
+  {"ad": "Üç senaryo", "ara": ["Senaryolar", "Yükselirse", "Düşerse", "Yukarıda", "Aşağıda"]},
+  {"ad": "Plan", "ara": ["##### Plan", "Alım"]},
+  {"ad": "Destek ve direnç", "ara": ["Destek ve direnç"]},
   {"ad": "Haberler", "ara": ["Flaş haberler"]}
  ],
  "temel_not": "26.12.2026, kullanıcı isteği: Temel sekmesinin yedi bölümü ve menüdeki yeni sayfalar. tests/test_arayuz.py her birini açar. Eski Temel ekranındaki mali sağlık notu, dört puan, emsal tablosu, emsal fiyatları, nakit akışı hesabı, Piotroski, analist hedefi ve bilanço karnesi bu bölümlerin içinde; kaynak yanıt vermezse eski ekran açılır.",
@@ -44,5 +35,12 @@
   {"ad": "Kanıt şeridi", "ara": ["Kanıt özeti"]},
   {"ad": "trader_karti", "ara": ["Trader analizi"]},
   {"ad": "Kurumsal rapor", "ara": ["Kurumsal teknik rapor"]}
- ]
+ ],
+ "fazlasi": {
+  "Uzun vade": ["evresi|Yükseliş|Düşüş", "7 şart"],
+  "Neden bu karar?": ["Düne göre", "karar"],
+  "Gösterge ayrıntısı": ["Ana trend", "Hacim değerlendirmesi", "olağan aralık"],
+  "Ne kadar güvenilir?": ["Bu motora ne kadar güvenebilirim?", "Bu yorumlar geçmişte ne kadar tuttu?", "Hangi çizgiye ne kadar güvenilir?", "Veri tutarlılığı kontrolü"]
+ },
+ "sadelesme_26122026": "26.12.2026, kullanıcı isteği ('özet kısmında bilanço falan var kaldır orayı; olabildiğince sadeleştir ve kısalt, özü kalsın, senaryolar ve plan kalsın; çok fazla aynı şey tekrarlanıyor onları kaldır'): Özet + Teknik sayfasından kalkanlar: Analist anlatıyor, İşlem planı adımları ve bilanço satırı, Alım ve satım yerleri kartları, Dikkat fiyatları tablosu, Sorular ve kısa cevaplar, analistin uzun anlatımı, Döner/Kırar sütunları. Hepsi sayfada zaten yazan fiyatların tekrarıydı; işlevleri ve PDF'teki halleri duruyor. Yinelenmeyenler 'Daha fazlası' düğmelerinde ('fazlasi')."
 }

@@ -19,7 +19,7 @@ def adet(v: float) -> str:
 
 
 def y(v: float, n: int = 0, isaret: bool = False) -> str:
-    return "%" + (f"{100 * v:+.{n}f}" if isaret else f"{100 * v:.{n}f}").replace(".", ",").replace("-", "−")
+    return "%" + (f"{100 * v:+.{n}f}" if isaret and round(100 * v, n) else f"{0:.{n}f}" if not round(100 * v, n) else f"{100 * v:.{n}f}").replace(".", ",").replace("-", "−")
 
 
 def s(v: float, n: int = 1) -> str:

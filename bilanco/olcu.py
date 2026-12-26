@@ -151,6 +151,7 @@ def hesapla(t: dict) -> dict:
     st1, st0 = deger(t, d, "stok", d), deger(t, gecen, "stok", d)
     o["uzun_borc_isletme"] = b(tr.get("fb_uzun"), max(1.0, (tr.get("donen") or 0) - (tr.get("kisa_yuk") or 0))) if tr.get("fb_uzun") is not None else None      # Graham: uzun vadeli borç net işletme sermayesini aşmasın
     o["stok_buyume"] = st1 / st0 - 1 if st0 and st1 is not None and st0 > 0 else None
+    o["stok_pay"] = b(tr.get("stok"), o["satis"]) if o["satis"] and o["satis"] > 0 else None
     al1, al0 = deger(t, d, "alacak", d), deger(t, gecen, "alacak", d)
     o["alacak_buyume"] = al1 / al0 - 1 if al0 and al1 is not None and al0 > 0 else None
     fy = {y: r for y in yillar(t, 5) if (r := _marj(t["donem"][(y, 12)].get("brut"), t["donem"][(y, 12)].get("satis"), 1.0)) is not None}

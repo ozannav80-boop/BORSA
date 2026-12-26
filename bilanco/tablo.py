@@ -24,7 +24,7 @@ Donem = tuple[int, int]
 KOD = {
     SANAYI: dict(donen="1A", nakit="1AA", fin_yat="1AB", alacak="1AC", stok="1AF", duran="1AK", maddi="1BG", kullanim="1BFAA", maddi_olmayan="1BH", aktif="1BL", kisa_yuk="2A", fb_kisa=("2AA", "2AAG"), ticari_borc="2AAGAA",
                  uzun_yuk="2B", fb_uzun=("2BA", "2BB"), oz_toplam="2N", ozkaynak="2O", sermaye="2OA", net_bilanco="2OCF", azinlik="2ODA",
-                 satis="3C", brut="3D", pazarlama="3DA", yonetim="3DB", arge="3DC", fvok="3H", yatirim_gelir=("3HA", "3HAA"), istirak="3HAC", fin_gider="3HC", vergi_oncesi="3I", net="3Z",
+                 satis=("3C", "3CAC"), brut="3D", pazarlama="3DA", yonetim="3DB", arge="3DC", fvok="3H", yatirim_gelir=("3HA", "3HAA"), istirak="3HAC", fin_gider="3HC", vergi_oncesi="3I", net="3Z",
                  amortisman="4B", ihracat="4BD", yurtici="4BC", kur_pozisyon="4BE", isletme_nakit="4C", capex="4CAI", serbest="4CB", temettu="4CBB", sermaye_artirim="4CBC"),
     BANKA: dict(aktif="1Z", kredi=("1AF", "1AG", "1AL"), nakit="1A", menkul=("1AA", "1AE", "1AK"), mevduat="2A", ozkaynak="2O", sermaye="2OA", net_bilanco="2OV", azinlik="2OVA",
                 faiz_gelir="3A", faiz_gider="3B", net_faiz="3C", komisyon="3CA", ticari="3CC", faaliyet_gelir="3CE", karsilik="3CF", gider="3CG", vergi_oncesi="3CL", net="3ZA"),
@@ -32,6 +32,7 @@ KOD = {
 }
 BILANCO = {"donen", "nakit", "fin_yat", "alacak", "stok", "duran", "maddi", "kullanim", "maddi_olmayan", "aktif", "kisa_yuk", "fb_kisa", "ticari_borc", "uzun_yuk", "fb_uzun", "oz_toplam", "ozkaynak", "sermaye", "net_bilanco",
            "azinlik", "kredi", "menkul", "mevduat", "kur_pozisyon"}                # günün fotoğrafı; ötekiler yıl başından birikir
+PAY_GRUBU = {"KRDMD": 1_140_000_000 / 780_226_052}                              # kaynak Kardemir'in tablosunu yalnız D grubunun payı kadar yazar (Yahoo'daki açıklanan tutarın tam %68,4'ü); şirketin tamamına çevrilir
 GRUP = {SANAYI: "XI_29", BANKA: "UFRS_K", SIGORTA: "UFRS_K"}
 
 
@@ -79,6 +80,8 @@ def coz(satir: list[dict], d: list[Donem], tur: str) -> dict[Donem, dict[str, fl
             z = [al(k) for k in (kod if isinstance(kod, tuple) else (kod,))]
             if any(v is not None for v in z):
                 t[ad] = sum(v or 0.0 for v in z)
+        if tur == BANKA and t.get("ozkaynak") is not None:
+            t["ozkaynak"] -= t.get("azinlik") or 0                                # bankada 2O azınlık payını da içerir (ISCTR 551,6; ana ortaklığın payı 458,2 milyar)
         if t.get("aktif"):
             out[don] = t
     return out
@@ -115,6 +118,8 @@ def cek(sembol: str, plan=None, tur: str | None = None, isci: int = 3) -> dict |
     with ThreadPoolExecutor(isci) as p:
         for d, s in zip(paket, p.map(lambda q: _istek(kod, grup, q), paket)):
             ilk.update(coz(s, d, tur))
+    if kod in PAY_GRUBU:
+        ilk = {d: {k: v * PAY_GRUBU[kod] for k, v in z.items()} for d, z in ilk.items()}
     return dict(kod=kod, tur=tur, son=son, donem=dict(sorted(ilk.items())), cekim=str(date.today()), para="TRY", kaynak=KAYNAK)
 
 
@@ -142,6 +147,21 @@ def endeksli_mi(t: dict) -> bool:
     return evet >= hayir                                                         # ölçülemeyen sanayi şirketi kurala uyar: SPK 2023 sonundan beri zorunlu tutuyor
 
 
+def _yil_sonu_gucu(t: dict, d: Donem) -> Donem:
+    """Kaynağın yıl sonu tablosunu hangi ayın parasına çevirdiği: ertesi yılın tablosu yayımlandıysa onun, yoksa son raporun."""
+    s = (d[0] + 1, 12)
+    return s if s in t["donem"] else max(d, t["son"])
+
+
+def _sahte_enflasyonu_geri_al(t: dict) -> None:
+    """Kaynak, 2024 ve sonrasının yıl sonu tablosunu enflasyon muhasebesi UYGULAMAYAN sanayi şirketinde de enflasyonla çarpar. 26.12.2026'da Yahoo'daki açıklanan rakamlarla 16 dövizli şirkette
+    sınandı: 2025 tam 1,243, 2024 tam 1,309 kat; 2023 ve öncesi, bankalar ve sigortalar 1,000. THYAO'nun 2024 kârı 113,4 milyarken 148,4 görünüyor, son 12 ay kârı şişiyordu."""
+    for d, z in t["donem"].items():
+        if d[1] == 12 and d[0] >= 2024 and t["son"] > d:
+            k = E.carpan(d, _yil_sonu_gucu(t, d))
+            t["donem"][d] = {a: v / k for a, v in z.items()}
+
+
 def _guc(t: dict, d: Donem, kalem: str) -> tuple[str, Donem]:
     """Kayıtlı tutarın hangi ayın parasıyla yazıldığı: ('ay', (yıl, ay)) ya da yıl içine yayılmış ('ort', (yıl, ay)).
     TMS 29'da her dönem, onu karşılaştırma sütununda kullanan en son raporun parasıyla durur: ara dönem kârı bir yıl sonraki aynı dönemin; yıl sonu tablosu ise ertesi yılın son yayımlanan
@@ -149,7 +169,7 @@ def _guc(t: dict, d: Donem, kalem: str) -> tuple[str, Donem]:
     y, a = d
     if t["endeksli"] and (y >= 2023 or (y == 2022 and a == 12)):
         if a == 12:
-            return "ay", min((y + 1, 12), t["son"]) if t["son"] > d else d
+            return "ay", _yil_sonu_gucu(t, d)
         return "ay", (y + 1, a) if (y + 1, a) <= t["son"] and kalem not in BILANCO else d      # ara dönem bilançosu yeniden yazılmaz
     return ("ay", d) if kalem in BILANCO else ("ort", d)
 
@@ -193,6 +213,8 @@ def ceyrek(t: dict, kalem: str, d: Donem, guc: Donem | str = "bugun") -> float |
 
 
 def hazirla(t: dict | None) -> dict | None:
-    if t is not None:
+    if t is not None and "endeksli" not in t:                                    # iki kez çağrılırsa ikinci kez bölünmesin
         t["endeksli"] = endeksli_mi(t)
+        if t["tur"] == SANAYI and not t["endeksli"] and t.get("para", "TRY") == "TRY":
+            _sahte_enflasyonu_geri_al(t)
     return t

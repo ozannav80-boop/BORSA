@@ -34,7 +34,8 @@ def test_uc_bolum_kisa_ve_birbirini_tekrarlamaz(analizler):
 def test_kisaltilan_hicbir_sey_kaybolmadi(analizler):
     """Uzun anlatım Ayrıntılı analiz'de durur; kutuda yalnız başlığın tekrarı düşer; işlem planında düşen satırlar Sorular'da ya da kutuda vardır."""
     e = (KOK / "kurum" / "ekran.py").read_text(encoding="utf-8")
-    assert e.index("Ayrıntılı analiz\", icon") < e.index("Analistin uzun anlatımı") < e.index("anlatim.anlat(a)")
+    g = e[e.index("def teknik_ekrani"):e.index("def temel_ekrani")]
+    assert not [k for k in ("anlatim.anlat(a)", "anlatim.oz(a)", "sorular.cevaplar(a)", "_islem_plani(a", "_bilanco_gunu(") if k in g]      # 26.12.2026: ekrandan kalktı; metinler PDF'te ve denetimde
     for a in analizler:
         t, k = kutu.satirlar(a), kutu.ekran(a)
         assert k == (t if a["anlam"]["planlar"] else t[1:])
@@ -83,6 +84,12 @@ def test_grafikte_direnci_iki_kez_yazmaz():
     assert "+' direnci var" not in s and s.count("esc(k.arada)+' var)'") == 1
 
 
+def test_sade_grafikte_senaryo_metni_ucuncu_kez_yazmaz():
+    """26.12.2026, kullanıcı isteği: aynı senaryo Senaryolar ve Plan kutularında da var. Metin silinmedi; Analist ve Hepsi açık görünümlerinde durur."""
+    s = (KOK / "kurum" / "grafik.html").read_text(encoding="utf-8")
+    assert "if($('yol'))$('yol').hidden=s;" in s and "Birincil senaryo" in s and "Analist" in s
+
+
 def test_baslik_ile_kisa_plan_ayni_seyi_soyler(analizler):
     """BIMAS 25.12.2026: başlık "alım yeri henüz çalışmadı", kısa plan "alım yeri yok" diyordu."""
     for a in analizler:
@@ -117,3 +124,14 @@ def test_olagan_aralik_sinanmayan_pazarda_yazilmaz():
         assert a["gecerli"] and kutu.aralik(a) == ""
     finally:
         pazar.ayarla("bist")
+
+
+def test_plan_yokken_grafik_stop_ve_hedef_demez(analizler):
+    """BIMAS 25.12.2026: Plan kutusu "alım şu an yok" derken grafikte "stop 389,75, hedef 403" yazıyordu."""
+    for a in analizler:
+        v = grafik.veri(a)
+        assert not v["planli"] or v["birincil"]["tetik"] in [p["tetik"] for p in a["anlam"]["planlar"]]
+        if not a["anlam"]["planlar"]:
+            assert v["planli"] is False
+    s = (KOK / "kurum" / "grafik.html").read_text(encoding="utf-8")
+    assert "b.stop!=null&&D.planli?'stop'" in s and "b.yon>0&&D.planli?'hedef '" in s

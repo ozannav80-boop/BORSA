@@ -73,11 +73,39 @@ def test_eski_motor_ekranda_yok(ekran):
     assert len(ESKI) == 21
     kalan = [o["ad"] for o in ESKI if all(a in m for a in o["ara"])]
     assert not kalan and "Eski Özet" not in m and "Derin analiz" not in m and "eski motor" not in m.lower()
-    assert len([x for x in at.number_input if x.label.startswith("Borsaya ayırdığın")]) == 1
+    assert len([x for x in at.number_input if x.label.startswith("Borsaya ayırdığın")]) <= 1
 
 
-def test_kisa_plan_grafigin_hemen_altinda():
+def test_ilk_sayfa_sade_kaldi(ekran):
+    """26.12.2026, kullanıcı isteği: özü kalsın, tekrar ve bilanço kalksın."""
+    _, m = ekran
+    for k in ("Analist anlatıyor", "Kısa plan", "İşlem planı", "Alım ve satım yerleri", "Dikkat fiyatları", "Sorular ve kısa cevaplar", "Bilanço", "Ayrıntılı analiz"):
+        assert k not in m, k
+
+
+@pytest.mark.parametrize("ad", list(LISTE["fazlasi"]))
+def test_daha_fazlasi_bolumleri_acilir(ad):
+    """Sadeleşmede düğmelere taşınan bölümler: hiçbiri kaybolmadı."""
+    import analiz_motoru as M
+    import kurum.ekran as KE
+    import kurum.veri_motoru as VM
+    import yatirim_paneli as P
+    if M.onbellek_yukle("TUPRS.IS", canli=False) is None:
+        pytest.skip("önbellek yok")
+    from streamlit.testing.v1 import AppTest
+    eski = [(m, k, getattr(m, k)) for m, k in ((P, "yukle_varlik"), (P, "benchmark_yukle"), (P, "haberleri_yukle"), (P, "google_haber"), (P, "saatlik_yukle"), (P, "canli_gun"), (P, "ham_fiyat"), (KE, "_saatlik"), (VM, "simdi_tr"))]
+    at = AppTest.from_function(_ekran, args=("TUPRS.IS",), default_timeout=600)
+    at.session_state["kurum_fazla"] = ad
+    at.run()
+    for m, k, v in eski:
+        setattr(m, k, v)
+    assert not at.exception, at.exception
+    t = _metin(at)
+    assert not [a for a in LISTE["fazlasi"][ad] if not any(q in t for q in a.split("|"))]
+
+
+def test_plan_grafigin_hemen_altinda():
     e = (KOK / "kurum" / "ekran.py").read_text(encoding="utf-8")
     g = e[e.index("def teknik_ekrani"):]
-    assert g.index("st.iframe(grafik.html(") < g.index('key="kurum_kutu"') < g.index("_islem_plani(a, sembol)")
+    assert g.index("st.iframe(grafik.html(") < g.index('key="kurum_kutu"') < g.index("_fazlasi(a, sembol")
     assert "st." not in g[g.index("grafiği: mumlar"):g.index('with st.container(border=True, key="kurum_kutu"')].split("\n", 1)[1]      # arada başka öğe yok

@@ -11,17 +11,17 @@ from bilanco.ekran import _mr, olcu_yaz, tablo_html, yaz
 from bilanco.tablo import SANAYI
 
 # ad -> (sıralama anahtarı, büyükten küçüğe mi, açıklama)
-SIRA = {"En sağlam": ("kalite", True, "Kârlılık, sektördeki yer, büyüme, borç ve nakit sorularının ortalaması."), "En çok kazanan": ("roe_gercek", True, "Ortakların parasına, enflasyon düşüldükten sonra en çok kazandıranlar."),
+SIRA = {"En yüksek puan": ("puan", True, "Kârlılık, büyüme, borç, nakit, F-Skoru ve fiyatın ağırlıklı ortalaması."), "F-Skoru": ("f", True, "Piotroski'nin dokuz sorusu: şirket geçen yıldan daha mı iyi?"), "En çok kazanan": ("roe_gercek", True, "Ortakların parasına, enflasyon düşüldükten sonra en çok kazandıranlar."),
         "En hızlı büyüyen": ("satis_buyume", True, "Bu yıl satışı, enflasyonun üstünde en çok artanlar. Çok küçük tabandan ya da satın almadan gelen sıçramalar olabilir."), "En az borçlu": ("net_borc_favok", False, "Eksi sayı, borcundan çok nakdi olan demektir."),
         "En düşük F/K": ("fk", False, "Düşük F/K tek başına ucuzluk değildir: kâr bir kerelik ya da düşmek üzere olabilir."), "Nakit makinesi": ("nakit_verimi", True, "100 liralık hisseye karşı kasada en çok serbest nakit kalanlar.")}
-KOLON = (("kalite", "Karne"), ("roe_gercek", "Kârlılık"), ("satis_buyume", "Büyüme"), ("net_borc_favok", "Borç (yıl)"), ("fk", "F/K"), ("pddd", "PD/DD"))
+KOLON = (("puan", "Puan"), ("f", "F-Skoru"), ("roe_gercek", "Kârlılık"), ("satis_buyume", "Büyüme"), ("net_borc_favok", "Borç (yıl)"), ("fk", "F/K"), ("pddd", "PD/DD"))
 
 
 @st.cache_data(ttl=43200, show_spinner="Şirketler hazırlanıyor...")
 def _tablo(tarih: str) -> pd.DataFrame:
     h, t = K.bist(), K.toplu(tarih)
     d = pd.DataFrame([{"sembol": k, "kod": k.removesuffix(".IS"), "ad": o.get("ad"), "kol": o.get("kol") or evren.SEKTOR_TR.get(o.get("sektor"), "Diğer"), "tur": o["tur"], "piyasa": o.get("piyasa"), "hacim": o.get("hacim"), "fiyat": o.get("fiyat"),
-                       **{z: o.get(z) for z in ("roe_gercek", "satis_buyume", "net_borc_favok", "fk", "pddd", "nakit_verimi", "favok_marj", "fd_favok", "net")}, "kalite": t[k]["kalite"], "ucuzluk": t[k]["ucuzluk"], "baslik": t[k]["baslik"], "renk": t[k]["renk"],
+                       **{z: o.get(z) for z in ("roe_gercek", "satis_buyume", "net_borc_favok", "fk", "pddd", "nakit_verimi", "favok_marj", "fd_favok", "net")}, "kalite": t[k]["kalite"], "puan": t[k]["puan"], "f": t[k]["f"], "ucuzluk": t[k]["ucuzluk"], "baslik": t[k]["baslik"], "renk": t[k]["renk"],
                        **{f"u_{u}": v for u, v in t[k]["ustalar"].items()}, "green": t[k]["green"]} for k, o in h.items()])
     d["kalite"] = 100 * d["kalite"].astype(float)
     return d
@@ -36,8 +36,8 @@ def _liste(d: pd.DataFrame, ac: Callable[[str], None], anahtar: str, ek: tuple[s
     g["piyasa"] = g["piyasa"].astype(float) / 1e9
     g.columns = [b for _, b in k]
     yz = st.column_config.NumberColumn
-    o = st.dataframe(g, hide_index=True, on_select="rerun", selection_mode="single-cell", key=f"sl_{anahtar}", height=min(38 + 35 * len(g), 640), alt="Şirket listesi",
-                     column_config={"Şirket": st.column_config.TextColumn(pinned=True, width=78), "Karne": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f", width=92, help="Beş sorunun ortalaması, 100 üzerinden. Fiyat bu puana girmez."), "Kârlılık": yz(format="%%%.0f", help="Gerçek özkaynak kârlılığı (enflasyon düşülmüş)"), "Büyüme": yz(format="%%%.0f", help="Bu yılın satışı, geçen yılın aynı dönemine göre; enflasyon düşülmüş"),
+    o = st.dataframe(g, placeholder="–", hide_index=True, on_select="rerun", selection_mode="single-cell", key=f"sl_{anahtar}", height=min(38 + 35 * len(g), 640), alt="Şirket listesi",
+                     column_config={"Şirket": st.column_config.TextColumn(pinned=True, width=78), "Puan": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f", width=92, help="Temel puan, 100 üzerinden"), "F-Skoru": yz(format="%.0f", help="9 üzerinden; bankada ve sigortada yok"), "Kârlılık": yz(format="%%%.0f", help="Gerçek özkaynak kârlılığı (enflasyon düşülmüş)"), "Büyüme": yz(format="%%%.0f", help="Bu yılın satışı, geçen yılın aynı dönemine göre; enflasyon düşülmüş"),
                                     "Borç (yıl)": yz(format="%.1f", help="Net borç ÷ FAVÖK. Eksi: borcundan çok nakdi var"), "F/K": yz(format="%.1f"), "PD/DD": yz(format="%.1f"), "Piyasa değeri": yz(format="%.1f mr", help="Milyar TL")})
     s = o.selection.cells                                                         # satırın herhangi bir hücresi: telefonda küçük kutuya basmak gerekmez
     if s:
@@ -72,7 +72,7 @@ def _suz(d: pd.DataFrame, anahtar: str) -> pd.DataFrame:
 
 
 def _sirala(d: pd.DataFrame, ac) -> None:
-    ad = st.pills("Neye göre?", list(SIRA), default="En sağlam", key="si_sira", required=True) or "En sağlam"
+    ad = st.pills("Neye göre?", list(SIRA), default="En yüksek puan", key="si_sira", required=True) or "En yüksek puan"
     k, buyuk, ne = SIRA[ad]
     st.caption(ne)
     d = _suz(d, "si")
@@ -100,7 +100,7 @@ def _sektorler(d: pd.DataFrame, ac) -> None:
     yaz(tablo_html(["İş kolu", "Büyüme", "Kârlılık", "F/K", "PD/DD", "FAVÖK marjı", "Şirket", "Toplam değer"], [[f"<b>{k}</b>", renk(m["satis_buyume"]), renk(m["roe_gercek"]), olcu_yaz(m["fk"], "k"), olcu_yaz(m["pddd"], "k"), olcu_yaz(m["favok_marj"], "y"), str(n), _mr(p)] for k, n, p, m in s], alt="İş kollarının ortancaları"))
     sec = st.selectbox("Bir iş kolunun şirketlerini gör", [k for k, *_ in s], index=None, placeholder="İş kolu seç", key="si_kol_sec")
     if sec:
-        _liste(d[d["kol"] == sec].sort_values("kalite", ascending=False), ac, "kol")
+        _liste(d[d["kol"] == sec].sort_values("puan", ascending=False), ac, "kol")
 
 
 def _ustalar(d: pd.DataFrame, ac) -> None:
