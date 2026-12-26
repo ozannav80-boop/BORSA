@@ -230,7 +230,13 @@ def aksam(simdi, yazdir=print):
         KD.temel_tazele(yazdir)
     except Exception as ex:
         yazdir(f"KURUM defteri yazılamadı: {ex}")
-    return calis(veri, yazdir=yazdir)
+    k = calis(veri, yazdir=yazdir)
+    try:                                                      # 26.12.2026: enflasyon, bilanço listesi ve ABD listesi (bilanco/); en sonda, defterleri bekletmesin
+        from bilanco import tazele as BT
+        BT.aksam(yazdir)
+    except Exception as ex:
+        yazdir(f"Temel liste yenilenemedi: {ex}")
+    return k
 
 
 if __name__ == "__main__":

@@ -110,6 +110,7 @@ def test_ad_yazinca_analiz_acilir_tur_degisince_kapanir(at):
 
 def test_site_arama_sayfasiyla_acilir():
     k = (KOK / "yatirim_paneli.py").read_text(encoding="utf-8-sig")
-    assert 'st.Page(main, title="Analiz"' in k and "st.navigation([analiz_sayfasi(), bugun_sayfa_nesnesi()]" in k
+    assert 'st.Page(main, title="Analiz"' in k and 'return {"ana": analiz_sayfasi(), "bugun": bugun_sayfa_nesnesi(),' in k      # 26.12.2026: menüye dört sayfa eklendi; sıra ve içerik test_arayuz.py'de
+    assert "st.navigation(list(sayfalar.values())" in k and k.index("_arayuz.alt_menu(sayfalar") < k.index("secili.run()")      # telefon menüsü sayfadan önce çizilir
     g = k[k.index("def analiz_sayfasi"):k.index("def _bugun_ac")]
     assert g.count("default=True") == 1 and g.index("default=True") < g.index("def bugun_sayfa_nesnesi")

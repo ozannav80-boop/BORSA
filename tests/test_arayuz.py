@@ -1,0 +1,122 @@
+"""Menü, telefon alt çubuğu, yeni sayfalar ve Temel ekranının yedi bölümü. Ağsız."""
+import json
+from pathlib import Path
+
+import pytest
+
+import arayuz
+from bilanco import evren
+from sayfalar import ustalar
+
+KOK = Path(__file__).resolve().parents[1]
+
+
+def test_menude_butun_sayfalar_var():
+    from streamlit.testing.v1 import AppTest
+
+    def oku():
+        import streamlit as st
+
+        import yatirim_paneli as P
+        st.session_state["_menu"] = [(k, p.title, p.icon, p.url_path) for k, p in P.sayfa_nesneleri().items()]
+    at = AppTest.from_function(oku, default_timeout=60).run()
+    assert not at.exception, at.exception
+    m = at.session_state["_menu"]
+    assert [q[0] for q in m] == ["ana", "bugun", "sirketler", "ustalar", "enflasyon", "araclar"] == [k for k, *_ in arayuz.SAYFALAR]
+    for (k, baslik, sim, adres), (_, ad, kisa, simge, yol, altta, ne) in zip(m, arayuz.SAYFALAR):
+        assert baslik == ad and sim == simge and ne and len(kisa) <= 10 and (k == "ana" or adres == yol), k
+    assert sum(q[5] for q in arayuz.SAYFALAR) == 4                                 # telefonda dört sayfa + Menü: parmakla basılacak genişlik kalsın
+    assert "@media (max-width:768px)" in arayuz.CSS and "position:fixed" in arayuz.CSS
+
+
+def test_rapor_ile_sayfa_ayni_bolumleri_kullanir():
+    b = ustalar.bolumler()
+    assert all(b.get(v) for v in ustalar.BOLUM.values() if v) and all(b.get(a) for a in ustalar.USTA)
+    m = ustalar.RAPOR.read_text(encoding="utf-8")
+    assert "Yatırım tavsiyesi değildir" in m and "ölçmedik" in m and m.count("](http") >= 20
+
+
+def _uygulama():
+    import streamlit as st
+
+    import yatirim_paneli as P
+    from sayfalar import ana
+    ana.serit = lambda *a: False
+    P.uygulama()
+    st.session_state["_bitti"] = True
+
+
+def test_uygulama_acilir_alt_menu_ve_kisa_yollar():
+    from sayfalar import ana
+    from streamlit.testing.v1 import AppTest
+    eski = ana.serit
+    at = AppTest.from_function(_uygulama, default_timeout=120).run()
+    ana.serit = eski
+    assert not at.exception, at.exception
+    assert any("Ne yapmak istersin" in m.value for m in at.markdown)
+    ad = {getattr(p.proto, "label", "") for p in at.get("page_link")}
+    assert {"Analiz", "Bugün", "Şirketler", "Ustalar", "**Buffett neye bakar?**"} <= ad and sum("Araçlarım" in a for a in ad) == 1
+
+
+@pytest.mark.parametrize("ad", ["sirketler", "ustalar", "enflasyon"])
+def test_yeni_sayfalar_hatasiz(ad):
+    from streamlit.testing.v1 import AppTest
+    if ad == "sirketler" and not evren.oku()["cekim"]:
+        pytest.skip("temel liste yok")
+
+    def ciz(ad):
+        import importlib
+        importlib.import_module(f"sayfalar.{ad}").sayfa(lambda k: None)
+    at = AppTest.from_function(ciz, args=(ad,), default_timeout=120).run()
+    assert not at.exception, at.exception
+    assert any("atırım tavsiyesi değildir" in c.value for c in at.caption)
+    dug = "si_gor" if ad == "sirketler" else "us_bolum" if ad == "ustalar" else "en_sec"
+    for s in {"sirketler": ("Sektörler", "Usta listeleri"), "ustalar": tuple(ustalar.BOLUM), "enflasyon": ("Yıllık getirim gerçek mi?",)}[ad]:
+        at.session_state[dug] = s
+        at.run()
+        assert not at.exception, (s, at.exception)
+
+
+def _temel(sembol, fiyat, bolum):
+    import json as _j
+    from pathlib import Path as _P
+
+    import pandas as pd
+    import streamlit as st
+
+    from bilanco import ekran as E, tablo as T
+    v = _j.loads((_P("tests") / "veri" / "temel_ornek.json").read_text(encoding="utf-8"))
+    g = pd.Series([50.0 + i / 10 for i in range(3000)], index=pd.bdate_range(end=pd.Timestamp.now().normalize(), periods=3000))
+    E._tablo = lambda s: T.hazirla(T.oku(v[s[:-3]]))
+    E._fiyatlar = lambda s: (g, pd.Series(dtype=float))
+    E._dolar_kuru = lambda: g
+    E._beklenti = lambda s: None
+    st.session_state["bl_bolum"] = bolum
+    st.session_state["_cizdi"] = E.temel_ekrani(sembol, fiyat)
+
+
+@pytest.mark.parametrize("sembol,fiyat", [("BIMAS.IS", 393.0), ("GARAN.IS", 139.9), ("THYAO.IS", 337.0)])
+def test_temel_ekraninin_butun_bolumleri_hatasiz(sembol, fiyat):
+    """Bir bölüm ekrandan düşerse ya da hata verirse kalır."""
+    from streamlit.testing.v1 import AppTest
+
+    from bilanco import ekran as E
+    if not evren.oku()["cekim"]:
+        pytest.skip("temel liste yok")
+    eski = {k: getattr(E, k) for k in ("_tablo", "_fiyatlar", "_dolar_kuru", "_beklenti")}
+    aranan = {"Karne": "Usta yatırımcılar bu şirkete ne derdi?", "Ustalar": "senin düşünmen gerekenler", "Bilanço": "Bilançoyu birlikte okuyalım", "Fiyatı": "Benzerlerine göre fiyatı", "Sektörü": "Bütün rakipler", "Enflasyon": "enflasyonu yendi mi?", "Notlar": "Bu rakamlar nereden geliyor?"}
+    assert tuple(aranan) == E.BOLUM
+    try:
+        for b, m in aranan.items():
+            at = AppTest.from_function(_temel, args=(sembol, fiyat, b), default_timeout=120).run()
+            assert not at.exception, (b, at.exception)
+            metin = " ".join(str(getattr(x, "value", "")) for t in ("markdown", "caption", "info") for x in at.get(t)) + " ".join(str(getattr(x.proto, "body", "")) for x in at.get("html"))
+            assert at.session_state["_cizdi"] and m in metin and "Şirket karnesi" in metin, b
+    finally:
+        for k, v in eski.items():
+            setattr(E, k, v)
+
+
+def test_ornek_tablo_kisisel_veri_icermez():
+    v = json.loads((KOK / "tests" / "veri" / "temel_ornek.json").read_text(encoding="utf-8"))
+    assert set(v) == {"BIMAS", "GARAN", "THYAO"} and all(set(t) == {"kod", "tur", "son", "donem", "cekim", "para", "kaynak"} for t in v.values())

@@ -4462,6 +4462,7 @@ def aksam_uyarisi_goster():
 # ======================= BUGÜN: açılış sayfası (bugun.py) =======================
 # Telefondan, borsa bilmeyen kullanıcı için: kaydırmadan piyasa ışığı, BIST 50 taraması ve aylık ilk-5. Ağdan veri
 # indirmez; akşam görevinin yazdığı olcum/sonuclar/tarama_ozeti.json, siralama.json ve siralama_defteri.csv okunur.
+import arayuz as _arayuz  # noqa: E402
 import bugun as _bg  # noqa: E402
 import al_sinyali as _als  # noqa: E402
 
@@ -4469,11 +4470,47 @@ GUN_ADI = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi",
 
 
 def analiz_sayfasi():
-    return st.Page(main, title="Analiz", icon=":material/query_stats:", default=True)
+    return st.Page(main, title="Analiz", icon=":material/search:", default=True)
 
 
 def bugun_sayfa_nesnesi():
     return st.Page(bugun_sayfasi, title="Bugün", icon=":material/today:", url_path="bugun")
+
+
+def sirketler_sayfasi():
+    from sayfalar import sirketler
+    sirketler.sayfa(_temel_ac)
+
+
+def ustalar_sayfasi():
+    from sayfalar import ustalar
+    ustalar.sayfa(_temel_ac)
+
+
+def enflasyon_sayfasi():
+    from sayfalar import enflasyon
+    enflasyon.sayfa(_ara.coz, _ara.adi)
+
+
+def araclar_sayfasi():
+    """Hisse seçmeden açılan araçlar; aynı işlevler hisse sayfasındaki Araçlar sekmesinde de durur."""
+    from sayfalar import araclar
+    import trader_ekran as _tre
+    oturum_cubugu()
+    araclar.sayfa({"Portföy": a3_portfoy_goster, "Takip": takip_goster, "Sıralama": siralama_goster, "Ay sonu": ay_sonu_goster, "Tarayıcı": tarayici_goster, "İşlem günlüğü": gunluk_goster,
+                   "Analist karnesi": _tre.kayit_ekrani, "Canlı karne": canli_karne_goster, "Verilerim": verilerim_goster}, _guvenli)
+
+
+def sayfa_nesneleri():
+    """Menüdeki bütün sayfalar: {anahtar: st.Page}. Adları ve simgeleri arayuz.SAYFALAR'dadır."""
+    islev = dict(sirketler=sirketler_sayfasi, ustalar=ustalar_sayfasi, enflasyon=enflasyon_sayfasi, araclar=araclar_sayfasi)
+    return {"ana": analiz_sayfasi(), "bugun": bugun_sayfa_nesnesi(), **{k: st.Page(islev[k], title=ad, icon=simge, url_path=yol) for k, ad, _, simge, yol, _, _ in _arayuz.SAYFALAR if k in islev}}
+
+
+def _temel_ac(kod):
+    """Başka bir sayfadan bir şirketin Temel bölümüne geç."""
+    st.session_state["acilacak_gorunum"] = "Temel"
+    _bugun_ac(kod)
 
 
 def _bugun_ac(kod):
@@ -4687,10 +4724,13 @@ def bugun_sayfasi():
 
 
 def uygulama():
-    """Giriş noktası: site arama çubuğuyla (Analiz) açılır; Bugün ikinci sayfa (üstteki menü)."""
+    """Giriş noktası: site arama çubuğuyla (Analiz) açılır. Menü masaüstünde üstte, telefonda ekranın altındadır (arayuz.py)."""
     st.set_page_config(page_title="Yatırım Paneli", page_icon="📊", layout="wide")
     tema_uygula()
-    st.navigation([analiz_sayfasi(), bugun_sayfa_nesnesi()], position="top").run()
+    sayfalar = sayfa_nesneleri()
+    secili = st.navigation(list(sayfalar.values()), position="top")
+    _arayuz.alt_menu(sayfalar, next((k for k, p in sayfalar.items() if p == secili), "ana"))       # sayfadan önce çizilir: sayfa st.stop ile bitse de menü durur
+    secili.run()
 
 
 def ay_sonu_goster():
@@ -5205,7 +5245,7 @@ h1{font-size:1.55rem!important;} h2{font-size:1.25rem!important;} h3{font-size:1
 
 
 def tema_uygula():
-    st.markdown(TEMA_CSS, unsafe_allow_html=True)
+    st.markdown(TEMA_CSS + _arayuz.CSS, unsafe_allow_html=True)
 
 
 def _e(x):
@@ -6492,7 +6532,11 @@ def kurum_temel(sembol, vturu, fiyat):
     if vturu != "hisse":
         st.info("Temel analiz şirketin bilançosuna bakar; altın, gümüş, kripto, döviz ve endekslerin bilançosu olmaz. Bunları etkileyenler Özet'te yazıyor.")
         return
-    from kurum import ekran
+    from bilanco import ekran as yeni                        # 26.12.2026, kullanıcı isteği: bilanço, usta listeleri, sektör, enflasyon (bilanco/)
+    if yeni.temel_ekrani(sembol, fiyat):
+        return
+    from kurum import ekran                                  # mali tablo kaynağı yanıt vermezse önceki ekran (kayıtlı Yahoo verisi)
+    st.caption(":material/info: Bilanço kaynağı şu an yanıt vermiyor; kayıtlı özet gösteriliyor. Biraz sonra yeniden dene.")
     ekran.temel_ekrani(sembol, fiyat)
 
 
@@ -7581,7 +7625,8 @@ def arama_cubugu():
     sembol = _ara.coz(metin, tur)
     liste = [s for _, s in _ara.HIZLI[tur]]
     st.session_state[f"hizli_{tur}"] = sembol if sembol in liste else None
-    st.pills("Hızlı seçim", liste, key=f"hizli_{tur}", format_func=_ara.adi, on_change=_hizli_secildi, args=(tur,), label_visibility="collapsed")
+    with st.container(key="hizli_satir"):                 # telefonda tek satır, yana kayar
+        st.pills("Hızlı seçim", liste, key=f"hizli_{tur}", format_func=_ara.adi, on_change=_hizli_secildi, args=(tur,), label_visibility="collapsed")
     if metin.strip() and not sembol:
         st.warning(f"'{metin.strip()[:40]}' anlaşılamadı. Kodu ya da adı yaz: THYAO, aselsan, AAPL, bitcoin, gram altın.")
     return sembol, tur
@@ -7590,9 +7635,11 @@ def arama_cubugu():
 def acilis_ozeti():
     """Henüz bir şey aranmadıysa: piyasanın durumu tek cümle ve Bugün sayfasına geçiş. Yalnız akşam görevinin dosyalarını okur, ağdan veri istemez."""
     from kurum import liste as _kl
+    from sayfalar import ana as _ana
     simdi = _aksam.istanbul_simdi()
     g = ha.guvenli(lambda: _bg.gorunum(_bg.ozet_oku(), simdi, _aksam.durum_oku()))
     d = ha.guvenli(_kl.oku)
+    fiyat_var = ha.guvenli(lambda: _ana.serit(canli_gun, lambda l: _on_yukle_bekle(_on_yukle(l), 8), benchmark_yukle))
     with st.container(border=True, key="acilis_kutu"):
         st.markdown("Yukarıdan bir tür seç ya da aradığını yaz; analiz hemen açılır.")
         if g:
@@ -7602,7 +7649,10 @@ def acilis_ozeti():
             st.caption(f"BIST 50 Teknik kararları, {_kl.tarih(d):%d.%m.%Y} kapanışı: " + ", ".join(f"{n} {e}" for e, n in say.items() if n) + ".")
         if st.button("Bugünün listesini aç", icon=":material/today:", key="acilis_bugun"):
             st.switch_page(bugun_sayfa_nesnesi())
-        st.caption("Yatırım tavsiyesi değildir.")
+    ha.guvenli(lambda: _ana.kisayollar(sayfa_nesneleri()))
+    if fiyat_var:
+        _guvenli(lambda: _ana.hareketli(_bugun_ac), "Günün hareketlileri")
+    st.caption("Yatırım tavsiyesi değildir.")
 
 
 def main():
@@ -7612,7 +7662,7 @@ def main():
     # Bugün sayfasından gelen hisse (arama kutusu, uygun hisse ya da ilk-5'e dokunma)
     ac = st.session_state.pop("acilacak_sembol", None)
     if ac:
-        st.session_state.update(tur_sec=_ara.turu(_ara.coz(ac) or ""), sembol_girdi=ac, gorunum="Özet")
+        st.session_state.update(tur_sec=_ara.turu(_ara.coz(ac) or ""), sembol_girdi=ac, gorunum=st.session_state.pop("acilacak_gorunum", None) or "Özet")
     # BIST 50 tarayıcısındaki "Analizi aç" bu üç widget'ı Session State'ten değiştirir; varsayılanlar burada bir kez.
     # Sayfa değişince widget durumu silinir; arama kutusu son bakılan varlıkla (yoksa boş) gelir.
     for _k, _v in (("sembol_girdi", st.session_state.get("son_sembol", "")), ("gorunum", "Özet")):
@@ -7660,6 +7710,9 @@ def main():
         ek += [(google_haber, _etk.HABER_SORGU[t], 6) for t, y, _ in _ad[:1] if y and t in _etk.HABER_SORGU]
     on += _on_yukle(ek)
     _on_yukle_bekle(on)
+    if vturu == "hisse" and st.runtime.exists():            # Temel sekmesi: bilançolar kullanıcı Özet'i okurken arka planda gelir, beklenmez
+        from bilanco import ekran as _be
+        _on_yukle([(_be.tablo_iste, sembol), (_be._fiyatlar, sembol)])
 
     # 25.12.2026, kullanıcı isteği: gün bitmediyse yeni motorun okuması şu anki fiyatla kurulur (okuma_canli); son kapanışın kararı yanında durur. Ölçümler, akşam defteri ve
     # yeni motorun kapsamadığı varlıklar SON KAPANMIŞ mumla çalışır (PLAN.md 37, enstruman / gecerlilik).

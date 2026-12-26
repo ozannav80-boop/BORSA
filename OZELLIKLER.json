@@ -16,6 +16,9 @@
   {"ad": "Sınav sonuçları", "ara": ["Bu yorumlar geçmişte ne kadar tuttu?", "Hangi çizgiye ne kadar güvenilir?", "Bu motora ne kadar güvenebilirim?"]},
   {"ad": "Haberler", "ara": ["Flaş haberler"]}
  ],
+ "temel_not": "26.12.2026, kullanıcı isteği: Temel sekmesinin yedi bölümü ve menüdeki yeni sayfalar. tests/test_arayuz.py her birini açar. Eski Temel ekranındaki mali sağlık notu, dört puan, emsal tablosu, emsal fiyatları, nakit akışı hesabı, Piotroski, analist hedefi ve bilanço karnesi bu bölümlerin içinde; kaynak yanıt vermezse eski ekran açılır.",
+ "temel_bolumler": ["Karne", "Ustalar", "Bilanço", "Fiyatı", "Sektörü", "Enflasyon", "Notlar"],
+ "menu_sayfalari": ["Analiz", "Bugün", "Şirketler", "Usta yatırımcılar", "Enflasyon hesabı", "Araçlarım"],
  "kaldirilan_not": "23.12.2026, kullanıcı isteği ('eski motor ... sil onun kısımlarını, sadece yeni motor kalsın'): önceki motorun ekran parçaları. Kodu ve defterleri duruyor; akşam canlı kaydı kullanıyor.",
  "araclar_tek_motor": "24.12.2026, kullanıcı isteği (yalnız yeni motor kalsın; kökten çöz): VİOP'taki önceki motorun açığa satış planı, Risk'teki eski kısa vade planı ve Tarayıcı'daki eski 1-5 günlük tarama ekrandan kalktı; üçü de Teknik'i okur. Geri eklenmez, dosyaları akşam defterleri için durur.",
  "kaldirilan_sekmeler": "24.12.2026, kullanıcı onayı ('İkisini de kaldır'): Olasılık ve TRADER sekmeleri. Kodu, sınavları ve akşam kayıtları duruyor. TRADER içindeki analist çağrıları ve işlem formları Araçlar > Analist karnesi içinde.",

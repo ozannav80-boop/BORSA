@@ -1,0 +1,124 @@
+"""Şirketler: bütün Borsa İstanbul'u temel ölçülere göre sıralama, sektörler ve usta listeleri. Kayıtlı dosyayı okur, ağa çıkmaz. Listede olmak alım sinyali değildir."""
+from __future__ import annotations
+
+from typing import Callable
+
+import pandas as pd
+import streamlit as st
+
+from bilanco import evren, karne as K, olcu, usta
+from bilanco.ekran import _mr, olcu_yaz, tablo_html, yaz
+from bilanco.tablo import SANAYI
+
+# ad -> (sıralama anahtarı, büyükten küçüğe mi, açıklama)
+SIRA = {"En sağlam": ("kalite", True, "Kârlılık, sektördeki yer, büyüme, borç ve nakit sorularının ortalaması."), "En çok kazanan": ("roe_gercek", True, "Ortakların parasına, enflasyon düşüldükten sonra en çok kazandıranlar."),
+        "En hızlı büyüyen": ("satis_buyume", True, "Bu yıl satışı, enflasyonun üstünde en çok artanlar. Çok küçük tabandan ya da satın almadan gelen sıçramalar olabilir."), "En az borçlu": ("net_borc_favok", False, "Eksi sayı, borcundan çok nakdi olan demektir."),
+        "En düşük F/K": ("fk", False, "Düşük F/K tek başına ucuzluk değildir: kâr bir kerelik ya da düşmek üzere olabilir."), "Nakit makinesi": ("nakit_verimi", True, "100 liralık hisseye karşı kasada en çok serbest nakit kalanlar.")}
+KOLON = (("kalite", "Karne"), ("roe_gercek", "Kârlılık"), ("satis_buyume", "Büyüme"), ("net_borc_favok", "Borç (yıl)"), ("fk", "F/K"), ("pddd", "PD/DD"))
+
+
+@st.cache_data(ttl=43200, show_spinner="Şirketler hazırlanıyor...")
+def _tablo(tarih: str) -> pd.DataFrame:
+    h, t = K.bist(), K.toplu(tarih)
+    d = pd.DataFrame([{"sembol": k, "kod": k.removesuffix(".IS"), "ad": o.get("ad"), "kol": o.get("kol") or evren.SEKTOR_TR.get(o.get("sektor"), "Diğer"), "tur": o["tur"], "piyasa": o.get("piyasa"), "hacim": o.get("hacim"), "fiyat": o.get("fiyat"),
+                       **{z: o.get(z) for z in ("roe_gercek", "satis_buyume", "net_borc_favok", "fk", "pddd", "nakit_verimi", "favok_marj", "fd_favok", "net")}, "kalite": t[k]["kalite"], "ucuzluk": t[k]["ucuzluk"], "baslik": t[k]["baslik"], "renk": t[k]["renk"],
+                       **{f"u_{u}": v for u, v in t[k]["ustalar"].items()}, "green": t[k]["green"]} for k, o in h.items()])
+    d["kalite"] = 100 * d["kalite"].astype(float)
+    return d
+
+
+def _liste(d: pd.DataFrame, ac: Callable[[str], None], anahtar: str, ek: tuple[str, str] | None = None) -> None:
+    """Tıklanınca şirketin sayfasını açan tablo."""
+    k = [("kod", "Şirket")] + ([ek] if ek else []) + [c for c in KOLON if not ek or c[0] != ek[0]] + [("kol", "İş kolu"), ("piyasa", "Piyasa değeri")]
+    g = d[[a for a, _ in k]].copy()
+    for a in ("roe_gercek", "satis_buyume"):
+        g[a] = 100 * g[a].astype(float)
+    g["piyasa"] = g["piyasa"].astype(float) / 1e9
+    g.columns = [b for _, b in k]
+    yz = st.column_config.NumberColumn
+    o = st.dataframe(g, hide_index=True, on_select="rerun", selection_mode="single-cell", key=f"sl_{anahtar}", height=min(38 + 35 * len(g), 640), alt="Şirket listesi",
+                     column_config={"Şirket": st.column_config.TextColumn(pinned=True, width=78), "Karne": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f", width=92, help="Beş sorunun ortalaması, 100 üzerinden. Fiyat bu puana girmez."), "Kârlılık": yz(format="%%%.0f", help="Gerçek özkaynak kârlılığı (enflasyon düşülmüş)"), "Büyüme": yz(format="%%%.0f", help="Bu yılın satışı, geçen yılın aynı dönemine göre; enflasyon düşülmüş"),
+                                    "Borç (yıl)": yz(format="%.1f", help="Net borç ÷ FAVÖK. Eksi: borcundan çok nakdi var"), "F/K": yz(format="%.1f"), "PD/DD": yz(format="%.1f"), "Piyasa değeri": yz(format="%.1f mr", help="Milyar TL")})
+    s = o.selection.cells                                                         # satırın herhangi bir hücresi: telefonda küçük kutuya basmak gerekmez
+    if s:
+        ac(d.iloc[s[0][0]]["kod"])
+
+
+def sayfa(ac: Callable[[str], None]) -> None:
+    st.markdown("# Şirketler")
+    tarih = evren.oku()["cekim"]
+    if not tarih:
+        st.info("Şirket listesi henüz hazırlanmadı. Bilgisayarda: python -m bilanco.evren")
+        return
+    d = _tablo(f"{tarih}|{evren.surum(evren.DOSYA)}")
+    st.caption(f"Borsa İstanbul'dan {len(d)} şirket, {pd.Timestamp(tarih):%d.%m.%Y} tarihli bilanço ve fiyatlarla. Bir satıra dokununca şirketin sayfası açılır.")
+    g = st.pills("Görünüm", ["Sıralama", "Sektörler", "Usta listeleri"], default="Sıralama", key="si_gor", required=True, label_visibility="collapsed")
+    if g == "Sektörler":
+        _sektorler(d, ac)
+    elif g == "Usta listeleri":
+        _ustalar(d, ac)
+    else:
+        _sirala(d, ac)
+    st.caption("Listede üstte olmak alım sinyali değildir; bu sıralamaların kazandırdığı ölçülmedi. Yatırım tavsiyesi değildir.")
+
+
+def _suz(d: pd.DataFrame, anahtar: str) -> pd.DataFrame:
+    with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
+        kol = st.selectbox("İş kolu", ["Hepsi"] + sorted(d["kol"].dropna().unique(), key=str), key=f"{anahtar}_kol")
+        b = st.selectbox("Büyüklük", ["En büyük 100", "En büyük 250", "Hepsi"], key=f"{anahtar}_buy", help="Küçük şirketlerin rakamları oynak, hisseleri sığ olur.")
+    if b != "Hepsi":
+        d = d.nlargest(int(b.split()[-1]), "piyasa")
+    return d if kol == "Hepsi" else d[d["kol"] == kol]
+
+
+def _sirala(d: pd.DataFrame, ac) -> None:
+    ad = st.pills("Neye göre?", list(SIRA), default="En sağlam", key="si_sira", required=True) or "En sağlam"
+    k, buyuk, ne = SIRA[ad]
+    st.caption(ne)
+    d = _suz(d, "si")
+    z = d[d[k].notna()].sort_values([k, "piyasa"], ascending=[not buyuk, False])
+    if k == "net_borc_favok":
+        z = z[z["tur"] == SANAYI]
+    if z.empty:
+        st.info("Bu süzgeçte şirket yok; süzgeci genişlet.")
+        return
+    ek = None
+    if k == "nakit_verimi":
+        z, ek = z.assign(nv=(100 * z[k].astype(float)).round(1)), ("nv", "Nakit verimi (%)")
+    _liste(z.head(100), ac, "sira", ek)
+
+
+def _sektorler(d: pd.DataFrame, ac) -> None:
+    st.caption("Her iş kolundaki ortadaki şirketin durumu. Yeşil büyüme, sektörün enflasyonun üstünde büyüdüğünü gösterir.")
+    s = []
+    for k, z in d.groupby("kol"):
+        if len(z) >= 3:
+            m = {a: olcu.medyan([None if pd.isna(v) else float(v) for v in z[a]]) for a in ("satis_buyume", "roe_gercek", "favok_marj", "fk", "pddd")}
+            s.append((k, len(z), z["piyasa"].sum(), m))
+    s.sort(key=lambda q: -q[2])
+    renk = lambda v: "–" if v is None else f"<span class='{'poz' if v > .005 else 'neg' if v < -.005 else ''}'>{olcu_yaz(v, 'y')}</span>"
+    yaz(tablo_html(["İş kolu", "Büyüme", "Kârlılık", "F/K", "PD/DD", "FAVÖK marjı", "Şirket", "Toplam değer"], [[f"<b>{k}</b>", renk(m["satis_buyume"]), renk(m["roe_gercek"]), olcu_yaz(m["fk"], "k"), olcu_yaz(m["pddd"], "k"), olcu_yaz(m["favok_marj"], "y"), str(n), _mr(p)] for k, n, p, m in s], alt="İş kollarının ortancaları"))
+    sec = st.selectbox("Bir iş kolunun şirketlerini gör", [k for k, *_ in s], index=None, placeholder="İş kolu seç", key="si_kol_sec")
+    if sec:
+        _liste(d[d["kol"] == sec].sort_values("kalite", ascending=False), ac, "kol")
+
+
+def _ustalar(d: pd.DataFrame, ac) -> None:
+    kod = {v["kisa"]: k for k, v in usta.USTALAR.items()}
+    ad = st.pills("Usta", list(kod), default="Buffett", key="si_usta", required=True, label_visibility="collapsed") or "Buffett"
+    u = usta.USTALAR[kod[ad]]
+    st.markdown(f"**{u['ad']}:** {u['fikir']}")
+    d = _suz(d, "su") if kod[ad] != "banka" else d
+    if kod[ad] == "greenblatt":
+        z = d[d["green"].notna()].sort_values("green").head(30)
+        z = z.assign(uy=z["green"].astype(int))
+        _liste(z, ac, "usta", ("uy", "Sıra")) if len(z) else st.info("Bu süzgeçte şirket yok.")
+        return
+    c = f"u_{kod[ad]}"
+    if c not in d:
+        st.info("Bu süzgeçte şirket yok.")
+        return
+    z = d[d[c].map(lambda v: isinstance(v, (tuple, list)) and v[1] >= 5)]
+    z = z.assign(oran=z[c].map(lambda v: v[0] / v[1]), uy=z[c].map(lambda v: f"{v[0]} / {v[1]}")).sort_values(["oran", "piyasa"], ascending=[False, False]).head(50)
+    st.caption("Uyum: ustanın cevaplanabilen sorularından kaçı olumlu. Fiyat geçmişi isteyen sorular burada sayılmaz; hisse sayfasındaki sayı biraz farklı olabilir.")
+    _liste(z, ac, "usta", ("uy", "Uyum")) if len(z) else st.info("Bu süzgeçte şirket yok.")
