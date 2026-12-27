@@ -1785,6 +1785,27 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Sonuç T20 (27.12.2026): R1 GEÇMEDİ, R2 GEÇMEDİ** (RAPOR_52). R1 ortalama −0,14 / −1,06 / −2,46, endekse göre −1,35 / −0,47 / −0,36, kazanan %45 / %41 / %41. Kartta yalnız izleme satırı; karar değişmedi.
 
 
+62. **Temel puan BIST'te kazandırıyor mu (T21, T22, T23)** (ön kayıt 27.12.2026, sonuç görülmeden; `olcum/temel_bist_testi.py` → RAPOR_53). Kullanıcı isteği: "uygulamamın 10/10 analiz yapmasını istiyorum".
+    Neden: uygulama her şirkete 100 üzerinden temel puan ve "iyi şirket, ucuz fiyat" başlığı veriyor; BIST'te hiç sınanmadı. ABD'deki sınav (T18) geçmedi. Yeni olan: açıklanma günleri toplanmadan da sınanabilir, çünkü her
+    bilanço yasal son günden SONRA bilinir sayılırsa geleceğe bakılmaz (yalnız biraz geç davranılmış olur).
+    - **O günün bilgisi:** bilanço, dönem sonundan şu kadar gün sonra kullanılır: yıllık 80, 3 ve 9 aylık 60, 6 aylık 65. Yasal süre konsolide 70 / 40 / 50 gündür (II-14.1). Uzatılanlar: 2023 yıl sonu 145, 2024/3 95, 2024/6 97 gün (SPK 81/1820:
+      10 ve 6 hafta ek süre); 2019 yıl sonu 110 ve 2020/3 90 gün (salgın uzatması doğrulanamadı, ihtiyaten). Tablolar İş Yatırım'dan, 2012'den bugüne; o gün bilinmeyen dönemler atılır, enflasyon muhasebesinde sonradan yeniden yazılan tutar
+      o günkü raporun parasına geri çevrilir. Ölçü, puan ve başlık panelin kendi kodundan (`olcu`, `karne`); Bankalar Birliği ölçüleri geçmişte olmadığı için boş kalır.
+    - **Atlanan aylar:** 2022 yıl sonu ve 2023'ün ara dönem tabloları kaynakta yalnız sonradan enflasyona göre yeniden yazılmış hâliyle var. Bilinen son bilançonun bunlardan biri olduğu aylarda (31.03.2023 – 30.04.2024) SEÇİM YAPILMAZ.
+    - **Piyasa değeri:** o gün bilinen son bilançodaki ödenmiş sermaye × o günkü bölünmesi geri alınmış fiyat (dönem sonundan sonraki bedelsizler eklenir).
+    - **Evren:** `likit100.json`: her ay sonu o günün en çok işlem gören 100 BIST hissesi. Benzerler: o ay tablosu bilinen bütün şirketler (listelerde geçen 304 hisse). İş Bankası ve Kardemir'in öteki pay grupları çıkar.
+    - **İşlem T18 ile aynı:** ay sonunda seçilenler eşit ağırlıkla ertesi açılışta alınır, 126 işlem günü tutulur, dilimler üst üste biner. Masraf girişte ve çıkışta %0,25 (komisyon ve kayma). Bir günde %25'ten çok oynayan hisse-ay iki koldan da çıkar.
+    - **T21 seçim:** o ayın temel puanı en yüksek beşte biri. **T22 seçim:** başlığı "İyi şirket, fiyatı benzerlerinden ucuz" olanlar.
+    - **Dönemler (seçim ayı):** 31.01.2018–30.06.2020, 31.07.2020–28.02.2023, 31.05.2024–2026.
+    - **Geçti denir ancak** üç dönemin ÜÇÜNDE de (1) temettü dâhil aylık ortalama getiri aynı ayların 100 hissesinin eşit ağırlıklı ortalamasından yüksek, (2) temettüsüz getiri BIST 100'den yüksek (endekste temettü yoktur), (3) yalnız T21'de: en yüksek
+      beşte bir, en düşük beşte birden yüksek; ayrıca bir ayda ortanca seçilen hisse T21'de ≥ 10, T22'de ≥ 5 ve en büyük düşüş BIST 100'ünkinden en çok 5 puan kötüyse. Ortalamaya göre farkın %90 aralığı (altı aylık blok) sıfırı içeriyorsa "zayıf geçti".
+    - **T23 teknik katkı:** T21 seçiminden seçildiği gün ana yönü aşağı olanlar (`teknik.yon` < 0) alınmaz. **Katıyor denir ancak** üç dönemde de T21'den aylık en az 0,10 puan iyiyse.
+    - **Tarif (şarta girmez, kurala çevrilmez):** beş dilim, fiyatsız kalite notunun en yüksek beşte biri, yalnız "ucuz", F-Skoru ≥ 7.
+    - **Önyargı (önceden yazılıyor):** borsadan çıkan şirketler yok; şirket türü ve iş kolu bugünküdür; sonradan düzeltilen tablo düzeltilmiş hâliyledir. Yani GEÇMEDİ güvenilir, GEÇTİ yalnız adaylıktır.
+    - **Sonra:** geçerse temel puanın yanında "BIST'in geçmişinde tuttu, önyargısı var" yazar. Geçmezse "BIST'te sınandı, geçmedi: şirketi tanımak içindir" yazar. İki durumda da Teknik karar, plan, puan ağırlıkları ve defter DEĞİŞMEZ; ağırlık, süre ve evren
+      sonuçtan sonra oynatılmaz.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
