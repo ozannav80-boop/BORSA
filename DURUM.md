@@ -795,3 +795,12 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Yeni:** kısa trade aralığı ABD, altın, emtia ve kriptoda da yazar ("bu pazarda sınanmadı"); Tarayıcı'da "Alış tarafındakiler" (`kurum/kisa_trade.py`, liste dosyasında `aralik` alanı); VİOP sekmesinde BIST 50 dışındaki 7 hisse (TKFEN'in yakın planı görünmüyordu) ve altın, gümüş, dolar, BIST 30 tablosu (`viop_kiyas.diger`, `viop_bulten.DIGER`); altın sayfasında VİOP kartı. Motor bu varlıklarda sınanmadığı için orada "fırsat var" denmez, en çok "şart geldi (gözlem)".
 - **VİOP sonucu (25.12 kapanışı):** hiçbir sözleşmede fırsat yok. 1 milyon TL ile bile yalnız TUPRS ve TKFEN "şart bekleniyor".
 - **Test:** `tests/test_kisa_trade.py` (yeni), `test_viop.py`, `test_tepki_trade.py`. Tam paket 1.424 geçti, 14 atlandı; `kurum_tarama --gecmis` 650 analiz, sorun 0. 27.12.2026 kullanıcı onayıyla `main`e gönderildi. Yatırım tavsiyesi değildir.
+
+## 27.12.2026 · Temel puan BIST'in geçmişinde sınandı: GEÇMEDİ (RAPOR_53, kullanıcı isteği: "10/10 analiz")
+- **Neden:** şartnamenin on maddesi yazılımı ölçüyor ve kapalı; en büyük boşluk temel puanın BIST'te hiç sınanmamış olmasıydı. Açıklanma günleri toplanmadan sınandı: bilanço yasal son günden SONRA bilinir sayıldı. Ön kayıt `33a6cdb` (PLAN.md 62), sonuçtan önce.
+- **Sonuç:** en yüksek puanlı beşte bir, 100 hissenin ortalamasına göre aylık −0,77 / +0,22 / +0,67 puan; BIST 100'e göre +0,55 / −0,60 / −0,50. "İyi şirket, ucuz fiyat" −0,51 / +0,24 / −0,30. Ana yönü aşağı olanı almamak katkı vermedi. Ağırlık, süre ve evren OYNATILMAZ.
+- **Yöntem kontrolü:** enflasyonla yeniden yazılmış kâr o günkü raporun parasına geri çevrildi (`temel_bist_testi.kes`); BIMAS 2025/9 11,253 milyar = o gün açıklanan. 1.282 örneğin %93 kadarı %1 içinde. Portföy kodu kullanılmadan ayrı hesap aynı işaretleri verdi.
+- **Ekranda:** Şirketler > En yüksek puan ve İyi ve ucuz listelerinde, hisse sayfasındaki karnede "BIST'in geçmişinde sınandı, geçmedi" yazar (`karne.bist_notu`, kayıtlı sonuçtan). Puan ve karar değişmedi.
+- **Düzelen:** geçmiş F/K hesabı 2024'te uzatılan bilanço sürelerini bilmiyordu (SPK 10 ve 6 hafta ek süre); artık `gecmis.bilinir` kullanılır.
+- **Dayanıklılık:** 14 zor varlık (yeni halka arz, banka, sigorta, holding, GYO, dolar bazlı şirket, ABD, kripto, gümüş, kur, endeks) üç bölümüyle açıldı, hata yok.
+- **Test:** `tests/test_temel_bist.py`. Tam paket 1.432 geçti, 14 atlandı; `kurum_tarama --gecmis` 650 analiz, sorun 0. 27.12.2026 kullanıcı onayıyla `main`e gönderildi. Yatırım tavsiyesi değildir.

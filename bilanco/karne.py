@@ -232,11 +232,29 @@ def sinav_notu() -> str:
     j = json.loads(p.read_text(encoding="utf-8"))
     g, n = j["t18"]["sonuc"] != "GEÇMEDİ", sum(v > 0 for v in j["t18"]["spye_gore"])
     return ("ABD'de 2012–2026'da sınandı: iyi ve ucuz şirketleri altı ay tutmak " + ("üç dönemde de endeksi geçti, ama batan şirketler veride yok." if g else f"üç dönemin {('hiçbirinde', 'yalnız birinde', 'ikisinde', 'üçünde')[n]} endeksi geçti; sınavı geçemedi." if n else "üç dönemin hiçbirinde endeksi geçemedi.") + " Teknik alım yerini beklemek" +
-            (" sonucu iyileştirdi." if j["t19b"]["sonuc"] == "KATIYOR" else " de güvenilir bir katkı vermedi.") + " BIST'te sınanmadı.")
+            (" sonucu iyileştirdi." if j["t19b"]["sonuc"] == "KATIYOR" else " de güvenilir bir katkı vermedi.") + " " + bist_notu())
+
+
+def bist_kisa() -> str:
+    """Karnenin altındaki tek cümle; ayrıntısı "Puan nasıl hesaplandı?" bölümündedir."""
+    return "Yüksek puan BIST'in geçmişinde fazladan kazandırmadı." if "geçmedi" in bist_notu() else ""
+
+
+@lru_cache(maxsize=1)
+def bist_notu() -> str:
+    """RAPOR_53'ün hükmü; kayıtlı sonuçtan okunur."""
+    p = evren.SONUC / "temel_bist.json"
+    if not p.exists():
+        return "BIST'te sınanmadı."
+    j = json.loads(p.read_text(encoding="utf-8"))
+    n = sum(v > 0 for v in j["t21"]["evrene_gore"])
+    if j["t21"]["sonuc"] != "GEÇMEDİ":
+        return "BIST'in geçmişinde (2018–2026) puanı yüksek olanlar üç dönemde de öndeydi; ama borsadan çıkan şirketler veride yok."
+    return f"BIST'in geçmişinde de sınandı (2018–2026), geçmedi: puanı yüksek hisseler üç dönemin {('hiçbirinde', 'yalnız birinde', 'ikisinde', 'üçünde')[n]} ortalamanın önündeydi. Puan şirketi tanıtır, tek başına alım nedeni değildir."
 
 
 # ---------- temel puan ----------
-IYI_SINIR, ORTA_SINIR = 65, 40                                                     # bizim seçtiğimiz sınırlar; ABD'de sınandı, geçmedi (RAPOR_51)
+IYI_SINIR, ORTA_SINIR = 65, 40                                                     # bizim seçtiğimiz sınırlar; ABD'de ve BIST'te sınandı, geçmedi (RAPOR_51, 53)
 AGIRLIK = {SANAYI: (("Kârlılık", 25), ("Büyüme", 15), ("Borç", 15), ("Nakit", 15), ("F-Skoru", 15), ("Fiyat", 15)), BANKA: (("Kârlılık", 30), ("Büyüme", 15), ("Sermaye", 15), ("Kredi kalitesi", 15), ("Tutumluluk", 10), ("Fiyat", 15)),
            SIGORTA: (("Kârlılık", 35), ("Büyüme", 15), ("Sermaye", 15), ("Hasar", 20), ("Fiyat", 15))}
 

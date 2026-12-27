@@ -45,6 +45,7 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_33_YAPI | Yapı motoru (PLAN.md 37B): haftalık HH-HL + günlük BOS/CHoCH + kırılımı başlatan talep bölgesine ilk dönüş + yeşil üst yarı mum + hacim ≥ 1,2× + yapısal zarar kes (0,5–2,5 ATR) + üstteki teyitli tepe TP1, R/Ö ≥ 2, 10 gün; kontrol haftalık şartsız; eski kısa vade kartıyla kıyas | KARAR VERİLEMEZ: 9 yılda tarihsel likit-50'de 1 işlem (%−1,87 XU100'e göre). Bölgeye dönüşlerin çoğu kırmızı mumla; eski kart doğrulamada %−0,37. Özet'te eski kart kalır, yapı "harita" satırı |
 | RAPOR_34_SEVIYE_TEPKI | İşlem planı seviyelerinin tepki gücü (tür ve güçlü/zayıf), aynı ATR uzaklığında sahte seviyeye karşı; tarihsel likit-50 | GEÇMEDİ: temasların ~yarısı dönüyor, sahte seviyede de aynı (fark +1,5 / −0,4 puan) |
 | RAPOR_52_TEPKI_TRADE | Ana yön aşağıyken kısa yönün yukarı döndüğü ilk gün alıp 10 gün tutma (R1) ve hacimli hali (R2), BIST likit 50 (PLAN.md 61) | GEÇMEDİ: net −0,14 / −1,06 / −2,46, kazanan ~%42. Kartta "tepki var" izleme satırı; başka tepki tanımı denenmez |
+| RAPOR_53_TEMEL_BIST | Temel puan (en yüksek beşte bir), "iyi şirket, ucuz fiyat" başlığı ve ana yön süzgeci; BIST likit 100, 6 ay tutma, bilanço yasal son günden sonra bilinir (PLAN.md 62) | GEÇMEDİ: ortalamaya göre −0,77 / +0,22 / +0,67 ve −0,51 / +0,24 / −0,30; süzgeç katmıyor. Ağırlık oynatma |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.

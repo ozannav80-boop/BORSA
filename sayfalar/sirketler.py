@@ -68,7 +68,7 @@ def sayfa(ac: Callable[[str], None]) -> None:
         _ustalar(d, ac)
     else:
         _sirala(d, ac)
-    st.caption("Listede üstte olmak alım sinyali değildir; bu sıralamaların Borsa İstanbul'da kazandırdığı ölçülmedi. Yatırım tavsiyesi değildir.")
+    st.caption("Listede üstte olmak alım sinyali değildir. Puan sıralaması Borsa İstanbul'da sınandı, geçmedi; öteki sıralamalar ölçülmedi. Yatırım tavsiyesi değildir.")
 
 
 def _teknik() -> dict[str, str]:
@@ -92,7 +92,7 @@ def _suz(d: pd.DataFrame, anahtar: str) -> pd.DataFrame:
 def _sirala(d: pd.DataFrame, ac) -> None:
     ad = st.pills("Neye göre?", list(SIRA), default="En yüksek puan", key="si_sira", required=True) or "En yüksek puan"
     k, buyuk, ne = SIRA[ad]
-    st.caption(ne + (K.sinav_notu() if ad == IYI_UCUZ else ""))
+    st.caption(ne + (K.sinav_notu() if ad == IYI_UCUZ else f" {K.bist_notu()}" if ad == "En yüksek puan" else ""))
     d = _suz(d, "si")
     if ad == IYI_UCUZ:
         d = d[d["baslik"] == K.IYI_UCUZ]

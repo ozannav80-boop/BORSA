@@ -98,4 +98,4 @@ def test_ekrandaki_hukum_kayitli_sonuctan_gelir():
         assert "ölçülmedi" in m
         return
     j = json.loads(B.CIKTI.read_text(encoding="utf-8"))
-    assert ("sınavı geçemedi" in m or "geçemedi" in m) == (j["t18"]["sonuc"] == "GEÇMEDİ") and "BIST'te sınanmadı" in m and ("katkı vermedi" in m) == (j["t19b"]["sonuc"] == "KATMIYOR")
+    assert ("sınavı geçemedi" in m or "geçemedi" in m) == (j["t18"]["sonuc"] == "GEÇMEDİ") and K.bist_notu() in m and ("katkı vermedi" in m) == (j["t19b"]["sonuc"] == "KATMIYOR")

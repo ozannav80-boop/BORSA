@@ -151,7 +151,7 @@ def _karne(a: dict) -> None:
         st.caption("Puan, notların ağırlıklı ortalamasıdır; verisi olmayan parçanın ağırlığı ötekilere dağılır. " + ("F-Skoru (Piotroski) son iki tam yılı dokuz soruda kıyaslar. " if a["o"]["tur"] == SANAYI else "F-Skoru bankada ve sigortada hesaplanmaz. ") + f"Başlıktaki söz fiyatsız nota göredir ({'yok' if a['karne']['puan']['kalite'] is None else round(a['karne']['puan']['kalite'])}): {K.IYI_SINIR} ve üstü iyi, {K.ORTA_SINIR} altı zayıf; ucuz diye şirket iyi sayılmaz. Ağırlıklar ve sınırlar bizim seçimimizdir; {K.sinav_notu()}")
     if a["dikkat"]:
         yaz("<div class='bl-not'><b>Dikkat edilecekler</b><ul class='bl-liste'>" + "".join(f"<li>{e(q)}</li>" for q in a["dikkat"]) + "</ul></div>")
-    st.caption(("Ucuz ya da pahalı sözü yalnız Borsa İstanbul'daki benzer şirketlerle kıyastır; ABD hisseleriyle karşılaştırılmaz." if a["bist"] else "Ucuz ya da pahalı sözü yalnız büyük ABD şirketleriyle kıyastır; Borsa İstanbul'la karşılaştırılmaz.") + " Bu karne şirketi tanıtır, alım zamanını söylemez.")
+    st.caption(("Ucuz ya da pahalı sözü yalnız Borsa İstanbul'daki benzer şirketlerle kıyastır; ABD hisseleriyle karşılaştırılmaz." if a["bist"] else "Ucuz ya da pahalı sözü yalnız büyük ABD şirketleriyle kıyastır; Borsa İstanbul'la karşılaştırılmaz.") + " Bu karne şirketi tanıtır, alım zamanını söylemez." + (f" {K.bist_kisa()}" if a["bist"] else ""))
     if a["bist"]:
         _son_olay(a)
     st.markdown("##### Usta yatırımcılar bu şirkete ne derdi?")

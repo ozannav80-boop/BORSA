@@ -1804,13 +1804,15 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Önyargı (önceden yazılıyor):** borsadan çıkan şirketler yok; şirket türü ve iş kolu bugünküdür; sonradan düzeltilen tablo düzeltilmiş hâliyledir. Yani GEÇMEDİ güvenilir, GEÇTİ yalnız adaylıktır.
     - **Sonra:** geçerse temel puanın yanında "BIST'in geçmişinde tuttu, önyargısı var" yazar. Geçmezse "BIST'te sınandı, geçmedi: şirketi tanımak içindir" yazar. İki durumda da Teknik karar, plan, puan ağırlıkları ve defter DEĞİŞMEZ; ağırlık, süre ve evren
       sonuçtan sonra oynatılmaz.
+    - **Sonuç (27.12.2026): T21 GEÇMEDİ, T22 GEÇMEDİ, T23 KATMIYOR** (RAPOR_53). T21 ortalamaya göre aylık −0,77 / +0,22 / +0,67 puan, BIST 100'e göre +0,55 / −0,60 / −0,50; T22 −0,51 / +0,24 / −0,30; T23 −0,13 / +0,23 / +0,08.
+      Ekranda "BIST'te sınandı, geçmedi" yazar; puan ve karar değişmedi.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
   yalnızca canlı defterle değerlendirilebilir.
-- Temel analiz filtresi: ABD'de SEC bildirim tarihleriyle ölçüldü, geçmedi (madde 60, RAPOR_51). BIST'te bilançoların açıklandığı günler toplanmadan ölçülemez.
+- ~~Temel analiz filtresi~~ → ABD'de (madde 60, RAPOR_51) ve BIST'te (madde 62, RAPOR_53) ölçüldü, ikisinde de geçmedi.
 - ~~Haftalık yapıya göre stop~~ → ölçüldü, iyileştirmedi (madde 5).
 
 ## Claude Code'a verilecek komut örnekleri

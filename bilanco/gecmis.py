@@ -9,12 +9,19 @@ import pandas as pd
 from bilanco import enflasyon as E, olcu
 from bilanco.tablo import SANAYI, deger, son12
 
-GECIKME = {12: 75, 3: 50, 6: 60, 9: 50}                                           # yasal süreye pay eklenmiş gün sayısı: bilanço bu kadar sonra bilinir sayılır
+GECIKME = {12: 80, 3: 60, 6: 65, 9: 60}                                           # yasal süreye (konsolide 70 / 40 / 50 gün, II-14.1) pay eklenmiş gün sayısı: bilanço bu kadar sonra bilinir sayılır
+# Süresi uzatılan dönemler: enflasyon muhasebesinin ilk uygulandığı üç dönemde SPK 10 ve 6 hafta ek süre verdi (81/1820); 2020 salgın uzatması kaynaktan doğrulanamadı, ihtiyaten eklendi
+GECIKME_OZEL = {(2019, 12): 110, (2020, 3): 90, (2023, 12): 145, (2024, 3): 95, (2024, 6): 97}
 
 
 def ay_sonu(d: tuple[int, int]) -> date:
     y, a = d
     return date(y + a // 12, a % 12 + 1, 1) - timedelta(days=1)
+
+
+def bilinir(d: tuple[int, int]) -> date:
+    """Dönemin bilançosunun kesin açıklanmış sayıldığı gün; daha önce hiçbir geçmiş hesabında kullanılmaz."""
+    return ay_sonu(d) + timedelta(days=GECIKME_OZEL.get(d, GECIKME[d[1]]))
 
 
 def aylik(gunluk: pd.Series) -> pd.Series:
@@ -26,7 +33,7 @@ def aylik(gunluk: pd.Series) -> pd.Series:
 def carpan_gecmisi(t: dict, fiyat: pd.Series, sermaye: float) -> pd.DataFrame:
     """Ay sonlarında F/K, PD/DD, FD/FAVÖK. fiyat: bölünmeye göre düzeltilmiş, temettüsü düşülmemiş günlük kapanış; sermaye: bugünkü pay sayısı."""
     a = aylik(fiyat)
-    bilinen = sorted((ay_sonu(d) + timedelta(days=GECIKME[d[1]]), d) for d in t["donem"] if d[1] in GECIKME)
+    bilinen = sorted((bilinir(d), d) for d in t["donem"] if d[1] in GECIKME)
     kay, onb = [], {}
 
     def ver(d):
