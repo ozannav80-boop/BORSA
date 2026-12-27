@@ -1782,6 +1782,7 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Ekranda, geçse de geçmese de:** kullanıcı istediği için kartta "Tepki yükselişi" satırı çıkar: nerede takılabileceği ve hangi fiyatın altında biteceği, yanında bu ölçümün sayıları. Geçmezse "geçmişte
       kazandırmadı, yalnız izle" diye yazar. Karar etiketi (BEKLE / UZAK DUR), plan, stop, adet ve defter hiçbir durumda DEĞİŞMEZ; AL denmez. Yalnız BIST'te çıkar: ABD, kripto ve altında ölçülmedi.
     - Eşik, süre ya da tanım sonuca bakılarak değiştirilmez; başka tepki tanımı bu veride yeniden denenmez.
+    - **Sonuç T20 (27.12.2026): R1 GEÇMEDİ, R2 GEÇMEDİ** (RAPOR_52). R1 ortalama −0,14 / −1,06 / −2,46, endekse göre −1,35 / −0,47 / −0,36, kazanan %45 / %41 / %41. Kartta yalnız izleme satırı; karar değişmedi.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):

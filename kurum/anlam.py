@@ -120,6 +120,36 @@ def _erken(a: dict) -> bool:
     return bool(pazar.etkin()["olculdu"] and a["okuma"]["ana"] > 0 and a["okuma"]["kisa"] < 0 and a["karar"]["karar"] != "UZAK DUR" and olasilik.erken_sinavi().get("gecti"))
 
 
+def _tepki(a: dict) -> dict | None:
+    """Ana yönü aşağı hissede kısa yönün hali (PLAN.md 61). None: ana yön aşağı değil ya da ölçülmemiş pazar. var: fiyat 20 günlük, Kaufman ve 50 günlük ortalamanın üstünde; esik: bunların en yükseği, yani
+    işaretin geldiği ve kalktığı fiyat; gun: kaç gündür. Karar ve plan üretmez."""
+    from kurum.teknik import yon
+    if not pazar.etkin()["olculdu"] or a["okuma"]["ana"] >= 0:
+        return None
+    x, son = a["x"], a["x"].iloc[-1]
+    v = [float(son[k]) for k in ("S20", "K21", "S50") if son[k] == son[k]]
+    if not v:
+        return None
+    var, gun = a["okuma"]["kisa"] > 0, 0
+    while var and gun < 60 and gun < len(x) - 1 and yon(x, len(x) - 1 - gun)[1] > 0:
+        gun += 1
+    return dict(var=var, gun=gun, esik=max(v))
+
+
+UC = .25                  # alış–satış aralığının alt ve üst dörtte biri: fiyat "alış tarafında" / "satış tarafında"
+
+
+def _aralik(a: dict, d1: dict | None, r1: dict | None) -> dict | None:
+    """Kısa trade aralığı: ilk destek (alış tarafı) ile ilk direnç (satış tarafı), ikisi de yakınsa. CCOLA 27.12.2026: destek 74,50–75,80, direnç 76,40–77,40. yer: fiyat aralığın neresinde.
+    kar: desteğin dibinden alıp direncin tepesinde satınca, yani en iyi hâlde masraf sonrası getiri. sonra: destek bozulunca sıradaki destek."""
+    fy, at = a["fiyat"], a["okuma"]["atr"]
+    if not pazar.etkin()["olculdu"] or not d1 or not r1 or fy - d1["ust"] > YAKIN * at or r1["alt"] - fy > YAKIN * at:
+        return None
+    k = (fy - d1["alt"]) / (r1["ust"] - d1["alt"])
+    ds = a["seviyeler"]["destek"]
+    return dict(alis=d1, satis=r1, yer="alis" if k <= UC else "satis" if k >= 1 - UC else "orta", kar=float(pazar.net_getiri(d1["alt"], r1["ust"])), sonra=ds[1]["ust"] if len(ds) > 1 else None)
+
+
 def _roller(a: dict, pl: list[dict], asagi: dict | None) -> list[tuple[float, str, str]]:
     """[(fiyat, rol, ne demek)], yukarıdan aşağı. Aynı fiyat birden çok rol taşıyabilir."""
     out: list[tuple[float, str, str]] = []
@@ -183,7 +213,7 @@ def kur(a: dict) -> dict:
     gun = _gun(a)
     c = a["x"]["Close"]
     ara = a["anlik"] and a["anlik"]["ara"]
-    return dict(erken=_erken(a), kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= dib), dar_cikis=_dar_cikis(a), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
+    return dict(erken=_erken(a), tepki=_tepki(a), aralik=_aralik(a, d1, r1), kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= dib), dar_cikis=_dar_cikis(a), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
                 ilk_direnc=r1, ikinci_direnc=r2, ilk_destek=d1, yakin_destek=d1 if d1 and fy - d1["ust"] <= YAKIN * at else None,
                 uzama="cok" if a["okuma"]["uzama"] > UZAMA[1] else "biraz" if a["okuma"]["uzama"] > UZAMA[0] else "yok",
                 yer="arada" if ur and ud else "direnc" if ur else "destek" if ud else "bos", asagi=asagi, gorus=a["gecersizlik"], durus=_durus(a, pl), roller=_roller(a, pl, asagi),

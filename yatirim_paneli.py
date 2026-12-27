@@ -6676,6 +6676,15 @@ def kurum_nesne(sembol, vturu, hist=None):
     return kurum_teknik(sembol, vturu, hist, ciz=None)
 
 
+def portfoydeki(sembol):
+    """Portföy kaydındaki (adet, ortalama maliyet); yoksa None. "Elinde varsa" kutularını doldurur, bir şey yazmaz."""
+    p = a3_portfoy_oku()
+    if p is None or p.empty:
+        return None
+    p = p[(p["sembol"].astype(str).str.upper().map(bist_sembolu) == sembol) & p["adet"].gt(0) & p["maliyet"].gt(0)]
+    return (float(p["adet"].sum()), float((p["adet"] * p["maliyet"]).sum() / p["adet"].sum())) if len(p) else None
+
+
 def kurum_teknik(sembol, vturu, hist=None, ciz=True):
     """KURUM motorunun teknik ekranı (kurum/). Eski motorlardan bağımsızdır, onları değiştirmez. hist: gram altın gibi hesaplanan seriler için."""
     if not kurum_kapsar(sembol, vturu):
@@ -6720,7 +6729,7 @@ def kurum_teknik(sembol, vturu, hist=None, ciz=True):
         return (ekran.pdf_metni if ciz is False else ekran.nesne)(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {}, sk, **kip)
     from bilanco.ekran import _fiyatlar as _uzun_gecmis
     ekran.teknik_ekrani(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {},
-                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, **kip, gecmis=None if sembol in SENTETIK else lambda: ha.guvenli(lambda: _uzun_gecmis(sembol)[0]), ilk5=ha.guvenli(lambda: _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())) if bist_hisse(sembol, vturu) else None, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
+                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, **kip, elde=lambda: portfoydeki(sembol), gecmis=None if sembol in SENTETIK else lambda: ha.guvenli(lambda: _uzun_gecmis(sembol)[0]), ilk5=ha.guvenli(lambda: _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())) if bist_hisse(sembol, vturu) else None, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
 
 
 def kurum_temel(sembol, vturu, fiyat):

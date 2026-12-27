@@ -463,7 +463,7 @@ def ayrinti(a: dict) -> list[dict]:
     ters = f"Buradaki büyük resim aylık ve haftalık ortalamalardan okunur ve {YON[z['ust']]}; karardaki ana yön 50 ve 200 günlük ortalamadan gelir ve {YON[ana]}. Yeni alımda ana yön esastır." if z["ust"] * ana < 0 else ""
     ekle("Zaman dilimleri arasındaki uyum", [z["cumle"], ters, z["ayrim"] or ""], " · ".join(f"{DILIM_AD[k]} {YON[v['yon']]}" for k, v in dl.items() if v))
     kr, ck, asg = sn["kirilim"], sn["cekilme"], sn["asagi"]
-    ekle("Olumlu senaryo (kırılım)", _uzak_notu(a, "Bu bir alım planı değil, izleme yeridir") + _plan_metni(kr, a) if kr else "Üstte kayıtlı direnç yok; kırılım planı kurulamaz, geri çekilme beklenir.")
+    ekle("Olumlu senaryo (kırılım)", _uzak_notu(a, "Bu bir alım planı değil, izleme yeridir") + _plan_metni(kr, a) if kr else ("Üstte kayıtlı direnç yok; kırılım" if not a["seviyeler"]["direnc"] else "Üstteki dirence göre kırılım") + " planı kurulamaz, geri çekilme beklenir.")
     if asg:
         ekle("Olumsuz senaryo", [f"İlk izlenecek ara destek {bolge(asg['ara'])}; altında kapanış, asıl desteğe kadar yol açar." if asg["ara"] else "",
                                  f"{f(asg['bolge']['alt'])} altına sarkma {'ikinci' if asg['ara'] else 'ilk'} uyarıdır; {f(asg['kayip'])} altında günlük kapanış {bolge(asg['bolge'])} desteğinin kaybedildiği anlamına gelir."

@@ -100,6 +100,20 @@ def erken_sinavi() -> dict:
 
 
 @lru_cache(maxsize=1)
+def destekten_alim_sinavi() -> dict:
+    """Desteğe değip yükselerek kapanan günün ertesinde alıp hedefte ya da stopta çıkmak (olcum/tepki_testi.py). Dosya yoksa boş."""
+    f = DOSYA.with_name("tepki_testi.json")
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+@lru_cache(maxsize=1)
+def tepki_sinavi() -> dict:
+    """Düşen hissede tepkinin ilk gününde alıp 10 gün tutmak (olcum/tepki_trade_testi.py, PLAN.md 61). Dosya yoksa boş."""
+    f = DOSYA.with_name("tepki_trade.json")
+    return json.loads(f.read_text(encoding="utf-8")).get("R1", {}) if f.exists() else {}
+
+
+@lru_cache(maxsize=1)
 def kripto_sinavi() -> dict:
     """Okumaların kriptodaki sınavı (olcum/kurum_kripto_testi.py, PLAN.md 58). Dosya yoksa boş."""
     f = DOSYA.with_name("kurum_kripto.json")

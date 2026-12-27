@@ -158,6 +158,16 @@ def _erken_satiri() -> list[dict]:
              + " puan; ana yönün 60 günde gerçekten döndüğü uyarılar " + " / ".join(y(r["tarif"][d]["dondu"]) for d in ("gelistirme", "dogrulama", "son_sinav"))}]
 
 
+def _tepki_satiri() -> list[dict]:
+    """Düşen hissede tepki alımının sınavı (RAPOR_52)."""
+    r = olasilik.tepki_sinavi()
+    if not r:
+        return []
+    d3 = [r["donem"][d] for d in ("gelistirme", "dogrulama", "son_sinav")]
+    return [{"Soru": "Düşen hissede tepki yükselişini alıp 10 gün tutmak kazandırır mı?", "Sonuç": "tuttu" if r["gecti"] else "tutmadı",
+             "Açıklama": "masraf sonrası ortalama " + " / ".join(y(q["net"], 1, True) for q in d3) + "; kazanan payı " + " / ".join(y(q["kazanan"]) for q in d3)}]
+
+
 def _kripto_sinavi() -> None:
     r = olasilik.kripto_sinavi()
     if not r:
@@ -184,7 +194,7 @@ def _guven() -> None:
         {"Soru": "Seviyede dönme / kırma yüzdesi doğru mu?", "Sonuç": g(t5["sonuc_gecti"]), "Açıklama": f"son dönemde ortalama sapma {s(100 * t5['donemler']['son_sinav']['son_sapma'])} puan"},
         {"Soru": "Güçlü seviye zayıftan belirgin daha çok tutuyor mu?", "Sonuç": g(t5["guclu_daha_cok_doner"]), "Açıklama": "fark " + " / ".join(s(100 * q) for q in t5["guclu_farki"]) + " puan; güç, tutma ihtimalini belirgin artırmadı"},
         *([{"Soru": "Seviyeler aynı uzaklıktaki rastgele çizgiden iyi mi?", "Sonuç": g(r["t8c"]["gecti"]), "Açıklama": "dönme payı " + " / ".join(f"{y(q['gercek'], 1)} (rastgele {y(q['sahte'], 1)})" for q in r["t8c"]["donemler"].values())}] if "t8c" in r else []),
-        *_erken_satiri(),
+        *_erken_satiri(), *_tepki_satiri(),
         *_deneme_satirlari(),
         {"Soru": "20 günlük olağan hareket alanı doğru mu?", "Sonuç": g(r["t6"]["gecti20"]), "Açıklama": f"fiyat {y(r['t6']['pay']['son_sinav']['z20'])} oranında alanın içinde kaldı (beklenen %68)"},
         {"Soru": "Bilanço ve ucuzluk puanı seçime katkı veriyor mu?", "Sonuç": g(r["t2"]["gecti"]), "Açıklama": "yalnız göreli güçten iyi değildi; kararda kullanılmıyor"},
@@ -238,17 +248,18 @@ def pdf_metni(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren
     pazar.ayarla(a)
     if not a["gecerli"]:
         return dict(kisa=[f"Analiz yapılamadı: {a['karar']['neden']}"], ayrinti=[])
-    ks = [f"Karar: {a['karar']['etiket']}, {a['karar']['neden']}. {an_dili.ne_zaman(a)}, {f(a['fiyat'])}.", yorum.kisa(a), kutu.erken(a), *kutu.satirlar(a), ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE]
+    ks = [f"Karar: {a['karar']['etiket']}, {a['karar']['neden']}. {an_dili.ne_zaman(a)}, {f(a['fiyat'])}.", yorum.kisa(a), kutu.erken(a), kutu.trade(a), kutu.al_sat_aralik(a), *kutu.satirlar(a), ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE]
     x = a["x"]
     return dict(seri=x, planlar=a["anlam"]["planlar"], destek=[(b["ust"],) for b in a["seviyeler"]["destek"]], direnc=[(b["alt"],) for b in a["seviyeler"]["direnc"]],
                 kisa=[m.replace("**", "") for m in ks if m], ayrinti=[(q["baslik"], q["metin"]) for q in yorum.ayrinti(a)])
 
 
-def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None, canli=None, seans: bool = False, sektor: tuple | None = None, ilk5: dict | None = None, oku_canli: bool = False, an_: pd.Timestamp | None = None, hesap: dict | None = None, gecmis=None) -> None:
+def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None, canli=None, seans: bool = False, sektor: tuple | None = None, ilk5: dict | None = None, oku_canli: bool = False, an_: pd.Timestamp | None = None, hesap: dict | None = None, gecmis=None, elde=None) -> None:
     """Teknik görünüm. ham: temettü düzeltmesiz günlük fiyat. esitle: (işlev, girdiler), para kutusu değişince çağrılır.
     canli: anlık fiyatı veren işlev; seans açıksa durum satırı dakikada bir kendisi yenilenir.
     oku_canli: gün bitmediyse bütün okuma şu anki fiyatla kurulur (son kapanışın kararı "kesin karar" olarak yanında durur); an_: o fiyatın saati.
-    hesap: kullanıcının açık işlemleri ve kayıp freni (kisisel). gecmis: uzun kapanış geçmişini veren işlev (grafikteki 5 yıllık getiri)."""
+    hesap: kullanıcının açık işlemleri ve kayıp freni (kisisel). gecmis: uzun kapanış geçmişini veren işlev (grafikteki 5 yıllık getiri).
+    elde: portföydeki (adet, ortalama maliyet) ya da None veren işlev; "Elinde varsa" kutularını doldurur."""
     an = f"kurum_sermaye_{sembol}"
     fm = pozisyon.fren_metni(hesap and hesap["fren"])
     if fm:
@@ -273,6 +284,13 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
             st.markdown(kutu.erken(a))
         if k["not"]:
             st.caption(k["not"])
+        if a["gecerli"] and kutu.trade(a):
+            st.markdown(kutu.trade(a).replace("$", "\\$"))
+        if a["gecerli"] and kutu.al_sat_aralik(a):
+            m_, _, gecmis_ = kutu.al_sat_aralik(a).replace("$", "\\$").partition(" Geçmişte ")
+            st.markdown(m_)
+            if gecmis_:                                                          # geçmiş sonuç küçük yazıyla ama hep yanında
+                st.caption("Geçmişte " + gecmis_)
         if a["gecerli"]:
             st.caption(an_dili.ne_zaman(a) + (" (bugünkü açık mum okunmadı)" if a["veri"]["acik_mum"] else "") + f" · {f(a['fiyat'])} {pz['para']} · {TAVSIYE}")
     if a["veri"]["notlar"] + a["hatalar"]:
@@ -326,11 +344,36 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
             if hesap is not None:
                 st.caption(hesap["uyari"] or pozisyon.ozet(a))
         st.caption(("Şart günlük kapanışla tamamlanır, stop fiyat değince çalışır. Alındıysa en çok 20 işlem günü tutulur. " if pl else "") + ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; izlemek içindir. ") + TAVSIYE)
+    if not pz.get("alinmaz"):
+        _elinde(a, sembol, elde)
     st.markdown("##### Destek ve direnç")
     st.dataframe(_seviye_tablosu(a)[["Tür", "Bölge", "Uzaklık", "Güç", "Denedi / döndü / geçti"]], hide_index=True, alt="Destek ve direnç bölgeleri ve güçleri")
     _fazlasi(a, sembol, kt, dun_, ilk5, hisse=pz["kod"] in ("bist", "abd"))
     if a.get("cumle_hatasi"):
         st.warning(f"{len(a['cumle_hatasi'])} cümle ham fiyatla uyuşmadığı için gösterilmedi: " + "; ".join(dict.fromkeys(q["kural"] for q in a["cumle_hatasi"])) + ".", icon=":material/report:")
+
+
+def _elinde(a: dict, sembol: str, elde) -> None:
+    """"Elinde varsa": çıkış, kâr ve ekleme yerleri; maliyet yazılırsa kendi kârı ve zararı. Yazılan sayılar yalnız bu oturumda durur, dosyaya yazılmaz."""
+    pz = pazar.PAZAR[a["pazar"]]
+    with st.container(border=True, key="kt_elinde"):
+        st.markdown("##### Elinde varsa")
+        st.markdown("\n".join(f"- {m}" for m in kutu.elinde(a)).replace("$", "\\$"))
+        sakli = st.session_state.setdefault("_elde", {})
+        if sembol not in sakli:
+            try:
+                sakli[sembol] = (elde() if elde else None) or (None, None)
+            except Exception:                                                    # portföy okunamazsa bölüm boş kutularla sürer
+                sakli[sembol] = (None, None)
+        ad, ml = sakli[sembol]
+        c1, c2 = st.columns(2)
+        ml = c1.number_input(f"Kaça aldın? ({pz['para']})", min_value=0.0, value=ml, format="%.2f" if a["fiyat"] >= 1 else "%.6f", placeholder="isteğe bağlı", key=f"elde_m_{sembol}")
+        ad = c2.number_input("Kaç adet?", min_value=0.0, value=ad, format="%g", placeholder="isteğe bağlı", key=f"elde_a_{sembol}")
+        sakli[sembol] = (ad, ml)
+        h = kutu.elde_hesabi(a, ml, ad)
+        if h:
+            st.markdown("\n".join(f"- {m}" for m in h).replace("$", "\\$"))
+        st.caption(("Hesap masraf hariçtir; yazdığın sayılar kaydedilmez. " if h else "Aldığın fiyatı yazarsan kârını ve bu yerlerde ne olacağını hesaplar; yazdığın kaydedilmez. ") + TAVSIYE)
 
 
 SENARYO_BAS = {"Yükselirse": ":green[:material/trending_up: Yükselirse]", "Düşerse": ":red[:material/trending_down: Düşerse]", "Arada kalırsa": ":gray[:material/trending_flat: Arada kalırsa]"}
