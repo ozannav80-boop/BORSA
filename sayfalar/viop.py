@@ -19,6 +19,7 @@ NEDIR = """
 - **Neden cazip görünür?** 40.000 TL'lik hisseyi yaklaşık 6.000 TL ile taşırsın. Hisse %5 çıkarsa 2.000 TL kazanırsın; bu, yatırdığın paranın %33'üdür.
 - **Neden tehlikeli?** Hisse %5 düşerse aynı 2.000 TL gider. Hissede bekleyebilirsin; VİOP'ta teminat eriyince ek para istenir, yatırmazsan pozisyon zararla kapatılır.
 - **Süresi vardır.** Her sözleşme ayın son iş günü biter. Vadeli fiyat genelde hisseden pahalıdır ve bu fark gün geçtikçe erir: hisse yerinde sayarsa bile para kaybedersin.
+- **Altın, gümüş, dolar ve BIST 30** sözleşmeleri de vardır. En küçüğü gram altındır: 1 sözleşme 1 gram.
 - **Düşüşten kazanmak** da VİOP'ta mümkündür (kısa pozisyon). Denediğimiz düşüş kuralı geçmiş sınavda tutmadığı için uygulama kısa pozisyon yazmaz.
 """
 
@@ -87,7 +88,48 @@ def cevap(s: list[dict]) -> None:
     st.warning("\n".join(f"- {', '.join(v)}: {k}." for k, v in say.items()) if s else "VİOP sözleşmesi olan hiçbir hissede yakın bir alım planı yok. Beklemek de bir karardır.", title="Şu an VİOP'ta fırsat yok", icon=":material/block:")
 
 
-def liste(oku: Callable[[], dict | None], ac: Callable[[str], None], para: Callable[[], float], tara: Callable[[], None] = lambda: None, kapanis=None, sinir=None) -> None:
+def _diger(b: dict, analiz: Callable[[str], dict | None], onekler, tem: float) -> list[dict]:
+    out, usd = [], None
+    for k in onekler:
+        c = V.sec(b.get("diger", {}).get(k) or [], bugun())
+        if not c:
+            continue
+        ad, sembol, _, _, pb = viop_bulten.DIGER[k]
+        if pb == "dolar" and usd is None:
+            q = analiz("USDTRY=X")
+            usd = q["fiyat"] if q and q["gecerli"] else 0.0
+        h = V.diger(k, c, analiz(sembol), usd, bugun(), tem)
+        if h:
+            out.append(h)
+    return out
+
+
+def diger_kart(sembol: str, analiz: Callable[[str], dict | None]) -> bool:
+    """Altın, gümüş, dolar ve BIST 30 sayfasındaki VİOP aracı. Sözleşmesi olmayan varlıkta False."""
+    onek = next((k for k, v in viop_bulten.DIGER.items() if v[1] == sembol), None)
+    b = bulten() if onek else None
+    if not onek:
+        return False
+    if not b:
+        st.info("Borsa İstanbul'un VİOP bülteni şu an okunamadı. Biraz sonra yeniden dene.")
+        return True
+    tem = st.number_input("Teminat oranı (%)", 3.0, 100.0, 100 * V.TEMINAT, step=1.0, key="viopd_tem", help="Aracı kurumunun istediği oran; %15 varsayımdır.") / 100
+    l = _diger(b, analiz, [onek], tem)
+    if not l:
+        st.info("Bu sözleşmenin fiyatı şu an hesaplanamadı. Biraz sonra yeniden dene.")
+        return True
+    h = l[0]
+    {"yok": st.warning}.get(h["kod"], st.info)("\n".join(f"- {m}" for m in V.diger_soz(h)), title=h["baslik"], icon=":material/balance:")
+    st.caption(f"Sözleşme {h['sozlesme']['kod']}, son günü {h['sozlesme']['vade']:%d.%m.%Y}. Vadeli fiyat: Borsa İstanbul, {b['tarih']:%d.%m.%Y} gün sonu. {DIGER_NOT}")
+    nedir()
+    return True
+
+
+DIGER_NOT = "Teknik'in kuralları altın, gümüş, dolar ve endekste sınanmadı; yalnız gözlemdir. Yatırım tavsiyesi değildir."
+
+
+def liste(oku: Callable[[], dict | None], ac: Callable[[str], None], para: Callable[[], float], tara: Callable[[], None] = lambda: None, kapanis=None, sinir=None, analiz: Callable[[str], dict | None] | None = None,
+          hazirla: Callable[[list[str]], None] = lambda l: None) -> None:
     """Araçlarım > VİOP: "şu an VİOP'ta fırsat var mı?" oku: BIST 50 listesi (akşamın ya da düğmeyle o anki). para: adetlerin dayandığı para. tara: güncelleme düğmesi."""
     from kurum import liste as _kl
     st.markdown("#### VİOP'ta fırsat var mı?")
@@ -105,10 +147,24 @@ def liste(oku: Callable[[], dict | None], ac: Callable[[str], None], para: Calla
         yer.warning("Günlükteki kapanan zararlar kutuya yazdığın paradan büyük. Kutuya zararlardan önceki paranı yaz.")
         return
     s = V.satirlar(l, b, bugun(), S, tem, kapanis=kapanis, sinir=sinir)
-    with yer:
+    cvp = yer.empty()
+    disarida = sorted(set(b["pay"]) - {z["sembol"].removesuffix(".IS") for z in l["kararlar"]})
+    if analiz:                                                                   # BIST 50'nin cevabı hemen görünür; kalan hisseler ve altın okununca yerinde tazelenir
+        with cvp.container():
+            cevap(s)
+            st.caption(":material/hourglass_top: BIST 50 dışındaki hisseler ve altın okunuyor...")
+        hazirla([f"{k}.IS" for k in disarida] + [v[1] for k, v in viop_bulten.DIGER.items() if k in b.get("diger", {})])
+    if analiz and disarida:                                                      # BIST 50 dışında kalıp VİOP'ta olanlar (TKFEN 27.12.2026: yakın planı vardı, listede görünmüyordu)
+        ek = [q for q in (analiz(f"{k}.IS") for k in disarida) if q and q["gecerli"]]
+        for q in ek:
+            z = dict(tarih=f"{q['tarih']:%Y-%m-%d}", kararlar=[_kl.satir(q)]) | (dict(canli="gün içi") if q.get("canli") else {})
+            s += V.satirlar(z, b, bugun(), S, tem, kapanis=kapanis, sinir=sinir)
+        disarida = sorted(set(disarida) - {q["sembol"].removesuffix(".IS") for q in ek})
+        s = V.sirala(s)
+        pazar.ayarla("bist")
+    with cvp.container():
         cevap(s)
-        disarida = sorted(set(b["pay"]) - {z["sembol"].removesuffix(".IS") for z in l["kararlar"]})
-        st.caption(f"Hisseler: {_kl.zaman(l)}. Vadeli fiyat: Borsa İstanbul, {b['tarih']:%d.%m.%Y} gün sonu." + (f" Taranmayanlar (BIST 50 dışı): {', '.join(disarida)}; bunlara hisse sayfasından bak." if disarida else ""))
+        st.caption(f"Hisseler: {_kl.zaman(l)}. Vadeli fiyat: Borsa İstanbul, {b['tarih']:%d.%m.%Y} gün sonu." + (f" Taranmayanlar (verisi gelmedi): {', '.join(disarida)}; bunlara hisse sayfasından bak." if disarida else ""))
     if s:
         st.markdown("**Yakın planı olan hisseler**")
         st.dataframe(pd.DataFrame([{"Hisse": q["kod"], "Fırsat": {"var": "VAR (gözlem)", "kapanis": "Kapanışı bekle", "bekle": "Şart bekleniyor", "yok": "Yok"}[q["firsat"][0]], "Neden": q["firsat"][2], "Giriş": f(q["h"]["giris"]),
@@ -120,5 +176,12 @@ def liste(oku: Callable[[], dict | None], ac: Callable[[str], None], para: Calla
             for q in s:
                 if st.button(q["kod"], key=f"viopl_{q['kod']}", icon=":material/open_in_new:"):
                     ac(q["kod"])
+    if analiz and b.get("diger"):
+        st.markdown("**Altın, gümüş, dolar ve BIST 30 sözleşmeleri**")
+        dl = _diger(b, analiz, viop_bulten.DIGER, tem)
+        pazar.ayarla("bist")
+        if dl:
+            st.dataframe(pd.DataFrame(V.diger_tablo(dl)), hide_index=True, width="stretch", alt="Altın, gümüş, dolar ve BIST 30 vadeli sözleşmeleri")
+        st.caption(("Ayrıntı için altın, gümüş ya da dolar sayfasında Araçlar > VİOP'a bak. " if dl else "Fiyatlar şu an hesaplanamadı. ") + DIGER_NOT)
     nedir()
     st.caption(V.KANITSIZ)

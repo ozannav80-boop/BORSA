@@ -79,9 +79,11 @@ def trade(a: dict) -> str:
         return ""
     pl, t = _yazilan(a["anlam"]["planlar"]), a["anlam"]["tepki"]
     if pl:
-        p = pl[0]
+        p = next((q for q in pl if q["yakin"] or q.get("calisti") or q.get("son_calisti")), pl[0])
         if p.get("calisti") or p.get("son_calisti"):
             return f"**Trade planı:** {p['ad'].lower()} şartı geldi. Alım kuralı geçmişte kazandırmadığı için yalnız izlenir; fiyatlar aşağıda, Plan bölümünde."
+        if not p["yakin"]:                                                       # ENERY 27.12.2026: plan %11 aşağıdaydı, kart "trade planı var" diyordu
+            return f"**Trade planı uzak:** {p['ad'].lower()} yeri {f(p['tetik'])}, bugünkü fiyattan {y(abs(p['uzaklik']), 1)} {'yukarıda' if p['uzaklik'] > 0 else 'aşağıda'}. Fiyat oraya gelmeden yapılacak bir şey yok."
         return f"**Trade planı var, şartı bekleniyor:** {p['ad'].lower()}, {f(p['tetik'])} ({y(p['uzaklik'], 1, True)}). Stop ve satış yerleri aşağıda, Plan bölümünde."
     if not t:
         return ""
@@ -108,8 +110,15 @@ def al_sat_aralik(a: dict) -> str:
     q = a["anlam"]["aralik"] if a["gecerli"] else None
     if not q or any(p["kod"] != "yukari" and q["alis"]["alt"] - 1e-9 <= p["tetik"] <= q["alis"]["ust"] + 1e-9 for p in _yazilan(a["anlam"]["planlar"])):
         return ""
+    if q["dar"]:
+        if any(p["yakin"] for p in a["anlam"]["planlar"]):                        # yakın plan zaten yazıyor; değmeyen aralık kalabalık yapar
+            return ""
+        return (f"**Kısa trade aralığı dar:** alış tarafı **{bolge(q['alis'])}**, satış tarafı **{bolge(q['satis'])}**. En dipten alıp en tepede satılsa bile "
+                + ("masrafı çıkarmıyor" if q["kar"] <= 0 else f"masraf sonrası yalnız {y(q['kar'], 1, True)}") + ": bu aralık trade'e değmez.")
     m = (f"**Kısa trade aralığı:** alış tarafı **{bolge(q['alis'])}**, satış tarafı **{bolge(q['satis'])}**. En dipten alıp en tepede satılsa masraf sonrası {y(q['kar'], 1, True)}. {YER_SOZ[q['yer']]}. "
          f"{f(q['alis']['alt'])} altında kapanırsa aralık bozulur" + (f", sıradaki destek {f(q['sonra'])}." if q["sonra"] is not None else ", altında kayıtlı destek yok."))
+    if not pazar.etkin()["olculdu"]:
+        return m + " Bu pazarda sınanmadı: gözlemdir, alım emri değildir."
     r = olasilik.destekten_alim_sinavi().get("ayrinti", {}).get("tepki_hepsi", {}).get("donemler")
     if r:
         k, n = sorted(round(10 * v["isabet"]) for v in r.values()), [v["ort_R"] for v in r.values()]

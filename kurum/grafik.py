@@ -38,7 +38,7 @@ def veri(a: dict, plan: str | None = None, gecmis: pd.Series | None = None) -> d
     uzun = a["x"]["Close"] if not ac else pd.concat([a["x"]["Close"], x["Close"].iloc[-1:]])      # getiri bütün geçmişten; grafikte yalnız son MUM gün çizilir
     gt = [dict(ad=q["ad"], g=round(100 * q["getiri"], 2), t=f"{q['tarih']:%Y-%m-%d}", f=q["fiyat"], i=yer.get(q["tarih"])) for q in getiri.vadeler(getiri.uzat(uzun, gecmis))]
     g = lambda t: yer.get(pd.Timestamp(t), max(0, int(x.index.searchsorted(pd.Timestamp(t))) - (0 if pd.Timestamp(t) <= x.index[-1] else 1)))
-    ol = [dict(i0=g(e["pivot_tarih"]), i1=g(e["tarih"]), f=e["seviye"], y=e["yon"], ad=KISA[e["tur"]], bozuk=bool(e["basarisiz"])) for e in a["yapi"]["gunluk"]["olaylar"]
+    ol = [dict(i0=g(e["pivot_tarih"]), i1=g(e["tarih"]), f=e["seviye"], y=e["yon"], ad=KISA[e["tur"]], bozuk=_bozuk(a, e)) for e in a["yapi"]["gunluk"]["olaylar"]
           if e["tarih"] >= x.index[0] and e["pivot_tarih"] >= x.index[0]]
     dz = [dict(i=g(z["tarih"]), f=z["fiyat"], y=z["yon"], ad=z["sinif"]) for z in a["yapi"]["gunluk"]["dizi"] if z["tarih"] >= x.index[0]]
     cz = []
@@ -67,6 +67,12 @@ def veri(a: dict, plan: str | None = None, gecmis: pd.Series | None = None) -> d
                 vwap=vw and _l(vw["seri"].reindex(x.index).astype(float)), vwapu=vw and _l(vw["ust"].reindex(x.index).astype(float)), vwapa=vw and _l(vw["alt"].reindex(x.index).astype(float)), fvg=[dict(alt=z["alt"], ust=z["ust"], y=z["yon"], i=g(z["tarih"])) for z in sm["fvg"] if z["tarih"] >= x.index[0]],
                 blok=[dict(alt=z["alt"], ust=z["ust"], y=z["yon"], i=g(z["tarih"]), ad=z["tur"] + (" (sınandı)" if z["sinandi"] else "")) for z in sm["blok"] if z["tarih"] >= x.index[0]],
                 form=[dict(ad=f["ad"], durum=f["durum"], n=[[g(t), q] for t, q in f["noktalar"]], y=f["yon"], cizgi="ucgen" in f["kod"] or "kanal" in f["kod"] or "takoz" in f["kod"]) for f in a["formasyon"][:2]])
+
+
+def _bozuk(a: dict, e: dict) -> bool:
+    """Kırılım grafikte "tutmadı" mı? "Kırılım gerçek mi?" kutusunda anlatılan kırılımda kutuyla aynı 5 günlük süre, ötekilerde yapının kendi süresi (MU 27.12.2026: kutu "yalancı çıktı", grafik işaretsizdi)."""
+    k = a["anlam"]["kirilim"]
+    return k["hal"] in ("yalanci", "yeniden") if k and e["yon"] > 0 and k["tarih"] == e["tarih"] and abs(k["seviye"] - e["seviye"]) < 1e-9 else bool(e["basarisiz"])
 
 
 def _planli(a: dict, plan: str | None) -> bool:

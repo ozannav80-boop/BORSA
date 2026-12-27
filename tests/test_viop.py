@@ -264,3 +264,77 @@ def test_kart_her_durumda_acilir():
         at.session_state["_h"], at.session_state["_d"] = h, d
         at.run()
         assert not at.exception and any(soz_ in m.value for m in at.markdown) and bas in getattr(at, tur)[0].proto.title
+
+
+# ---------------------------------------------------------------- altın, gümüş, dolar, endeks (27.12.2026, kullanıcı: "VİOP'u tara, gerek altın gerek BIST")
+def _dsatir(kod, tip, vade, fiyat, ort, hacim, n):
+    return f"2026-12-25;F_{kod};x;D_PM;PMF;{tip};s;D_X;{vade};{fiyat};1;0;;;;;{ort};{hacim};0;{n};1;10"
+
+
+DIGERLI = metin(satir("BIMAS0127", "2027-01-29", "405.9", "405.95", "393974230", "9705"), _dsatir("XAUTRYM1226", "D_PM_FUT", "2026-12-31", "6033.1", "6030", "1", "17399"), _dsatir("XAUTRYM0227", "D_PM_FUT", "2027-02-26", "6370.3", "6381.5", "44147189.2", "6918"),
+                _dsatir("XAUUSD0227", "D_PM_FUT", "2027-02-26", "3655.2", "3663.83", "321743101", "1708"), _dsatir("XAUUSD0227", "D_PM_ECP", "2027-02-26", "9", "9", "9", "9"), _dsatir("USDTRY0127", "D_CR_FUT", "2027-01-29", "52.98", "52.9706", "2937270620", "55451"))
+
+
+def _analizli(fiyat, karar="UZAK DUR", planlar=(), kod="gram"):
+    return dict(gecerli=True, pazar=kod, fiyat=fiyat, karar=dict(neden="ana yön aşağı", karar=karar), anlam=dict(planlar=list(planlar)))
+
+
+def test_bulten_altin_ve_dolari_da_okur_opsiyonu_okumaz():
+    d = B.coz(DIGERLI)
+    assert set(d["pay"]) == {"BIMAS"} and set(d["diger"]) == {"XAUTRYM", "XAUUSD", "USDTRY"} and len(d["diger"]["XAUUSD"]) == 1
+    c = V.sec(d["diger"]["XAUTRYM"], PZT)
+    assert c["kod"] == "F_XAUTRYM0227" and c["carpan"] == 1                              # 3 gün sonra biten seçilmez
+    assert B.coz(BIM)["diger"] == {}
+
+
+def test_gram_altin_sozlesmesi_elle():
+    c = V.sec(B.coz(DIGERLI)["diger"]["XAUTRYM"], PZT)
+    h = V.diger("XAUTRYM", c, _analizli(6059.73), None, PZT)
+    assert h["deger"] == pytest.approx(6370.3) and h["teminat"] == pytest.approx(955.545) and h["yuzde1"] == pytest.approx(63.703) and h["bekleme"] == pytest.approx(310.57) and h["kod"] == "yok"
+    m = " ".join(V.diger_soz(h))
+    assert "(1 gram)" in m and "6.370 TL" in m and "%5,1 daha pahalı" in m and "311 TL kaybedersin" in m and "ana yön aşağı" in m
+    assert V.diger_tablo([h])[0]["Fırsat"] == "Yok"
+
+
+def test_dolarli_sozlesme_kurla_cevrilir_ve_plan_gozlemdir():
+    c = V.sec(B.coz(DIGERLI)["diger"]["XAUUSD"], PZT)
+    p = dict(ad="Kırılım", tetik=3700., giris=3700., stop=3640., h1=3800., yakin=True)
+    h = V.diger("XAUUSD", c, _analizli(3651.5, "BEKLE", [p], "ons"), 51.61, PZT)
+    assert h["deger"] == pytest.approx(3655.2 * 51.61) and h["kod"] == "bekle" and h["plan"]["kazanc"] == pytest.approx(100 * 51.61 * 3655.2 / 3651.5) and h["plan"]["kayip"] < 0
+    g = V.diger("XAUUSD", c, _analizli(3651.5, "BEKLE", [{**p, "calisti": True}], "ons"), 51.61, PZT)
+    assert g["kod"] == "geldi" and "gözlem" in g["baslik"] and "FIRSAT VAR" not in g["baslik"]
+    assert V.diger("XAUUSD", c, _analizli(3651.5), None, PZT) is None and V.diger("XAUUSD", c, _analizli(1000.), 51.61, PZT) is None and V.diger("XAUUSD", c, None, 51.61, PZT) is None      # kur yok, fiyat aykırı, analiz yok
+
+
+def test_listede_altin_ve_bist50_disi_hisse_gorunur():
+    from streamlit.testing.v1 import AppTest
+
+    from sayfalar import viop
+    from test_kurum_tutarlilik import coz, seri
+    eski = viop.bulten, viop.bugun
+
+    def e():
+        import streamlit as st
+        from sayfalar import viop
+        viop.bulten, viop.bugun = (lambda: st.session_state["_b"]), (lambda: st.session_state["_g"])
+        an = st.session_state["_an"]
+        viop.liste(lambda: st.session_state["_l"], lambda k: None, lambda: 1e6, kapanis=lambda *_: 101., analiz=lambda s: an.get(s), hazirla=lambda l: st.session_state.update(istenen=l))
+    try:
+        d = B.coz(DIGERLI)
+        at = AppTest.from_function(e, default_timeout=60)
+        for k, v in dict(_b=dict(tarih=CUMA, pay={"AAA": UYGUN, "DISARIDA": UYGUN}, diger=d["diger"]), _g=PZT, _l=_liste(), _an={"DISARIDA.IS": {**coz(seri("yatay", tohum=1)), "sembol": "DISARIDA.IS"}, "GRAM-ALTIN": _analizli(6059.73), "GC=F": _analizli(3651.5, kod="ons"), "USDTRY=X": _analizli(51.61, kod="kur")}).items():
+            at.session_state[k] = v
+        at.run()
+        assert not at.exception, at.exception
+        t = next(q.value for q in at.dataframe if "Sözleşme" in q.value.columns)
+        assert list(t["Sözleşme"]) == ["Gram altın", "Ons altın", "Dolar/TL"] and "DISARIDA.IS" in at.session_state["istenen"] and "GRAM-ALTIN" in at.session_state["istenen"]
+        assert not any("DISARIDA" in c.value or "okunuyor" in c.value for c in at.caption) and any("sınanmadı" in c.value for c in at.caption)
+    finally:
+        viop.bulten, viop.bugun = eski
+
+
+def test_altin_sayfasindaki_arac_yalniz_hisse_demez():
+    from sayfalar import viop
+    assert viop.diger_kart("NVDA", lambda s: None) is False
+    s = (__import__("pathlib").Path(__file__).resolve().parents[1] / "yatirim_paneli.py").read_text(encoding="utf-8")
+    assert "yalnızca BIST hisseleri için geçerlidir" not in s and "_vd.diger_kart(sembol, viop_analiz)" in s

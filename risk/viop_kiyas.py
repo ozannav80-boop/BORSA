@@ -231,4 +231,54 @@ def satirlar(liste: dict | None, bulten: dict | None, bugun: date, para: float, 
         p = min(l, key=lambda q: (not q["geldi"], abs(q["uzak"])))
         h = hesap(p, o, c, bugun, para, teminat, risk, **(sinir(z["sembol"]) if sinir else {}))
         out.append(dict(kod=kod, fiyat=z["fiyat"], plan=p, h=h, hukum=hukum(h)[0], firsat=firsat(h, p["geldi"], bool(liste.get("canli")))))
-    return sorted(out, key=lambda q: (SIRA.index(q["firsat"][0]), abs(q["plan"]["uzak"]), q["kod"]))
+    return sirala(out)
+
+
+def sirala(l: list[dict]) -> list[dict]:
+    return sorted(l, key=lambda q: (SIRA.index(q["firsat"][0]), abs(q["plan"]["uzak"]), q["kod"]))
+
+
+# ---------------------------------------------------------------- altın, gümüş, dolar ve endeks vadelileri
+def diger(onek: str, c: dict, a: dict | None, usd: float | None, bugun: date, teminat: float = TEMINAT) -> dict | None:
+    """Hisse dışındaki bir sözleşmenin TL karşılığı ve Teknik'in o varlık için söylediği. a: Teknik'in analiz nesnesi; usd: dolar/TL (fiyatı dolar olanlar için).
+    Yeni karar üretmez. Motorun kuralları bu varlıklarda sınanmadığı için en iyi cevap "şart geldi (gözlem)"dir, "fırsat var" denmez."""
+    from risk.viop_bulten import DIGER
+    ad, sembol, buyukluk, birim, para = DIGER[onek]
+    kur = 1.0 if para == "TL" else usd
+    if not a or not a["gecerli"] or not kur:
+        return None
+    oran = c["fiyat"] / a["fiyat"]
+    if abs(oran - 1) > AYKIRI:
+        return None
+    pazar.ayarla(a)
+    deger = c["fiyat"] * buyukluk * kur
+    pl = [p for p in a["anlam"]["planlar"] if p["yakin"] or p.get("calisti") or p.get("son_calisti")]
+    p = pl[0] if pl else None
+    geldi = bool(p and (p.get("calisti") or p.get("son_calisti")))
+    kod = "geldi" if geldi else "bekle" if p else "yok"
+    uzun = f"{ad} sözleşmesinde " + {"geldi": "planın şartı geldi (gözlem)", "bekle": "henüz fırsat yok, şart bekleniyor", "yok": "şu an fırsat yok"}[kod]
+    k1 = lambda v: (v - p["giris"]) * oran * buyukluk * kur
+    return dict(onek=onek, ad=ad, sembol=sembol, buyukluk=buyukluk, birim=birim, para=para, sozlesme=c, fiyat=a["fiyat"], vadeli=c["fiyat"], fark=oran - 1, gun=max(1, (c["vade"] - bugun).days), deger=deger, teminat=deger * teminat,
+                yuzde1=deger * .01, bekleme=(c["fiyat"] - a["fiyat"]) * buyukluk * kur, neden=a["karar"]["neden"], kod=kod, baslik=uzun, plan=p and dict(ad=p["ad"], tetik=p["tetik"], stop=p["stop"], h1=p["h1"], kazanc=k1(p["h1"]), kayip=k1(p["stop"])))
+
+
+def diger_soz(h: dict) -> list[str]:
+    """Sözleşmenin sade anlatımı; sayılar 1 sözleşme içindir."""
+    b = "" if h["birim"] == "x endeks" else f" ({adet(h['buyukluk'])} {h['birim']})"
+    pb = {"dolar": " dolar", "TL": " TL"}[h["para"]] if h["birim"] != "x endeks" else ""
+    m = [f"**1 sözleşme{b}:** yaklaşık {tl(h['deger'])} değerinde; bağlanan teminat yaklaşık {tl(h['teminat'])}. Fiyat %1 oynarsa {tl(h['yuzde1'])} kazanır ya da kaybedersin.",
+         f"**Vadeli fiyat** {f(h['vadeli'])}{pb}, şimdiki fiyat {f(h['fiyat'])}{pb}: vadeli {y(abs(h['fark']), 1)} daha {'pahalı' if h['fark'] >= 0 else 'ucuz'}. "
+         + (f"Fiyat {h['gun']} gün yerinde sayarsa sözleşme başına yaklaşık {tl(h['bekleme'])} kaybedersin." if h["bekleme"] > 0 else "Bu fark vadeye doğru kapanır.")]
+    p = h["plan"]
+    if p:
+        m.append(f"**Teknik'in planı:** {p['ad'].lower()}, {f(p['tetik'])}. İlk satış yeri {f(p['h1'])} (sözleşme başına yaklaşık +{tl(p['kazanc'])}), stop {f(p['stop'])} (yaklaşık {tl(p['kayip'])}). Vade farkının erimesi bu sayılara katılmadı.")
+    else:
+        m.append(f"**Teknik:** {h['neden']}; alım planı yok. Kaldıraç, olmayan bir planı iyi yapmaz.")
+    if h["sozlesme"]["miktar"] < INCE:
+        m.append(f"**Az işlem görüyor:** son günde {adet(h['sozlesme']['miktar'])} sözleşme el değiştirdi.")
+    return m
+
+
+def diger_tablo(l: list[dict]) -> list[dict]:
+    return [{"Sözleşme": h["ad"], "Son gün": f"{h['sozlesme']['vade']:%d.%m.%Y}", "Fırsat": {"geldi": "Şart geldi (gözlem)", "bekle": "Şart bekleniyor", "yok": "Yok"}[h["kod"]], "Neden": h["neden"], "Vadeli": f(h["vadeli"]), "Şimdiki fiyat": f(h["fiyat"]),
+             "Fark": y(h["fark"], 1, True), "1 sözleşme değeri": tl(h["deger"]), "1 sözleşme teminatı": tl(h["teminat"]), "%1 oynarsa": tl(h["yuzde1"])} for h in l]

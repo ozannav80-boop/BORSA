@@ -159,6 +159,7 @@ def _tepki(a: dict) -> dict | None:
     return dict(var=var, gun=gun, esik=max(v))
 
 
+DAR_KAR = .02             # alış–satış aralığında en iyi hâldeki net kazanç bundan azsa "dar, trade'e değmez" (THYAO 27.12.2026: en dipten en tepeye %1,6)
 UC = .25                  # alış–satış aralığının alt ve üst dörtte biri: fiyat "alış tarafında" / "satış tarafında"
 
 
@@ -166,11 +167,12 @@ def _aralik(a: dict, d1: dict | None, r1: dict | None) -> dict | None:
     """Kısa trade aralığı: ilk destek (alış tarafı) ile ilk direnç (satış tarafı), ikisi de yakınsa. CCOLA 27.12.2026: destek 74,50–75,80, direnç 76,40–77,40. yer: fiyat aralığın neresinde.
     kar: desteğin dibinden alıp direncin tepesinde satınca, yani en iyi hâlde masraf sonrası getiri. sonra: destek bozulunca sıradaki destek."""
     fy, at = a["fiyat"], a["okuma"]["atr"]
-    if not pazar.etkin()["olculdu"] or not d1 or not r1 or fy - d1["ust"] > YAKIN * at or r1["alt"] - fy > YAKIN * at:
+    if pazar.etkin().get("alinmaz") or not d1 or not r1 or fy - d1["ust"] > YAKIN * at or r1["alt"] - fy > YAKIN * at:
         return None
     k = (fy - d1["alt"]) / (r1["ust"] - d1["alt"])
     ds = a["seviyeler"]["destek"]
-    return dict(alis=d1, satis=r1, yer="alis" if k <= UC else "satis" if k >= 1 - UC else "orta", kar=float(pazar.net_getiri(d1["alt"], r1["ust"])), sonra=ds[1]["ust"] if len(ds) > 1 else None)
+    kar = float(pazar.net_getiri(d1["alt"], r1["ust"]))
+    return dict(alis=d1, satis=r1, yer="alis" if k <= UC else "satis" if k >= 1 - UC else "orta", kar=kar, dar=kar < DAR_KAR, sonra=ds[1]["ust"] if len(ds) > 1 else None)
 
 
 def _roller(a: dict, pl: list[dict], asagi: dict | None) -> list[tuple[float, str, str]]:

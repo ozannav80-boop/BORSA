@@ -24,6 +24,12 @@ def _saatlik(sembol: str) -> pd.DataFrame | None:
     return yf.Ticker(sembol).history(period="730d", interval="60m", auto_adjust=False)
 
 
+def _evren_anahtari(evren: dict, endeks: pd.DataFrame | None) -> str:
+    """Güç sırasının önbellek anahtarı: yalnız BIST 50 ve endeks verisine bağlıdır. Önce açılan hissenin fiyatı da anahtardaydı; her hisse sayfasında baştan hesaplanıyordu (27.12.2026)."""
+    son = lambda x: f"{x.index[-1]}|{float(x['Close'].iloc[-1]):.6f}" if x is not None and len(x) else "yok"
+    return "|".join([son(endeks), *(f"{k}:{len(x)}:{son(x)}" for k, x in sorted(evren.items()))])
+
+
 @st.cache_data(ttl=3600, show_spinner=False)
 def _evren_ozeti(gun: str, _evren: dict, _endeks: pd.DataFrame) -> tuple[dict, dict | None]:
     return CN.guc_puanlari(_evren, _endeks) if _endeks is not None and len(_endeks) else {}, CN.genislik(_evren)
@@ -35,7 +41,7 @@ def _analiz(sembol: str, gun: str, sermaye: float, _ham, _endeks, _evren, _sekto
         sa = _saatlik(sembol)
     except Exception:                                                          # saatlik veri isteğe bağlı: yoksa o dilim boş kalır
         sa = None
-    guc, gen = _evren_ozeti(f"{gun}|{_endeks is not None}", _evren, _endeks) if _evren else ({}, None)
+    guc, gen = _evren_ozeti(_evren_anahtari(_evren, _endeks), _evren, _endeks) if _evren else ({}, None)
     return motor.analiz(_ham, _endeks, sa, {"guc": guc.get(sembol)}, sembol, sektor_kapanis=CN.sektor_kapanis(sembol, _evren), sektor_endeks=_sektor, genislik=gen, sermaye=sermaye, bist=pazar.bul(sembol) == "bist", canli=canli, an=an)
 
 
@@ -287,10 +293,11 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         if a["gecerli"] and kutu.trade(a):
             st.markdown(kutu.trade(a).replace("$", "\\$"))
         if a["gecerli"] and kutu.al_sat_aralik(a):
-            m_, _, gecmis_ = kutu.al_sat_aralik(a).replace("$", "\\$").partition(" Geçmişte ")
-            st.markdown(m_)
-            if gecmis_:                                                          # geçmiş sonuç küçük yazıyla ama hep yanında
-                st.caption("Geçmişte " + gecmis_)
+            m_ = kutu.al_sat_aralik(a).replace("$", "\\$")
+            bol_ = next((k for k in (m_.find(" Geçmişte "), m_.find(" Bu pazarda sınanmadı")) if k > 0), len(m_))
+            st.markdown(m_[:bol_])
+            if m_[bol_:]:                                                        # geçmiş sonuç küçük yazıyla ama hep yanında
+                st.caption(m_[bol_:].strip())
         if a["gecerli"]:
             st.caption(an_dili.ne_zaman(a) + (" (bugünkü açık mum okunmadı)" if a["veri"]["acik_mum"] else "") + f" · {f(a['fiyat'])} {pz['para']} · {TAVSIYE}")
     if a["veri"]["notlar"] + a["hatalar"]:
@@ -327,6 +334,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         ad_ = {sn[p["kod"]]: p["ad"] for p, _ in pl if p["kod"] in sn}
         sec = st.segmented_control("Grafikte gösterilecek plan", ["motor", *ad_], format_func=lambda q: "Motorun seçimi" if q == "motor" else ad_[q], default="motor", key=f"kurum_plan_{sembol}")
         sec = None if sec == "motor" else sec
+    if pl and not sec and not grafik._planli(a, None):                           # COST, ENERY 27.12.2026: Plan kutusunda plan vardı, grafik başka yolu çiziyordu
+        sec = next((sn[p["kod"]] for p, _ in pl if p["kod"] in sn and grafik._planli(a, sn[p["kod"]])), None)
     st.iframe(grafik.html(a, 780, sec, gecmis() if gecmis else None), height=790, alt=f"{a['ad']} grafiği: mumlar, ortalamalar, destek ve dirençler, yapı kırılımları, RSI ve MACD")
     with st.container(border=True, key="kurum_kutu"):
         st.markdown("##### Plan")

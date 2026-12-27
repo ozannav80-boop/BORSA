@@ -178,7 +178,7 @@ def test_kisa_trade_araligi_ilk_destek_ve_ilk_direnctir(analizler):
         assert q["alis"] is d and q["satis"] is r and d["alt"] <= a["fiyat"] + 1e-9
         n[q["yer"]] += 1
         if m:
-            assert f(d["alt"]) in m and f(r["ust"]) in m and "alım emri değildir" in m and "kayıplar" in m and not re.search(r"\bAL\b|garanti|kesin kazan", m)
+            assert f(d["alt"]) in m and f(r["ust"]) in m and ("değmez" in m if q["dar"] else "alım emri değildir" in m and "kayıplar" in m) and not re.search(r"\bAL\b|garanti|kesin kazan", m)
         else:
             assert any(p["kod"] != "yukari" for p in a["anlam"]["planlar"])                  # aynı destek Plan'da yazıyor
     assert sum(n.values()) >= 5 and sum(v > 0 for v in n.values()) >= 2
@@ -203,3 +203,37 @@ def test_aralik_getirisi_elle():
     q = anlam._aralik(a, a["seviyeler"]["destek"][0], a["seviyeler"]["direnc"][0])
     assert q["yer"] == "orta" and q["sonra"] == 73.5 and q["kar"] == pytest.approx((77.4 - .05) * .9985 / ((74.5 + .05) * 1.0015) - 1, abs=6e-4)
     assert anlam._aralik({**a, "okuma": dict(atr=.1)}, *(a["seviyeler"][k][0] for k in ("destek", "direnc"))) is None      # çok uzaktaki seviye kısa trade sayılmaz
+
+
+def test_dar_aralik_ve_uzak_plan_acikca_soylenir(analizler):
+    """THYAO 27.12.2026: en dipten en tepeye %1,6 "trade aralığı" diye yazılıyordu. ENERY: plan %11 aşağıdayken kart "trade planı var" diyordu."""
+    n = 0
+    for a in analizler:
+        q, m = a["anlam"]["aralik"], kutu.al_sat_aralik(a)
+        assert not q or q["dar"] == (q["kar"] < .02)
+        n += bool(m and q["dar"])
+        assert not m or ("aralığı dar" in m) == q["dar"]
+        pl = a["anlam"]["planlar"]
+        if pl and not any(p["yakin"] or p.get("calisti") or p.get("son_calisti") for p in pl):
+            assert "planı uzak" in kutu.trade(a)
+        assert not a.get("cumle_hatasi"), a["cumle_hatasi"]
+    assert n >= 1
+
+
+@pytest.mark.parametrize("kod", ["GC=F", "AAPL", "BTC-USD"])
+def test_aralik_oteki_pazarlarda_da_yazar(kod):
+    from kurum import motor
+    n = 0
+    try:
+        for t in ("yukselen", "dusen", "yatay", "oynak"):
+            for k in range(1, 5):
+                a = motor.analiz(seri(t, tohum=k), None, None, {}, kod, bist=False)
+                m = kutu.al_sat_aralik(a) if a["gecerli"] else ""
+                n += bool(m)
+                assert not m or "değmez" in m or ("Bu pazarda sınanmadı" in m and "10 denemenin" not in m)
+                assert not [q for q in a.get("cumle_hatasi", []) if "aral" in q["kural"]]
+        a = motor.analiz(seri("yatay", tohum=1), None, None, {}, "XU100.IS", bist=False)
+        assert kutu.al_sat_aralik(a) == ""                                       # endeks doğrudan alınmaz
+    finally:
+        pazar.ayarla("bist")
+    assert n >= 4

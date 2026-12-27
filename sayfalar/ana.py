@@ -17,11 +17,25 @@ def _tr(v: float, n: int) -> str:
     return f"{v:,.{n}f}".replace(",", "_").replace(".", ",").replace("_", ".")
 
 
+def _gram(canli: Callable, gunluk: Callable, ons: str) -> tuple[float, float] | None:
+    """Gram fiyatı: her onsun yanında AYNI günün doları (veri.sentetik_gram gibi). Kur hafta sonu bir gün ileride olabilir; iki kapanış ayrı ayrı alınırsa değişim yanlış çıkar
+    (27.12.2026: ana sayfa %+0,90, gram altın sayfası %+1,17 yazıyordu)."""
+    c, gk = canli(ons), gunluk("USDTRY=X")
+    k = gk["Close"].dropna() if gk is not None else []
+    if not c or not c.get("onceki") or not len(k):
+        return None
+    gunler, ck = [t.date() for t in k.index], canli("USDTRY=X")
+    bugun = [float(v) for t, v in zip(gunler, k) if t <= c["gun"]]
+    once = [float(v) for t, v in zip(gunler, k) if t < c["gun"]]
+    if not once:
+        return None
+    return c["Close"] * (ck["Close"] if ck and ck["gun"] == c["gun"] else bugun[-1]) / 31.1035, c["onceki"] * once[-1] / 31.1035
+
+
 def _al(canli: Callable, gunluk: Callable, sembol: str) -> tuple[float, float] | None:
     """(şimdi, önceki kapanış). Anlık fiyat yoksa (kurda hafta sonu) günlük tablonun son iki kapanışı."""
     if sembol in ("GRAM-ALTIN", "GRAM-GUMUS"):
-        o, k = _al(canli, gunluk, "GC=F" if sembol == "GRAM-ALTIN" else "SI=F"), _al(canli, gunluk, "USDTRY=X")
-        return (o[0] * k[0] / 31.1035, o[1] * k[1] / 31.1035) if o and k else None
+        return _gram(canli, gunluk, "GC=F" if sembol == "GRAM-ALTIN" else "SI=F")
     c = canli(sembol)
     if c and c.get("onceki"):
         return c["Close"], c["onceki"]

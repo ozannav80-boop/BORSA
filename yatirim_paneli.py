@@ -3981,8 +3981,10 @@ def _viop_sinir(sembol, sermaye, hs):
 
 def viop_goster(d, sembol, para, hist, mk):
     """'VİOP' aracı. Karar ve plan hisse sayfasındaki Teknik'ten gelir; burası kontrat, teminat, sözleşme sayısı ve koruma hesabı yapar."""
-    if not sembol.endswith(".IS"):
-        st.info("VİOP (Borsa İstanbul Vadeli İşlem ve Opsiyon Piyasası) yalnızca BIST hisseleri için geçerlidir. Sembolün sonu .IS olmalı.")
+    if varlik_turu(sembol) != "hisse" or not sembol.endswith(".IS"):
+        from sayfalar import viop as _vd
+        if not _vd.diger_kart(sembol, viop_analiz):
+            st.info("Bu varlığın VİOP'ta sözleşmesi yok. VİOP'ta BIST hisseleri, gram altın, ons altın, ons gümüş, dolar ve BIST 30 vadeli sözleşmeleri var." + (" Gram gümüş için ons gümüş sayfasına bak." if sembol == "GRAM-GUMUS" else ""))
         return
     if len(d) < 60 or not pd.notna(d["ATR"].iloc[-1]):
         st.info("VİOP değerlendirmesi için en az ~60 günlük veri gerekir.")
@@ -4204,6 +4206,24 @@ def yatay_tablosu(d, yer, ac):
         ac(l[s[0][0]]["kod"])
 
 
+def alis_tablosu(d, yer, ac):
+    """Tarayıcı: fiyatı yakın desteğinin üstünde duran hisseler (kurum/kisa_trade.py). İzleme listesidir, karar üretmez."""
+    from kurum import kisa_trade as _kt
+    st.markdown("##### Alış tarafındakiler")
+    if not _kt.var_mi(d):
+        st.caption("Bu kayıt eski; liste bu akşam dolar. Beklemek istemezsen yukarıdaki düğmeyle şimdi tara.")
+        return
+    l = _kt.satirlar(d)
+    if not l:
+        st.caption("Şu an BIST 50'de yakın desteğinin hemen üstünde duran ve satış tarafına yeri olan hisse yok.")
+        return
+    st.caption("Kısa trade aralığının alt ucunda duranlar: destekten alıp ilk dirençte satmak için bakılacak yerler. Üstte UZAK DUR denmeyenler durur.")
+    s = st.dataframe(pd.DataFrame(_kt.tablo(l)), hide_index=True, on_select="rerun", selection_mode="single-cell", key=f"alis_{yer}", width="stretch", alt="Fiyatı alış tarafında olan BIST 50 hisseleri").selection.cells
+    st.caption("Bir satıra dokununca hisse açılır. " + _kt.NOT)
+    if s:
+        ac(l[s[0][0]]["kod"])
+
+
 def bist50_tarayici(yer="araclar"):
     """Araçlar → Tarayıcı: BIST 50'nin Teknik kararları; düğme aynı motoru güncel veriyle yeniden çalıştırır (deftere ve dosyaya yazmaz)."""
     from kurum import liste as _kl
@@ -4217,6 +4237,8 @@ def bist50_tarayici(yer="araclar"):
         elif d is yeni:
             st.caption(f"Bu liste {yeni['yazildi'][11:]} itibarıyla yeniden hesaplandı.")
     if d:
+        with st.container(border=True, key=f"kt_alis_{yer}"):
+            alis_tablosu(d, yer, _tarayicidan_ac)
         with st.container(border=True, key=f"kt_yatay_{yer}"):
             yatay_tablosu(d, yer, _tarayicidan_ac)
     st.caption(TEKNIK_GOZLEM)
@@ -4660,6 +4682,18 @@ def karsilastir_sayfasi():
     karsilastir.sayfa(_temel_ac)
 
 
+def viop_analiz(sembol):
+    """VİOP ekranlarının okuduğu Teknik analizi: varlığın kendi sayfasındakiyle aynı nesne; okunamazsa None."""
+    return ha.guvenli(lambda: kurum_nesne(sembol, varlik_turu(sembol), yukle_varlik(sembol)[0] if sembol in SENTETIK else None))
+
+
+def viop_hazirla(semboller):
+    """VİOP listesinin ek hisse ve emtia verilerini aynı anda ister; sonra viop_analiz hepsini önbellekten okur."""
+    from kurum.ekran import _saatlik
+    ag = [s for s in semboller if s not in SENTETIK] + ["USDTRY=X", "XU100.IS"]
+    _on_yukle_bekle(_on_yukle([(yukle_varlik, s) for s in semboller if s in SENTETIK] + [(fn, s) for s in dict.fromkeys(ag) for fn in (ham_fiyat, canli_gun, _saatlik)] + [(_analiz_evren,)]), 20)
+
+
 def viop_listesi():
     """Araçlarım > VİOP: "şu an VİOP'ta fırsat var mı?"; hisseye basınca o hissenin VİOP ekranı açılır."""
     from kurum import ekran as _ke
@@ -4678,7 +4712,7 @@ def viop_listesi():
     def ac(kod):
         st.session_state.update(acilacak_gorunum="Araçlar", arac_sec="VİOP")
         _bugun_ac(kod)
-    viop.liste(lambda: b50_liste()[0], ac, para, lambda: b50_tara_dugmesi("viop_tara"), kapanis, sinir)
+    viop.liste(lambda: b50_liste()[0], ac, para, lambda: b50_tara_dugmesi("viop_tara"), kapanis, sinir, viop_analiz, viop_hazirla)
 
 
 def araclar_sayfasi():
@@ -5775,16 +5809,21 @@ def haber_sorgulari(sembol, info):
     return sorgular[:2]
 
 
+# Yahoo altın ve petrol için konuyla ilgisiz haberler de yolluyor (27.12.2026: gram altın sayfasında Bitcoin haberi); başlığında konu geçmeyen gösterilmez
+HABER_KONU = {"altin": r"gold|silver|platin|bullion|precious|xau|altın|gümüş|\bfed\b|inflation|enflasyon", "petrol": r"oil|crude|brent|opec|\bgas\b|energy|petrol|doğalgaz"}
+
+
 def haber_akisi(sembol, info, yahoo_haberler=None):
     """Türkçe + Yahoo haberlerini birleştirir, etkisini işaretler, tonu hesaplar."""
     kat = haber_kategorisi(sembol)
+    konu = lambda baslik: kat not in HABER_KONU or re.search(HABER_KONU[kat], baslik.lower()) is not None
     ham = []
     for q in haber_sorgulari(sembol, info):
         ham += google_haber(q)
     for ys in YAHOO_EK.get(sembol, []):
-        for h in (haberleri_yukle(ys) or []):
+        for h in (q for q in haberleri_yukle(ys) or [] if konu(q["baslik"])):
             ham.append({"baslik": h["baslik"], "link": h["link"], "kaynak": h["kaynak"], "zaman": pd.to_datetime(h["tarih"], errors="coerce")})
-    for h in (yahoo_haberler or []):
+    for h in (q for q in yahoo_haberler or [] if konu(q["baslik"])):
         ham.append({"baslik": h["baslik"], "link": h["link"], "kaynak": h["kaynak"], "zaman": pd.to_datetime(h["tarih"], errors="coerce")})
     gor, out = set(), []
     for h in ham:
