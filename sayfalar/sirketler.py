@@ -8,8 +8,8 @@ import pandas as pd
 import streamlit as st
 
 from bilanco import evren, karne as K, olcu, usta
-from bilanco.ekran import _mr, olcu_yaz, tablo_html, yaz
 from bilanco.tablo import SANAYI
+from kurum.bicim import adet, s as s_, y
 
 # ad -> (sıralama anahtarı, büyükten küçüğe mi, açıklama)
 IYI_UCUZ = "İyi ve ucuz"
@@ -38,9 +38,16 @@ def _liste(d: pd.DataFrame, ac: Callable[[str], None], anahtar: str, ek: tuple[s
     g["piyasa"] = g["piyasa"].astype(float) / 1e9
     g.columns = [b for _, b in k]
     yz = st.column_config.NumberColumn
-    o = st.dataframe(g, placeholder="–", hide_index=True, on_select="rerun", selection_mode="single-cell", key=f"sl_{anahtar}", height=min(38 + 35 * len(g), 640), alt="Şirket listesi",
-                     column_config={"Şirket": st.column_config.TextColumn(pinned=True, width=78), "Puan": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f", width=92, help="Temel puan, 100 üzerinden"), "F-Skoru": yz(format="%.0f", help="9 üzerinden; bankada ve sigortada yok"), "Kârlılık": yz(format="%%%.0f", help="Gerçek özkaynak kârlılığı (enflasyon düşülmüş)"), "Büyüme": yz(format="%%%.0f", help="Bu yılın satışı, geçen yılın aynı dönemine göre; enflasyon düşülmüş"),
-                                    "Borç (yıl)": yz(format="%.1f", help="Net borç ÷ FAVÖK. Eksi: borcundan çok nakdi var"), "F/K": yz(format="%.1f"), "PD/DD": yz(format="%.1f"), "Piyasa değeri": yz(format="%.1f mr", help="Milyar TL")})
+    tr = lambda n, ek="", on="": lambda v: "–" if pd.isna(v) else on + f"{0.0 if round(v, n) == 0 else v:,.{n}f}".replace(",", "_").replace(".", ",").replace("_", ".").replace("-", "−") + ek      # sıralama sayıyla sürer, yalnız yazılışı Türkçe
+    bic = {"Son gün": lambda v: "–" if pd.isna(v) else y(v / 100, 2, True), "F-Skoru": tr(0), "Kârlılık": tr(0, on="%"), "Büyüme": tr(0, on="%"), "Borç (yıl)": tr(1), "F/K": tr(1), "PD/DD": tr(1), "Piyasa değeri": tr(1, " mr"), "Nakit verimi (%)": tr(1)}
+    if "Son gün" in g.columns:
+        g["Son gün"] = g["Son gün"].astype(float)
+    stil = g.style.format({a: b for a, b in bic.items() if a in g.columns})
+    if "Son gün" in g.columns:
+        stil = stil.map(lambda v: f"color:{'#34D399' if v > 0 else '#F87171' if v < 0 else '#B4BCCA'}", subset=["Son gün"])
+    o = st.dataframe(stil, placeholder="–", hide_index=True, on_select="rerun", selection_mode="single-cell", key=f"sl_{anahtar}", height=min(38 + 35 * len(g), 640), alt="Şirket listesi",
+                     column_config={"Şirket": st.column_config.TextColumn(pinned=True, width=78), "Puan": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f", width=92, help="Temel puan, 100 üzerinden"), "F-Skoru": yz(help="9 üzerinden; bankada ve sigortada yok"), "Kârlılık": yz(help="Gerçek özkaynak kârlılığı (enflasyon düşülmüş)"), "Büyüme": yz(help="Bu yılın satışı, geçen yılın aynı dönemine göre; enflasyon düşülmüş"),
+                                    "Borç (yıl)": yz(help="Net borç ÷ FAVÖK. Eksi: borcundan çok nakdi var"), "F/K": yz(), "PD/DD": yz(), "Piyasa değeri": yz(help="Milyar TL")})
     s = o.selection.cells                                                         # satırın herhangi bir hücresi: telefonda küçük kutuya basmak gerekmez
     if s:
         ac(d.iloc[s[0][0]]["kod"])
@@ -105,18 +112,41 @@ def _sirala(d: pd.DataFrame, ac) -> None:
 
 
 def _sektorler(d: pd.DataFrame, ac) -> None:
-    st.caption("Her iş kolundaki ortadaki şirketin durumu. Yeşil büyüme, sektörün enflasyonun üstünde büyüdüğünü gösterir.")
+    st.caption("Her iş kolundaki ortadaki şirketin durumu. Yeşil büyüme, sektörün enflasyonun üstünde büyüdüğünü gösterir. Bir satıra dokununca o iş kolunun şirketleri açılır.")
     s = []
     for k, z in d.groupby("kol"):
         if len(z) >= 3:
             m = {a: olcu.medyan([None if pd.isna(v) else float(v) for v in z[a]]) for a in ("satis_buyume", "roe_gercek", "favok_marj", "fk", "pddd")}
             s.append((k, len(z), z["piyasa"].sum(), m))
     s.sort(key=lambda q: -q[2])
-    renk = lambda v: "–" if v is None else f"<span class='{'poz' if v > .005 else 'neg' if v < -.005 else ''}'>{olcu_yaz(v, 'y')}</span>"
-    yaz(tablo_html(["İş kolu", "Büyüme", "Kârlılık", "F/K", "PD/DD", "FAVÖK marjı", "Şirket", "Toplam değer"], [[f"<b>{k}</b>", renk(m["satis_buyume"]), renk(m["roe_gercek"]), olcu_yaz(m["fk"], "k"), olcu_yaz(m["pddd"], "k"), olcu_yaz(m["favok_marj"], "y"), str(n), _mr(p)] for k, n, p, m in s], alt="İş kollarının ortancaları"))
-    sec = st.selectbox("Bir iş kolunun şirketlerini gör", [k for k, *_ in s], index=None, placeholder="İş kolu seç", key="si_kol_sec")
-    if sec:
-        _liste(d[d["kol"] == sec].sort_values("puan", ascending=False), ac, "kol")
+    yz = lambda v: "–" if pd.isna(v) else y(v, 0, True)
+    kt = lambda v: "–" if pd.isna(v) else s_(v)
+    g = pd.DataFrame([{"İş kolu": k, "Büyüme": m["satis_buyume"], "Kârlılık": m["roe_gercek"], "F/K": m["fk"], "PD/DD": m["pddd"], "FAVÖK marjı": m["favok_marj"], "Şirket": n, "Toplam değer": p / 1e9} for k, n, p, m in s])
+    g = g.astype({q: float for q in g.columns if q not in ("İş kolu", "Şirket")})
+    rk = lambda v: f"color:{'#34D399' if v > .005 else '#F87171' if v < -.005 else '#B4BCCA'}"
+    o = st.dataframe(g.style.map(rk, subset=["Büyüme", "Kârlılık"]).format({"Büyüme": yz, "Kârlılık": yz, "F/K": kt, "PD/DD": kt, "FAVÖK marjı": lambda v: "–" if pd.isna(v) else y(v), "Toplam değer": lambda v: f"{adet(round(v))} mr"}),
+                     placeholder="–", hide_index=True, on_select=_kol_dokundu, selection_mode="single-cell", key="si_kol_tablo", height=min(38 + 35 * len(g), 640), alt="İş kollarının ortancaları; bir satıra dokununca şirketleri açılır",
+                     column_config={"İş kolu": st.column_config.TextColumn(pinned=True)})
+    h = o.selection.cells
+    if h and st.session_state.pop("si_kol_ac", False):                             # yalnız dokunulduğu an: seçim tabloda kalır, pencere her yenilemede yeniden açılmaz
+        k = s[h[0][0]][0]
+        st.dialog(k, width="large", icon=":material/grid_view:")(_kol_penceresi)(d[d["kol"] == k], ac)
+
+
+def _kol_dokundu() -> None:
+    st.session_state["si_kol_ac"] = True
+
+
+def _kol_penceresi(z: pd.DataFrame, ac: Callable[[str], None]) -> None:
+    st.caption(f"{len(z)} şirket, temel puana göre sıralı. Bir satıra dokununca şirketin sayfası açılır.")
+    z, ek = z.sort_values("puan", ascending=False), None
+    try:                                                                          # günlük değişim anlık listeden; gelmezse tablo onsuz açılır
+        from sayfalar.ana import _kotasyon
+        k = _kotasyon()
+        z, ek = z.assign(gun=[(k.get(q) or {}).get("degisim") for q in z["sembol"]]), ("gun", "Son gün")
+    except Exception:
+        pass
+    _liste(z, ac, "kol", ek)
 
 
 def _ustalar(d: pd.DataFrame, ac) -> None:

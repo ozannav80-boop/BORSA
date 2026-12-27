@@ -409,7 +409,9 @@ def _temel_dosyalar():
             "temel_sektor.json": {"cekim": "2026-12-31", "kaynak": "x", "kol": {"THYAO.IS": "Airlines"}},
             "temel_tablo.json": {"THYAO.IS": {"kod": "THYAO", "tur": "sanayi", "son": "2026-09", "cekim": "2026-12-31", "para": "TRY", "kaynak": "x",
                                               "donem": {"2026-09": {"net": 5, "satis": 90}}}},
-            "tufe.json": {"kaynak": "x", "adres": "x", "cekim": "2026-12-31", "aylar": {"2026-11": [31.1, 0.9]}}}
+            "tufe.json": {"kaynak": "x", "adres": "x", "cekim": "2026-12-31", "aylar": {"2026-11": [31.1, 0.9]}},
+            "banka_oran.json": {"cekim": "2026-12-31", "kaynak": "x", "donem": [2026, 9], "sektor": {"syr": 0.15}, "banka": {"GARAN.IS": {"syr": 0.16, "tga": 0.03}}},
+            "holding_nad.json": {"cekim": "2026-12-31", "SAHOL": {"tarih": "2026-11-30", "kaynak": "x", "pay": {"AKBNK": 0.4}, "diger": 1.0, "nakit": 2.0, "nad": 3.0}}}
 
 
 def test_sirketler_sayfasinin_verisi_yalniz_sirket_bilgisiyle_gider(tmp_path):
@@ -426,12 +428,13 @@ def test_sirketler_sayfasinin_verisi_yalniz_sirket_bilgisiyle_gider(tmp_path):
         return A.kisisel_veri_denetimi(tmp_path)
     assert dene() == []
     assert {f"olcum/sonuclar/{a}" for a in denetim.DOSYALAR} <= set(A.GONDERILECEK)
-    E, U, S, T, F = denetim.DOSYALAR
+    E, U, S, T, F, O, H = denetim.DOSYALAR
     for ad, boz in ((E, lambda d: d.update(portfoy=1)), (E, lambda d: d["sirket"]["THYAO.IS"].update(adet=10)), (E, lambda d: d["sirket"]["THYAO.IS"].update(net="not")),
                     (E, lambda d: d["sirket"].update({"Ayşe": {}})), (E, lambda d: d.update(eksik=["C:/Users/x"])), (U, lambda d: d["sirket"]["BRK-B"].update(maliyet=1)),
                     (U, lambda d: d["sirket"].update({"THYAO.IS": {}})), (S, lambda d: d["kol"].update({"THYAO.IS": {"adet": 1}})), (S, lambda d: d.update(adet=1)),
                     (T, lambda d: d["THYAO.IS"].update(adet=1)), (T, lambda d: d["THYAO.IS"]["donem"]["2026-09"].update(maliyetim=1)), (T, lambda d: d.update(portfoy={})),
-                    (F, lambda d: d.update(sermayem=1)), (F, lambda d: d["aylar"].update(x=[1, 2])), (F, lambda d: d.pop("aylar"))):
+                    (F, lambda d: d.update(sermayem=1)), (F, lambda d: d["aylar"].update(x=[1, 2])), (F, lambda d: d.pop("aylar")), (O, lambda d: d["banka"]["GARAN.IS"].update(adet=1)), (O, lambda d: d.update(maliyet=1)),
+                    (H, lambda d: d["SAHOL"].update(adet=1)), (H, lambda d: d["SAHOL"]["pay"].update(AKBNK="x")), (H, lambda d: d.update(portfoy={}))):
         s = dene(ad, boz)
         assert len(s) == 1 and s[0].startswith(f"{ad}: "), (ad, s)
     dene()

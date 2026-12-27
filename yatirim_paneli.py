@@ -3971,6 +3971,14 @@ def _plan_sec(planlar, anahtar):
     return ad[sec]
 
 
+def _viop_sinir(sembol, sermaye, hs):
+    """Açık işlemler, sektör sınırı, kayıp ve düşüş freni: Teknik ile Risk'in okuduğu yerden (risk/boyut.sinirla). VİOP kartı da, listesi de bunu okur."""
+    from risk.boyut import paraya_ayir, sinirla
+    kp = (hs.get("kapanan") or {}).get("TL")
+    sn = sinirla(sermaye, paraya_ayir(hs.get("acik"), "TL")[0], sembol, hs.get("fren") or {}, sermaye - kp["toplam"] + kp["zirve"] if kp else None)
+    return {**sn, "engel": sn["engel"] or ("açık işlemlerinin toplam riski paranın %4 sınırına dayandı, yeni işlem yok" if sn["kalan"] <= 0 else None)}
+
+
 def viop_goster(d, sembol, para, hist, mk):
     """'VİOP' aracı. Karar ve plan hisse sayfasındaki Teknik'ten gelir; burası kontrat, teminat, sözleşme sayısı ve koruma hesabı yapar."""
     if not sembol.endswith(".IS"):
@@ -4001,7 +4009,6 @@ def viop_goster(d, sembol, para, hist, mk):
     from kurum.bicim import adet as _ad, f as _f, s as _s, y as _y
     from kurum.islem_plani import _sart
     from risk import viop_kiyas as _vk
-    from risk.boyut import paraya_ayir, sinirla
     from kurum.kutu import senaryolar as _senaryolar
     a = ha.guvenli(lambda: kurum_nesne(sembol, "hisse", hist))
     planlar = _teknik_karari(a)
@@ -4073,16 +4080,15 @@ def viop_goster(d, sembol, para, hist, mk):
         if fren.get("durum"):
             st.warning(fren_metni(fren), title="Kayıp freni", icon=":material/front_hand:")
         # açık işlemler, sektör sınırı ve düşüş freni Teknik ile Risk'in okuduğu yerden (risk/boyut.sinirla)
-        sermaye, kp = _ke.sermaye("TL", hs), (hs.get("kapanan") or {}).get("TL")
+        sermaye = _ke.sermaye("TL", hs)
         if sermaye <= 0:
             with kart_yeri:
                 st.warning("Günlükteki kapanan zararlar kutuya yazdığın paradan büyük. Kutuya zararlardan önceki paranı yaz; yoksa hesap yapılamaz.")
         else:
-            sn = sinirla(sermaye, paraya_ayir(hs.get("acik"), "TL")[0], sembol, fren, sermaye - kp["toplam"] + kp["zirve"] if kp else None)
-            engel = sn["engel"] or ("açık işlemlerinin toplam riski paranın %4 sınırına dayandı, yeni işlem yok" if sn["kalan"] <= 0 else None)
-            h_ = _vk.hesap(p_, fark, soz, bugun, sermaye, teminat, risk_y / 100, sn["carpan"], sn["kalan"], engel)
+            sn = _viop_sinir(sembol, sermaye, hs)
+            h_ = _vk.hesap(p_, fark, soz, bugun, sermaye, teminat, risk_y / 100, sn["carpan"], sn["kalan"], sn["engel"])
             with kart_yeri:
-                _vs.kart(kod, son, h_, _sart(p_))
+                _vs.kart(kod, son, h_, _sart(p_), geldi=bool(p_.get("calisti") or p_.get("son_calisti")), canli=bool(a.get("canli")))
             st.markdown("**Alım (uzun) planı** (seviyeler hisse fiyatıdır; vadeli ekranındaki yaklaşık karşılığı parantez içinde)")
             cv = lambda x: f"{_f(x)} (≈{_f(round(x * fark, 2))})"
             v_, tek_ = h_["viop"], h_["tek_satis"]
@@ -4139,7 +4145,7 @@ def viop_goster(d, sembol, para, hist, mk):
     st.warning("VİOP kaldıraçlıdır: kayıp yatırdığın teminatı aşabilir. Pozisyonlar her gün uzlaşma fiyatıyla değerlenir; teminat sürdürme seviyesinin altına "
                "inerse tamamlama çağrısı gelir, karşılanmazsa pozisyon kapatılır. Pay vadelinin vade sonu fiziki teslimatlıdır. "
                "Liste ve teminat oranları değişebilir; aracı kurumundan doğrula. Yatırım tavsiyesi değildir.")
-    st.caption("Bugün planı olan bütün hisselerin VİOP karşılığı: menüden Araçlarım > VİOP.")
+    st.caption("Bütün hisselerde VİOP fırsatı var mı: menüden Araçlarım > VİOP.")
 
 
 # ======================= BIST 50 TARAYICI (PLAN.md 35) =======================
@@ -4155,9 +4161,8 @@ def _analize_git(kod):
 
 
 def _tarayicidan_ac(kod):
-    """Tarayıcı listesinden hisse aç (sembol kutusu çizildikten sonra çağrılır: bir sonraki çalıştırmada main() uygular)."""
-    st.session_state["acilacak_sembol"] = kod
-    st.rerun()
+    """Tarayıcı listesinden hisse aç. Araçlarım sayfasındayken de Analiz'e geçer: eskiden yalnız sayfa yenileniyor, düğme bir şey yapmıyordu (27.12.2026)."""
+    _bugun_ac(kod)
 
 
 def b50_tara_dugmesi(anahtar):
@@ -4181,6 +4186,24 @@ def b50_liste():
     return (yeni if yeni and (not kayit or yeni["yazildi"] >= kayit["yazildi"]) else kayit), yeni
 
 
+def yatay_tablosu(d, yer, ac):
+    """Tarayıcı: yatay bantta gidip gelen hisseler (kurum/yatay.py). Karar üretmez; UZAK DUR denen hissede de bant yazar ama öyle olduğunu söyler."""
+    from kurum import yatay as _yt
+    st.markdown("##### Yatay gidenler")
+    if not _yt.var_mi(d):
+        st.caption("Bu kayıt eski; liste bu akşam dolar. Beklemek istemezsen yukarıdaki düğmeyle şimdi tara.")
+        return
+    l = _yt.satirlar(d)
+    if not l:
+        st.caption("Şu an BIST 50'de iki sınır arasında düzenli gidip gelen hisse yok.")
+        return
+    st.caption("Son haftalarda aynı alt ve üst sınır arasında en az üç kez uçtan uca gidip gelenler. Üstte UZAK DUR denmeyenler durur.")
+    s = st.dataframe(pd.DataFrame(_yt.tablo(l)), hide_index=True, on_select="rerun", selection_mode="single-cell", key=f"yatay_{yer}", width="stretch", alt="Yatay bantta gidip gelen BIST 50 hisseleri").selection.cells
+    st.caption("Bir satıra dokununca hisse açılır. " + _yt.NOT)
+    if s:
+        ac(l[s[0][0]]["kod"])
+
+
 def bist50_tarayici(yer="araclar"):
     """Araçlar → Tarayıcı: BIST 50'nin Teknik kararları; düğme aynı motoru güncel veriyle yeniden çalıştırır (deftere ve dosyaya yazmaz)."""
     from kurum import liste as _kl
@@ -4188,11 +4211,14 @@ def bist50_tarayici(yer="araclar"):
     st.caption("Hisse sayfasındaki Teknik kararıyla aynı motor, aynı sayılar. Akşam görevi her iş günü yazar; istersen şimdi yenile (seans açıksa o anki fiyatla okur).")
     b50_tara_dugmesi(f"b50_tara_{yer}")
     d, yeni = b50_liste()
-    with st.container(border=True):
+    with st.container(border=True, key=f"kt_b50_{yer}"):
         if not kurum_listesi_kutusu(d, f"b50_{yer}", _tarayicidan_ac):
             st.markdown("**BIST 50 Teknik kararları:** kayıt yok. Akşam görevi her iş günü 19:00'dan sonra yazar.")
         elif d is yeni:
             st.caption(f"Bu liste {yeni['yazildi'][11:]} itibarıyla yeniden hesaplandı.")
+    if d:
+        with st.container(border=True, key=f"kt_yatay_{yer}"):
+            yatay_tablosu(d, yer, _tarayicidan_ac)
     st.caption(TEKNIK_GOZLEM)
     if st.button("Risk hesabı: kaç lot almalıyım?", key=f"b50_rh_bos_{yer}", icon=":material/calculate:", width="stretch"):
         risk_penceresi()
@@ -4635,14 +4661,24 @@ def karsilastir_sayfasi():
 
 
 def viop_listesi():
-    """Araçlarım > VİOP: bugünkü planların VİOP karşılığı; hisseye basınca o hissenin VİOP ekranı açılır."""
-    from kurum import liste as _kl
+    """Araçlarım > VİOP: "şu an VİOP'ta fırsat var mı?"; hisseye basınca o hissenin VİOP ekranı açılır."""
+    from kurum import ekran as _ke
     from sayfalar import viop
+    hs = ha.guvenli(kisisel_hesap) or {}
+    para = lambda: _ke.sermaye("TL", hs)
+
+    def kapanis(sembol, gun):
+        k = ha.guvenli(lambda: ham_fiyat(sembol)["Close"].dropna().iloc[-15:])
+        return next((float(v) for t, v in k.items() if pd.Timestamp(t).date() == gun), None) if k is not None else None
+
+    def sinir(sembol):
+        sn = _viop_sinir(sembol, para(), hs)
+        return {k: sn[k] for k in ("carpan", "kalan", "engel")}
 
     def ac(kod):
         st.session_state.update(acilacak_gorunum="Araçlar", arac_sec="VİOP")
         _bugun_ac(kod)
-    viop.liste(_kl.oku, ac)
+    viop.liste(lambda: b50_liste()[0], ac, para, lambda: b50_tara_dugmesi("viop_tara"), kapanis, sinir)
 
 
 def araclar_sayfasi():
@@ -4720,9 +4756,9 @@ def yakin_tablosu(d):
     if not l:
         st.caption("Yakınında alım şartı olan hisse yok.")
         return
-    st.dataframe(pd.DataFrame([{"Hisse": q["kod"], "Fiyat": _f(q["fiyat"]), "Beklenen şart": q["sart"], "Uzaklık": "geldi" if q["geldi"] else _y(q["uzak"], 1, True), "En çok alış": _f(q["ust"]),
-                                "Stop": _f(q["stop"]), "Satış (yarısı / kalanı)": f"{_f(q['h1'])} / {_f(q['h2'])}", "Başka eksiği": q["eksik"] or "yok"} for q in l]), hide_index=True, width="stretch")
-    st.caption(_yk.NOT)
+    st.dataframe(pd.DataFrame([{"Hisse": q["kod"], "Fiyat": _f(q["fiyat"]), "Uzaklık": "geldi" if q["geldi"] else _y(q["uzak"], 1, True), "En çok alış": _f(q["ust"]),
+                                "Stop": _f(q["stop"]), "Satış": f"{_f(q['h1'])} / {_f(q['h2'])}", "Beklenen şart": q["sart"], "Başka eksiği": q["eksik"] or "yok"} for q in l]), hide_index=True, width="stretch")
+    st.caption("Satış: yarısı ilk, kalanı ikinci fiyatta. " + _yk.NOT)
 
 
 def kurum_listesi_kutusu(d, yer, ac):
@@ -7741,14 +7777,14 @@ def fiyat_basligi(sembol, ad, para, son, onceki, gun):
         c = ha.guvenli(lambda: canli_gun(sembol))
         s, o, g, saat = (c["Close"], c["onceki"], c["gun"], c["saat"]) if c and c["onceki"] and c["gun"] >= gun else (son, onceki, gun, None)
         deg = s / o - 1
-        yazi = "bugün" if g == datetime.now().date() else f"son işlem günü, {g:%d.%m.%Y}"
-        st.markdown(f"<div style='margin:2px 0 6px'><div style='color:#9CA3AF;font-size:.95rem'>{_e(ad)} · "
-                    f"<span class='mono'>{_e(sembol)}</span></div>"
-                    f"<div style='display:flex;align-items:baseline;gap:12px;flex-wrap:wrap'>"
-                    f"<span class='mono' style='font-size:2.1rem;font-weight:600;letter-spacing:-.02em'>{tr_sayi(s, 4 if sembol.endswith("=X") or 0 < s < 1 and not sembol.endswith(".IS") else 2)} {"puan" if sembol in _ens.BIST_ENDEKSLER or sembol.startswith("^") else _e(para)}</span>"
-                    f"<span class='mono {'poz' if deg >= 0 else 'neg'}' style='font-size:1.1rem'>{'+' if deg >= 0 else '-'}%{tr_sayi(abs(deg) * 100)} {yazi}</span>"
-                    + (f"<span style='color:#9CA3AF;font-size:.85rem'>saat {saat}{' · Yahoo, yaklaşık 15 dk gecikmeli' if sembol.endswith('.IS') else ''}</span>" if saat else "")
-                    + "</div></div>", unsafe_allow_html=True)
+        yazi = "bugün" if g == datetime.now().date() else f"son işlem günü {g:%d.%m.%Y}"
+        birim = "puan" if sembol in _ens.BIST_ENDEKSLER or sembol.startswith("^") else {"TRY": "TL"}.get(para, para)
+        yuz = tr_sayi(abs(deg) * 100)
+        sinif, isaret = ("sfr", "") if yuz == "0,00" else ("art", "+") if deg > 0 else ("eks", "−")
+        alt = [yazi] + ([f"saat {saat}"] if saat else []) + (["Yahoo, yaklaşık 15 dk gecikmeli"] if saat and sembol.endswith(".IS") else [])
+        st.markdown(f"<div class='fb-ad'><b>{_e(sembol.removesuffix('.IS'))}</b>{_e(ad)}</div>"
+                    f"<div class='fb-satir'><div class='fb-fiyat'>{tr_sayi(s, 4 if sembol.endswith('=X') or 0 < s < 1 and not sembol.endswith('.IS') else 2)}<span>{_e(birim)}</span></div>"
+                    f"<div class='fb-degisim {sinif}'>%{isaret}{yuz}</div></div><div class='fb-alt'>{' · '.join(alt)}</div>", unsafe_allow_html=True)
     ciz()
 
 
@@ -7814,11 +7850,13 @@ def acilis_ozeti():
     d = ha.guvenli(_kl.oku)
     serit_yeri = st.container()
     favori_yeri = st.container()
-    with st.grid(3, min_column_width=290):                 # üç kutu yan yana; telefonda alt alta
+    with st.grid(2, min_column_width=290):                 # dört kutu, iki sıra; telefonda alt alta
         with st.container(border=True, key="acilis_kutu", height="stretch"):
             ha.guvenli(lambda: _ana.durum_karti(g, d, _kl.SIRA, f"{_kl.tarih(d):%d.%m.%Y}" if d else ""))
             if st.button("Bugünün listesini aç", icon=":material/arrow_forward:", icon_position="right", key="acilis_bugun", width="stretch"):
                 st.switch_page(bugun_sayfa_nesnesi())
+        with st.container(border=True, key="an_hareket_yakin", gap=None, height="stretch"):
+            ha.guvenli(lambda: _ana.yakinlar(d, _bugun_ac))
         yerler = [st.empty(), st.empty()]
     ha.guvenli(lambda: _ana.kisayollar(sayfa_nesneleri()))
     not_yeri = st.empty()
@@ -7971,9 +8009,9 @@ def main():
     elif daha == "Analiz":
         analiz_ekrani(kv, mk, sembol, dtum, vturu, haber_ak)
     elif daha == "Araçlar":
-        arac = st.segmented_control("Araç", ["Sıralama", "Ay sonu", "Takip", "Canlı karne", "Analist karnesi", "Portföy", "Tarayıcı", "Risk", "VİOP", "Teknik ve temel",
+        arac = st.pills("Araç", ["Risk", "VİOP", "Teknik ve temel", "Tarayıcı", "Portföy", "Takip", "Sıralama", "Ay sonu", "Canlı karne", "Analist karnesi",      # önce bu hisseye ait olanlar
                                      "Verilerim", "Diğer"],
-                                    default=None if "arac_sec" in st.session_state else "Sıralama", key="arac_sec", label_visibility="collapsed")
+                                    default=None if "arac_sec" in st.session_state else "Risk", required=True, key="arac_sec", label_visibility="collapsed")
         if arac == "Teknik ve temel":
             e1 = _acilir("Teknik göstergeler", "dt_teknik")
             with e1:

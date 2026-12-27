@@ -8,7 +8,7 @@ import streamlit as st
 
 from bilanco import evren
 from bilanco.ekran import yaz
-from kurum.bicim import y
+from kurum.bicim import f, y
 
 EN_AZ = 3                                                                          # üçten az şirketli kol tek hissenin hareketini sektör gibi gösterir
 UC = 25.0                                                                          # bundan büyük günlük "değişim" çoğunlukla kaynağa işlenmemiş bölünmedir (26.12.2026: 621 şirketin en büyüğü %10)
@@ -36,6 +36,28 @@ def renk(v: float) -> str:
     return "a3" if v >= 2 else "a2" if v >= 1 else "a1" if v >= .15 else "e3" if v <= -2 else "e2" if v <= -1 else "e1" if v <= -.15 else "s0"
 
 
+SIRALA = {"En çok artan": ("degisim", False), "En çok düşen": ("degisim", True), "En büyük": ("piyasa", False)}
+
+
+def _liste(k: str, r: pd.Series, z: pd.DataFrame, ac: Callable[[str], None]) -> None:
+    """Sektörün şirketleri: kod, ad, fiyat, günlük değişim. Satırın tamamı düğmedir, hisse sayfasını açar."""
+    yaz(f"<div class='bl-metin'>Sektörün toplam değeri <b class='{'bl-yazi-iyi' if r['degisim'] > 0 else 'bl-yazi-zayif' if r['degisim'] < 0 else ''}'>{y(r['degisim'] / 100, 2, True)}</b> değişti. {r['n']:.0f} şirketten {r['artan']:.0f} yükseldi, {r['azalan']:.0f} düştü.</div>")
+    sec = st.segmented_control("Sıra", list(SIRALA), default="En çok artan", key="sk_sirala", required=True, label_visibility="collapsed") or "En çok artan"
+    a, artan = SIRALA[sec]
+    st.caption("Son işlem günündeki değişim. Bir şirkete dokununca sayfası açılır.")
+    with st.container(height=440, border=False, gap=None):
+        for q in z.sort_values([a, "kod"], ascending=[artan, True]).itertuples():
+            rk = "green" if q.degisim > 0 else "red" if q.degisim < 0 else "gray"
+            ad = q.ad if len(q.ad) <= 34 else q.ad[:33].rstrip() + "…"
+            if st.button(f"**{q.kod}** :gray[{f(q.fiyat)}] :gray[{ad.replace('[', '(').replace(']', ')')}] :{rk}[{y(q.degisim / 100, 2, True)}]", key=f"an_ac_sk_{q.kod}", type="tertiary", width="stretch"):
+                ac(q.kod)
+
+
+def pencere(k: str, r: pd.Series, z: pd.DataFrame, ac: Callable[[str], None]) -> None:
+    """Kutuya basınca açılır. Eskiden liste haritanın en altına yazılıyordu; basan kişi hiçbir şey olmadı sanıyordu (27.12.2026, kullanıcının gördüğü)."""
+    st.dialog(k, width="medium", icon=":material/grid_view:")(_liste)(k, r, z, ac)
+
+
 def sayfa(ac: Callable[[str], None], kotasyon: Callable[[], dict]) -> None:
     st.markdown("# Sektör haritası")
     try:
@@ -50,23 +72,9 @@ def sayfa(ac: Callable[[str], None], kotasyon: Callable[[], dict]) -> None:
     art, az = int((d["degisim"] > 0).sum()), int((d["degisim"] < 0).sum())
     st.caption(f"Son işlem gününde {len(d)} şirketten {art} tanesi yükseldi, {az} tanesi düştü. Kutu ne kadar genişse sektör o kadar büyük; yeşil yükseldi, kırmızı düştü. Bir kutuya basınca şirketleri açılır.")
     en = o["piyasa"].max()
-    sec = st.session_state.get("sk_sec")
     with st.container(horizontal=True, gap="xsmall", key="sk_harita"):
         for i, (k, r) in enumerate(o.iterrows()):
             c = f"sk_{renk(r['degisim'])}_{max(1, round(6 * (r['piyasa'] / en) ** .5))}_{i}"
             if st.button(f"**{k}** {y(r['degisim'] / 100, 2, True)}", key=c, width="stretch", help=f"{r['n']:.0f} şirket: {r['artan']:.0f} yükseldi, {r['azalan']:.0f} düştü"):
-                sec = st.session_state["sk_sec"] = k
-    if sec in o.index:
-        r = o.loc[sec]
-        st.markdown(f"##### {sec}")
-        yaz(f"<div class='bl-metin'>Sektörün toplam değeri <b class='{'bl-yazi-iyi' if r['degisim'] > 0 else 'bl-yazi-zayif' if r['degisim'] < 0 else ''}'>{y(r['degisim'] / 100, 2, True)}</b> değişti. {r['n']:.0f} şirketten {r['artan']:.0f} yükseldi, {r['azalan']:.0f} düştü.</div>")
-        z = d[d["kol"] == sec].sort_values("piyasa", ascending=False).reset_index(drop=True)
-        g = pd.DataFrame({"Şirket": z["kod"], "Ad": z["ad"], "Fiyat (TL)": z["fiyat"], "Değişim": z["degisim"], "Piyasa değeri": z["piyasa"] / 1e9})
-        stil = g.style.map(lambda v: f"color:{'#34D399' if v > 0 else '#F87171' if v < 0 else '#B4BCCA'}", subset=["Değişim"])
-        n = st.column_config.NumberColumn
-        s = st.dataframe(stil, hide_index=True, on_select="rerun", selection_mode="single-cell", key=f"sk_liste_{sec}", height=min(38 + 35 * len(g), 500), alt=f"{sec} şirketleri",
-                         column_config={"Şirket": st.column_config.TextColumn(pinned=True, width=78), "Fiyat (TL)": n(format="%.2f"), "Değişim": n(format="%%%+.2f"), "Piyasa değeri": n(format="%.1f mr", help="Milyar TL")}).selection.cells
-        st.caption("Bir satıra dokununca şirketin sayfası açılır.")
-        if s:
-            ac(z.iloc[s[0][0]]["kod"])
+                pencere(k, r, d[d["kol"] == k], ac)
     st.caption("Fiyatlar Yahoo Finance'ten, yaklaşık 15 dakika gecikmeli. Günlük %25'ten büyük değişimler veri hatası sayılıp dışarıda bırakılır. Bir sektörün bugün yükselmesi yarın da yükseleceğini göstermez. Yatırım tavsiyesi değildir.")

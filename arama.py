@@ -113,3 +113,14 @@ def turu(sembol: str) -> str:
 def adi(sembol: str) -> str:
     """Kutuda yazacak kısa ad: hızlı listedeki ad, BIST'te .IS'siz kod."""
     return next((a for l in HIZLI.values() for a, s in l if s == sembol), sembol.removesuffix(".IS"))
+
+
+KISA_AD = {"THYAO": "Türk Hava Yolları", "TUPRS": "Tüpraş", "ASELS": "Aselsan", "BIMAS": "BİM", "GARAN": "Garanti BBVA", "AKBNK": "Akbank", "ISCTR": "İş Bankası", "YKBNK": "Yapı Kredi", "VAKBN": "VakıfBank", "HALKB": "Halkbank", "KCHOL": "Koç Holding",
+           "SAHOL": "Sabancı Holding", "EREGL": "Erdemir", "SISE": "Şişecam", "FROTO": "Ford Otosan", "TOASO": "Tofaş", "TCELL": "Turkcell", "TTKOM": "Türk Telekom", "PGSUS": "Pegasus", "PETKM": "Petkim", "MGROS": "Migros", "ULKER": "Ülker",
+           "ARCLK": "Arçelik", "EKGYO": "Emlak Konut", "KRDMD": "Kardemir", "CCOLA": "Coca-Cola İçecek", "ENKAI": "Enka İnşaat", "TAVHL": "TAV Havalimanları", "HEKTS": "Hektaş", "GUBRF": "Gübretaş", "DOAS": "Doğuş Otomotiv", "AEFES": "Anadolu Efes",
+           "ASTOR": "Astor Enerji", "SASA": "Sasa Polyester", "CIMSA": "Çimsa", "TKFEN": "Tekfen", "ALARK": "Alarko Holding", "DOHOL": "Doğan Holding", "AGHOL": "AG Anadolu Grubu", "OYAKC": "Oyak Çimento", "ENJSA": "Enerjisa"}
+
+
+def kisa_ad(sembol: str) -> str | None:
+    """Haberde geçen adı. Listede olmayan şirket yalnız koduyla aranır: benzer adlı başka şirket karışmasın."""
+    return KISA_AD.get(sembol.removesuffix(".IS"))

@@ -169,7 +169,41 @@ def test_liste_yalniz_yakin_planli_ve_sozlesmeli_hisseler():
     b = dict(tarih=CUMA, pay={k: [soz(fiyat=103.)] for k in ("AAA", "BBB", "CCC", "EEE")})
     s = V.satirlar(_liste(), b, PZT, 1_000_000)
     assert {q["kod"] for q in s} == {"AAA", "EEE"}                                          # DDD'nin sözleşmesi yok, BBB uzak dur, CCC uzak
-    assert V.satirlar(_liste(), {**b, "tarih": PZT}, PZT, 1e6) == [] and V.satirlar(None, b, PZT, 1e6) == [] == V.satirlar(_liste(), None, PZT, 1e6)
+    assert V.satirlar(None, b, PZT, 1e6) == [] == V.satirlar(_liste(), None, PZT, 1e6)
+
+
+def test_bulten_baska_gundense_hissenin_o_gunku_kapanisi_okunur():
+    """Akşam liste yenilenir, bülten gecikebilir; seans içinde liste canlıdır. Bugünkü fiyat dünkü vadeliyle bölünmez."""
+    b = dict(tarih=CUMA, pay={"AAA": [soz(fiyat=103.)]})
+    for l in ({**_liste(), "tarih": "2026-12-28"}, _liste(canli="14:32")):
+        assert V.satirlar(l, b, PZT, 1e6) == []                                             # o günün kapanışı bilinmiyorsa tahmin yok
+        s = V.satirlar(l, b, PZT, 1e6, kapanis=lambda sembol, gun: {("AAA.IS", CUMA): 100.}.get((sembol, gun)))
+        assert s[0]["h"]["oran"] == pytest.approx(V.fark(soz(fiyat=103.), 100., CUMA, PZT))
+
+
+# ---------------------------------------------------------------- fırsat var mı?
+UYGUN = [soz(fiyat=101.5)]                                                                  # hisse 101: vadeli yalnız %0,5 pahalı
+
+
+def _firsat(para=1e6, pay=UYGUN, canli=None, sinir=None, **p):
+    l = _liste(**({"canli": canli} if canli else {}))
+    l["kararlar"] = l["kararlar"][:1]
+    l["kararlar"][0]["planlar"][0].update(p)
+    return V.satirlar(l, dict(tarih=CUMA, pay={"AAA": pay}), PZT, para, kapanis=lambda *_: 101., sinir=sinir)
+
+
+def test_firsat_yalniz_sart_kapanista_geldiyse_ve_viopa_uyuyorsa():
+    k = lambda **q: _firsat(**q)[0]["firsat"][0]
+    assert k(geldi=True) == "var" and k() == "bekle" and k(geldi=True, canli="14:32") == "kapanis"
+    assert k(geldi=True, para=20_000) == "yok" and k(geldi=True, pay=[soz(fiyat=110.)]) == "yok" and k(geldi=True, pay=[soz(fiyat=101.5, miktar=5)]) == "yok"
+    assert k(geldi=True, sinir=lambda s: dict(carpan=0, kalan=1e5, engel="kayıp freni açık, bugün yeni işlem yok")) == "yok"
+    assert V.firsat(None)[0] == "yok" and "gözlem" in V.firsat(_firsat(geldi=True)[0]["h"], True)[1]
+
+
+def test_emir_satiri_planin_sayilarini_yazar():
+    h = _firsat(geldi=True)[0]["h"]
+    m = V.emir(h)
+    assert "F_DENEME0127" in m and f"en çok {h['n']} sözleşme" in m and "108 ve 114" in m and "stop 96" in m and V.tl(h["viop"]["kayip_gec"]) in m
 
 
 def _sayfa():
@@ -177,7 +211,7 @@ def _sayfa():
     from sayfalar import viop
     viop.bulten = lambda: st.session_state["_b"]
     viop.bugun = lambda: st.session_state["_g"]
-    viop.liste(lambda: st.session_state["_l"], lambda kod: st.session_state.update(acilan=kod))
+    viop.liste(lambda: st.session_state["_l"], lambda kod: st.session_state.update(acilan=kod), lambda: st.session_state["_p"], kapanis=lambda *_: 101.)
 
 
 @pytest.fixture
@@ -185,10 +219,10 @@ def ac():
     from sayfalar import viop
     eski = viop.bulten, viop.bugun
 
-    def f(b, l):
+    def f(b, l, para=1e6):
         from streamlit.testing.v1 import AppTest
         at = AppTest.from_function(_sayfa, default_timeout=60)
-        for k, v in dict(_b=b, _g=PZT, _l=l).items():
+        for k, v in dict(_b=b, _g=PZT, _l=l, _p=para).items():
             at.session_state[k] = v
         at.run()
         assert not at.exception, at.exception
@@ -197,25 +231,36 @@ def ac():
     viop.bulten, viop.bugun = eski
 
 
-def test_liste_ekrani(ac):
-    b = dict(tarih=CUMA, pay={"AAA": [soz()], "EEE": [soz()]})
-    at = ac(b, _liste())
-    assert set(at.dataframe[0].value["Hisse"]) == {"AAA", "EEE"} and any("Yatırım tavsiyesi değildir" in c.value for c in at.caption)
+def test_liste_ekrani_tek_net_cevap_verir(ac):
+    b = dict(tarih=CUMA, pay={"AAA": UYGUN, "EEE": [soz(fiyat=110.)], "DISARIDA": UYGUN})
+    l = _liste()
+    at = ac(b, l)
+    assert "beklenenler var" in at.info[0].proto.title and "AAA" in at.info[0].value and not at.success
+    assert any("DISARIDA" in c.value for c in at.caption) and set(at.dataframe[0].value["Hisse"]) == {"AAA", "EEE"}
     next(q for q in at.button if q.label == "EEE").click().run()
     assert at.session_state["acilan"] == "EEE"
-    assert "okunamadı" in ac(None, _liste()).info[0].value and "aynı güne" in ac({**b, "tarih": date(2026, 12, 24)}, _liste()).info[0].value
-    assert "Beklemek de bir karardır" in ac(dict(tarih=CUMA, pay={"ZZZ": [soz()]}), _liste()).info[0].value
+    l["kararlar"][0]["planlar"][0]["geldi"] = True
+    at = ac(b, l)
+    assert "FIRSAT VAR (gözlem): AAA" in at.success[0].proto.title and "geçemedi" in at.success[0].value                     # kanıtsız olduğu aynı kutuda yazar
+    at = ac(b, {**l, "canli": "14:32"})
+    assert not at.success and "KAPANIŞI BEKLE" in at.info[0].proto.title
+    at = ac(b, l, para=20_000)
+    assert not at.success and "fırsat yok" in at.warning[0].proto.title and "1 sözleşmeye küçük" in at.warning[0].value
+    assert "okunamadı" in ac(None, l).info[0].value and "Günlükteki" in ac(b, l, para=0).warning[0].value
+    assert "Beklemek de bir karardır" in ac(dict(tarih=CUMA, pay={"ZZZ": UYGUN}), l).warning[0].value
 
 
-def test_kart_dort_durumda_acilir():
+def test_kart_her_durumda_acilir():
     from streamlit.testing.v1 import AppTest
 
     def e():
         import streamlit as st
         from sayfalar import viop
-        viop.kart("DENEME", 101., st.session_state["_h"], "şart gelirse", neden="Teknik kararı UZAK DUR: x.", tanit="1 sözleşme.", senaryo=[("Yukarı", "olur")])
-    for h, soz_ in ((None, "Bundan sonra ne olabilir"), (V.hesap(PLAN, 1.005, soz(), PZT, 1e6), "Bu tablo ne diyor"), (V.hesap(PLAN, 1.03, soz(), PZT, 2e4), "yetmiyor"), (V.hesap(PLAN, 1.005, soz(), PZT, 1e6, engel="fren açık"), "Fren açık")):
+        viop.kart("DENEME", 101., st.session_state["_h"], "şart gelirse", neden="Teknik kararı UZAK DUR: x.", tanit="1 sözleşme.", senaryo=[("Yukarı", "olur")], geldi=st.session_state["_d"])
+    uy = V.hesap(PLAN, 1.005, soz(), PZT, 1e6)
+    for h, d, tur, bas, soz_ in ((None, False, "warning", "FIRSAT YOK", "Bundan sonra ne olabilir"), (uy, False, "info", "ŞART BEKLENİYOR", "Bu tablo ne diyor"), (uy, True, "success", "FIRSAT VAR (gözlem)", "Bu tablo ne diyor"),
+                                 (V.hesap(PLAN, 1.03, soz(), PZT, 2e4), True, "warning", "VİOP'TA FIRSAT YOK", "yetmiyor"), (V.hesap(PLAN, 1.005, soz(), PZT, 1e6, engel="fren açık"), True, "warning", "fren açık", "Fren açık")):
         at = AppTest.from_function(e, default_timeout=60)
-        at.session_state["_h"] = h
+        at.session_state["_h"], at.session_state["_d"] = h, d
         at.run()
-        assert not at.exception and any(soz_ in m.value for m in at.markdown)
+        assert not at.exception and any(soz_ in m.value for m in at.markdown) and bas in getattr(at, tur)[0].proto.title

@@ -148,6 +148,7 @@ def _temel(sembol, fiyat, bolum):
     E._fiyatlar = lambda s: (g, pd.Series(dtype=float))
     E._dolar_kuru = lambda: g
     E._beklenti = lambda s: None
+    E._olay_al = lambda a: dict(haber=[], sermaye=[])
     st.session_state["bl_bolum"] = bolum
     st.session_state["_cizdi"] = E.temel_ekrani(sembol, fiyat)
 
@@ -160,8 +161,8 @@ def test_temel_ekraninin_butun_bolumleri_hatasiz(sembol, fiyat):
     from bilanco import ekran as E
     if not evren.oku()["cekim"]:
         pytest.skip("temel liste yok")
-    eski = {k: getattr(E, k) for k in ("_tablo", "_fiyatlar", "_dolar_kuru", "_beklenti")}
-    aranan = {"Karne": "Usta yatırımcılar bu şirkete ne derdi?", "Ustalar": "senin düşünmen gerekenler", "Bilanço": "Bilançoyu birlikte okuyalım", "Fiyatı": "Benzerlerine göre fiyatı", "Sektörü": "Bütün rakipler", "Enflasyon": "enflasyonu yendi mi?", "Notlar": "Bu rakamlar nereden geliyor?"}
+    eski = {k: getattr(E, k) for k in ("_tablo", "_fiyatlar", "_dolar_kuru", "_beklenti", "_olay_al")}
+    aranan = {"Karne": "Usta yatırımcılar bu şirkete ne derdi?", "Ustalar": "senin düşünmen gerekenler", "Bilanço": "Bilançoyu birlikte okuyalım", "Fiyatı": "Benzerlerine göre fiyatı", "Sektörü": "Bütün rakipler", "Olaylar": "günün duyuruları", "Enflasyon": "enflasyonu yendi mi?", "Notlar": "Bu rakamlar nereden geliyor?"}
     assert tuple(aranan) == E.BOLUM
     try:
         for b, m in aranan.items():

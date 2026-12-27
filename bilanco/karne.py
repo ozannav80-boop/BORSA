@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 
-from bilanco import enflasyon as E, evren, olcu, tablo, usta
+from bilanco import banka_oran, enflasyon as E, evren, olcu, tablo, usta
 from bilanco.tablo import BANKA, SANAYI, SIGORTA
 from kurum.bicim import s, y
 
@@ -46,12 +46,12 @@ def carpanli(o: dict) -> dict:
 
 
 @lru_cache(maxsize=1)
-def _bist(s: int) -> dict[str, dict]:
-    return {k: carpanli(o) for k, o in evren.oku()["sirket"].items()}
+def _bist(s: tuple) -> dict[str, dict]:
+    return {k: {**carpanli(o), **banka_oran.al(k)} for k, o in evren.oku()["sirket"].items()}
 
 
 def bist() -> dict[str, dict]:
-    return _bist(evren.surum(evren.DOSYA))
+    return _bist((evren.surum(evren.DOSYA), evren.surum(banka_oran.DOSYA)))
 
 
 def akranlar(sembol: str, o: dict, hepsi: dict[str, dict], kol: str | None) -> tuple[dict[str, dict], str]:
@@ -143,6 +143,10 @@ def _buyume(o: dict, x: dict) -> dict:
 def _borc(o: dict, x: dict) -> dict:
     if o["tur"] == BANKA:
         v, m = o.get("ozkaynak_aktif"), x["medyan"].get("ozkaynak_aktif")
+        sy, sm = o.get("syr"), x["medyan"].get("syr")
+        if sy is not None:                                                        # doğrudan ölçü varsa o konuşur; özkaynak payı yanında yazar
+            return dict(durum=ORTA if sm is None else IYI if round(sy, 3) >= round(sm, 3) else ORTA if sy >= sm - .02 else ZAYIF, sayi=y(sy, 1),
+                        cumle=f"Riskli varlıklarının her 100 lirasına karşı {s(100 * sy)} lira sermayesi var" + (f"; öteki bankalarda {s(100 * sm)}" if sm else "") + f" ({banka_oran.donem_soz()}, {banka_oran.KAYNAK})." + (f" Varlıklarının {y(v, 1)} kadarı kendi parası." if v is not None else ""))
         if v is None:
             return dict(durum=YOK, cumle="Veri yok.", sayi="veri yok")
         return dict(durum=IYI if m and v >= m else ORTA if v >= .07 else ZAYIF, sayi=y(v, 1), cumle=f"Varlıklarının {y(v, 1)} kadarı kendi parası" + (f"; öteki bankalarda {y(m, 1)}." if m else ".") + " Bankada borç işin hammaddesidir, bu yüzden özkaynak payına bakılır.")
@@ -170,6 +174,11 @@ def _yan_kazanc(o: dict) -> str:
 
 def _gercek_kar(o: dict, x: dict) -> dict:
     if o["tur"] != SANAYI:
+        tg, tm = o.get("tga"), x["medyan"].get("tga")
+        if o["tur"] == BANKA and tg is not None:
+            tk, kr = o.get("tga_karsilik"), o.get("karsilik_orani")
+            return dict(durum=ORTA if tm is None else IYI if round(tg, 3) <= round(tm, 3) else ORTA if tg <= 1.3 * tm else ZAYIF, sayi=y(tg, 1),
+                        cumle=f"Verdiği kredilerin {y(tg, 1)} kadarı ödenmeyip takibe düşmüş" + (f"; öteki bankalarda {y(tm, 1)}" if tm else "") + f" ({banka_oran.donem_soz()}, {banka_oran.KAYNAK})." + (f" Bunların {y(tk)} kadarı için şimdiden para ayırmış." if tk is not None else "") + (f" Son 12 ayda batma riski için kredilerinin {y(kr, 1)} kadarını ayırdı." if kr is not None else ""))
         z, m = (o.get("karsilik_orani"), x["medyan"].get("karsilik_orani")) if o["tur"] == BANKA else (o.get("hasar_prim"), x["medyan"].get("hasar_prim"))
         if z is None:
             return dict(durum=YOK, cumle="Veri yok.", sayi="veri yok")
@@ -266,6 +275,10 @@ def temel_puan(o: dict, c: dict, x: dict) -> dict:
         n["Sermaye"] = (_olcek(v, *((.05, .12) if t == BANKA else (.10, .35))), None if v is None else f"varlıkların {y(v, 1)} kadarı özkaynak")
         for ad, k in (("Kredi kalitesi", "karsilik_orani"), ("Tutumluluk", "gider_gelir")) if t == BANKA else (("Hasar", "hasar_prim"),):
             n[ad] = (yz(k), None if o.get(k) is None else f"{evren.OLCU[k][0].lower()} {y(o[k], 1)}")
+        if t == BANKA:                                                            # Bankalar Birliği'nin doğrudan ölçüleri varsa ikisinin ortalaması; yoksa not eskisi gibi
+            for ad, k, soz in (("Sermaye", "syr", "sermaye yeterliliği"), ("Kredi kalitesi", "tga", "takipteki kredi")):
+                if o.get(k) is not None and yz(k) is not None:
+                    n[ad] = (_ort(n[ad][0], yz(k)), ", ".join(q for q in (n[ad][1], f"{soz} {y(o[k], 1)}") if q))
     l = [(ad, w, *(n[ad] if n[ad][0] is not None else (None, "veri yok"))) for ad, w in AGIRLIK[t]]
 
     def topla(ps):

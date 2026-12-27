@@ -1,18 +1,19 @@
 """Temel verinin akşam yenilenmesi. Akşam görevi çağırır; hata verirse öteki defterler etkilenmez.
 
-TÜFE her akşam (tek istek), fiyat ve piyasa değerleri her akşam, tablolar parça parça: en eski 120 şirket. Bütün borsa yaklaşık bir haftada döner. ABD listesi haftada bir.
+TÜFE her akşam (tek istek), fiyat ve piyasa değerleri her akşam, tablolar parça parça: en eski 120 şirket. Bütün borsa yaklaşık bir haftada döner. ABD listesi haftada bir. Banka oranları (üç aylık) ve holding tablosu (aylık) haftada bir sorulur.
 """
 from __future__ import annotations
 
 from datetime import date
 
-from bilanco import abd, enflasyon, evren
+from bilanco import abd, banka_oran, enflasyon, evren, holding
 
 PARCA, TABLO_GUN, ABD_GUN = 120, 5, 7
 
 
 def aksam(yazdir=print) -> None:
-    for ad, is_ in (("TÜFE", enflasyon.tazele), ("BIST temel listesi", lambda: evren.tazele(en_cok=PARCA, gun=TABLO_GUN)), ("ABD temel listesi", _abd)):
+    for ad, is_ in (("TÜFE", enflasyon.tazele), ("BIST temel listesi", lambda: evren.tazele(en_cok=PARCA, gun=TABLO_GUN)), ("ABD temel listesi", _abd),
+                    ("Banka oranları", banka_oran.tazele), ("Sabancı net aktif değeri", holding.tazele)):
         try:
             yazdir(f"{ad}: {is_()}")
         except Exception as h:

@@ -12,12 +12,12 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from bilanco import deger as D, enflasyon as E, evren, gecmis as G, karne as K, olcu, sirket, tablo as T, usta
+from bilanco import deger as D, enflasyon as E, evren, gecmis as G, holding, karne as K, olay, olcu, sirket, tablo as T, usta
 from bilanco.tablo import BANKA, SANAYI, SIGORTA
 from kurum.bicim import f, s, y
 
 TAVSIYE = "Yatırım tavsiyesi değildir."
-BOLUM = ("Karne", "Ustalar", "Bilanço", "Fiyatı", "Sektörü", "Enflasyon", "Notlar")
+BOLUM = ("Karne", "Ustalar", "Bilanço", "Fiyatı", "Sektörü", "Olaylar", "Enflasyon", "Notlar")
 MAVI, TURUNCU, TURKUAZ, GRI, IZGARA, YAZI, YAZI2 = "#338CED", "#E76624", "#00A888", "#6B7280", "#1F2937", "#F9FAFB", "#B4BCCA"
 DURUM = {K.IYI: ("iyi", "İyi", "✓"), K.ORTA: ("orta", "Orta", "~"), K.ZAYIF: ("zayif", "Zayıf", "!"), K.YOK: ("yok", "Veri yok", "–"), K.UCUZ: ("iyi", "Ucuz", "✓"), K.PAHALI: ("zayif", "Pahalı", "!")}
 e = html.escape
@@ -152,6 +152,8 @@ def _karne(a: dict) -> None:
     if a["dikkat"]:
         yaz("<div class='bl-not'><b>Dikkat edilecekler</b><ul class='bl-liste'>" + "".join(f"<li>{e(q)}</li>" for q in a["dikkat"]) + "</ul></div>")
     st.caption(("Ucuz ya da pahalı sözü yalnız Borsa İstanbul'daki benzer şirketlerle kıyastır; ABD hisseleriyle karşılaştırılmaz." if a["bist"] else "Ucuz ya da pahalı sözü yalnız büyük ABD şirketleriyle kıyastır; Borsa İstanbul'la karşılaştırılmaz.") + " Bu karne şirketi tanıtır, alım zamanını söylemez.")
+    if a["bist"]:
+        _son_olay(a)
     st.markdown("##### Usta yatırımcılar bu şirkete ne derdi?")
     _usta_ozet(a)
     st.caption("Sayı, ustanın sorularından kaçına olumlu cevap çıktığını gösterir. Soruların tamamı yukarıdaki **Ustalar** bölümünde.")
@@ -307,10 +309,114 @@ def _bilanco(a: dict) -> None:
 
 
 # ---------- 4. fiyatı ----------
+def _kur() -> dict[str, float | None]:
+    k = {}
+    for p, q in (("USD", "USDTRY=X"), ("EUR", "EURTRY=X")):
+        try:
+            k[p] = float(_fiyatlar(q)[0].dropna().iloc[-1])
+        except Exception:
+            k[p] = None
+    return k
+
+
+def _net_deger(a: dict) -> None:
+    """Holding ve gayrimenkul şirketinde fiyatı elindeki varlıklarla kıyaslar (bilanco/holding.py)."""
+    o, c, m = a["o"], a["c"], a["c"].get("piyasa")
+    if a["bist"] and holding.var_mi(a["sembol"]) and m:
+        h = holding.hesap(a["sembol"], m, {k: v.get("piyasa") for k, v in evren.oku()["sirket"].items()}, _kur()["USD"])
+        if h is None:
+            return
+        t = pd.Timestamp(h["tarih"])
+        ucuz = 1 - h["oran"]
+        if h["tam"]:
+            cum = f"Elindeki şirketler ve kasası toplam {K.lira(h['nad'])} ediyor, borsadaki fiyatı ise {K.lira(m)}. Yani 100 liralık varlığı {s(100 * h['oran'], 0)} liraya satılıyor" + (f"; iskonto {y(ucuz)}." if ucuz > 0 else ".")
+        else:
+            cum = (f"Yalnız borsadaki şirketlerinde elinde tuttuğu paylar {K.lira(h['borsa'])} ediyor; holdingin kendi fiyatı {K.lira(m)}. " + (f"Yani fiyatı, sadece bu payların bile {y(ucuz)} altında. " if ucuz > 0 else "")
+                   + "Borsada olmayan şirketleri ile kasası ve borcu bu hesapta yok.")
+        yaz(f"<div class='bl-kart'><div class='bl-kart-ust'><span class='bl-soru'>Elindeki varlıklara göre fiyatı</span></div><div class='bl-metin'>{e(cum)} Holdingler çoğu zaman varlıklarının altında fiyatlanır; iskonto tek başına ucuzluk değildir ve yıllarca kapanmayabilir.</div></div>")
+        with st.expander(f"Hesabın dökümü ({len(h['pay'])} şirket)", icon=":material/account_tree:"):
+            sat = [[f"<b>{e(k)}</b>", y(o_, 1), _mr(v), y(v / h["nad"])] for k, o_, v in h["pay"]]
+            sat += [["Borsada olmayan şirketleri", "–", _mr(h["diger"]), y(h["diger"] / h["nad"])], ["Net nakit", "–", _mr(h["nakit"]), y(h["nakit"] / h["nad"])]] if h["tam"] else []
+            yaz(tablo_html(["Şirket", "Payı", "Payının değeri", "Toplamdaki yeri"], sat, alt="Net aktif değerin dökümü"))
+            st.caption(f"Pay oranları: {h['kaynak']} ({t:%d.%m.%Y}). Borsadaki şirketler son kapanış değeriyle" + ("; borsada olmayanlar ve nakit şirketin kendi tablosundaki dolar tutarıyla, bugünkü kurla." if h["tam"] else "."))
+    elif a["bist"] and a["kol"] == "Gayrimenkul" and c.get("pddd") and o.get("ozkaynak"):
+        gm, stk = o.get("gm_pay"), (a["t"]["donem"][a["t"]["son"]].get("stok") or 0) / o["aktif"] if o.get("aktif") else None
+        cum = f"Defterdeki net varlığı {K.lira(o['ozkaynak'])}, borsadaki fiyatı {K.lira(m)}: 100 liralık net varlık {s(100 * c['pddd'], 0)} liraya satılıyor." if m else ""
+        ek = ("Varlığının çoğu yapım ya da satış aşamasındaki stok. Stok maliyetiyle yazılır, bu yüzden gerçek değeri defterdekinden farklı olabilir." if stk is not None and stk > .4 else
+              f"Varlığının {y(gm)} kadarı kira ya da değer artışı için tuttuğu gayrimenkul; bunlar çoğu şirkette ekspertiz değeriyle yazılır, ekspertiz piyasada o fiyata satılacağı anlamına gelmez." if gm else "")
+        if cum:
+            yaz(f"<div class='bl-kart'><div class='bl-kart-ust'><span class='bl-soru'>Elindeki varlıklara göre fiyatı</span></div><div class='bl-metin'>{e(cum)} {e(ek)} Bu şirketlerde F/K'dan çok bu orana bakılır, çünkü kârın büyük kısmı değerleme farkından gelir.</div></div>")
+
+
+# ---------- olaylar ----------
+@st.cache_data(ttl=3600, max_entries=60, show_spinner=False)
+def _olay(sembol: str, gun: str) -> dict:
+    """{haber, sermaye}; gelmeyen kaynak None (boş liste ile karışmasın)."""
+    from datetime import date as _d
+    from arama import kisa_ad
+    kod, b, ad = sembol.removesuffix(".IS"), _d.fromisoformat(gun), kisa_ad(sembol)
+    z = {}
+    for k, al in (("haber", lambda: olay.haberden(olay.haber_al(kod, ad), kod, (olay.kucuk(ad),) if ad else (), b)), ("sermaye", lambda: olay.sermayeden(olay.sermaye_al(kod), kod, b))):
+        try:
+            z[k] = al()
+        except Exception:
+            z[k] = None
+    if None in z.values():
+        raise _Eksik(z)                                                           # yarım sonuç önbelleğe girmez, sonraki açılışta yeniden denenir
+    return z
+
+
+class _Eksik(Exception):
+    pass
+
+
+def _olay_al(a: dict) -> dict:
+    try:
+        return _olay(a["sembol"], str(date.today()))
+    except _Eksik as h:
+        return h.args[0]
+
+
+def _haber_satiri(a: dict, q: dict) -> str:
+    kiy = olay.kiyas(q, a["c"].get("piyasa"), a["o"].get("satis"), _kur()) if q["tutar"] else ""
+    bag = f"<a href='{e(q['link'])}' target='_blank' rel='noopener' style='color:var(--y1)'>{e(q['baslik'])}</a>" if str(q.get("link") or "").startswith("https://") else e(q["baslik"])
+    return (f"<div class='bl-oku'><div class='bl-kucuk'>{q['tarih']:%d.%m.%Y} · {e(q['ad'])} · {e(q['kaynak'])}{f' ve {q['n'] - 1} haber daha' if q['n'] > 1 else ''}</div><div class='bl-gor'>{bag}</div><div class='bl-neden'>{e(' '.join(z for z in (kiy, q['bak']) if z))}</div></div>")
+
+
+def _son_olay(a: dict) -> None:
+    """Karnenin altında en yeni iki duyuru; tamamı Olaylar bölümünde."""
+    h = _olay_al(a)["haber"]
+    if h:
+        yaz("<div class='bl-not'><b>Son duyurular</b>" + "".join(_haber_satiri(a, q) for q in h[:2]) + "</div>")
+        st.caption("Haber başlıklarından okunur, puana katılmaz. Tamamı yukarıdaki **Olaylar** bölümünde.")
+
+
+def _olaylar(a: dict) -> None:
+    with st.spinner("Duyurular geliyor..."):
+        z = _olay_al(a)
+    st.markdown(f"##### Son {olay.HABER_GUN} günün duyuruları")
+    if z["haber"] is None:
+        st.info("Haber kaynağına şu an ulaşılamadı. Biraz sonra yeniden dene.")
+    elif not z["haber"]:
+        st.caption("Haberlerde geri alım, yeni iş, sermaye artırımı, birleşme ya da dava duyurusu bulunamadı. Bu, duyuru olmadığı anlamına gelmez; kap.org.tr'den bak.")
+    else:
+        yaz("<div class='bl-kart'>" + "".join(_haber_satiri(a, q) for q in z["haber"][:12]) + "</div>")
+    st.markdown("##### Sermaye artırımı ve temettü, son üç yıl")
+    if z["sermaye"] is None:
+        st.info("Sermaye kaydı şu an okunamadı. Biraz sonra yeniden dene.")
+    elif not z["sermaye"]:
+        st.caption("Son üç yılda kayıt yok.")
+    else:
+        yaz(tablo_html(["Olay", "Ne oldu?"], [[f"<b>{e(q['ad'])}</b><div class='bl-kucuk'>{q['tarih']:%d.%m.%Y}</div>", f"<span style='white-space:normal'>{e(q['metin'])}</span>"] for q in z["sermaye"][:20]], alt="Sermaye artırımı ve temettü geçmişi"))
+    st.caption("Duyurular haber başlıklarından okunur (KAP'ın sitesi otomatik okumaya kapalı); eksik ya da yanlış başlık olabilir, aslı kap.org.tr'dedir. Sermaye ve temettü kaydı İş Yatırım'dan. Bir duyurunun hisseyi yükselteceği ölçülmedi, "
+               "temel puana ve teknik karara katılmaz. " + TAVSIYE)
+
+
 def _fiyati(a: dict) -> None:
     o, c, x, tur = a["o"], a["c"], a["x"], a["o"]["tur"]
     q = next(z for z in a["karne"]["sorular"] if z["kod"] == "fiyat")
     yaz(f"<div class='bl-kart'><div class='bl-kart-ust'><span class='bl-soru'>Benzerlerine göre fiyatı</span>{rozet(q['durum'])}</div><div class='bl-metin'>{e(q['cumle'])}</div></div>")
+    _net_deger(a)
     hep = [z for k, z in (K.bist() if a["bist"] else _abd()).items() if k != a["sembol"] and z["tur"] == tur]
     kod = [k for k in ("fk", "fd_favok", "pddd", "fd_satis", "nakit_verimi") if c.get(k) is not None or tur == SANAYI and k != "nakit_verimi"]
     g = a["gecmis"]
@@ -560,7 +666,7 @@ def _notlar(a: dict) -> None:
     st.caption("Temel analiz, sayfadaki teknik kararı değiştirmez. Bilanço ve ucuzluk puanının hisse seçimine katkısı kendi ölçümlerimizde kanıtlanmadı. Uzun vadeli yatırımda şirketi tanımak için kullan. " + TAVSIYE)
 
 
-CIZ = dict(zip(BOLUM, (_karne, _ustalar, _bilanco, _fiyati, _sektoru, _enflasyon, _notlar)))
+CIZ = dict(zip(BOLUM, (_karne, _ustalar, _bilanco, _fiyati, _sektoru, _olaylar, _enflasyon, _notlar)))
 
 
 def temel_ekrani(sembol: str, fiyat: float) -> bool:
@@ -579,6 +685,9 @@ def temel_ekrani(sembol: str, fiyat: float) -> bool:
     _ust(a)
     if a["t"].get("yedek"):
         _gelince_yenile(sembol, a["t"]["cekim"])
-    b = st.pills("Temel analiz bölümü", BOLUM, key="bl_bolum", default=BOLUM[0], required=True, label_visibility="collapsed") or BOLUM[0]
+    bl = BOLUM if a["bist"] else tuple(q for q in BOLUM if q != "Olaylar")           # olay kaynağı yalnız Borsa İstanbul
+    if st.session_state.get("bl_bolum") not in (None, *bl):
+        st.session_state["bl_bolum"] = bl[0]
+    b = st.pills("Temel analiz bölümü", bl, key="bl_bolum", default=BOLUM[0], required=True, label_visibility="collapsed") or BOLUM[0]
     CIZ[b](a)
     return True

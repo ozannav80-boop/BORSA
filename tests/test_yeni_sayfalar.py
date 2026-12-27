@@ -145,8 +145,24 @@ def test_sektor_sayfasi_acilir_kutuya_basinca_sirketler_gelir():
     assert not at.exception, at.exception
     b = [q for q in at.button if q.key.startswith("sk_")]
     assert len(b) >= 25 and not at.dataframe
-    b[3].click().run()
-    assert not at.exception and len(at.dataframe) == 1 and at.session_state["sk_sec"] in b[3].label
+    b[3].click().run()                                                          # 27.12.2026: liste haritanın altında değil, önünde açılır; en çok artan başta
+    l = [q for q in at.button if q.key.startswith("an_ac_sk_")]
+    assert not at.exception and len(l) >= 3 and all("%" in q.label for q in l)
+    from bilanco import evren as V
+    kod = l[0].key.removeprefix("an_ac_sk_")
+    assert {V.kol(q.key.removeprefix("an_ac_sk_") + ".IS") for q in l} == {V.kol(kod + ".IS")} and V.kol(kod + ".IS") in b[3].label
+
+    def pencere():                                                             # sınama aracı pencerenin içindeki basışı yeniden çizemez; içi ayrıca denenir
+        import pandas as pd
+        import streamlit as st
+        from sayfalar import sektor
+        d = pd.DataFrame([dict(kod="AAA", ad="A [x]", fiyat=10., degisim=1., piyasa=1.), dict(kod="BBB", ad="B" * 60, fiyat=10., degisim=3., piyasa=9.), dict(kod="CCC", ad="C", fiyat=10., degisim=-2., piyasa=5.)])
+        sektor._liste("Banka", pd.Series(dict(degisim=1., n=3, artan=2, azalan=1)), d, lambda q: st.session_state.update(_ac=q))
+    at = AppTest.from_function(pencere, default_timeout=60).run()
+    sira = lambda: [q.key.removeprefix("an_ac_sk_") for q in at.button]
+    assert not at.exception and sira() == ["BBB", "AAA", "CCC"]
+    at.button[0].click().run()
+    assert at.session_state["_ac"] == "BBB"
 
 
 # ---------------------------------------------------------------- karşılaştır

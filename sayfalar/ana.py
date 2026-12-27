@@ -99,6 +99,21 @@ def hareketli(ac: Callable[[str], None], yerler: list) -> None:
                     ac(q)
 
 
+def yakinlar(d: dict | None, ac: Callable[[str], None]) -> None:
+    """Dördüncü kutu: alım şartına en yakın hisseler (kurum/yakin.satirlar, Bugün sayfasıyla aynı satırlar). İzleme listesidir."""
+    from kurum import yakin
+    from kurum.bicim import f
+    l = yakin.satirlar(d)[:5]
+    yaz("<div class='an-baslik'>Şarta en yakınlar <span>izleme listesi</span></div>")
+    if not l:
+        st.caption("Yakınında alım şartı olan hisse yok. Beklemek de bir karardır.")
+    for q in l:
+        if st.button(f"**{q['kod']}** :gray[{f(q['fiyat'])}] " + (":blue[şart geldi]" if q["geldi"] else f":gray[şarta {y(q['uzak'], 1, True)}]"), key=f"an_ac_yakin_{q['kod']}", type="tertiary", width="stretch", help=q["sart"]):
+            ac(q["kod"])
+    if l:
+        st.caption("Bu alım kuralı geçmiş sınavı geçemedi; alım listesi değildir.")
+
+
 def kisayollar(sayfa: dict) -> None:
     """Öteki sayfalara geçiş; kartın her yeri basılır."""
     st.markdown("##### Ne yapmak istersin?")
@@ -108,6 +123,9 @@ def kisayollar(sayfa: dict) -> None:
             with st.container(border=True, key=f"an_kart_{k}", gap=None, height="stretch"):
                 st.page_link(sayfa[k], label=f"**{ad}**", icon=next(i for a, _, _, i, *_ in _sayfalar() if a == k), width="stretch")
                 st.caption(ne)
+        with st.container(border=True, key="an_kart_viop", gap=None, height="stretch"):
+            st.page_link(sayfa["araclar"], label="**VİOP'ta fırsat var mı?**", icon=":material/balance:", width="stretch", query_params={"arac": "VİOP"})
+            st.caption("Hisse mi, vadeli mi daha mantıklı")
 
 
 def _sayfalar():
@@ -115,4 +133,4 @@ def _sayfalar():
     return SAYFALAR
 
 
-__all__ = ["serit", "durum_karti", "hareketli", "kisayollar", "s"]
+__all__ = ["serit", "durum_karti", "hareketli", "yakinlar", "kisayollar", "s"]

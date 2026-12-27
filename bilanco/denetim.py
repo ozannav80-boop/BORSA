@@ -8,14 +8,14 @@ import json
 import re
 from pathlib import Path
 
-from bilanco import tablo
+from bilanco import banka_oran, tablo
 
-DOSYALAR = ("temel_evren.json", "temel_evren_abd.json", "temel_sektor.json", "temel_tablo.json", "tufe.json")          # olcum/sonuclar içinde
+DOSYALAR = ("temel_evren.json", "temel_evren_abd.json", "temel_sektor.json", "temel_tablo.json", "tufe.json", "banka_oran.json", "holding_nad.json")          # olcum/sonuclar içinde
 _BIST, _ABD, _AY = re.compile(r"[A-Z0-9]{2,8}\.IS"), re.compile(r"[A-Z]{1,5}(-[A-Z])?"), re.compile(r"\d{4}-\d{2}")
 METIN = {"tur", "ad", "sektor", "kol", "kaynak", "ceyrek"}
 YILLIK = {"roe_yillar", "net_yillar", "brut_marj_yillar", "fvok_marj_yillar", "serbest_yillar"}
 SAYI = set("""aktif aktif_karlilik alacak_buyume amortisman arge_pay asit azinlik borc borc_ozkaynak brut brut_marj capex cari dovizli endeksli faaliyet_kar_buyume faaliyet_payi faiz_karsilama faiz_marji favok
-favok_marj finansman_arti fiyat fvok fvok_marj gider_gelir hacim hasar_prim ihracat_pay isletme_nakit kar3_buyume kar_buyume kar_hiz kar_yili karsilik_orani komisyon_gider kredi_buyume kredi_mevduat kur_pozisyon
+favok_marj finansman_arti fiyat gm_pay fvok fvok_marj gider_gelir hacim hasar_prim ihracat_pay isletme_nakit kar3_buyume kar_buyume kar_hiz kar_yili karsilik_orani komisyon_gider kredi_buyume kredi_mevduat kur_pozisyon
 nakit_donusum net net_borc net_borc_favok net_faiz net_marj oz_buyume ozkaynak ozkaynak_aktif piyasa roc roce roe roe_gercek sahip_kazanci satis satis_buyume satis_hiz serbest serbest_kar sermaye stok_buyume stok_pay
 teknik_kar uzun_borc_isletme yatirim_gelir yil_getiri zarar_yili""".split())
 LISTE = {"donem", "temettu_yil", "para_istedi"}
@@ -78,7 +78,19 @@ def _tufe(d: dict) -> list[str]:
     return _ust(d, {"cekim", "kaynak", "adres", "aylar"}) + (["TÜFE: beklenmeyen satır"] if not all(_AY.fullmatch(k) and len(v) == 2 and all(map(_sayi, v)) for k, v in d["aylar"].items()) else [])
 
 
-_KURAL = dict(zip(DOSYALAR, (lambda d: _evren(d, _BIST), lambda d: _evren(d, _ABD), _sektor, _tablo, _tufe)))
+def _oran(d: dict) -> list[str]:
+    s = _ust(d, {"cekim", "bakildi", "kaynak", "donem", "sektor", "banka"})
+    if not all(_BIST.fullmatch(k) and set(v) <= set(banka_oran.ALAN) and all(map(_sayi, v.values())) for k, v in {**d["banka"], "SEKTOR.IS": d["sektor"]}.items()) or not all(map(_sayi, d["donem"])):
+        s.append("banka oranı: beklenmeyen satır")
+    return s
+
+
+def _nad(d: dict) -> list[str]:
+    z = d["SAHOL"]
+    return _ust(d, {"cekim", "SAHOL"}) + _ust(z, {"tarih", "kaynak", "pay", "diger", "nakit", "nad"}) + (["net aktif değer: beklenmeyen satır"] if not all(re.fullmatch(r"[A-Z0-9]{2,8}", k) and _sayi(v) for k, v in z["pay"].items()) or not all(map(_sayi, (z["diger"], z["nakit"], z["nad"]))) or not all(map(_metin, (z["tarih"], z["kaynak"], d["cekim"]))) else [])
+
+
+_KURAL = dict(zip(DOSYALAR, (lambda d: _evren(d, _BIST), lambda d: _evren(d, _ABD), _sektor, _tablo, _tufe, _oran, _nad)))
 
 
 def denetle(ad: str, d) -> list[str]:

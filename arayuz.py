@@ -14,9 +14,20 @@ CSS = """
 .stApp [data-testid="stMarkdownContainer"] p, .stApp [data-testid="stMarkdownContainer"] li{line-height:1.6;}
 .stApp [data-testid="stMarkdownContainer"] h5{font-size:1.08rem!important;margin-top:.6rem;}
 /* üst menü: yazı büyük, seçili sayfa belirgin */
-[data-testid="stTopNavLink"]{padding:8px 14px!important;border-radius:10px!important;}
+[data-testid="stTopNavLink"]{padding:8px 11px!important;border-radius:10px!important;}
 [data-testid="stTopNavLink"] span{font-size:.97rem!important;font-weight:500;}
 [data-testid="stTopNavLink"][aria-current="page"]{background:rgba(99,102,241,.22)!important;}
+/* ---- kartlar: bütün sayfalarda aynı zemin ---- */
+.st-key-bg_durum, .st-key-bg_motor, .st-key-bg_ilk5, .st-key-bg_al, .st-key-kurum_kutu, [class*="st-key-kt_"]{background:var(--kart)!important;border-color:var(--kenar)!important;border-radius:14px!important;}
+[class*="st-key-kt_karar_"]{background:linear-gradient(180deg,#131C31,#111827)!important;padding:18px 20px!important;}
+.st-key-kt_karar_green{border-color:rgba(52,211,153,.5)!important;} .st-key-kt_karar_blue{border-color:rgba(129,140,248,.5)!important;} .st-key-kt_karar_orange{border-color:rgba(251,191,36,.45)!important;} .st-key-kt_karar_red{border-color:rgba(248,113,113,.45)!important;}
+[class*="st-key-kt_karar_"] h4{font-size:1.3rem!important;font-weight:700!important;padding:2px 0 0!important;}
+/* ---- fiyat başlığı ---- */
+.fb-ad{color:var(--y2);font-size:.95rem;} .fb-ad b{color:var(--y1);font-weight:600;margin-right:6px;}
+.fb-satir{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 4px;}
+.fb-fiyat{font-size:2.3rem;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--y1);line-height:1.15;} .fb-fiyat span{font-size:1.05rem;font-weight:500;letter-spacing:0;color:var(--y2);margin-left:6px;}
+.fb-degisim{font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:8px;} .fb-degisim.art{color:var(--iyi);background:rgba(16,185,129,.14);} .fb-degisim.eks{color:var(--zayif);background:rgba(239,68,68,.14);} .fb-degisim.sfr{color:var(--y2);background:#1F2937;}
+.fb-alt{color:var(--y2);font-size:.86rem;margin-bottom:10px;}
 /* ---- telefon alt çubuğu ---- */
 .st-key-alt_menu{display:none;}
 @media (max-width:768px){
@@ -99,8 +110,8 @@ CSS = """
 .st-key-ana_arama input{font-size:1.05rem!important;}
 .st-key-ana_arama .st-key-yenile button{min-height:52px;border-radius:14px;}
 .st-key-ana_arama .st-key-tur_sec{margin:0 auto;}
-.stApp:has(.st-key-ana_arama) .st-key-hizli_satir [role="radiogroup"]{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;padding-bottom:2px;}
-.stApp:has(.st-key-ana_arama) .st-key-hizli_satir button{flex:0 0 auto!important;}
+.st-key-hizli_satir [role="radiogroup"]{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;padding-bottom:2px;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent);}
+.st-key-hizli_satir button{flex:0 0 auto!important;}
 .an-serit{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--kenar);border-bottom:1px solid var(--kenar);margin:4px 0;} .an-kutu{padding:12px 16px;border-left:1px solid var(--kenar);} .an-kutu:first-child{border-left:0;padding-left:2px;}
 .an-kutu .d{font-variant-numeric:tabular-nums;font-size:1.15rem;font-weight:600;color:var(--y1);margin:1px 0;white-space:nowrap;} .an-kutu .y{font-size:.86rem;font-weight:600;font-variant-numeric:tabular-nums;}
 @media (max-width:1000px){.an-serit{grid-template-columns:repeat(3,minmax(0,1fr));} .an-kutu{padding:10px 12px;} .an-kutu:nth-child(3n+1){border-left:0;padding-left:2px;} .an-kutu:nth-child(n+4){border-top:1px solid var(--kenar);}}
@@ -125,12 +136,14 @@ CSS = """
 .ks-onde{color:var(--iyi)!important;} .ks-tablo table{table-layout:fixed;} .ks-tablo td:first-child, .ks-tablo th:first-child{width:46%;} .ks-tablo td{white-space:normal!important;}
 /* hareketli hisseler: satırın tamamı düğme */
 [class*="st-key-an_ac_"] button{padding:9px 8px!important;margin:0 -8px;width:calc(100% + 16px)!important;min-height:42px;border-radius:8px!important;border:0!important;background:transparent!important;}
+[class*="st-key-an_ac_sk_"] button{margin:0!important;width:100%!important;}
 [class*="st-key-an_ac_"] button:hover{background:#1B2440!important;}
 [class*="st-key-an_ac_"] button > div, [class*="st-key-an_ac_"] button > div > span, [class*="st-key-an_ac_"] button [data-testid="stMarkdownContainer"]{width:100%!important;flex:1 1 100%;}
 [class*="st-key-an_ac_"] button p{display:flex;align-items:baseline;gap:10px;width:100%;font-variant-numeric:tabular-nums;font-size:.95rem!important;} [class*="st-key-an_ac_"] button p > strong{min-width:58px;text-align:left;} [class*="st-key-an_ac_"] button p > span:last-child{margin-left:auto;font-weight:600;}
 /* kısa yollar: kartın her yeri basılır */
 [class*="st-key-an_kart_"]{position:relative;padding:14px 16px!important;transition:border-color .15s;} [class*="st-key-an_kart_"]:hover{border-color:#6366F1!important;}
 [class*="st-key-an_kart_"] [data-testid="stPageLink-NavLink"]{padding:0!important;margin:0 0 4px!important;background:transparent!important;gap:8px;} [class*="st-key-an_kart_"] [data-testid="stPageLink-NavLink"]::after{content:"";position:absolute;inset:0;z-index:1;border-radius:14px;}
+[class*="st-key-an_kart_"] [data-testid="stElementContainer"]{position:static!important;}      /* yoksa yalnız başlık basılır, açıklama basılmaz */
 [class*="st-key-an_kart_"] [data-testid="stIconMaterial"]{color:#A5B4FC!important;font-size:1.3rem!important;}
 @media (max-width:768px){
  .st-key-ana_arama h1{font-size:1.45rem!important;}
@@ -147,8 +160,8 @@ SAYFALAR = (
     ("sirketler", "Şirketler", "Şirketler", ":material/leaderboard:", "sirketler", True, "Borsa İstanbul'daki şirketleri kârlılık, borç, büyüme ve fiyata göre sırala; sektörlere bak."),
     ("sektorler", "Sektörler", "Sektörler", ":material/grid_view:", "sektorler", False, "Bugün hangi sektör yükseldi, hangisi düştü? Renkli harita."),
     ("karsilastir", "Karşılaştır", "Kıyasla", ":material/compare_arrows:", "karsilastir", False, "İki hissenin getirisi, fiyatı, kârlılığı ve borcu yan yana."),
-    ("ustalar", "Usta yatırımcılar", "Ustalar", ":material/school:", "ustalar", True, "Buffett, Graham, Lynch ve ötekiler neye bakar; bilanço nasıl okunur?"),
-    ("enflasyon", "Enflasyon hesabı", "Enflasyon", ":material/trending_up:", "enflasyon", False, "Paran enflasyonu, doları ve altını yendi mi?"),
+    ("ustalar", "Ustalar", "Ustalar", ":material/school:", "ustalar", True, "Buffett, Graham, Lynch ve ötekiler neye bakar; bilanço nasıl okunur?"),
+    ("enflasyon", "Enflasyon", "Enflasyon", ":material/trending_up:", "enflasyon", False, "Paran enflasyonu, doları ve altını yendi mi?"),
     ("araclar", "Araçlarım", "Araçlarım", ":material/construction:", "araclarim", False, "Portföy, takip listesi, aylık sıralama, işlem günlüğü."))
 
 

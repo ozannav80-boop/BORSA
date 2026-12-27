@@ -51,7 +51,8 @@ GONDERILECEK = ("siralama_defteri.csv", "olcum/sonuclar/siralama.json", "olcum/s
                 "olcum/sonuclar/motor_kararlari.json", "olcum/sonuclar/kurum_liste.json",
                 # Şirketler sayfası ve Temel (26.12.2026, kullanıcı onayı); alanlarını bilanco/denetim.py sınar
                 "olcum/sonuclar/temel_evren.json", "olcum/sonuclar/temel_evren_abd.json", "olcum/sonuclar/temel_sektor.json",
-                "olcum/sonuclar/temel_tablo.json", "olcum/sonuclar/tufe.json")
+                "olcum/sonuclar/temel_tablo.json", "olcum/sonuclar/tufe.json",
+                "olcum/sonuclar/banka_oran.json", "olcum/sonuclar/holding_nad.json")
 # Bu adlar hiçbir koşulda gönderilmez (ikinci kilit; .gitignore'daki kişisel kayıtlar).
 ASLA = ("portfoy", "takip", "favori", "islem_gunlugu", "sanal_islemler", "gercek_islemler", "analist_cagrilari",
         "trader_ayar", "tahmin_defteri", "secret", "token", ".env", "aksam_ayar", "telegram", "bildirim")

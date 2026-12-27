@@ -22,7 +22,7 @@ SANAYI, BANKA, SIGORTA = "sanayi", "banka", "sigorta"
 Donem = tuple[int, int]
 # ortak ad -> kaynaktaki kod(lar); birden çoksa toplanır
 KOD = {
-    SANAYI: dict(donen="1A", nakit="1AA", fin_yat="1AB", alacak="1AC", stok="1AF", duran="1AK", maddi="1BG", kullanim="1BFAA", maddi_olmayan="1BH", aktif="1BL", kisa_yuk="2A", fb_kisa=("2AA", "2AAG"), ticari_borc="2AAGAA",
+    SANAYI: dict(donen="1A", nakit="1AA", fin_yat="1AB", alacak="1AC", stok="1AF", duran="1AK", maddi="1BG", kullanim="1BFAA", yatirim_gm="1BF", maddi_olmayan="1BH", aktif="1BL", kisa_yuk="2A", fb_kisa=("2AA", "2AAG"), ticari_borc="2AAGAA",
                  uzun_yuk="2B", fb_uzun=("2BA", "2BB"), oz_toplam="2N", ozkaynak="2O", sermaye="2OA", net_bilanco="2OCF", azinlik="2ODA",
                  satis=("3C", "3CAC"), brut="3D", pazarlama="3DA", yonetim="3DB", arge="3DC", fvok="3H", yatirim_gelir=("3HA", "3HAA"), istirak="3HAC", fin_gider="3HC", vergi_oncesi="3I", net="3Z",
                  amortisman="4B", ihracat="4BD", yurtici="4BC", kur_pozisyon="4BE", isletme_nakit="4C", capex="4CAI", serbest="4CB", temettu="4CBB", sermaye_artirim="4CBC"),
@@ -30,7 +30,7 @@ KOD = {
                 faiz_gelir="3A", faiz_gider="3B", net_faiz="3C", komisyon="3CA", ticari="3CC", faaliyet_gelir="3CE", karsilik="3CF", gider="3CG", vergi_oncesi="3CL", net="3ZA"),
     SIGORTA: dict(aktif="1Z", ozkaynak="2O", net_bilanco="2MEZ", satis="3AAAA", kazanilmis_prim="3AA", hasar="3BA", teknik_kar="3K", yatirim_gelir="3L", net="3Z"),
 }
-BILANCO = {"donen", "nakit", "fin_yat", "alacak", "stok", "duran", "maddi", "kullanim", "maddi_olmayan", "aktif", "kisa_yuk", "fb_kisa", "ticari_borc", "uzun_yuk", "fb_uzun", "oz_toplam", "ozkaynak", "sermaye", "net_bilanco",
+BILANCO = {"donen", "nakit", "yatirim_gm", "fin_yat", "alacak", "stok", "duran", "maddi", "kullanim", "maddi_olmayan", "aktif", "kisa_yuk", "fb_kisa", "ticari_borc", "uzun_yuk", "fb_uzun", "oz_toplam", "ozkaynak", "sermaye", "net_bilanco",
            "azinlik", "kredi", "menkul", "mevduat", "kur_pozisyon"}                # günün fotoğrafı; ötekiler yıl başından birikir
 PAY_GRUBU = {"KRDMD": 1_140_000_000 / 780_226_052}                              # kaynak Kardemir'in tablosunu yalnız D grubunun payı kadar yazar (Yahoo'daki açıklanan tutarın tam %68,4'ü); şirketin tamamına çevrilir
 GRUP = {SANAYI: "XI_29", BANKA: "UFRS_K", SIGORTA: "UFRS_K"}

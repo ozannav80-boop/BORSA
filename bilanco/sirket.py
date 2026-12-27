@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from bilanco import abd, evren, gecmis, karne as K, olcu, tablo, usta
+from bilanco import abd, banka_oran, evren, gecmis, karne as K, olcu, tablo, usta
 from bilanco.tablo import SANAYI
 
 
@@ -29,6 +29,7 @@ def kur(sembol: str, t: dict, fiyat: float, gunluk: pd.Series | None = None, tem
     o = olcu.hesapla(t)
     o["azinlik"] = {**t["donem"][t["son"]], **t.get("guncel", {})}.get("azinlik")
     if bi:
+        o.update(banka_oran.al(sembol))
         kol, para = evren.kol(sembol), "TL"
         yahoo = e.get("piyasa") * fiyat / e["fiyat"] if e.get("piyasa") and e.get("fiyat") else None
         piyasa = evren.piyasa_degeri(o, fiyat, yahoo)

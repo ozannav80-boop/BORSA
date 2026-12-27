@@ -6,6 +6,7 @@ en iyi sonuç bile "gözlem"dir. Kaldıraç kötü bir planı iyi yapmaz, yalnı
 from __future__ import annotations
 
 from datetime import date, timedelta
+from typing import Callable
 
 import numpy as np
 
@@ -20,6 +21,7 @@ STANDART = 100                                                                  
 SON_GUNLER = 5                                                                   # vadesine bundan az iş günü kalan sözleşme seçilmez
 INCE = 100                                                                       # son günde bundan az sözleşme el değiştirdiyse "az işlem görüyor" denir (varsayım)
 AYKIRI = 0.25                                                                    # vadeli ile hisse arası bundan açıksa sayı güvenilmez (işlenmemiş sermaye işlemi olabilir)
+SIRA = ("var", "kapanis", "bekle", "yok")
 TAVSIYE = "Yatırım tavsiyesi değildir."
 KANITSIZ = "Bu alım kuralı geçmiş sınavı geçemedi. VİOP onu düzeltmez; tutmazsa kaybı da büyütür."
 
@@ -124,6 +126,32 @@ def hukum(h: dict | None) -> tuple[str, str]:
     return "gozlem", "Gözlem: plan VİOP'a sığıyor, ama kural kanıtlı değil"
 
 
+KISA = {"sigmaz": "paran 1 sözleşmeye küçük, hisse daha uygun", "hisse": "beklemenin bedeli kazancı yiyor, hisse daha mantıklı", "ince": "sözleşme az işlem görüyor, hisse daha uygun"}
+
+
+def firsat(h: dict | None, geldi: bool = False, canli: bool = False) -> tuple[str, str, str]:
+    """VİOP sekmesinin tek cevabı: (kod, etiket, neden). kod: var | kapanis | bekle | yok. Yeni kural kurmaz: şart Teknik'in, uygunluk hukum()'undur.
+    canli: gün bitmeden okunan şart kesin değildir, "var" denmez. "var" da AL değildir; kural sınavı geçmediği için gözlem yazılır."""
+    k = hukum(h)[0]
+    if k == "yok":
+        return "yok", "FIRSAT YOK", "Teknik'te alım planı yok"
+    if k != "gozlem":
+        return "yok", "VİOP'TA FIRSAT YOK", h["engel"] if k == "engel" else KISA[k]
+    if not geldi:
+        return "bekle", "HENÜZ FIRSAT YOK, ŞART BEKLENİYOR", "plan VİOP'a uyuyor; şart gelirse fırsat olur"
+    if canli:
+        return "kapanis", "ŞART ŞU AN TAMAM, KAPANIŞI BEKLE", "gün bitmeden kesinleşmez; kapanışta bozulabilir"
+    return "var", "FIRSAT VAR (gözlem)", "şart son kapanışta geldi ve plan VİOP'a uyuyor"
+
+
+def emir(h: dict) -> str:
+    """Fırsatın tek satırlık özeti."""
+    c, o = h["sozlesme"], h["oran"]
+    v = lambda x: f(round(x * o, 2))
+    return (f"**{c['kod']}** alış (uzun), en çok {h['n']} sözleşme. Giriş ertesi açılış, hisse {f(h['ust'])} (vadeli ≈{v(h['ust'])}) üstündeyse girme. Hedef {f(h['h1'])}" + ("" if h["tek_satis"] else f" ve {f(h['h2'])}")
+            + f", stop {f(h['stop'])} (vadeli ≈{v(h['stop'])}). Teminat yaklaşık {tl(h['viop']['bagli'])}, ters giderse en çok yaklaşık {tl(h['viop']['kayip_gec'])}; stop atlanırsa daha fazla.")
+
+
 def ongoru(kod: str, fiyat: float, h: dict, sart: str) -> str:
     """Planın tek paragraflık anlatımı."""
     return (f"{kod} şu an {f(fiyat)}. Teknik'in planı: {f(h['giris'])} civarından girilirse yukarıda **{f(h['h1'])}** ve **{f(h['h2'])}** var ({y(h['h1'] / h['giris'] - 1, 1, True)} ve {y(h['h2'] / h['giris'] - 1, 1, True)}). "
@@ -183,19 +211,24 @@ def tanit(kod: str, fiyat: float, c: dict, oran: float, teminat: float) -> str:
     return (f"1 {kod} sözleşmesi {adet(n)} pay demek: değeri yaklaşık {tl(d)}, bağlanan para yaklaşık {tl(d * teminat)}. Hisse %1 oynarsa {tl(d * .01)}, %10 oynarsa {tl(d * .1)} kazanır ya da kaybedersin.")
 
 
-def satirlar(liste: dict | None, bulten: dict | None, bugun: date, para: float, teminat: float = TEMINAT, risk: float = .01) -> list[dict]:
-    """Akşam listesindeki planların VİOP karşılığı, hisse başına en yakın plan. En az para isteyen önce. liste ve bülten aynı günün kapanışı olmalı."""
+def satirlar(liste: dict | None, bulten: dict | None, bugun: date, para: float, teminat: float = TEMINAT, risk: float = .01, kapanis: Callable[[str, date], float | None] | None = None,
+             sinir: Callable[[str], dict] | None = None) -> list[dict]:
+    """BIST 50 listesindeki planların VİOP karşılığı, hisse başına en yakın plan. Önce fırsatlar, sonra şartı beklenenler, sonra uymayanlar.
+    kapanis(sembol, gün): liste ile bülten ayrı gündense hissenin bülten günündeki kapanışı. sinir(sembol): {carpan, kalan, engel}, açık işlemler ve kayıp freni."""
     out = []
-    if not liste or not bulten or date.fromisoformat(liste["tarih"]) != bulten["tarih"]:
+    if not liste or not bulten:
         return out
+    ayni = date.fromisoformat(liste["tarih"]) == bulten["tarih"] and not liste.get("canli")
     for z in liste["kararlar"]:
         kod = z["sembol"].removesuffix(".IS")
         l = [p for p in z.get("planlar") or [] if p["geldi"] or p["yakin"]]
         c = sec(bulten["pay"].get(kod) or [], bugun)
-        o = fark(c, z["fiyat"], bulten["tarih"], bugun) if c else None
-        if z["etiket"] == "UZAK DUR" or not l or o is None:
+        if z["etiket"] == "UZAK DUR" or not l or not c:
+            continue
+        o = fark(c, z["fiyat"] if ayni else kapanis(z["sembol"], bulten["tarih"]) if kapanis else None, bulten["tarih"], bugun)
+        if o is None:
             continue
         p = min(l, key=lambda q: (not q["geldi"], abs(q["uzak"])))
-        h = hesap(p, o, c, bugun, para, teminat, risk)
-        out.append(dict(kod=kod, fiyat=z["fiyat"], plan=p, h=h, hukum=hukum(h)[0]))
-    return sorted(out, key=lambda q: (q["hukum"] != "gozlem", q["h"]["enaz"], q["kod"]))
+        h = hesap(p, o, c, bugun, para, teminat, risk, **(sinir(z["sembol"]) if sinir else {}))
+        out.append(dict(kod=kod, fiyat=z["fiyat"], plan=p, h=h, hukum=hukum(h)[0], firsat=firsat(h, p["geldi"], bool(liste.get("canli")))))
+    return sorted(out, key=lambda q: (SIRA.index(q["firsat"][0]), abs(q["plan"]["uzak"]), q["kod"]))

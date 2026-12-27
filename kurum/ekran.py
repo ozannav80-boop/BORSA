@@ -263,7 +263,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
             dun_ = _dun(sembol, f"{a['tarih']:%Y-%m-%d}|{a['fiyat']:.6g}|{endeks is not None}", a, ham, endeks)
         except Exception:
             pass
-    with st.container(border=True):
+    with st.container(border=True, key=f"kt_karar_{RENK[k['etiket']]}"):
         st.badge(k["etiket"], icon=SIMGE[k["etiket"]], color=RENK[k["etiket"]])
         st.markdown(f"#### {k['neden'][0].upper() + k['neden'][1:]}" if a["gecerli"] else "#### Analiz yapılamadı")
         if a["canli"]:
@@ -298,10 +298,10 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     for m in kiyas.farklar(a):
         st.info(m, icon=":material/info:")
     st.markdown("##### Senaryolar")
-    with st.grid("auto", min_column_width=280):
-        for ad, m in kutu.senaryolar(a):
-            with st.container(border=True):
-                st.markdown(f"**{ad}**  \n{m}".replace("$", "\\$"))
+    with st.grid(3, min_column_width=235, gap=12):
+        for i, (ad, m) in enumerate(kutu.senaryolar(a)):
+            with st.container(border=True, key=f"kt_senaryo_{i}", height="stretch"):
+                st.markdown(f"**{SENARYO_BAS.get(ad, ad)}**  \n{m}".replace("$", "\\$"))
     pl = kutu.plan_kartlari(a)
     sn = {p["kod"]: k_ for k_ in ("yakin", "cekilme", "kirilim") if (p := a["senaryo"].get(k_))}
     sec = None
@@ -333,6 +333,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         st.warning(f"{len(a['cumle_hatasi'])} cümle ham fiyatla uyuşmadığı için gösterilmedi: " + "; ".join(dict.fromkeys(q["kural"] for q in a["cumle_hatasi"])) + ".", icon=":material/report:")
 
 
+SENARYO_BAS = {"Yükselirse": ":green[:material/trending_up: Yükselirse]", "Düşerse": ":red[:material/trending_down: Düşerse]", "Arada kalırsa": ":gray[:material/trending_flat: Arada kalırsa]"}
 FAZLA = ("Uzun vade", "Neden bu karar?", "Gösterge ayrıntısı", "Planın zayıf yanları", "Ne kadar güvenilir?")
 SENARYO_BOLUM = {"Olumlu senaryo (kırılım)", "Olumsuz senaryo", "Yatay senaryo", "İşlem fırsatları (geri çekilme)", "Yakın geri çekilme planı", "Analistin nihai görüşü", "Kritik destek ve dirençler"}
 
