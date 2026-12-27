@@ -106,6 +106,42 @@ def _esit(yazilan: float, gercek: float) -> bool:
     return abs(yazilan - gercek) <= max(.003 * gercek, .0051 if gercek >= .1 else 0)
 
 
+def _kirildi(h: _Ham, tarih: str, seviye: float) -> int | None:
+    """Kırılımın kaç gün önce olduğu: o gün üstünde, bir gün önce altında (ya da tam üstünde değil) kapanmış olmalı. Tutmuyorsa None."""
+    c, ix = h.c, h.c.index
+    i = next((q for q in range(len(c) - 1, max(len(c) - 15, 0), -1) if f"{ix[q]:%d.%m}" == tarih), None)
+    return len(c) - 1 - i if i is not None and c.iloc[i] > seviye - h.pay and c.iloc[i - 1] <= seviye + h.pay else None
+
+
+def _kapanislar(h: _Ham, n: int) -> list[float]:
+    """Kırılımdan sonra kapanmış günler; gün bitmediyse bugünkü fiyat kapanış sayılmaz."""
+    c = [float(v) for v in h.c.iloc[len(h.c) - n:]] if n else []
+    return c[:-1] if h.a.get("canli") else c
+
+
+def _kirilim_hali(ne: str) -> Callable[[_Ham, re.Match], bool]:
+    def bak(h: _Ham, m: re.Match) -> bool:
+        p, t = (m["p"], m["t"])
+        p = sayi(p)
+        n = _kirildi(h, t, p)
+        if n is None:
+            return False
+        c = _kapanislar(h, n)
+        alt, g = [v < p - h.pay for v in c], m.groupdict().get("g")
+        alt_ = [v < p + h.pay for v in c]                                        # yazılan seviye yuvarlanmış olabilir
+        return {"yalanci": any(alt_[:5]) and h.f < p + h.pay, "bozuldu": h.f < p + h.pay and any(alt_[5:]) and not any(alt[:5]), "yeniden": any(alt_) and h.f > p - h.pay,
+                "sag": not any(alt) and h.f > p - h.pay and len(c) == int(g or 0), "gun_alti": bool(h.a.get("canli")) and h.f < p + h.pay and not (alt and alt[-1])}[ne]
+    return bak
+
+
+def _kirilim_hacmi(h: _Ham, m: re.Match) -> bool:
+    """Yazılan kat, son iki haftadaki bir yukarı geçiş gününün hacmi mi; söz de o kata uyuyor mu?"""
+    v, k = h.v.astype(float), sayi(m[1])
+    kat = (v / v.shift(1).rolling(20, min_periods=5).mean()).iloc[-12:]
+    soz = k >= 1.15 if "destekliyor" in m[2] else k <= .95 if "zayıf" in m[2] else .85 <= k <= 1.25
+    return soz and any(abs(q - k) <= .06 for q in kat)
+
+
 def _adet(h: _Ham, lot: float, kayip: float, ust: float | None = None) -> bool:
     """Yazılan adet: stopta kaybı plan fiyatından yeniden hesaplanır; %1 kuralını ve açık işlemlerle birlikte %4 sınırını aşamaz."""
     S, z = h.a["sermaye"], h.a.get("pozisyon")
@@ -285,6 +321,15 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("trade aralığı", r"alış tarafı \*\*" + N + "(?:–" + N + r")?\*\*, satış tarafı \*\*" + N + "(?:–" + N + r")?\*\*", lambda h, m: bool(h.ds and h.dr) and all(_esit(sayi(v), g) for v, g in ((m[1], h.ds[0]["alt"]), (m[2] or m[1], h.ds[0]["ust"]), (m[3], h.dr[0]["alt"]), (m[4] or m[3], h.dr[0]["ust"])))),
     ("aralığın yeri", r"Fiyat şu an (alış tarafında|satış tarafında|ortada)", lambda h, m: bool(h.ds and h.dr) and (lambda k: k <= .26 if m[1].startswith("alış") else k >= .74 if m[1].startswith("satış") else .24 <= k <= .76)((h.f - h.ds[0]["alt"]) / (h.dr[0]["ust"] - h.ds[0]["alt"]))),
     ("aralık bozulur", N + r" altında kapanırsa aralık bozulur(?:, sıradaki destek " + N + ")?", lambda h, m: bool(h.ds) and _esit(sayi(m[1]), h.ds[0]["alt"]) and (_esit(sayi(m[2]), h.ds[1]["ust"]) if m[2] and len(h.ds) > 1 else m[2] is None and len(h.ds) < 2)),
+    ("kırılım yalancı", r"(?P<t>\d\d\.\d\d) günü kırılan (?P<p>[\d.,]+) direncinin üstünde kalamadı, ilk 5 günde altında kapanış geldi", _kirilim_hali("yalanci")),
+    ("kırılım bozuldu", r"(?P<t>\d\d\.\d\d) günü kırılan (?P<p>[\d.,]+) direncinin yeniden altına indi", _kirilim_hali("bozuldu")),
+    ("kırılım şüpheli", r"(?P<t>\d\d\.\d\d) günü kırılan (?P<p>[\d.,]+) direncinin altında bir kez kapanış geldi", _kirilim_hali("yeniden")),
+    ("kırılım gün içinde altta", r"(?P<t>\d\d\.\d\d) günü kırılan (?P<p>[\d.,]+) direncinin şu an altında", _kirilim_hali("gun_alti")),
+    ("kırılım denemede", r"(?P<p>[\d.,]+) direnci (?P<t>\d\d\.\d\d) günü kırıldı; (?:5 günlük denemenin (?P<g>\d)\. günü geride|5 günlük deneme yeni başlıyor)", _kirilim_hali("sag")),
+    ("kırılım tuttu", r"(?P<p>[\d.,]+) direnci (?P<t>\d\d\.\d\d) günü kırıldı, sonraki (?P<g>\d+) günde altında kapanış gelmedi", _kirilim_hali("sag")),
+    ("bugün üstüne çıktı", r"fiyat bugün " + N + r" üstüne çıktı", lambda h, m: h.f > sayi(m[1]) - h.pay and h.c.iloc[-2] <= sayi(m[1]) + h.pay),
+    ("kırılım hacmi", r"kırıldığı gün önceki 20 gün ortalamasının " + N + r" katıydı; ([^.]+)", _kirilim_hacmi),
+    ("kırılım yeri", r"(?:Sıradaki|Beklenen) kırılım yeri " + N, lambda h, m: h.f <= sayi(m[1]) + h.pay and (any(_esit(sayi(m[1]), b["ust"]) for b in h.dr) or any(q and _esit(sayi(m[1]), q["tetik"]) for q in (h.a["senaryo"]["kirilim"],)))),
     ("zararı sınırla", r"\*\*Zararı sınırla:\*\* " + N + r" altında [^;]*(?:; sıradaki yer " + N + ")?", _kutu_satim),
     ("elinde destek yok", r"\*\*Zararı sınırla:\*\* altta kayıtlı destek yok", lambda h, m: not h.ds),
     ("bütün ortalamalar altta", r"^Bütün ortalamaların üstünde", lambda h, m: all(h.f >= v * .999 for k, v in h.o["ort"].items() if k not in ("BBU", "BBL"))),

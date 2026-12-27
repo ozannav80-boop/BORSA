@@ -779,3 +779,11 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Yeni denetçi kuralları (`cumle.py`):** tepki, ilk direnç, zararı sınırla. Eski bir yanlışı da yakaladı: üstte direnç varken "Üstte kayıtlı direnç yok; kırılım planı kurulamaz" yazıyordu (ENERY), düzeldi.
 - **Kısa trade aralığı (kartta, `kutu.al_sat_aralik`, `anlam._aralik`):** kullanıcının tanımı "CCOLA'yı 74,50'den alıp 77,50'den satmak": ilk destek alış tarafı, ilk direnç satış tarafı, en iyi hâlde masraf sonrası getiri, fiyatın aralıktaki yeri, bozulduğu fiyat. CCOLA'da 74,50–75,80 ve 76,40–77,40. UZAK DUR'da da yazar. Yeni ölçüm yapılmadı: destekten alım zaten ölçülmüştü (`tepki_testi.json`: isabet %43 / %63, 1 lira riske −0,27 / −0,09; RAPOR_34, 40), kartta bu yazar. Planın alım yeri aynı destekse yinelenmez.
 - **Test:** `tests/test_tepki_trade.py` (14). Tam paket 1.387 geçti, 14 atlandı; `kurum_tarama --gecmis` 650 analiz, sorun 0. 27.12.2026 kullanıcı onayıyla `main`e gönderildi. Yatırım tavsiyesi değildir.
+
+## 27.12.2026 · "Kırılım gerçek mi?" kutusu (kullanıcı isteği)
+- **Hisse sayfasında, Plan ile Elinde varsa arasında (`ekran._kirilim_kutusu`, `kutu.kirilim`):** son 10 iş günündeki yukarı kırılımın hali (henüz belli değil, şimdilik tuttu, şüpheli, yalancı çıktı, artık geçersiz, gün bitmedi), kırıldığı günün hacmi, hangi fiyatın altında bozulacağı ve sıradaki kırılım yeri (kilit fiyatın kendisi).
+- **Anlamı `anlam._kirilim`:** deneme süresi 5 gün, RAPOR_6'daki ölçümle aynı. Gün içindeki fiyat kapanış sayılmaz. Karar, plan ve defter değişmedi.
+- **Altındaki oranlar RAPOR_6'dan okunur (`olasilik.kirilim_sinavi`):** 10 kırılımdan yaklaşık 5'i 5 günde geri döndü, 1,5 kat hacimlilerde 4'ü (üç dönemde de). Yeni ölçüm yapılmadı. Hacimli kırılımı almak da endeksi geçmedi. Yalnız hisselerde yazar; altın ve dövizde hacim aranmaz.
+- **Yeni denetçi kuralları (`cumle.py`):** kırılımın hali, günü, hacmi ve sıradaki yer ham kapanışlardan ayrıca sınanır.
+- 25.12 kapanışında yalancı çıkan 4 hisse (biri BIMAS 397, biri AKSEN 64,15), belli olmayan 7 (biri ISCTR 11,49), tutan THYAO 327, şüpheli AKBNK 58,10.
+- **Test:** `tests/test_kirilim.py` (22). `kurum_tarama --gecmis` 650 analiz, sorun 0. 27.12.2026 kullanıcı onayıyla `main`e gönderildi. Yatırım tavsiyesi değildir.

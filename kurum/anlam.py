@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from kurum import olasilik, pazar
 from kurum.bicim import bolge, f
-from kurum.teknik import UZAMA_ATR
+from kurum.teknik import HACIM_KAT, UZAMA_ATR
 
 YAKIN = 2.5               # ATR: "yakın destek / direnç" bundan yakın olandır
 DIBINDE, DIBINDE_YUZDE = 0.75, 0.03   # ATR ve fiyatın payı, hangisi küçükse: "hemen altında / hemen üstünde / arasında sıkışık" (ASTOR 24.12.2026: günde %8 oynayan hissede %5 uzaktaki direnç "dibinde" sayılıyordu)
@@ -77,6 +77,29 @@ def _olay(a: dict) -> dict | None:
     otede = (a["fiyat"] - e["seviye"]) * e["yon"] > 0
     hal = ("yeniden" if otede else "tutmadi") if e["basarisiz"] else "gecerli" if e["gecerli"] else "bitti"
     return dict(seviye=e["seviye"], yon=e["yon"], hal=hal, hacim=e["hacim"], taze=e["gun_once"] <= TAZE_GUN and hal == "gecerli" and f(e["seviye"]) != f(a["fiyat"]), anilir=e["gun_once"] <= TUTMADI_GUN and hal in ("tutmadi", "yeniden"))
+
+
+DENEME_GUN = 5            # yukarı kırılım bu kadar gün içinde geri kapanırsa "yalancı" (olcum/trader_testi.py ile aynı süre, RAPOR_6)
+
+
+def _kirilim(a: dict) -> dict | None:
+    """Son TUTMADI_GUN gündeki son yukarı kırılım gerçek mi? hal: gun_ici (kırdı ama gün bitmedi) / gun_alti (gün içinde altına indi) / yalanci (ilk DENEME_GUN günde altında kapandı) / bozuldu (daha sonra altında kapandı)
+    / yeniden (altında kapanmıştı, yeniden üstünde) / belirsiz (deneme süresi dolmadı) / tuttu. hacim_hal: destek / olagan / zayif / None. Yalnız kapanmış günler sayılır; bugünkü açık gün ayrıdır."""
+    e = next((q for q in reversed(a["yapi"]["gunluk"]["olaylar"]) if q["yon"] > 0 and q["gun_once"] <= TUTMADI_GUN), None)
+    if not e:
+        return None
+    n, p, fy, acik = e["gun_once"], e["seviye"], a["fiyat"], bool(a.get("canli"))
+    alti = [bool(v < p) for v in a["x"]["Close"].iloc[len(a["x"]) - n:]]          # kırılımdan sonraki günler
+    if acik and alti:
+        alti = alti[:-1]
+    if acik and (n == 0 or (fy < p and not (alti and alti[-1]))):
+        hal = "gun_ici" if n == 0 else "gun_alti"
+    elif fy < p:
+        hal = "yalanci" if any(alti[:DENEME_GUN]) else "bozuldu"
+    else:
+        hal = "yeniden" if any(alti) else "belirsiz" if len(alti) < DENEME_GUN else "tuttu"
+    h = e["hacim"]
+    return dict(seviye=p, tarih=e["tarih"], hal=hal, gun=len(alti), hacim=h, hacim_hal=None if not h else "destek" if h >= HACIM_KAT else "zayif" if h < .9 else "olagan")
 
 
 def _satis(a: dict, gun: float) -> str:
@@ -213,7 +236,7 @@ def kur(a: dict) -> dict:
     gun = _gun(a)
     c = a["x"]["Close"]
     ara = a["anlik"] and a["anlik"]["ara"]
-    return dict(erken=_erken(a), tepki=_tepki(a), aralik=_aralik(a, d1, r1), kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= dib), dar_cikis=_dar_cikis(a), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
+    return dict(erken=_erken(a), tepki=_tepki(a), aralik=_aralik(a, d1, r1), kirilim=_kirilim(a), kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= dib), dar_cikis=_dar_cikis(a), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
                 ilk_direnc=r1, ikinci_direnc=r2, ilk_destek=d1, yakin_destek=d1 if d1 and fy - d1["ust"] <= YAKIN * at else None,
                 uzama="cok" if a["okuma"]["uzama"] > UZAMA[1] else "biraz" if a["okuma"]["uzama"] > UZAMA[0] else "yok",
                 yer="arada" if ur and ud else "direnc" if ur else "destek" if ud else "bos", asagi=asagi, gorus=a["gecersizlik"], durus=_durus(a, pl), roller=_roller(a, pl, asagi),

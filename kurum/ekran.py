@@ -344,6 +344,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
             if hesap is not None:
                 st.caption(hesap["uyari"] or pozisyon.ozet(a))
         st.caption(("Şart günlük kapanışla tamamlanır, stop fiyat değince çalışır. Alındıysa en çok 20 işlem günü tutulur. " if pl else "") + ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; izlemek içindir. ") + TAVSIYE)
+    _kirilim_kutusu(a)
     if not pz.get("alinmaz"):
         _elinde(a, sembol, elde)
     st.markdown("##### Destek ve direnç")
@@ -351,6 +352,17 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     _fazlasi(a, sembol, kt, dun_, ilk5, hisse=pz["kod"] in ("bist", "abd"))
     if a.get("cumle_hatasi"):
         st.warning(f"{len(a['cumle_hatasi'])} cümle ham fiyatla uyuşmadığı için gösterilmedi: " + "; ".join(dict.fromkeys(q["kural"] for q in a["cumle_hatasi"])) + ".", icon=":material/report:")
+
+
+def _kirilim_kutusu(a: dict) -> None:
+    """"Kırılım gerçek mi?": son yukarı kırılımın kapanışı, hacmi, kaçıncı günde olduğu ve bozulacağı fiyat; sonra sıradaki kırılım yeri."""
+    m = kutu.kirilim(a)
+    if not m:
+        return
+    with st.container(border=True, key="kt_kirilim"):
+        st.markdown("##### Kırılım gerçek mi?")
+        st.markdown("\n".join(f"- {q}" for q in m).replace("$", "\\$"))
+        st.caption(f"{kutu.kirilim_notu(a)} {TAVSIYE}".strip())
 
 
 def _elinde(a: dict, sembol: str, elde) -> None:

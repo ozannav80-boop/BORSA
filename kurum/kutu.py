@@ -6,9 +6,11 @@ UZAK DUR'da alım yeri yazmaz. Her satır cumle.py'de ham fiyatla ve planın ken
 from __future__ import annotations
 
 from kurum import cumle, olasilik, pazar, yorum
+from kurum.anlam import DENEME_GUN
 from kurum.bicim import bolge, f, s, y
 from kurum.kilit import ASAGI, satirlar as kilit_satirlari, sirada
 from kurum.plan_denetim import ilk_engel
+from kurum.teknik import HACIM_KAT
 
 EN_COK, PLAN = 3, 2                                                              # yazılan bölge ve plan sayısı; kalanı aşağıdaki kartlarda ve tabloda
 
@@ -114,6 +116,46 @@ def al_sat_aralik(a: dict) -> str:
         if max(n) < 0:
             m += f" Geçmişte destekten alım 10 denemenin {k[0]}{'' if k[0] == k[-1] else '–' + str(k[-1])} tanesinde kazandırdı, ama kayıplar kazançlardan ağır bastı: gözlemdir, alım emri değildir."
     return m
+
+
+KIRILIM_BAS = {"gun_ici": "Gün bitmedi, belli değil", "gun_alti": "Gün bitmedi, belli değil", "yalanci": "Yalancı çıktı", "bozuldu": "Artık geçersiz", "yeniden": "Şüpheli", "belirsiz": "Henüz belli değil", "tuttu": "Şimdilik tuttu"}
+HACIM_SOZ = {"destek": "kırılımı destekliyor", "olagan": "olağan, destek sayılmaz", "zayif": "zayıf, şüpheyi artırır"}
+
+
+@pazar.metin
+@cumle.dogrula
+def kirilim(a: dict) -> list[str]:
+    """"Kırılım gerçek mi?" kutusu (27.12.2026, kullanıcı: "bu kırılma belki de yalancı, nereden bileceğiz"). Anlamı a["anlam"]["kirilim"], sıradaki yer kilit fiyatın kendisidir; karar ve plan değişmez."""
+    pazar.ayarla(a)
+    if not a["gecerli"]:
+        return []
+    k, u, out = a["anlam"]["kirilim"], a["anlam"]["kilit"]["ust"], []
+    if k:
+        p, g, t = f(k["seviye"]), k["gun"], f"{k['tarih']:%d.%m}"
+        ne = {"gun_ici": f"fiyat bugün {p} üstüne çıktı; kapanış da üstünde olmazsa kırılım sayılmaz.", "gun_alti": f"{t} günü kırılan {p} direncinin şu an altında; gün de altında biterse kırılım bozulur.",
+              "yalanci": f"{t} günü kırılan {p} direncinin üstünde kalamadı, ilk {DENEME_GUN} günde altında kapanış geldi.", "bozuldu": f"{t} günü kırılan {p} direncinin yeniden altına indi.",
+              "yeniden": f"{t} günü kırılan {p} direncinin altında bir kez kapanış geldi, fiyat şimdi yeniden üstünde.",
+              "belirsiz": f"{p} direnci {t} günü kırıldı; " + (f"{DENEME_GUN} günlük denemenin {g}. günü geride, altında kapanış gelmedi." if g else f"{DENEME_GUN} günlük deneme yeni başlıyor."),
+              "tuttu": f"{p} direnci {t} günü kırıldı, sonraki {g} günde altında kapanış gelmedi."}[k["hal"]]
+        out.append(f"**{KIRILIM_BAS[k['hal']]}:** {ne}")
+        if k["hacim_hal"] and k["hal"] != "gun_ici":
+            out.append(f"**Hacim:** kırıldığı gün önceki 20 gün ortalamasının {s(k['hacim'])} katıydı; {'kırılımı destekliyordu ama yetmedi' if k['hacim_hal'] == 'destek' and k['hal'] in ('yalanci', 'bozuldu') else HACIM_SOZ[k['hacim_hal']]}.")
+        if k["hal"] in ("belirsiz", "yeniden", "tuttu"):
+            out.append(f"**Nerede bozulur:** {p} altında günlük kapanışta" + (" yalancı sayılır." if k["hal"] == "belirsiz" else " kırılım geçersiz olur."))
+    if u:
+        out.append(f"**{'Sıradaki kırılım yeri' if k else 'Beklenen kırılım yeri'} {f(u['fiyat'])}:** gün içinde geçmesi yetmez. Üstünde günlük kapanış ve ortalamanın en az {s(HACIM_KAT)} katı hacim aranır; sonraki {DENEME_GUN} günde altında kapanırsa yalancı sayılır.")
+    return out
+
+
+def kirilim_notu(a: dict) -> str:
+    """Geçmişte kaç kırılım yalancı çıktı (RAPOR_6; hisselerde ölçüldü). Kutunun altında küçük yazı."""
+    r = olasilik.kirilim_sinavi()
+    if not r or a["pazar"] not in ("bist", "abd"):
+        return ""
+    k = {ad: sorted({round(10 * v) for v in r[ad]}) for ad in ("hepsi", "hacimli")}
+    say = {ad: f"{v[0]}{'' if len(v) == 1 else '–' + str(v[-1])}" for ad, v in k.items()}
+    return (f"Geçmişte yatay bandını yukarı kıran 10 hisseden yaklaşık {say['hepsi']} tanesi {DENEME_GUN} gün içinde geri döndü; yüksek hacimle (1,5 kat) kıranlarda {say['hacimli']} tanesi. "
+            + ("" if r["kazandi"] else "Hacimli kırılımı almak da endeksten fazla kazandırmadı: gözlemdir."))
 
 
 @pazar.metin

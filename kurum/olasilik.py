@@ -100,6 +100,15 @@ def erken_sinavi() -> dict:
 
 
 @lru_cache(maxsize=1)
+def kirilim_sinavi() -> dict:
+    """Yatay bandın yukarı kırılması ve hacimli hali: 5 günde banda geri kapanma oranı (olcum/trader_testi.py, RAPOR_6). {hepsi: [oran], hacimli: [oran], kazandi: bool}; dosya yoksa boş."""
+    f = DOSYA.with_name("trader_istatistik.json")
+    j = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    g = {ad: [j[k][q] for q in ("gelistirme_geri_donus", "dogrulama_geri_donus", "son_sinav_geri_donus") if j.get(k, {}).get(q) is not None] for ad, k in (("hepsi", "bant_yukari"), ("hacimli", "bant_yukari_hacimli"))}
+    return g | dict(kazandi=bool(j["bant_yukari_hacimli"].get("kanitli"))) if all(g.values()) else {}
+
+
+@lru_cache(maxsize=1)
 def destekten_alim_sinavi() -> dict:
     """Desteğe değip yükselerek kapanan günün ertesinde alıp hedefte ya da stopta çıkmak (olcum/tepki_testi.py). Dosya yoksa boş."""
     f = DOSYA.with_name("tepki_testi.json")
