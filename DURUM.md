@@ -737,3 +737,13 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Düzeltilen 1:** vadeli kontrat değişirken üstteki fiyat yeni vadeden, grafik eski vadedendi (Brent 87,94 / 90,80; doğalgaz 3,13 / 3,44). `veri.vade_farki` ile açıkça yazıyor; motor değişmedi.
 - **Düzeltilen 2:** Araçlar > Teknik ve temel'de bankaya "[KRİTİK] serbest nakit akışı negatif" ve alacak artışı uyarısı çıkıyordu; finans şirketinde sanayi ölçüleri yazılmaz (`hisse_analiz.bayraklar(finans=)`).
 - **Test:** `tests/test_veri.py` (+2). Tam paket 1322 geçti, 14 atlandı. Yatırım tavsiyesi değildir.
+
+## 27.12.2026 · VİOP bilmeyen için VİOP ekranı (kullanıcı isteği: "ben VİOP'tan anlamıyorum ... BİM VİOP'ta bunu öngörüyorum, bu mantıklı diye yazsın")
+- **Sade kart (hisse > Araçlar > VİOP, en üstte):** Teknik'in planı aynı sayıda pay için hisse ve VİOP olarak yan yana; başlıkta sonuç ("hisse daha mantıklı", "para yetmiyor", "gözlem: sığıyor"), altında nedeni ve sırası. Plan yoksa Teknik'in senaryoları ve 1 sözleşmenin ne demek olduğu. Kesin kazanç dili yok, AL yazmaz.
+- **Liste (Araçlarım > VİOP):** BIST 50'de yakın planı olan hisselerin VİOP karşılığı, gereken en az para. 25.12.2026 kapanışında 5 plan (ISCTR, GARAN, TOASO, THYAO, TUPRS), 100.000 TL ile hiçbiri VİOP'a uymuyor.
+- **Gerçek vadeli fiyat (`risk/viop_bulten.py`):** Borsa İstanbul'un günlük VİOP bülteni (gün sonu; canlı değil). Vade, sözleşme büyüklüğü ve işlem miktarı da oradan. Okunamazsa eski teorik fiyata döner ve bunu yazar.
+- **Hesap (`risk/viop_kiyas.py`, `risk/viop.viop_risk_hesabi` genişledi):** yeni fiyat ya da karar üretmez. Vade farkının erimesi kayba eklenir, adet kötü duruma göre çıkar.
+- **Düzelen yanlışlar:** (1) 4 gün sonra biten sözleşmeyle 20 iş günlük plan hesaplanıyordu; (2) vadeli fiyat faizden tahmindi; (3) açık işlem, sektör ve düşüş freni VİOP'ta okunmuyordu; (4) tek sözleşmede de "yarısını sat" deniyordu; (5) VİOP parası ayrı kutudaydı, artık Teknik ve Risk'teki kutuyla aynı; (6) sayılar İngilizce biçimdeydi.
+- **Kural kaynağı:** Borsa İstanbul VİOP Prosedürü Ek B (100 pay, ayın son iş günü, fiziki teslimat). **Teminat oranı (%15) varsayımdır:** Takasbank ve aracı kurum belirler, otomatik okunamadı, kullanıcı girer.
+- **Yapılmayan:** kısa pozisyon (düşüş kuralı RAPOR_28'de tutmadı). VİOP'ta kazandırdığı ÖLÇÜLMEDİ; alım kuralının kendisi sınavı geçmedi (RAPOR_39, 44, 46).
+- **Test:** `tests/test_viop.py` (17). Tam paket 1.339 geçti, 14 atlandı. 27.12.2026 siteye gönderildi (kullanıcı onayı). Sitenin sunucusundan bültenin okunduğu henüz görülmedi. Yatırım tavsiyesi değildir.

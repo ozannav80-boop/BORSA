@@ -3981,81 +3981,136 @@ def viop_goster(d, sembol, para, hist, mk):
         return
     kod = sembol[:-3]
     grup = VIOP_LIKIT.get(kod)
-    if grup:
-        st.success(f"**{kod}** için pay vadeli sözleşme var ve piyasa yapıcılı likit listede (**{grup}**). Sözleşme kodu biçimi: F_{kod}AAYY.")
+    from sayfalar import viop as _vs
+    bugun, bulten = _vs.bugun(), _vs.bulten()
+    sozler = (bulten or {}).get("pay", {}).get(kod) or []                      # Borsa İstanbul'un günlük bülteni: elle yazılan listeden önce gelir
+    if sozler or (grup and not bulten):
+        st.success(f"**{kod}** için VİOP'ta sözleşme var: " + ", ".join(f"{c['kod']} (son gün {c['vade']:%d.%m.%Y})" for c in sozler) + "." if sozler else
+                   f"**{kod}** için pay vadeli sözleşme var ve piyasa yapıcılı likit listede (**{grup}**). Sözleşme kodu biçimi: F_{kod}AAYY.")
     else:
-        st.warning(f"**{kod}** piyasa yapıcılı likit 47 hisse listesinde değil. Sözleşme olabilir ama işlem hacmi düşük olabilir "
+        st.warning(f"**{kod}** için Borsa İstanbul'un {bulten['tarih']:%d.%m.%Y} VİOP bülteninde sözleşme yok: bu hisseyle VİOP işlemi yapılamıyor, yalnız hisse olarak alınabilir." if bulten else
+                   f"**{kod}** piyasa yapıcılı likit 47 hisse listesinde değil. Sözleşme olabilir ama işlem hacmi düşük olabilir "
                    "(alış-satış farkı geniş, emir dolmayabilir). Aracı kurumunun ekranından kontrol et.")
         if not st.checkbox("Bu hissenin VİOP sözleşmesi olduğunu kontrol ettim, hesabı göster", value=False, key=f"viop_var_{kod}"):
             return
 
-    vtarih, vgun = viop_vade()
-    st.markdown("**Ayarlar** (aracı kurumundaki güncel değerleri gir)")
-    c1, c2, c3, c4 = st.columns(4)
-    teminat = c1.number_input("Başlangıç teminatı (% sözleşme değeri)", 3.0, 60.0, 15.0, step=1.0, key="viop_tem") / 100
-    faiz = c2.number_input("TL faiz (yıllık %)", 0.0, 100.0, 36.0, step=0.5, key="viop_faiz",
-                           help="Teorik vadeli fiyat için. TCMB politika faizi ya da TLREF kullanılabilir; değişince güncelle.")
-    gun_ = c3.number_input("Vadeye kalan gün", 1, 120, int(vgun), key="viop_gun", help=f"En yakın vade (ayın son iş günü): {vtarih:%d.%m.%Y}")
-    tem_ = c4.number_input("Vadeye kadar beklenen temettü (pay başı)", 0.0, 10000.0, 0.0, key="viop_temettu")
-    c5, c6, c7 = st.columns(3)
-    sermaye = c5.number_input("VİOP'a ayırdığın sermaye (TL)", 1000.0, 1e9, 100000.0, step=1000.0, key="viop_serm")
-    risk_y = c6.number_input("İşlem başına risk (%)", 0.1, 5.0, 1.0, step=0.1, key="viop_risk")
-    f_piy = c7.number_input("Ekrandaki vadeli fiyat (isteğe bağlı, 0 = yok)", 0.0, 1e7, 0.0, key="viop_fpiy")
-
-    son = float(d["Close"].iloc[-1])
-    S = dc(son)
-    F = viop_teorik(S, dc(faiz) / 100, int(gun_), dc(tem_))
-    fark = F / S                                   # spot seviyeleri vadeliye çevirme çarpanı (yaklaşık)
-    kald = 1 / teminat
-    atrp = float(d["ATR"].iloc[-1]) / son
-    # Yön ve seviyeler hisse sayfasındaki Teknik'tendir (24.12.2026, kullanıcı isteği: tek motor). Önceki motorun açığa satış planı kaldırıldı: THYAO'da Teknik alım yeri beklerken
-    # burada 352,50'den açığa satış yazıyordu. O kural geçmiş testte tutmamıştı (RAPOR_28).
+    # Karar, plan ve seviyeler hisse sayfasındaki Teknik'tendir (24.12.2026, kullanıcı isteği: tek motor); önceki motorun açığa satış planı kaldırıldı (RAPOR_28'de tutmamıştı).
+    # Üstte sade kart (27.12.2026, kullanıcı isteği: "ben VİOP'tan anlamıyorum"), altında ayrıntılı hesap; ikisi aynı sözleşme, aynı fiyat ve aynı adedi okur.
+    import para_kutusu
+    from kurum import ekran as _ke, pazar as _pz
+    from kurum.bicim import adet as _ad, f as _f, s as _s, y as _y
+    from kurum.islem_plani import _sart
+    from risk import viop_kiyas as _vk
+    from risk.boyut import paraya_ayir, sinirla
+    from kurum.kutu import senaryolar as _senaryolar
     a = ha.guvenli(lambda: kurum_nesne(sembol, "hisse", hist))
     planlar = _teknik_karari(a)
+    _pz.ayarla("bist")
+    _vs.nedir()
+    kart_yeri = st.container()
+
+    secili = _vk.sec(sozler, bugun)
+    st.markdown("**Ayrıntılı hesap** (aracı kurumundaki güncel değerleri gir)")
+    if sozler:
+        acik_v = [c for c in sozler if c["vade"] > bugun]
+        vd = {f"{c['vade']:%d.%m.%Y}": c for c in acik_v}
+        if secili and len(vd) > 1:
+            sc = st.segmented_control("Hangi vade?", list(vd), default=f"{secili['vade']:%d.%m.%Y}", key=f"viop_vade_{kod}", help="Seçili gelen: planın süresinden (20 iş günü) sonra biten ve yeterince işlem gören ilk sözleşme.")
+            secili = vd.get(sc, secili)
+    vtarih, vgun = (secili["vade"], (secili["vade"] - bugun).days) if secili else viop_vade()
+    c1, c2, c3, c4 = st.columns(4)
+    teminat = c1.number_input("Başlangıç teminatı (% sözleşme değeri)", 3.0, 100.0, 15.0, step=1.0, key="viop_tem",
+                              help="%15 bir varsayımdır. Oranı Takasbank belirler, aracı kurumlar daha fazlasını isteyebilir; kendi ekranından bak.") / 100
+    faiz = c2.number_input("TL faiz (yıllık %)", 0.0, 100.0, 36.0, step=0.5, key="viop_faiz",
+                           help="Yalnız teorik vadeli fiyat için. TCMB politika faizi ya da TLREF kullanılabilir; değişince güncelle.")
+    gun_ = c3.number_input("Vadeye kalan gün", 1, 120, max(1, int(vgun)), key=f"viop_gun_{vtarih:%m%y}", help=f"Seçili sözleşmenin son günü: {vtarih:%d.%m.%Y}")
+    tem_ = c4.number_input("Vadeye kadar beklenen temettü (pay başı)", 0.0, 10000.0, 0.0, key="viop_temettu")
+    c5, c6, c7 = st.columns(3)
+    para_kutusu.kutu("Yatırıma ayırdığın toplam para (TL)", "TL", "viop_serm", yer=c5, help="Teknik ve Risk'teki kutuyla aynı sayıdır. En fazla yarısı teminata bağlanır.")
+    risk_y = c6.number_input("İşlem başına risk (%)", 0.1, 5.0, 1.0, step=0.1, key="viop_risk")
+    f_piy = c7.number_input("Ekrandaki vadeli fiyat (isteğe bağlı, 0 = yok)", 0.0, 1e7, 0.0, key="viop_fpiy", help="Aracı kurumunda gördüğün anlık vadeli fiyat. Yazarsan bütün hesap bu fiyata göre yapılır.")
+
+    son = float(a["fiyat"]) if a is not None and a["gecerli"] else float(d["Close"].iloc[-1])
+    S = dc(son)
+    F = viop_teorik(S, dc(faiz) / 100, int(gun_), dc(tem_))
+    # vadeli / hisse oranı: önce kullanıcının yazdığı fiyat, sonra Borsa İstanbul'un gün sonu fiyatı, ikisi de yoksa teorik değer
+    ham_ = ha.guvenli(lambda: ham_fiyat(sembol)["Close"].dropna()) if secili else None
+    spot_o_gun = next((float(v) for t, v in ham_.iloc[-15:].items() if pd.Timestamp(t).date() == bulten["tarih"]), None) if ham_ is not None else None
+    fark_b = _vk.fark(secili, spot_o_gun, bulten["tarih"], bugun) if secili else None
+    if f_piy > 0 and abs(f_piy / son - 1) <= _vk.AYKIRI:
+        fark, kaynak = f_piy / son, "yazdığın vadeli fiyat"
+    elif fark_b is not None:
+        fark, kaynak = fark_b, f"Borsa İstanbul VİOP bülteni, {bulten['tarih']:%d.%m.%Y} gün sonu"
+    else:
+        fark, kaynak = float(F / S), "gerçek vadeli fiyat okunamadı; faizden hesaplanan teorik fiyat"
+    if f_piy > 0 and abs(f_piy / son - 1) > _vk.AYKIRI:
+        st.warning(f"Yazdığın vadeli fiyat ({_f(f_piy)}) hisseden ({_f(son)}) çok uzak; hesaba katılmadı. Başka hisseden kalmış olabilir.")
+    soz = secili or dict(kod=f"F_{kod}{vtarih:%m%y}", vade=vtarih, fiyat=float(F), miktar=_vk.INCE, acik=0, carpan=None)
+    soz = {**soz, "vade": bugun + timedelta(days=int(gun_))}
+    buyukluk = soz["carpan"] or _vk.STANDART
+    kald = 1 / teminat
+    atrp = float(d["ATR"].iloc[-1]) / son
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Spot", fp(S))
-    m2.metric("Teorik vadeli", fp(F), f"baz +%{fp((F / S - 1) * 100)}", delta_color="off")
-    m3.metric("Kaldıraç", f"{kald:.1f}x")
-    m4.metric("1 kontrat teminatı", f"{fp(F * 100 * dc(teminat))} TL", f"sözleşme değeri {fp(F * 100)}", delta_color="off")
-    st.write(f"Günlük ortalama hareket fiyatın %{atrp * 100:.1f}'i; {kald:.1f}x kaldıraçla teminat günde yaklaşık %{atrp * kald * 100:.0f} oynar.")
-    if f_piy > 0:
-        sap = (dc(f_piy) / F - 1) * 100
-        st.write(f"Ekrandaki vadeli fiyat teorik değerden **%{fp(sap)}** {'yukarıda' if sap > 0 else 'aşağıda'}. "
-                 + ("Fark küçük: fiyatlama normal." if abs(sap) < 1 else
+    m1.metric("Hisse", _f(son))
+    m2.metric("Vadeli fiyat (yaklaşık)", _f(round(son * fark, 2)), f"hisseden {_y(fark - 1, 1, True)}", delta_color="off")
+    m3.metric("Kaldıraç", f"{_s(kald)}x")
+    m4.metric("1 sözleşme teminatı", _vk.tl(son * fark * buyukluk * teminat), f"sözleşme değeri {_vk.tl(son * fark * buyukluk)}", delta_color="off")
+    st.caption(f"Vadeli fiyatın kaynağı: {kaynak}. Teorik vadeli (faiz ve temettüyle): {_f(round(float(F), 2))}." + (f" {soz['kod']} o gün {_ad(soz['miktar'])} sözleşme işlem gördü." if secili else ""))
+    st.write(f"Günlük ortalama hareket fiyatın {_y(atrp, 1)}'i; {_s(kald)}x kaldıraçla teminat günde yaklaşık {_y(atrp * kald, 0)} oynar.")
+    if f_piy > 0 and kaynak.startswith("yazdığın"):
+        sap = float(dc(f_piy) / F - 1)
+        st.write(f"Ekrandaki vadeli fiyat teorik değerden **{_y(abs(sap), 1)}** {'yukarıda' if sap > 0 else 'aşağıda'}. "
+                 + ("Fark küçük: fiyatlama normal." if abs(sap) < .01 else
                     "Fark büyük: piyasa ya temettü/haber fiyatlıyor ya da likidite zayıf. Faiz ve temettü girdisini kontrol et."))
 
     if planlar:
-        from kurum.islem_plani import _sart
         from risk.viop import viop_risk_hesabi
-        p_ = _plan_sec(planlar, "viop_plan")
-        g_, s_, h1, h2 = (dc(p_[k]) for k in ("tetik", "stop", "h1", "h2"))
+        with kart_yeri:
+            p_ = _plan_sec(planlar, "viop_plan")
         from kurum.pozisyon import fren_metni
-        fren = (ha.guvenli(kisisel_hesap) or {}).get("fren") or {}          # kayıp freni hisse sayfasındakiyle aynı: vadeli işlem de yeni işlemdir
+        hs = ha.guvenli(kisisel_hesap) or {}
+        fren = hs.get("fren") or {}                                            # kayıp freni hisse sayfasındakiyle aynı: vadeli işlem de yeni işlemdir
         if fren.get("durum"):
             st.warning(fren_metni(fren), title="Kayıp freni", icon=":material/front_hand:")
-        vr = viop_risk_hesabi(sermaye, g_, s_, h1, h2, yon=1, carpan=100, teminat_orani=dc(teminat),
-                              risk=dc(risk_y) / 100 / (2 if fren.get("durum") == "yarim" else 1), fark=fark, yari=True)
-        if fren.get("durum") == "dur":
-            vr["engel"] = "Kayıp freni açık, bugün yeni işlem yok"
-        st.markdown("**Alım (uzun) planı** (seviyeler spot fiyattır; vadeli ekranında yaklaşık karşılığı parantez içinde)")
-        cv = lambda x: f"{fp(x)} (≈{fp(x * fark)})" if x is not None else "—"
-        rr_ = lambda x: f"masraf sonrası R/Ö 1 : {fp(x)}" if x is not None else ""
-        st.dataframe(pd.DataFrame([("Giriş şartı", cv(g_), _sart(p_)), ("Zarar kes", cv(s_), "fiyat değerse çıkılır, kapanış beklenmez"),
-                                   ("Satış 1 (yarısı)", cv(h1), rr_(vr["rr_net"])), ("Satış 2 (kalanı)", cv(h2), rr_(vr["rr2_net"]))],
-                                  columns=["", "Seviye", "Not"]), hide_index=True, width="stretch")
-        if vr["engel"]:
-            st.warning(vr["engel"] + ". İşlem yok.")
+        # açık işlemler, sektör sınırı ve düşüş freni Teknik ile Risk'in okuduğu yerden (risk/boyut.sinirla)
+        sermaye, kp = _ke.sermaye("TL", hs), (hs.get("kapanan") or {}).get("TL")
+        if sermaye <= 0:
+            with kart_yeri:
+                st.warning("Günlükteki kapanan zararlar kutuya yazdığın paradan büyük. Kutuya zararlardan önceki paranı yaz; yoksa hesap yapılamaz.")
         else:
-            k1, k2, k3, k4 = st.columns(4)
-            k1.metric("Sözleşme sayısı", f"{vr['sozlesme']}", f"risk bütçesi {fp(vr['risk_butce'])} TL", delta_color="off")
-            k2.metric("Gereken teminat", f"{fp(vr['teminat'])} TL")
-            k3.metric("Zarar keste kayıp", f"-{fp(vr['stop_kayip'])} TL", f"kasanın %{fp(vr['kasa_riski'] * 100)}'i",
-                      delta_color="off")
-            k4.metric("Satış 1'de kazanç", f"+{fp(vr['hedef_kazanc'])} TL" if vr["hedef_kazanc"] is not None else "—")
-            for n_ in vr["notlar"] + vr["uyarilar"]:
-                st.caption(n_)
-        st.caption(TEKNIK_GOZLEM + " Komisyon varsayımı: tek yön sözleşme değerinin %0,03'ü.")
-    elif a is not None:
+            sn = sinirla(sermaye, paraya_ayir(hs.get("acik"), "TL")[0], sembol, fren, sermaye - kp["toplam"] + kp["zirve"] if kp else None)
+            engel = sn["engel"] or ("açık işlemlerinin toplam riski paranın %4 sınırına dayandı, yeni işlem yok" if sn["kalan"] <= 0 else None)
+            h_ = _vk.hesap(p_, fark, soz, bugun, sermaye, teminat, risk_y / 100, sn["carpan"], sn["kalan"], engel)
+            with kart_yeri:
+                _vs.kart(kod, son, h_, _sart(p_))
+            st.markdown("**Alım (uzun) planı** (seviyeler hisse fiyatıdır; vadeli ekranındaki yaklaşık karşılığı parantez içinde)")
+            cv = lambda x: f"{_f(x)} (≈{_f(round(x * fark, 2))})"
+            v_, tek_ = h_["viop"], h_["tek_satis"]
+            vr = viop_risk_hesabi(sermaye, p_["giris"], p_["stop"], p_["h1"], p_["h2"], carpan=buyukluk, teminat_orani=teminat, risk=max(h_["pay"] / sermaye, 1e-9), fark=fark, yari=True)
+            rr_ = lambda q: f"masraf sonrası 1 lira riske {_s(float(vr['tek'][q] / vr['tek']['kayip']), 2)} lira kazanç yeri"      # sözleşme sığmasa da yazılır
+            st.dataframe(pd.DataFrame([("Giriş şartı", cv(p_["tetik"]), _sart(p_)), ("Zarar kes", cv(p_["stop"]), "fiyat değerse çıkılır, kapanış beklenmez"),
+                                       ("Satış 1 (yarısı)" if not tek_ else "Satış 1 (tek sözleşmenin tamamı)", cv(p_["h1"]), rr_("k1")),
+                                       ("Satış 2 (kalanı)", cv(p_["h2"]), rr_("k2") if not tek_ else "tek sözleşmede kalan olmaz")],
+                                      columns=["", "Seviye", "Not"]), hide_index=True, width="stretch", alt="Alım planının vadeli karşılığı")
+            if h_["engel"] or not h_["sigar"]:
+                st.warning((h_["engel"][0].upper() + h_["engel"][1:] if h_["engel"] else "Bu paraya göre 1 sözleşme bile fazla") + ". İşlem yok.")
+            else:
+                k1, k2, k3, k4 = st.columns(4)
+                k1.metric("Sözleşme sayısı", _ad(h_["n"]), f"göze alınan kayıp {_vk.tl(h_['pay'])}", delta_color="off")
+                k2.metric("Gereken teminat", _vk.tl(v_["bagli"]))
+                k3.metric("Zarar keste en çok kayıp", _vk.tl(-v_["kayip_gec"]), f"paranın {_y(v_['kayip_gec'] / sermaye, 2)}'i", delta_color="off")
+                k4.metric("Satışlar hemen gelirse kazanç", _vk.tl(v_["kazanc"]))
+                if h_["teminat_siniri"]:
+                    st.caption("Teminat sınırına takıldı (paranın en fazla yarısı teminata bağlanır); gerçek risk daha düşük.")
+                for n_ in vr["uyarilar"]:
+                    st.caption(n_)
+                if sn["yari"]:
+                    st.caption((" ve ".join(sn["yari"]) + ".").capitalize())
+            st.caption(TEKNIK_GOZLEM + " Komisyon varsayımı: tek yön sözleşme değerinin %0,03'ü.")
+    elif a is not None and a["gecerli"]:
+        with kart_yeri:
+            k_ = a["karar"]
+            _vs.kart(kod, son, None, neden=f"Teknik kararı {k_['etiket']}: {k_['neden']}.", tanit=_vk.tanit(kod, son, soz, fark, teminat), senaryo=ha.guvenli(lambda: _senaryolar(a)) or [])
         st.caption("Bu yüzden sözleşme sayısı çıkarılmadı; yukarıdaki hesaplar bilgi amaçlıdır. Motor açığa satış planı üretmez.")
 
     st.markdown("**Elindeki hisseyi korumak (hedge)**")
@@ -4063,27 +4118,28 @@ def viop_goster(d, sembol, para, hist, mk):
     adet = 0.0
     if pf is not None and not pf.empty:
         adet = float(pf.loc[pf["sembol"].astype(str).str.upper() == sembol.upper(), "adet"].fillna(0).sum())
-    if adet >= 100:
-        n_h = int(adet // 100)
-        if a is not None and a["karar"]["karar"] == "UZAK DUR":
-            st.write(f"Portföyünde **{adet:,.0f} adet {kod}** var ve Teknik kararı UZAK DUR. Satmadan korumak istersen **{n_h} kontrat short** "
-                     f"(≈{n_h * 100} adet) düşüşte spot zararını büyük ölçüde dengeler; yükselişte de kazancı aynı ölçüde sınırlar.")
+    if adet >= buyukluk:
+        n_h = int(adet // buyukluk)
+        if a is not None and a["gecerli"] and a["karar"]["karar"] == "UZAK DUR":
+            st.write(f"Portföyünde **{_ad(round(adet))} adet {kod}** var ve Teknik kararı UZAK DUR. Satmadan korumak istersen **{n_h} kontrat short** "
+                     f"(≈{_ad(n_h * buyukluk)} adet) düşüşte spot zararını büyük ölçüde dengeler; yükselişte de kazancı aynı ölçüde sınırlar.")
         else:
-            st.write(f"Portföyünde **{adet:,.0f} adet {kod}** var. Teknik şu an uzak dur demiyor; gerekirse {n_h} kontrat short tam koruma sağlar.")
+            st.write(f"Portföyünde **{_ad(round(adet))} adet {kod}** var. Teknik şu an uzak dur demiyor; gerekirse {n_h} kontrat short tam koruma sağlar.")
     else:
-        st.write("Portföy sekmesinde bu hisseden en az 100 adet yok; birebir pay vadeli koruma hesaplanmadı.")
+        st.write(f"Portföy sekmesinde bu hisseden en az {buyukluk} adet yok; birebir pay vadeli koruma hesaplanmadı.")
     bx = viop_beta(hist, benchmark_yukle("XU030.IS"))
     if bx:
         beta, xu = bx
         deger = st.number_input("Endeks vadeli ile korunacak pozisyon değeri (TL)", 0.0, 1e10, float(adet * float(S)) if adet else 100000.0,
                                 step=10000.0, key="viop_hdeger")
         n_e = deger * beta / (xu * 10) if xu > 0 else 0
-        st.write(f"{kod}'in BIST30'a göre betası **{beta:.2f}**. BIST30 endeks vadelisinde 1 kontrat ≈ {xu * 10:,.0f} TL. "
-                 f"{deger:,.0f} TL'lik pozisyonu endeks vadeli ile korumak için ≈ **{n_e:.1f} kontrat short** gerekir "
+        st.write(f"{kod}'in BIST30'a göre betası **{_s(beta, 2)}**. BIST30 endeks vadelisinde 1 kontrat ≈ {_vk.tl(xu * 10)}. "
+                 f"{_vk.tl(deger)}'lik pozisyonu endeks vadeli ile korumak için ≈ **{_s(n_e)} kontrat short** gerekir "
                  "(hisseye özgü riski korumaz, yalnızca piyasa riskini).")
     st.warning("VİOP kaldıraçlıdır: kayıp yatırdığın teminatı aşabilir. Pozisyonlar her gün uzlaşma fiyatıyla değerlenir; teminat sürdürme seviyesinin altına "
                "inerse tamamlama çağrısı gelir, karşılanmazsa pozisyon kapatılır. Pay vadelinin vade sonu fiziki teslimatlıdır. "
-               "Liste ve teminat oranları değişebilir; aracı kurumundan doğrula.")
+               "Liste ve teminat oranları değişebilir; aracı kurumundan doğrula. Yatırım tavsiyesi değildir.")
+    st.caption("Bugün planı olan bütün hisselerin VİOP karşılığı: menüden Araçlarım > VİOP.")
 
 
 # ======================= BIST 50 TARAYICI (PLAN.md 35) =======================
@@ -4578,13 +4634,24 @@ def karsilastir_sayfasi():
     karsilastir.sayfa(_temel_ac)
 
 
+def viop_listesi():
+    """Araçlarım > VİOP: bugünkü planların VİOP karşılığı; hisseye basınca o hissenin VİOP ekranı açılır."""
+    from kurum import liste as _kl
+    from sayfalar import viop
+
+    def ac(kod):
+        st.session_state.update(acilacak_gorunum="Araçlar", arac_sec="VİOP")
+        _bugun_ac(kod)
+    viop.liste(_kl.oku, ac)
+
+
 def araclar_sayfasi():
     """Hisse seçmeden açılan araçlar; aynı işlevler hisse sayfasındaki Araçlar sekmesinde de durur."""
     from sayfalar import araclar
     import trader_ekran as _tre
     oturum_cubugu()
     araclar.sayfa({"Portföy": a3_portfoy_goster, "Takip": takip_goster, "Sıralama": siralama_goster, "Ay sonu": ay_sonu_goster, "Tarayıcı": tarayici_goster, "İşlem günlüğü": gunluk_goster,
-                   "Analist karnesi": _tre.kayit_ekrani, "Canlı karne": canli_karne_goster, "Verilerim": verilerim_goster}, _guvenli)
+                   "VİOP": viop_listesi, "Analist karnesi": _tre.kayit_ekrani, "Canlı karne": canli_karne_goster, "Verilerim": verilerim_goster}, _guvenli)
 
 
 def sayfa_nesneleri():
@@ -7906,7 +7973,7 @@ def main():
     elif daha == "Araçlar":
         arac = st.segmented_control("Araç", ["Sıralama", "Ay sonu", "Takip", "Canlı karne", "Analist karnesi", "Portföy", "Tarayıcı", "Risk", "VİOP", "Teknik ve temel",
                                      "Verilerim", "Diğer"],
-                                    default="Sıralama", key="arac_sec", label_visibility="collapsed")
+                                    default=None if "arac_sec" in st.session_state else "Sıralama", key="arac_sec", label_visibility="collapsed")
         if arac == "Teknik ve temel":
             e1 = _acilir("Teknik göstergeler", "dt_teknik")
             with e1:
