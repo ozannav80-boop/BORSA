@@ -1767,6 +1767,23 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Sonuç T19 (26.12.2026): a) KATMIYOR** (−0,07 / −0,10 / +0,22), **b) KATMIYOR** (+0,17 / +0,22 / −0,16). Alım kuralı seçimlerin %25'inde çalıştı ve ortalama %4,1 daha pahalıya aldırdı. Ekrana yalnız gözlem listesi kondu; karar değişmedi.
 
 
+61. **Düşen hissede tepki yükselişi: kısa trade olur mu (T20)** (ön kayıt 27.12.2026, sonuç görülmeden; `olcum/tepki_trade_testi.py` → RAPOR_52). Kullanıcı isteği: "borsa düştüğünden sürekli bekle, alım yok,
+    uzak dur diyor; bazı hisselerde tepki yükselişi veya trade fırsatı varsa onu da söylesin kartta".
+    Neden yeni: T10c kısa yönü BÜTÜN günlerde ve 20 günde, T17 yalnız ana yön YUKARIYKEN sınadı; `tepki_testi` seviyeye değip dönmeyi ölçtü. Ana yön aşağıyken kısa yönün yukarı dönmesi (T17'nin aynası) ayrıca hiç
+    ölçülmedi. Fikir 23–25.12.2026'da UZAK DUR denirken yaklaşık %20 yükselen ISCTR'den doğdu; o günler ölçümde yoktur, kanıt sayılmaz.
+    - **Evren ve masraf T17 ile aynı:** BIST ayın likit 50'si, şüpheli günler dışarıda, masraf sonrası.
+    - **R1:** ana yön aşağı (`teknik.yon` = −1), kısa yön bugün yukarı (fiyat 20 günlük, Kaufman ve 50 günlük ortalamanın üstünde) ve önceki 5 günün hiçbirinde yukarı değildi: tepkinin İLK günü.
+    - **R2:** R1 ve o gün kapanış bir önceki kapanışın üstünde, hacim 20 günlük ortalamanın en az 1,2 katı (`teknik.HACIM_KAT`; başka değer denenmez).
+    - **İşlem:** ertesi açılışta al, 10. günün kapanışında sat. Stop ve hedef yok. Aynı hissede bir işlem bitmeden yenisi sayılmaz.
+    - **Kontrol:** aynı evrende ana yönü aşağı olup kısa yönü yukarı OLMAYAN günler (5 günde bir).
+    - **Geçti denir ancak** üç dönemin ÜÇÜNDE de n ≥ 100 / 30 / 30, ortalama net getiri > 0, BIST 100'e göre fazla getiri > 0 ve fazla getiri kontrolden en az 0,50 puan iyiyse. Haftaya göre kümelenmiş %90 aralık
+      yazılır; fazla getirinin aralığı sıfırı içeriyorsa "zayıf geçti" denir.
+    - **Tarif (şarta girmez):** 5 ve 20 günlük sonuç, kazanan payı, ortanca, en kötü %10, on günde görülen en yüksek kapanışın ortancası, kaçının ardından kısa yön 10 gün içinde yeniden kaybedildi.
+    - **Ekranda, geçse de geçmese de:** kullanıcı istediği için kartta "Tepki yükselişi" satırı çıkar: nerede takılabileceği ve hangi fiyatın altında biteceği, yanında bu ölçümün sayıları. Geçmezse "geçmişte
+      kazandırmadı, yalnız izle" diye yazar. Karar etiketi (BEKLE / UZAK DUR), plan, stop, adet ve defter hiçbir durumda DEĞİŞMEZ; AL denmez. Yalnız BIST'te çıkar: ABD, kripto ve altında ölçülmedi.
+    - Eşik, süre ya da tanım sonuca bakılarak değiştirilmez; başka tepki tanımı bu veride yeniden denenmez.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
