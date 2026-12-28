@@ -1808,6 +1808,24 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       Ekranda "BIST'te sınandı, geçmedi" yazar; puan ve karar değişmedi.
 
 
+63. **Karttaki "Kısa trade aralığı" kazandırıyor mu (T24)** (ön kayıt 28.12.2026, sonuç görülmeden; `olcum/aralik_testi.py` → RAPOR_54). Kullanıcının trade tanımı: "CCOLA'yı 74,50'den alıp 77,50'den satmak". Kart bu aralığı yazıyor
+    (`anlam._aralik`), yanındaki "10 denemenin 4–6'sı kazandırdı" cümlesi ise eski motorun BENZER kuralından (`tepki_testi.py`: değip yeşil kapanan günün ertesi, sabit stop). Aralığın kendisi hiçbir pazarda sınanmadı; ABD, altın ve
+    kriptoda zaten "bu pazarda sınanmadı" yazıyor.
+    - **Aralık:** ekrandakiyle aynı kod: `seviye.harita` (ilk destek, ilk direnç, ikisi de 2,5 ATR içinde) ve `DAR_KAR` (en iyi hâlde net %2'den az olan "dar" aralık sayılmaz). Hacim profili katılmaz (yalnız bölgenin puanını etkiler, yerini değil).
+    - **Gün:** her haftanın son işlem günü kapanışında o güne kadarki veriyle. Karar etiketine bakılmaz, çünkü kart aralığı UZAK DUR'da da yazıyor.
+    - **Alış:** sonraki 5 işlem gününde alış tarafının ÜST kenarına limit emir; açılış daha aşağıdaysa açılıştan. Açılış alış tarafının altındaysa ya da emir dolmadan bir gün altında kapanırsa emir iptal.
+    - **Satış:** satış tarafının ALT kenarına limit (alındığı gün satış sayılmaz; açılış daha yukarıdaysa açılıştan). Alış tarafının altında günlük kapanışta ertesi açılışta çıkılır (kartın "bozulur" dediği yer). İkisi de olmazsa 10. işlem günü
+      kapanışında çıkılır. Aynı hissede işlem sürerken yenisi açılmaz. Masraf `pazar.net_getiri` (komisyon + bir fiyat adımı kayma).
+    - **Kontrol:** aynı varlık ve dönemden 10 rastgele haftanın ertesi açılışında alınır; satış ve bozulma uzaklığı yüzde olarak aynıdır, çıkış kuralı aynıdır.
+    - **Pazarlar (ayrı hüküm):** BIST (her ay en likit 100), ABD (önbellekteki 100 kadar büyük hisse), vadeli emtia (altın GC, ham petrol CL ve BZ, doğalgaz NG; gümüş, platin ve bakırın günlük tablosu bozuk olduğu için yok), kripto (madde 58'in coinleri).
+    - **Geçti denir ancak** üç dönemin (2018–2023, 2024–10.12.2025, sonrası) ÜÇÜNDE de n ≥ 30, ortalama net getiri > 0, kontrolden en az 0,10 puan iyi ve (BIST ile ABD'de) aynı günlerin endeksinden iyi. n yetmezse "karar verilemez". Ortalamanın
+      %90 aralığı (haftaya göre kümelenmiş) bir dönemde bile sıfırı içeriyorsa "zayıf geçti".
+    - **Tarif (şarta girmez, kurala çevrilmez):** ana yön yukarı / aşağı ayrımı; kazanan oranı, ortalama kazanç ve kayıp; kaç emir doldu.
+    - **Ekranda:** kartın altındaki geçmiş cümlesi her pazarda bu ölçümün sayılarından kurulur; "bu pazarda sınanmadı" yalnız ölçülmeyen pazarda (döviz, gram seriler, gümüş) kalır. Geçse de geçmese de aralık gözlemdir; karar, plan, eşik ve defter
+      DEĞİŞMEZ, AL denmez.
+    - Eşik, süre ya da çıkış sonuca bakılarak değiştirilmez.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için
