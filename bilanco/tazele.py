@@ -6,14 +6,14 @@ from __future__ import annotations
 
 from datetime import date
 
-from bilanco import abd, banka_oran, enflasyon, evren, holding
+from bilanco import abd, banka_oran, enflasyon, evren, holding, takvim
 
 PARCA, TABLO_GUN, ABD_GUN = 120, 5, 7
 
 
 def aksam(yazdir=print) -> None:
     for ad, is_ in (("TÜFE", enflasyon.tazele), ("BIST temel listesi", lambda: evren.tazele(en_cok=PARCA, gun=TABLO_GUN)), ("ABD temel listesi", _abd),
-                    ("Banka oranları", banka_oran.tazele), ("Sabancı net aktif değeri", holding.tazele)):
+                    ("Banka oranları", banka_oran.tazele), ("Sabancı net aktif değeri", holding.tazele), ("Takvim ve politika faizi", takvim.tazele)):
         try:
             yazdir(f"{ad}: {is_()}")
         except Exception as h:

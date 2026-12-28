@@ -10,7 +10,7 @@ from pathlib import Path
 
 from bilanco import banka_oran, tablo
 
-DOSYALAR = ("temel_evren.json", "temel_evren_abd.json", "temel_sektor.json", "temel_tablo.json", "tufe.json", "banka_oran.json", "holding_nad.json")          # olcum/sonuclar içinde
+DOSYALAR = ("temel_evren.json", "temel_evren_abd.json", "temel_sektor.json", "temel_tablo.json", "tufe.json", "banka_oran.json", "holding_nad.json", "takvim.json")          # olcum/sonuclar içinde
 _BIST, _ABD, _AY = re.compile(r"[A-Z0-9]{2,8}\.IS"), re.compile(r"[A-Z]{1,5}(-[A-Z])?"), re.compile(r"\d{4}-\d{2}")
 METIN = {"tur", "ad", "sektor", "kol", "kaynak", "ceyrek"}
 YILLIK = {"roe_yillar", "net_yillar", "brut_marj_yillar", "fvok_marj_yillar", "serbest_yillar"}
@@ -90,7 +90,14 @@ def _nad(d: dict) -> list[str]:
     return _ust(d, {"cekim", "SAHOL"}) + _ust(z, {"tarih", "kaynak", "pay", "diger", "nakit", "nad"}) + (["net aktif değer: beklenmeyen satır"] if not all(re.fullmatch(r"[A-Z0-9]{2,8}", k) and _sayi(v) for k, v in z["pay"].items()) or not all(map(_sayi, (z["diger"], z["nakit"], z["nad"]))) or not all(map(_metin, (z["tarih"], z["kaynak"], d["cekim"]))) else [])
 
 
-_KURAL = dict(zip(DOSYALAR, (lambda d: _evren(d, _BIST), lambda d: _evren(d, _ABD), _sektor, _tablo, _tufe, _oran, _nad)))
+def _takvim(d: dict) -> list[str]:
+    g = re.compile(r"\d{4}-\d{2}-\d{2}")
+    tam = all(isinstance(q, str) and g.fullmatch(q) for k in ("ppk", "fed") for q in d.get(k) or []) and all(len(q) == 2 and g.fullmatch(q[0]) and _sayi(q[1]) for q in d.get("faiz") or []) \
+        and all(len(q) == 2 and g.fullmatch(q[0]) and re.fullmatch(r"[A-Za-zÇĞİÖŞÜçğıöşü]{4,8} \d{4}", q[1]) for q in d.get("tufe") or [])
+    return _ust(d, {"cekim", "kaynak", "ppk", "fed", "faiz", "tufe"}) + ([] if tam else ["takvim: beklenmeyen satır"])
+
+
+_KURAL = dict(zip(DOSYALAR, (lambda d: _evren(d, _BIST), lambda d: _evren(d, _ABD), _sektor, _tablo, _tufe, _oran, _nad, _takvim)))
 
 
 def denetle(ad: str, d) -> list[str]:

@@ -833,3 +833,15 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Sınır:** faiz, ihale, konut talebi, elektrik fiyatı gibi etkenlerin sayısı yok, yalnız adı ve nedeni yazar. Kakao fiyatı (CC=F) Yahoo'dan gelmiyor. Karara, puana ve plana katılmaz (RAPOR_4: dış etkenler yönü önceden haber vermedi).
 - **Düzelen:** eski `etkenler.py` TAVHL ve CLEBI'ye "yakıt en büyük gider" diyordu; havalimanı işletirler, uçak işletmezler.
 - **Test:** `tests/test_etki.py`. Tam paket 1.455 geçti, 14 atlandı. 28.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.
+
+## 28.12.2026 · Takvim, bilanço beklentisi, sade portföy özeti, politika faizi (kullanıcı isteği: "eksiklikleri ekle")
+- **Takvim (`bilanco/takvim.py`, `kurum/gundem.py`):** Merkez Bankası ve Fed karar günleri resmî sayfalarından, enflasyon günü TÜİK'in ulusal veri takviminden, resmî tatiller kanundan. TÜİK 2027 listesini daha yayımlamadı: gün kuralla bulunur (ayın 3'ü, tatilse sonraki iş günü)
+  ve "tahminî" yazar. Dinî bayram ve arife yok (tarihi doğrulanmadan yazılmaz). Ana sayfada tek satır, hisse kartında yalnız 7 gün içindekiler, altta "Önündeki günler" kutusu. Bilanço ve temettü günü Yahoo'nun tahmini.
+- **Yenileme:** akşam görevi (`bilanco/tazele.py`), dosya `olcum/sonuclar/takvim.json`; gönderilenlere ve denetime eklendi. Kaynak yanıt vermezse ya da tablo kısalırsa eldeki durur.
+- **Bilanço beklentisi:** Temel > Bilanço'nun altında "Kâr beklentiyi karşıladı mı?" tablosu ve sıradaki beklenti (önceden yalnız Notlar'da tek cümleydi, o da duruyor). ISCTR'de Yahoo'nun üç çeyreği toplamı kendi mali tablomuzla aynı (1,62 TL).
+- **Portföy:** risk hesabı zaten vardı ama teknikti; üstüne "Kısaca" kutusu geldi: tek hisse ve sektör yığılması, birlikte oynayanlar, kötü günde ve borsa %10 düşerse kayıp (`risk/portfoy_ozet.py`). Eski bölümler duruyor.
+- **Etken notu:** Merkez Bankası faizinin bugünkü hali ve sıradaki karar günü yazar (`etki.faiz_soz`).
+- **Yapılamadı:** elektrik fiyatı. EPİAŞ verisi 2024'ten beri kullanıcı adı ve şifre istiyor; hesabı kullanıcının açması gerekir.
+- **Karar, plan ve puan değişmedi.**
+- **Özet'te bilançonun yalnız günü yazar:** kullanıcının 26.12.2026 kararı (ilk sayfada bilanço yok) korunur; beklenti sonucu Temel'dedir. İki test yalnız "Bilanço günü" sözüne izin verecek kadar daraltıldı.
+- **Test:** `tests/test_gundem.py`, `test_aksam_gorevi.py`, `test_ilk_sayfa.py`, `test_ozellik_kaybi.py`. Tam paket 1.464 geçti, 14 atlandı. 28.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.

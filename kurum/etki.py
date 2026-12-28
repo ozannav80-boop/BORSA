@@ -6,6 +6,7 @@ Satır: (ad, Yahoo kodu ya da None, yön, neden). yön: +1 artması olumlu, -1 a
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Callable
 
 import numpy as np
@@ -13,6 +14,7 @@ import pandas as pd
 
 from kurum.bicim import f, y
 
+FAIZ = "TCMB-FAIZ"                                                              # politika faizi: bilanco/takvim.py (TCMB'nin tablosu)
 MARJ = "RAFINERI-MARJI"                                                          # HO=F (dizel, dolar/galon) x 42 - BZ=F (dolar/varil)
 AY, HAFTA, EN_AZ_HAFTA = 30, 104, 60
 IZ = .20                                                                         # haftalık ilişki bundan zayıfsa "belirgin iz yok": 104 haftada rastgele iki serinin 20'de 19'u bunun altında kalır
@@ -25,10 +27,10 @@ _EURO_GELIR = ("Euro", "EURTRY=X", 1, "satışının önemli kısmı Avrupa'ya")
 _ALTIN = ("Altın", "GC=F", 1, "sattığı ürün altın")
 _CELIK = ("ABD çelik fiyatı", "HRC=F", 1, "sattığı ürünün fiyatı; dünya fiyatının göstergesi")
 _ELEKTRIK = ("Elektrik fiyatı", None, 1, "ürettiği elektriği piyasaya satar")
-_FAIZ_BORC = ("Faiz", None, -1, "borcunun maliyetini belirler")
+_FAIZ_BORC = ("Merkez Bankası faizi", FAIZ, -1, "borcunun maliyetini belirler")
 _INSAAT = ("İnşaat ve konut talebi", None, 1, "çimento satışı inşaata bağlı")
 _YAKIT_CIMENTO = ("Kömür ve elektrik fiyatı", None, -1, "fırınların en büyük gideri enerji")
-_BANKA = [("Merkez Bankası faizi", None, -1, "faiz inince mevduata ödediği para, kredi gelirinden önce düşer"), ("Takipteki krediler", None, -1, "ödenmeyen kredi kârdan yer"), ("Yabancı yatırımcı ilgisi", None, 1, "banka hisseleri yabancının en çok alıp sattığı gruptur")]
+_BANKA = [("Merkez Bankası faizi", FAIZ, -1, "faiz inince mevduata ödediği para, kredi gelirinden önce düşer"), ("Takipteki krediler", None, -1, "ödenmeyen kredi kârdan yer"), ("Yabancı yatırımcı ilgisi", None, 1, "banka hisseleri yabancının en çok alıp sattığı gruptur")]
 _MARKET = [("Gıda enflasyonu", None, 0, "ciroyu büyütür ama alım gücü düşerse müşteri azalır"), ("Asgari ücret", None, -1, "personel en büyük giderlerden biri")]
 _TELEKOM = [("Tarife zamları", None, 1, "zammın enflasyonu geçmesi kârı büyütür"), ("Dolar", "USDTRY=X", -1, "döviz borcu ve ithal cihaz gideri var"), ("5G ve şebeke yatırımı", None, -1, "kasadan büyük para çıkarır")]
 _CIMENTO = [_INSAAT, _YAKIT_CIMENTO]
@@ -72,7 +74,7 @@ HISSE: dict[str, list[tuple]] = {
     "EKGYO": [("Konut kredisi faizi", None, -1, "faiz inince konut satışı artar"), ("Konut satışları", None, 1, "geliri sattığı konut ve arsadır")],
     "ISCTR": [_BANKA[0], _BANKA[1], ("Şişecam", "SISE.IS", 1, "en büyük sanayi iştiraki")],
     "TSKB": [_BANKA[0], ("Dolar", "USDTRY=X", 0, "kredilerinin çoğu döviz"), _BANKA[2]],
-    "TURSG": [("Faiz", None, 1, "primleri faizde değerlendirir; faiz inince bu gelir azalır"), ("Hasar ve afetler", None, -1, "ödediği tazminatı artırır")],
+    "TURSG": [("Merkez Bankası faizi", FAIZ, 1, "primleri faizde değerlendirir; faiz inince bu gelir azalır"), ("Hasar ve afetler", None, -1, "ödediği tazminatı artırır")],
     "BIMAS": _MARKET, "MGROS": _MARKET, "SOKM": _MARKET,
     "AEFES": [("Rusya ve komşu ülkeler", None, 0, "bira işinin önemli kısmı orada"), ("Coca-Cola İçecek", "CCOLA.IS", 1, "en büyük iştiraki")],
     "CCOLA": [("Yurt dışı satışları", None, 1, "Pakistan ve Orta Asya satışın önemli kısmı"), ("Şeker", "SB=F", -1, "ana hammaddelerinden"), ("Hava ve alım gücü", None, 1, "yaz satışı yılı belirler")],
@@ -89,7 +91,7 @@ KOL: list[tuple[str, list[tuple]]] = [
     ("Gold", [_ALTIN, ("Dolar", "USDTRY=X", 1, "altının fiyatı dolardır")]), ("Steel", [_CELIK, ("Hurda, cevher ve enerji", None, -1, "ana giderleri")]), ("Metals & Mining", [("Maden fiyatları", None, 1, "sattığı ürünün fiyatı"), ("Dolar", "USDTRY=X", 1, "maden fiyatları dolarla belirlenir")]),
     ("Building Materials", _CIMENTO), ("Utilities—Renewable", [_ELEKTRIK, ("Yağış, rüzgâr ve güneş", None, 1, "üretim miktarını belirler"), _FAIZ_BORC]), ("Independent Power", [_ELEKTRIK, _FAIZ_BORC]), ("Regulated Gas", [("Doğalgaz dağıtım tarifesi", None, 1, "gelirini EPDK'nın belirlediği tarife kurar")]),
     ("Regulated Electric", HISSE["ENJSA"]), ("Solar", HISSE["CWENE"]), ("REIT", [("Faiz", None, -1, "faiz inince gayrimenkul değerlenir ve satış artar"), ("Konut ve kira talebi", None, 1, "geliri kira ve satıştan")]), ("Real Estate", [("Faiz", None, -1, "faiz inince gayrimenkul değerlenir ve satış artar"), ("Konut ve kira talebi", None, 1, "geliri kira ve satıştan")]),
-    ("Insurance", HISSE["TURSG"]), ("Capital Markets", [("Borsadaki işlem hacmi", None, 1, "komisyon geliri buna bağlı"), ("Faiz", None, 0, "hem gelirini hem borcunu etkiler")]), ("Asset Management", [("Elindeki iştirakler", None, 1, "değeri sahip olduğu şirketlerden gelir")]), ("Credit Services", [("Merkez Bankası faizi", None, -1, "borçlanarak kredi verir; faiz inince maliyeti düşer"), ("Takipteki alacaklar", None, -1, "ödenmeyen alacak kârdan yer")]),
+    ("Insurance", HISSE["TURSG"]), ("Capital Markets", [("Borsadaki işlem hacmi", None, 1, "komisyon geliri buna bağlı"), ("Faiz", None, 0, "hem gelirini hem borcunu etkiler")]), ("Asset Management", [("Elindeki iştirakler", None, 1, "değeri sahip olduğu şirketlerden gelir")]), ("Credit Services", [("Merkez Bankası faizi", FAIZ, -1, "borçlanarak kredi verir; faiz inince maliyeti düşer"), ("Takipteki alacaklar", None, -1, "ödenmeyen alacak kârdan yer")]),
     ("Conglomerates", [("Elindeki iştirakler", None, 1, "değeri sahip olduğu şirketlerden gelir")]), ("Auto Parts", [("Avrupa araç üretimi", None, 1, "parçalarını araç üreticilerine satar"), _EURO_GELIR]), ("Auto Manufacturers", [("Araç satışları", None, 1, "üretimi buna bağlı"), _EURO_GELIR]), ("Auto & Truck Dealerships", HISSE["DOAS"]),
     ("Textile", [("Avrupa'dan gelen siparişler", None, 1, "satışının çoğu ihracat"), ("Asgari ücret", None, -1, "işçilik en büyük giderlerden")]), ("Apparel Manufacturing", [("Avrupa'dan gelen siparişler", None, 1, "satışının çoğu ihracat"), ("Asgari ücret", None, -1, "işçilik en büyük giderlerden")]), ("Apparel Retail", HISSE["MAVI"]),
     ("Grocery", _MARKET), ("Department Stores", _MARKET), ("Telecom", _TELEKOM), ("Agricultural Inputs", [("Gübre fiyatı ve tarım talebi", None, 1, "satışı ekim sezonuna bağlı"), _GAZ_GUBRE]), ("Aerospace", HISSE["ASELS"]), ("Engineering & Construction", [("Yeni ihaleler", None, 1, "aldığı işler gelecek yılların geliridir"), ("Faiz", None, -1, "projeler borçla yürür")]),
@@ -138,7 +140,7 @@ def kodlar(sembol: str, kol: str | None = None) -> list[str]:
     """Gereken fiyat serileri (Yahoo kodları)."""
     out = []
     for _, t, _, _ in etkenler(sembol, kol):
-        out += ["HO=F", "BZ=F"] if t == MARJ else [t] if t else []
+        out += ["HO=F", "BZ=F"] if t == MARJ else [t] if t and t != FAIZ else []
     return list(dict.fromkeys(out))
 
 
@@ -179,7 +181,7 @@ def hesapla(sembol: str, kol: str | None, hisse: pd.Series, endeks: pd.Series | 
     for ad, t, yon, neden in etkenler(sembol, kol):
         q = dict(ad=ad, kod=t, yon=yon, neden=neden, once=None, simdi=None, degisim=None, hal=None, iz=None)
         try:
-            c = seri(t, oku) if t else None
+            c = seri(t, oku) if t and t != FAIZ else None
         except Exception:                                                        # fiyatı gelmeyen etken yalnız adı ve nedeniyle yazılır
             c = None
         if c is not None:
@@ -206,6 +208,17 @@ def _degisim_soz(q: dict) -> str:
     return f"son 1 ayda {y(q['degisim'], 1, True)}"
 
 
+def faiz_soz(bugun: date | None = None) -> str:
+    """Politika faizinin bugünkü hali ve sıradaki karar; tablo yoksa boş."""
+    from bilanco import takvim
+    p, b = takvim.politika_faizi(), bugun or date.today()
+    if not p:
+        return ""
+    n = takvim.sonraki("ppk", b)
+    m = f" Şu an %{f(p['oran'])}" + (f"; {p['tarih']:%d.%m.%Y} tarihinde %{f(p['onceki'])} iken {'indi' if p['oran'] < p['onceki'] else 'çıktı'}." if p["onceki"] is not None and p["onceki"] != p["oran"] else ".")
+    return m + (f" Sıradaki karar {n:%d.%m.%Y}." if n else "")
+
+
 def _iz_soz(q: dict) -> str:
     if q["iz"] is None:
         return ""
@@ -221,7 +234,9 @@ def satirlar(l: list[dict], beta: float | None = None, endeks: str | None = None
     out = []
     for q in l:
         m = f"**{q['ad']}** ({_yon_soz(q['yon'])}): {q['neden']}."
-        if q["degisim"] is not None:
+        if q["kod"] == FAIZ:
+            m += faiz_soz()
+        elif q["degisim"] is not None:
             d = _degisim_soz(q)
             m += f" {d[0].upper() + d[1:]}" + {"lehine": ", şirketin **lehine**.", "aleyhine": ", şirketin **aleyhine**.", "yatay": ", fazla oynamadı."}.get(q["hal"], ".") + _iz_soz(q)
         out.append(m)

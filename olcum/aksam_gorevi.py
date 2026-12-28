@@ -53,7 +53,7 @@ GONDERILECEK = ("siralama_defteri.csv", "olcum/sonuclar/siralama.json", "olcum/s
                 # Şirketler sayfası ve Temel (26.12.2026, kullanıcı onayı); alanlarını bilanco/denetim.py sınar
                 "olcum/sonuclar/temel_evren.json", "olcum/sonuclar/temel_evren_abd.json", "olcum/sonuclar/temel_sektor.json",
                 "olcum/sonuclar/temel_tablo.json", "olcum/sonuclar/tufe.json",
-                "olcum/sonuclar/banka_oran.json", "olcum/sonuclar/holding_nad.json",
+                "olcum/sonuclar/banka_oran.json", "olcum/sonuclar/holding_nad.json", "olcum/sonuclar/takvim.json",
                 # Çeyrek başında değişir. Site listeleri buna göre denetler: gitmezse yeni giren hisse yüzünden bütün akşam listesi reddedilir (28.12.2026)
                 "bist50.json")
 # Bu adlar hiçbir koşulda gönderilmez (ikinci kilit; .gitignore'daki kişisel kayıtlar).

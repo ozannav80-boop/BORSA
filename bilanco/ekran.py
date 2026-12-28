@@ -306,6 +306,7 @@ def _bilanco(a: dict) -> None:
     st.markdown("##### Bilançoyu birlikte okuyalım")
     st.caption("Her satırda önce nereye ve neden bakıldığı, sonra bu şirkette ne görüldüğü yazar.")
     yaz("".join(f"<div class='bl-oku'><div class='bl-soru'>{e(q['baslik'])}</div><div class='bl-gor'>{e(q['gor'])}</div><div class='bl-neden'>{e(q['bak'])}</div></div>" for q in a["okuma"]))
+    _beklenti_tablosu(a)
 
 
 # ---------- 4. fiyatı ----------
@@ -626,6 +627,35 @@ def _seri(p: pd.Series, d: pd.Series | None, bas: date) -> pd.Series | None:
                 kat[kat.index >= q.index[0]] *= 1 + float(v) / float(q.iloc[0])
         p = p * kat
     return p
+
+
+def _beklenti_tablosu(a: dict) -> None:
+    """Bilançoda beklenti ile gelen kâr yan yana, altında sıradaki bilanço. Yalnız Yahoo'nun beklenti topladığı şirketlerde."""
+    from kurum import gundem
+    try:
+        b = _beklenti(a["sembol"])
+    except Exception:
+        return
+    t = gundem.beklenti_tablosu(b["bilanco"]["liste"]) if b and b["bilanco"] else []
+    if not t:
+        return
+    st.markdown("##### Kâr beklentiyi karşıladı mı?")
+    st.dataframe(pd.DataFrame(t), hide_index=True, width="stretch", alt="Beklenen ve açıklanan hisse başı kâr")
+    h, m = b["h"], "Hisse başına çeyreklik kâr. Beklenti analistlerin tahminidir (Yahoo Finance); küçük şirketlerde tek bir analistin sayısı olabilir."
+    if h.get("sonraki") and h["sonraki"] >= str(date.today()):
+        q = _siradaki_beklenti(a["sembol"], str(date.today()))
+        st.markdown(f"**Sıradaki bilanço:** {pd.Timestamp(h['sonraki']):%d.%m.%Y} (tahminî gün)" + (f"; beklenen hisse başı kâr {f(round(q, 2))}." if q is not None else "."))
+    st.caption(m + " Beklentiyi aşan bilançonun sonradan kazandırdığı ölçümümüzde kanıtlanmadı. " + TAVSIYE)
+
+
+@st.cache_data(ttl=43200, max_entries=100, show_spinner=False)
+def _siradaki_beklenti(sembol: str, gun: str) -> float | None:
+    try:
+        import yfinance as yf
+        v = (yf.Ticker(sembol).calendar or {}).get("Earnings Average")
+        return float(v) if v is not None and np.isfinite(float(v)) else None
+    except Exception:
+        return None
 
 
 # ---------- 7. notlar ----------

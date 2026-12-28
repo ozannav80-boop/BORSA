@@ -77,8 +77,8 @@ def test_eski_motor_ekranda_yok(ekran):
 
 
 def test_ilk_sayfa_sade_kaldi(ekran):
-    """26.12.2026, kullanıcı isteği: özü kalsın, tekrar ve bilanço kalksın."""
-    _, m = ekran
+    """26.12.2026, kullanıcı isteği: özü kalsın, tekrar ve bilanço kalksın. 28.12.2026: takvimdeki "Bilanço günü" (yalnız tarih) kullanıcı isteğiyle geldi, bilançonun kendisi yine yok."""
+    m = ekran[1].replace("Bilanço günü", "")
     for k in ("Analist anlatıyor", "Kısa plan", "İşlem planı", "Alım ve satım yerleri", "Dikkat fiyatları", "Sorular ve kısa cevaplar", "Bilanço", "Ayrıntılı analiz"):
         assert k not in m, k
 

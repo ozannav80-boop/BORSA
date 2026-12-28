@@ -35,7 +35,7 @@ def test_kisaltilan_hicbir_sey_kaybolmadi(analizler):
     """Uzun anlatım Ayrıntılı analiz'de durur; kutuda yalnız başlığın tekrarı düşer; işlem planında düşen satırlar Sorular'da ya da kutuda vardır."""
     e = (KOK / "kurum" / "ekran.py").read_text(encoding="utf-8")
     g = e[e.index("def teknik_ekrani"):e.index("def temel_ekrani")]
-    assert not [k for k in ("anlatim.anlat(a)", "anlatim.oz(a)", "sorular.cevaplar(a)", "_islem_plani(a", "_bilanco_gunu(") if k in g]      # 26.12.2026: ekrandan kalktı; metinler PDF'te ve denetimde
+    assert not [k for k in ("anlatim.anlat(a)", "anlatim.oz(a)", "sorular.cevaplar(a)", "_islem_plani(a") if k in g] and g.count("_bilanco_gunu(") == 1      # 26.12.2026: ekrandan kalktı; metinler PDF'te ve denetimde
     for a in analizler:
         t, k = kutu.satirlar(a), kutu.ekran(a)
         assert k == (t if a["anlam"]["planlar"] else t[1:])

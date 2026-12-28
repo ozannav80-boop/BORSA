@@ -2843,6 +2843,7 @@ def a3_portfoy_goster():
     if gec:
         st.info("Son fiyatı 5 günden eski olanlar: " + ", ".join(gec) + " (işlem durmuş, tatil ya da veri gecikmesi olabilir).")
 
+    ozet_yeri = st.container()                                                   # sade özet: risk hesabı aşağıda bitince burada yazılır
     # ---- Konsantrasyon ----
     st.subheader("Yoğunlaşma ve para birimi")
     w = sorted((float(x["agirlik"]) / 100 for x in satirlar), reverse=True)
@@ -2877,6 +2878,13 @@ def a3_portfoy_goster():
         risk = a3_risk(satirlar, fiyat_df, baz, bench)
     except Exception as e:
         st.error(f"Risk hesabı üretilemedi: {e}")
+    from risk import portfoy_ozet as _po
+    _pb, _pm = ha.guvenli(lambda: _po.ozet(satirlar, risk, float(tp["deger"]), baz)) or ("", [])
+    if _pm:
+        with ozet_yeri.container(border=True, key="a3_sade_ozet"):
+            st.markdown(f"##### Kısaca: {_pb}")
+            st.markdown("\n".join(f"- {q}" for q in _pm).replace("$", "\\$"))
+            st.caption("Geçmiş fiyatlardan hesaplanır; gerçek kayıp farklı olabilir. " + _po.TAVSIYE)
     stres, mc, rb, rb_toplam = [], None, [], None
     if risk is None:
         st.info("Risk hesabı için ortak tarihte en az ~120 işlem günü veri gerekir (ya da kur verisi bulunamadı).")
@@ -7922,6 +7930,10 @@ def acilis_ozeti():
     d = ha.guvenli(_kl.oku)
     serit_yeri = st.container()
     favori_yeri = st.container()
+    from kurum import gundem as _gnd
+    _s = ha.guvenli(lambda: _gnd.serit(simdi.date()))
+    if _s:
+        st.markdown(f":material/event: {_s}")
     with st.grid(2, min_column_width=290):                 # dört kutu, iki sıra; telefonda alt alta
         with st.container(border=True, key="acilis_kutu", height="stretch"):
             ha.guvenli(lambda: _ana.durum_karti(g, d, _kl.SIRA, f"{_kl.tarih(d):%d.%m.%Y}" if d else ""))

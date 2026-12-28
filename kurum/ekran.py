@@ -8,7 +8,7 @@ import streamlit as st
 
 import para_kutusu
 from kurum import pazar
-from kurum import an_dili, anlatim, anlik, canli as CN, etki, grafik, islem_plani, kilit, kiyas, kutu, motor, olasilik, plan_denetim, pozisyon, saglama, sorular, temel, temel_yorum, uzun, yorum
+from kurum import an_dili, anlatim, anlik, canli as CN, etki, grafik, gundem, islem_plani, kilit, kiyas, kutu, motor, olasilik, plan_denetim, pozisyon, saglama, sorular, temel, temel_yorum, uzun, yorum
 from kurum.bicim import adet, bolge, f, oran, s, y
 
 RENK = {"AL": "green", "BEKLE": "orange", "UZAK DUR": "red", "GÖZLEM": "blue", "VERİ YETERSİZ": "gray"}
@@ -276,7 +276,12 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     a = kisisel(a, hesap)
     k, pz = a["karar"], pazar.ayarla(a)
     dun_ = None
-    etkenler_ = []
+    etkenler_, gunler_ = [], []
+    if a["gecerli"]:
+        try:                                                                    # yardımcı bölüm: takvim okunamazsa sayfa sürer
+            gunler_ = _gunler(sembol, pz["kod"] in ("bist", "abd"))
+        except Exception:
+            pass
     if a["gecerli"] and etken:
         try:                                                                    # yardımcı bölüm: dış fiyat gelmezse sayfa sürer
             etkenler_ = etken() or []
@@ -309,6 +314,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
                 st.caption(m_[bol_:].strip())
         if a["gecerli"] and etkenler_:
             st.markdown(etki.ozet(etkenler_))
+        if a["gecerli"] and gundem.yakin(gunler_, date.today()):
+            st.markdown(gundem.yakin(gunler_, date.today()))
         if a["gecerli"]:
             st.caption(an_dili.ne_zaman(a) + (" (bugünkü açık mum okunmadı)" if a["veri"]["acik_mum"] else "") + f" · {f(a['fiyat'])} {pz['para']} · {TAVSIYE}")
     if a["veri"]["notlar"] + a["hatalar"]:
@@ -368,6 +375,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     if not pz.get("alinmaz"):
         _elinde(a, sembol, elde)
     _etki_kutusu(a, etkenler_)
+    _gunler_kutusu(gunler_)
     st.markdown("##### Destek ve direnç")
     st.dataframe(_seviye_tablosu(a)[["Tür", "Bölge", "Uzaklık", "Güç", "Denedi / döndü / geçti"]], hide_index=True, alt="Destek ve direnç bölgeleri ve güçleri")
     _fazlasi(a, sembol, kt, dun_, ilk5, hisse=pz["kod"] in ("bist", "abd"))
@@ -384,6 +392,21 @@ def _etki_kutusu(a: dict, l: list[dict]) -> None:
         st.markdown("##### Fiyatını ne etkiler?")
         st.markdown("\n".join(f"- {m}" for m in etki.satirlar(l, (a.get("risk") or {}).get("beta"), pz["endeks"])).replace("$", "\\$"))
         st.caption(etki.NOT)
+
+
+def _gunler(sembol: str, hisse: bool) -> list[dict]:
+    """Hissenin önündeki günler; bilanço ve temettü günü kaynağın tahminidir."""
+    b = date.today()
+    return gundem.olaylar(sembol, b, _bilanco_gunu(sembol, str(b)) if hisse else None, _temettu_gunu(sembol, str(b)) if hisse else None)
+
+
+def _gunler_kutusu(l: list[dict]) -> None:
+    if not l:
+        return
+    with st.container(border=True, key="kt_gunler"):
+        st.markdown("##### Önündeki günler")
+        st.markdown("\n".join(f"- {m}" for m in gundem.satirlar(l, date.today())))
+        st.caption(gundem.NOT)
 
 
 def _kirilim_kutusu(a: dict) -> None:
