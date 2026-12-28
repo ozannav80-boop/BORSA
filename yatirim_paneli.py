@@ -6496,13 +6496,33 @@ def _on_yukle_bekle(isler, sure=25):
         wait(isler, timeout=sure)
 
 
+@st.cache_data(ttl=43200, show_spinner=False)
+def _is_kolu(sembol):
+    """BIST'te Yahoo iş kolu, ABD'de Yahoo sektörü; ikisi de Şirketler sayfasının kayıtlı dosyalarından. Bilinmiyorsa None."""
+    k = Path(__file__).resolve().parent / "olcum" / "sonuclar"
+    if sembol.endswith(".IS"):
+        return _json.loads((k / "temel_sektor.json").read_text(encoding="utf-8"))["kol"].get(sembol)
+    return (_json.loads((k / "temel_evren_abd.json").read_text(encoding="utf-8"))["sirket"].get(sembol) or {}).get("sektor")
+
+
+@st.cache_data(ttl=900, max_entries=60, show_spinner=False)
+def fiyat_etkenleri(sembol, gun, _hisse, _endeks):
+    """Özet'teki "Fiyatını ne etkiler?" satırları (kurum/etki.py). gun: önbellek anahtarı (son mum)."""
+    from kurum import etki
+    kol = ha.guvenli(lambda: _is_kolu(sembol))
+    oku = lambda t: benchmark_yukle(t)["Close"]
+    return etki.hesapla(sembol, kol, _hisse["Close"], None if _endeks is None else _endeks["Close"], oku)
+
+
 def _teknik_istekleri(sembol):
     """Teknik bölümünün ağ istekleri: aynı önbellekli çağrılar, sayfa başında öbürleriyle birlikte başlatılır (sonuç değişmez, bekleme kısalır)."""
     from kurum.canli import sektor_endeksi
     from kurum.ekran import _saatlik
     kiyas, sk = MOTOR_ENDEKS[sembol.endswith(".IS")], sektor_endeksi(sembol) if sembol.endswith(".IS") else None
     adlar = [sembol, kiyas] + ([sk[0]] if sk else [])
-    return [(_saatlik, sembol)] + [(fn, a) for a in adlar for fn in (ham_fiyat, canli_gun)] + [(benchmark_yukle, t) for t, _, _ in _etk.adaylar(sembol) if t != kiyas]
+    from kurum import etki
+    dis = dict.fromkeys([t for t, _, _ in _etk.adaylar(sembol) if t != kiyas] + etki.kodlar(sembol, ha.guvenli(lambda: _is_kolu(sembol))))
+    return [(_saatlik, sembol)] + [(fn, a) for a in adlar for fn in (ham_fiyat, canli_gun)] + [(benchmark_yukle, t) for t in dis]
 
 
 def karar_verisi(mk, sembol, hist, dtum, vturu, info=None):
@@ -6771,7 +6791,7 @@ def kurum_teknik(sembol, vturu, hist=None, ciz=True):
         return (ekran.pdf_metni if ciz is False else ekran.nesne)(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {}, sk, **kip)
     from bilanco.ekran import _fiyatlar as _uzun_gecmis
     ekran.teknik_ekrani(sembol, ham, endeks, (ha.guvenli(_analiz_evren) or {}) if bist_hisse(sembol, vturu) else {},
-                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, **kip, elde=lambda: portfoydeki(sembol), gecmis=None if sembol in SENTETIK else lambda: ha.guvenli(lambda: _uzun_gecmis(sembol)[0]), ilk5=ha.guvenli(lambda: _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())) if bist_hisse(sembol, vturu) else None, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
+                        canli=lambda: ha.guvenli(lambda: canli_gun(sembol)), seans=seans_acik(sembol), sektor=sk, **kip, elde=lambda: portfoydeki(sembol), etken=(lambda: fiyat_etkenleri(sembol, f"{ham.index[-1]:%Y-%m-%d}", ham, endeks)) if vturu == "hisse" else None, gecmis=None if sembol in SENTETIK else lambda: ha.guvenli(lambda: _uzun_gecmis(sembol)[0]), ilk5=ha.guvenli(lambda: _dg.gecerli_liste(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri())) if bist_hisse(sembol, vturu) else None, esitle=(_sermaye_esitle, (f"kurum_sermaye_{sembol}", f"yirmi_sermaye_{sembol}")))
 
 
 def kurum_temel(sembol, vturu, fiyat):

@@ -824,3 +824,12 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Açık piyasada deneme:** ABD seansı açıkken 56 hisse ile altın, petrol, kripto ve döviz (72 varlık) canlı fiyatla okundu, sorun yok. ABD'de gün sonu hacim tahmini doğru (ortanca 0,96). 15 varlığın üç bölümü (45 ekran) hatasız.
 - **Karar, eşik ve plan hesabı değişmedi.**
 - **Test:** `test_aralik_olcumu.py` (yeni), `test_tarayici.py`, `test_analist_defteri.py`, `test_aksam_gorevi.py`, `test_tepki_trade.py`. Tam paket 1.449 geçti, 14 atlandı; `kurum_tarama --gecmis` 650 analiz, sorun 0. 28.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.
+
+## 28.12.2026 · Özet'te "Fiyatını ne etkiler?" (kullanıcı isteği: "tüpraş petrol, thy petrol, tralt altın")
+- **Ne:** kartta tek satır ("Fiyatını etkileyenler: ..."), altta kutu: etken, neden, son 1 aydaki değişimi, şirketin lehine mi aleyhine mi, son iki yılda hissede izi görünüyor mu. `kurum/etki.py` (harita + hesap), `ekran._etki_kutusu`, `yatirim_paneli.fiyat_etkenleri`.
+- **Kapsam:** BIST 50 + VİOP'taki 7 hisse elle yazıldı (şirket raporu ve aracı kurum notlarından doğrulandı), BIST'in kalanı iş kolundan (624 hissenin 519'u), büyük ABD hisseleri. İş kolu bilinmiyorsa kutu çıkmaz, etken uydurulmaz.
+- **Ölçü:** hissenin endeksten ayrılan haftalık getirisi ile etkenin ilişkisi, 104 hafta. THYAO-petrol −0,40, PGSUS-petrol −0,42, TRALT-altın +0,32, GUBRF-altın +0,42, TUPRS-rafineri marjı +0,45. EREGL ile ABD çelik fiyatı gibi 31 çiftte iz yok; ekranda "belirgin izi görünmüyor" yazar.
+- **Rafineri marjı:** dizel vadelisi (HO=F) x 42 − Brent. Tüpraş'ın açıkladığı marj değildir, göstergesidir.
+- **Sınır:** faiz, ihale, konut talebi, elektrik fiyatı gibi etkenlerin sayısı yok, yalnız adı ve nedeni yazar. Kakao fiyatı (CC=F) Yahoo'dan gelmiyor. Karara, puana ve plana katılmaz (RAPOR_4: dış etkenler yönü önceden haber vermedi).
+- **Düzelen:** eski `etkenler.py` TAVHL ve CLEBI'ye "yakıt en büyük gider" diyordu; havalimanı işletirler, uçak işletmezler.
+- **Test:** `tests/test_etki.py`. Tam paket 1.455 geçti, 14 atlandı. 28.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.

@@ -25,6 +25,7 @@ AD = {
 # (etken, beklenen yön, neden). Yön: +1 etken artınca hisse artar, -1 etken artınca hisse düşer.
 _HAVA = [("BZ=F", -1, "yakıt en büyük gider kalemi: petrol artarsa maliyet artar"),
          ("USDTRY=X", +1, "gelirin çoğu döviz: dolar artarsa TL geliri artar")]
+_HAVALIMANI = [("EURTRY=X", +1, "gelirin çoğu euro: euro artarsa TL geliri artar")]        # uçak işletmez, yakıt gideri yoktur (28.12.2026)
 _RAFINERI = [("BZ=F", +1, "petrol artınca stok değeri ve ürün fiyatları artar")]
 _BANKA = [("XBANK.IS", +1, "banka endeksiyle birlikte hareket eder"),
           ("USDTRY=X", -1, "kur artışı genelde faiz ve risk baskısı demektir")]
@@ -35,7 +36,8 @@ _GUBRE = [("NG=F", -1, "doğalgaz ana hammadde: artarsa maliyet artar")]
 _PERAKENDE = [("USDTRY=X", -1, "kur artışı alım gücünü ve marjı düşürür")]
 
 ETKEN_HARITASI = {
-    **{k: _HAVA for k in ("THYAO.IS", "PGSUS.IS", "TAVHL.IS", "CLEBI.IS")},
+    **{k: _HAVA for k in ("THYAO.IS", "PGSUS.IS")},
+    **{k: _HAVALIMANI for k in ("TAVHL.IS", "CLEBI.IS")},
     **{k: _RAFINERI for k in ("TUPRS.IS", "PETKM.IS", "AYGAZ.IS")},
     **{k: _BANKA for k in ("AKBNK.IS", "GARAN.IS", "ISCTR.IS", "YKBNK.IS", "HALKB.IS", "VAKBN.IS", "TSKB.IS", "SKBNK.IS",
                            "ALBRK.IS", "QNBTR.IS")},

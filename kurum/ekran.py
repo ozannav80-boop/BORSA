@@ -8,7 +8,7 @@ import streamlit as st
 
 import para_kutusu
 from kurum import pazar
-from kurum import an_dili, anlatim, anlik, canli as CN, grafik, islem_plani, kilit, kiyas, kutu, motor, olasilik, plan_denetim, pozisyon, saglama, sorular, temel, temel_yorum, uzun, yorum
+from kurum import an_dili, anlatim, anlik, canli as CN, etki, grafik, islem_plani, kilit, kiyas, kutu, motor, olasilik, plan_denetim, pozisyon, saglama, sorular, temel, temel_yorum, uzun, yorum
 from kurum.bicim import adet, bolge, f, oran, s, y
 
 RENK = {"AL": "green", "BEKLE": "orange", "UZAK DUR": "red", "GÖZLEM": "blue", "VERİ YETERSİZ": "gray"}
@@ -260,11 +260,12 @@ def pdf_metni(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren
                 kisa=[m.replace("**", "") for m in ks if m], ayrinti=[(q["baslik"], q["metin"]) for q in yorum.ayrinti(a)])
 
 
-def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None, canli=None, seans: bool = False, sektor: tuple | None = None, ilk5: dict | None = None, oku_canli: bool = False, an_: pd.Timestamp | None = None, hesap: dict | None = None, gecmis=None, elde=None) -> None:
+def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren: dict, esitle: tuple | None = None, canli=None, seans: bool = False, sektor: tuple | None = None, ilk5: dict | None = None, oku_canli: bool = False, an_: pd.Timestamp | None = None, hesap: dict | None = None, gecmis=None, elde=None, etken=None) -> None:
     """Teknik görünüm. ham: temettü düzeltmesiz günlük fiyat. esitle: (işlev, girdiler), para kutusu değişince çağrılır.
     canli: anlık fiyatı veren işlev; seans açıksa durum satırı dakikada bir kendisi yenilenir.
     oku_canli: gün bitmediyse bütün okuma şu anki fiyatla kurulur (son kapanışın kararı "kesin karar" olarak yanında durur); an_: o fiyatın saati.
     hesap: kullanıcının açık işlemleri ve kayıp freni (kisisel). gecmis: uzun kapanış geçmişini veren işlev (grafikteki 5 yıllık getiri).
+    etken: fiyatını etkileyenleri veren işlev (kurum/etki.hesapla satırları).
     elde: portföydeki (adet, ortalama maliyet) ya da None veren işlev; "Elinde varsa" kutularını doldurur."""
     an = f"kurum_sermaye_{sembol}"
     fm = pozisyon.fren_metni(hesap and hesap["fren"])
@@ -275,6 +276,12 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     a = kisisel(a, hesap)
     k, pz = a["karar"], pazar.ayarla(a)
     dun_ = None
+    etkenler_ = []
+    if a["gecerli"] and etken:
+        try:                                                                    # yardımcı bölüm: dış fiyat gelmezse sayfa sürer
+            etkenler_ = etken() or []
+        except Exception:
+            pass
     if a["gecerli"]:
         try:                                                                    # yardımcı satır: hata verirse sayfa sürer
             dun_ = _dun(sembol, f"{a['tarih']:%Y-%m-%d}|{a['fiyat']:.6g}|{endeks is not None}", a, ham, endeks)
@@ -300,6 +307,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
             st.markdown(m_[:bol_])
             if m_[bol_:]:                                                        # geçmiş sonuç küçük yazıyla ama hep yanında
                 st.caption(m_[bol_:].strip())
+        if a["gecerli"] and etkenler_:
+            st.markdown(etki.ozet(etkenler_))
         if a["gecerli"]:
             st.caption(an_dili.ne_zaman(a) + (" (bugünkü açık mum okunmadı)" if a["veri"]["acik_mum"] else "") + f" · {f(a['fiyat'])} {pz['para']} · {TAVSIYE}")
     if a["veri"]["notlar"] + a["hatalar"]:
@@ -358,11 +367,23 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     _kirilim_kutusu(a)
     if not pz.get("alinmaz"):
         _elinde(a, sembol, elde)
+    _etki_kutusu(a, etkenler_)
     st.markdown("##### Destek ve direnç")
     st.dataframe(_seviye_tablosu(a)[["Tür", "Bölge", "Uzaklık", "Güç", "Denedi / döndü / geçti"]], hide_index=True, alt="Destek ve direnç bölgeleri ve güçleri")
     _fazlasi(a, sembol, kt, dun_, ilk5, hisse=pz["kod"] in ("bist", "abd"))
     if a.get("cumle_hatasi"):
         st.warning(f"{len(a['cumle_hatasi'])} cümle ham fiyatla uyuşmadığı için gösterilmedi: " + "; ".join(dict.fromkeys(q["kural"] for q in a["cumle_hatasi"])) + ".", icon=":material/report:")
+
+
+def _etki_kutusu(a: dict, l: list[dict]) -> None:
+    """"Fiyatını ne etkiler?": şirketin işinden gelen etkenler, son bir aydaki halleri, hissede izlerinin görülüp görülmediği (kurum/etki.py)."""
+    if not l:
+        return
+    pz = pazar.PAZAR[a["pazar"]]
+    with st.container(border=True, key="kt_etki"):
+        st.markdown("##### Fiyatını ne etkiler?")
+        st.markdown("\n".join(f"- {m}" for m in etki.satirlar(l, (a.get("risk") or {}).get("beta"), pz["endeks"])).replace("$", "\\$"))
+        st.caption(etki.NOT)
 
 
 def _kirilim_kutusu(a: dict) -> None:
