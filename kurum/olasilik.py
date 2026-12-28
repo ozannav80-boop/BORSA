@@ -115,6 +115,20 @@ def destekten_alim_sinavi() -> dict:
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
+ARALIK_EMTIA = ("GC=F", "CL=F", "BZ=F", "NG=F")                                  # madde 63'te ölçülen vadeliler; gümüş, platin ve bakırın günlük tablosu bozuktu
+
+
+@lru_cache(maxsize=1)
+def _aralik_dosyasi() -> dict:
+    f = DOSYA.with_name("aralik.json")
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def aralik_sinavi(pazar_kodu: str, sembol: str = "") -> dict:
+    """Karttaki kısa trade aralığının kendi sınavı: destekte al, ilk dirençte sat, altında kapanırsa çık (olcum/aralik_testi.py, PLAN.md 63). Ölçülmeyen pazarda boş."""
+    return _aralik_dosyasi().get("emtia" if sembol in ARALIK_EMTIA else pazar_kodu if pazar_kodu in ("bist", "abd", "kripto") else "", {})
+
+
 @lru_cache(maxsize=1)
 def tepki_sinavi() -> dict:
     """Düşen hissede tepkinin ilk gününde alıp 10 gün tutmak (olcum/tepki_trade_testi.py, PLAN.md 61). Dosya yoksa boş."""

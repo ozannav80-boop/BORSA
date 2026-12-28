@@ -59,6 +59,7 @@ Yeni bir ölçümden sonra bu tabloya bir satır ekle.
 | RAPOR_51_BIRLESIK | Temel puan: "İyi şirket, benzerlerinden ucuz" 6 ay tutma (T18); üstüne ana yön süzgeci (T19a) ve KURUM alım yerini bekleme (T19b); ABD en büyük 300, SEC veriliş tarihleriyle, 2012–2026 (PLAN.md 60) | GEÇMEDİ: ortalamaya göre aylık −0,15 / −0,15 / +0,40 puan. Teknik KATMIYOR; beklemek %4,1 daha pahalıya aldırdı. BIST'te sınanmadı |
 | RAPOR_52_TEPKI_TRADE | Ana yön aşağıyken kısa yönün yukarı döndüğü ilk gün alıp 10 gün tutma (R1) ve hacimli hali (R2), BIST likit 50 (PLAN.md 61) | GEÇMEDİ: net −0,14 / −1,06 / −2,46, kazanan ~%42. Kartta "tepki var" izleme satırı; başka tepki tanımı denenmez |
 | RAPOR_53_TEMEL_BIST | Temel puan (en yüksek beşte bir), "iyi şirket, ucuz fiyat" başlığı ve ana yön süzgeci; BIST likit 100, 6 ay tutma, bilanço yasal son günden sonra bilinir (PLAN.md 62) | GEÇMEDİ: ortalamaya göre −0,77 / +0,22 / +0,67 ve −0,51 / +0,24 / −0,30; süzgeç katmıyor. Ağırlık oynatma |
+| RAPOR_54_ARALIK | Karttaki kısa trade aralığı: ilk desteğin üst kenarına limit alış, ilk direncin alt kenarında satış, destek altında kapanışta çıkış, en çok 10 gün; BIST likit 100, 101 ABD hissesi, 4 vadeli emtia, 33 coin (PLAN.md 63) | Dört pazarda da GEÇMEDİ; BIST −0,91 / −0,61 / −1,05, çoğu dönemde rastgele günden de kötü. Destekten al, dirençte sat bir daha denenmez |
 
 Ölçülmeyen / ölçülemeyen:
 - Panelde ölçülmemiş okuma kalmadı (12.12.2026). Rejim filtresi (ör. sıralamayı yalnızca piyasa yükselişteyken uygulamak) ancak ayrı walk-forward ve canlı defterle denenebilir.

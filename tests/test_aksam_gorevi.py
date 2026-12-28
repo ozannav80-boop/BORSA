@@ -327,6 +327,7 @@ def test_gonder_yalnizca_listedeki_dosyalar_gider(depo):
     (yerel / "olcum" / "sonuclar" / "kurum_liste.json").write_text(json.dumps(_teknik_liste()), encoding="utf-8")   # Teknik listesi (23.12.2026)
     for ad, icerik in _temel_dosyalar().items():                     # Şirketler sayfasının verisi (26.12.2026)
         (yerel / "olcum" / "sonuclar" / ad).write_text(json.dumps(icerik), encoding="utf-8")
+    shutil.copy(A.KOK / "bist50.json", yerel / "bist50.json")        # çeyrek başında değişen liste (28.12.2026)
     ok, m = A.gonder(yerel, git=git, dene=True)
     assert ok and "siralama_defteri.csv" in m and "tarama_ozeti.json" in m and "takip" not in m
     assert _g(yerel, "rev-parse", "HEAD") == _g(uzak, "rev-parse", "main")   # dene: hiçbir şey değişmedi
@@ -491,3 +492,11 @@ def test_internet_gelene_kadar_beklenir_gelmezse_neden_acik_yazilir(tmp_path, mo
     d = tmp_path / "d.json"
     assert A.calistir(datetime(2026, 12, 28, 19, 20), durum_dosya=d, kilit=tmp_path / "k", otomatik=False, yazdir=lambda *_: None) == "hata"
     assert A.durum_oku(d)["son_hata"] == "internet yok, fiyat kaynağına ulaşılamadı"
+
+
+def test_bozuk_bist50_listesi_gonderimi_durdurur(tmp_path):
+    j = json.loads((A.KOK / "bist50.json").read_text(encoding="utf-8"))
+    (tmp_path / "bist50.json").write_text(json.dumps(j), encoding="utf-8")
+    assert not [s for s in A.kisisel_veri_denetimi(tmp_path) if "bist50" in s]
+    (tmp_path / "bist50.json").write_text(json.dumps({**j, "adet_lot": 5}), encoding="utf-8")
+    assert [s for s in A.kisisel_veri_denetimi(tmp_path) if "bist50" in s]

@@ -178,7 +178,7 @@ def test_kisa_trade_araligi_ilk_destek_ve_ilk_direnctir(analizler):
         assert q["alis"] is d and q["satis"] is r and d["alt"] <= a["fiyat"] + 1e-9
         n[q["yer"]] += 1
         if m:
-            assert f(d["alt"]) in m and f(r["ust"]) in m and ("değmez" in m if q["dar"] else "alım emri değildir" in m and "kayıplar" in m) and not re.search(r"\bAL\b|garanti|kesin kazan", m)
+            assert f(d["alt"]) in m and f(r["ust"]) in m and ("değmez" in m if q["dar"] else "alım emri değildir" in m and "zarardı" in m) and not re.search(r"\bAL\b|garanti|kesin kazan", m)
         else:
             assert any(p["kod"] != "yukari" for p in a["anlam"]["planlar"])                  # aynı destek Plan'da yazıyor
     assert sum(n.values()) >= 5 and sum(v > 0 for v in n.values()) >= 2
@@ -230,10 +230,26 @@ def test_aralik_oteki_pazarlarda_da_yazar(kod):
                 a = motor.analiz(seri(t, tohum=k), None, None, {}, kod, bist=False)
                 m = kutu.al_sat_aralik(a) if a["gecerli"] else ""
                 n += bool(m)
-                assert not m or "değmez" in m or ("Bu pazarda sınanmadı" in m and "10 denemenin" not in m)
+                assert not m or "değmez" in m or ("Geçmişte bu aralıktan alım 10 denemenin" in m and "ortalama sonuç zarardı" in m and "sınanmadı" not in m and "alım emri değildir" in m)
                 assert not [q for q in a.get("cumle_hatasi", []) if "aral" in q["kural"]]
         a = motor.analiz(seri("yatay", tohum=1), None, None, {}, "XU100.IS", bist=False)
         assert kutu.al_sat_aralik(a) == ""                                       # endeks doğrudan alınmaz
     finally:
         pazar.ayarla("bist")
     assert n >= 4
+
+
+def test_iki_yakin_plan_da_yazilir_ve_grafiktekini_soyler(analizler):
+    """AMZN 28.12.2026: iki plan vardı; kart yalnız kırılımı yazıyor, grafik geri çekilmeyi çiziyordu."""
+    n = 0
+    for a in analizler:
+        yk = [p for p in kutu._yazilan(a["anlam"]["planlar"]) if p["yakin"]]
+        if not yk or any(p.get("calisti") or p.get("son_calisti") for p in yk):
+            continue
+        m = kutu.trade(a)
+        assert all(f"{p['ad'].lower()}, {f(p['tetik'])}" in m for p in yk) and not a.get("cumle_hatasi"), m
+        cizili = [p for p in yk if a["birincil"] and abs(p["tetik"] - a["birincil"]["tetik"]) < 1e-9]
+        assert ("Grafikte önce" in m) == (len(yk) > 1 and bool(cizili))
+        n += len(yk) > 1
+        assert "bekleyen plan" in [q for q, _ in cumle.hatalar(f"bekleniyor:** kırılım, {f(yk[0]['tetik'] * 1.1)} (%+1,0)", a)]
+    assert n >= 1

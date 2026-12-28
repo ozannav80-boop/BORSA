@@ -65,6 +65,7 @@ def test_defter_yalniz_ekler(tmp_path):
 
 def test_taze_veri_eski_gunlu_hisseyi_almaz(monkeypatch):
     monkeypatch.setattr(M, "bist50", lambda: ["AAA.IS", "BBB.IS", "CCC.IS"])
+    monkeypatch.setattr(D, "eski_uyeler", lambda simdi=None: [])
 
     def cek(s):
         x = _d([ILK] * (4 if s == "BBB.IS" else 5))
@@ -100,3 +101,17 @@ def test_o_gunku_fiyat_olcegi():
     h = _d([ILK] * 5)
     x = o_gunku(h, h.assign(**{k: h[k] / 2 for k in ("Open", "High", "Low", "Close")}), h.index[2])
     assert len(x) == 3 and x["Close"].iloc[-1] == 100 and x["High"].iloc[-1] == 101
+
+
+def test_endeksten_cikan_hissenin_acik_kaydi_karnede_kalir(tmp_path, monkeypatch):
+    """Listeden düşen hisse yeni kayıt almaz ama sonucu yine sayılır; yoksa karne olduğundan iyi görünür (28.12.2026)."""
+    f = tmp_path / "d.csv"
+    f.write_text("kayit,veri_gunu,sembol\nx,2027-01-05,AAA.IS\nx,2026-06-01,ESKI.IS\nx,2027-01-05,BBB.IS\n", encoding="utf-8-sig")
+    monkeypatch.setattr(M, "bist50", lambda: [])
+    assert D.eski_uyeler("2027-01-20", (f,)) == []                               # liste okunamazsa kimse "çıktı" sayılmaz
+    monkeypatch.setattr(M, "bist50", lambda: ["AAA.IS"])
+    assert D.eski_uyeler("2027-01-20", (f,)) == ["BBB.IS"]                       # ESKI 60 günden eski, AAA hâlâ üye
+    monkeypatch.setattr(D, "eski_uyeler", lambda simdi=None: ["BBB.IS"])
+    istenen = []
+    D.taze_veri(pd.Timestamp("2027-01-20 20:00"), lambda s: istenen.append(s))
+    assert set(istenen) == {"XU100.IS", "AAA.IS", "BBB.IS"}

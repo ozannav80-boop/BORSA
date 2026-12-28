@@ -1,7 +1,7 @@
 """Alış tarafındakiler: fiyatı yakın desteğinin hemen üstünde duran hisseler (27.12.2026, kullanıcı: "trade benim için destekten alıp dirençte satmak").
 
 Hisse kartındaki "Kısa trade aralığı"nın listesidir: aralık a["anlam"]["aralik"]. Karar, plan ya da puan ÜRETMEZ; UZAK DUR denen hissede de yazar ama öyle olduğunu söyler.
-Destekten alım geçmiş ölçümde kazandırmadı (olcum/tepki_testi.py, RAPOR_34, 40): izleme listesidir, alım listesi değildir.
+Destekten alım geçmiş ölçümde kazandırmadı (olcum/aralik_testi.py, RAPOR_54): izleme listesidir, alım listesi değildir.
 """
 from __future__ import annotations
 
@@ -9,7 +9,12 @@ from kurum import pazar
 from kurum.bicim import f, y
 
 ALAN = {"a0", "a1", "s0", "s1", "yer"}
-NOT = "Geçmişte destekten alım 10 denemenin 4–6 tanesinde kazandırdı, ama kayıplar kazançlardan ağır bastı. Bu bir izleme listesidir, alım listesi değildir."
+
+
+def notu() -> str:
+    """Listenin altındaki uyarı; geçmiş sonucu hisse kartındakiyle aynı ölçümden okur (RAPOR_54)."""
+    from kurum import kutu
+    return (kutu.aralik_gecmisi("bist") + " Bu bir izleme listesidir, alım listesi değildir.").strip()
 
 
 def ozet(a: dict) -> dict | None:

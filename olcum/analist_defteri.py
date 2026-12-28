@@ -48,8 +48,19 @@ def _eksik_gun(r, s):
         return r
 
 
+def eski_uyeler(simdi=None, dosyalar=None, gun=60) -> list[str]:
+    """Son `gun` günde canlı defterlere yazılmış ama artık BIST 50'de olmayan hisseler. Yeni kayıt almazlar, açık kayıtları puanlanmaya devam eder; yoksa endeksten düşen (çoğu zaman zayıflayan) hisse
+    karneden sessizce silinir ve sonuç olduğundan iyi görünür."""
+    import analiz_motoru as M
+    son = (pd.Timestamp(simdi) if simdi is not None else pd.Timestamp.now()).tz_localize(None) - pd.Timedelta(days=gun)
+    kod, uye = set(), set(M.bist50())
+    for f in dosyalar or (DEFTER, KOK / "kurum_defteri.csv", KOK / "kisa_vade_defteri.csv"):
+        kod |= {r["sembol"] for r in oku(f) if r.get("sembol") and r.get("veri_gunu", "") >= f"{son:%Y-%m-%d}"}
+    return sorted(kod - uye) if uye else []
+
+
 def taze_veri(simdi, cek=_cek):
-    """{sembol: (ham, düzeltilmiş)}: BIST 50 + XU100, kapanmamış mum atılmış. Son günü XU100 ile aynı olmayan hisse alınmaz."""
+    """{sembol: (ham, düzeltilmiş)}: BIST 50 + XU100 (ve açık kaydı olan eski üyeler), kapanmamış mum atılmış. Son günü XU100 ile aynı olmayan hisse alınmaz."""
     import analiz_motoru as M
     from olcum.gunluk_defter import _kesinlesmemisi_at
 
@@ -64,7 +75,7 @@ def taze_veri(simdi, cek=_cek):
         d["Volume"] = r["Volume"]
         return s, (M.naif(r), M.naif(d.dropna()))
     with ThreadPoolExecutor(6) as p:
-        v = {s: z for s, z in p.map(al, [ENDEKS] + M.bist50()) if z is not None and len(z[1])}
+        v = {s: z for s, z in p.map(al, [ENDEKS] + M.bist50() + eski_uyeler(simdi)) if z is not None and len(z[1])}
     if ENDEKS not in v:
         return {}
     gun = v[ENDEKS][1].index[-1]
@@ -199,9 +210,9 @@ def calis(veri, dosya=DEFTER, cikti=KARNE, yazdir=print):
         yazdir("Analist defteri yazılmadı: taze veri alınamadı.")
         return None
     e = veri[ENDEKS][1]
-    ev = {s: z[1] for s, z in veri.items() if s != ENDEKS}
+    ev, cikan = {s: z[1] for s, z in veri.items() if s != ENDEKS}, set(eski_uyeler())
     rows = []
-    for s in sorted(ev):
+    for s in sorted(set(ev) - cikan):
         try:
             a = M.analiz_et(s, ev[s], e, ev, benzer=False)
             if a is not None:

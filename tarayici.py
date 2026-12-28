@@ -201,6 +201,50 @@ def liste_eski_mi(liste, bugun=None):
     return bugun > date.fromisoformat(liste["gecerlilik_son"])
 
 
+LISTE_ALAN = {"endeks", "endeks_kodu", "kaynak", "kaynak_url", "kaynak_sayfa", "dosya_tarihi", "indirme", "gecerlilik_son", "not", "adet", "semboller", "adlar"}
+ORTAK_EN_AZ = 35                                                    # bir çeyrekte birkaç hisse değişir; 50'nin 15'inden çoğu değiştiyse dosya başka bir şeydir
+
+
+def liste_denetle(liste):
+    """bist50.json'un sorunları (boşsa sağlam): yalnız resmî alanlar, 50 ayrı BIST kodu, kod-ad uyumu."""
+    import re
+    if not isinstance(liste, dict):
+        return ["sözlük değil"]
+    s, k = [], liste.get("semboller")
+    if set(liste) != LISTE_ALAN:
+        s.append(f"beklenmeyen ya da eksik alan {sorted(set(liste) ^ LISTE_ALAN)}")
+    if not isinstance(k, list) or len(k) != 50 or len(set(k)) != 50 or any(not isinstance(z, str) or not re.fullmatch(r"[A-Z0-9]{3,6}\.IS", z) for z in k):
+        s.append("50 ayrı BIST kodu yok")
+    elif not isinstance(liste.get("adlar"), dict) or set(liste["adlar"]) != set(k) or any(not isinstance(v, str) or len(v) > 60 for v in liste["adlar"].values()):
+        s.append("adlar kodlarla uyuşmuyor")
+    return s
+
+
+def liste_tazele(bugun=None, indir=resmi_liste_indir, dosya=LISTE):
+    """Çeyrek bittiyse yeni BIST 50 listesini Borsa İstanbul'dan alır (akşam görevi çağırır). Dosya yeni döneme ait değilse, eksikse ya da eskisine benzemiyorsa eldeki liste DEĞİŞMEZ.
+    Dönüş: söylenecek söz; yapılacak bir şey yoksa None."""
+    eski = liste_oku(dosya)
+    if not liste_eski_mi(eski, bugun):
+        return None
+    try:
+        ay = indir()
+    except Exception as ex:
+        return f"BIST 50 listesi yenilenemedi ({type(ex).__name__}); eski liste kullanılıyor, yarın yeniden denenir."
+    if eski and ay["dosya_tarihi"] <= eski["gecerlilik_son"]:
+        return "Borsa İstanbul yeni dönemin BIST 50 listesini daha yayımlamadı; eski liste kullanılıyor, yarın yeniden denenir."
+    y, e = set(ay["semboller"]), set((eski or {}).get("semboller") or [])
+    if len(ay["semboller"]) != 50 or len(y) != 50 or (e and len(y & e) < ORTAK_EN_AZ):
+        return f"BIST 50 listesi yenilenmedi: gelen dosya beklendiği gibi değil ({len(y)} hisse, {len(y & e)} ortak). Elle bak: python -m tarayici --liste"
+    gecici = Path(dosya).with_suffix(".tmp")
+    k = liste_kaydet(ay, gecici)
+    if liste_denetle(k):
+        gecici.unlink()
+        return "BIST 50 listesi yenilenmedi: " + "; ".join(liste_denetle(k))
+    gecici.replace(dosya)
+    ad = lambda q: ", ".join(sorted(z.removesuffix(".IS") for z in q)) or "yok"
+    return f"BIST 50 listesi yenilendi ({k['dosya_tarihi']}). Giren: {ad(y - e)}. Çıkan: {ad(e - y)}."
+
+
 # ---------------------------------------------------------------- veri
 def istanbul_simdi():
     return datetime.now(timezone.utc) + timedelta(hours=3)

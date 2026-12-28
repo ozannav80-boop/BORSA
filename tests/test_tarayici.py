@@ -315,3 +315,29 @@ def test_gercek_veri_tuprs():
     assert r["sonuc"] in (TR.UYGUN, TR.BEKLE, TR.UZAK)
     if r["kisa_durum"] == "aciga_satis":
         assert r["sonuc"] != TR.UYGUN or r["kaynak"] != "kisa"
+
+
+def _yeni_liste(cikar=3, tarih="2027-01-04"):
+    j = json.loads((KOK / "bist50.json").read_text(encoding="utf-8"))
+    s = j["semboller"][cikar:] + [f"YEN{k}.IS" for k in range(cikar)]
+    return dict(semboller=s, adlar={k: j["adlar"].get(k, "YENI") for k in s}, dosya_tarihi=tarih)
+
+
+def test_ceyrek_basinda_liste_kendisi_yenilenir(tmp_path):
+    """28.12.2026: liste yalnız elle yenileniyordu; ocakta eski listeyle tarama sürerdi."""
+    f, b = tmp_path / "bist50.json", pd.Timestamp("2027-01-04").date()
+    j = json.loads((KOK / "bist50.json").read_text(encoding="utf-8"))
+    j["gecerlilik_son"] = "2026-12-31"                               # test takvimden bağımsız kalsın
+    ilk = json.dumps(j, ensure_ascii=False)
+    f.write_text(ilk, encoding="utf-8")
+
+    def patlar():
+        raise OSError("ağ yok")
+    assert TR.liste_tazele(pd.Timestamp("2026-12-31").date(), patlar, f) is None                       # dönem bitmedi: ağa çıkılmaz
+    for indir, soz in ((patlar, "yenilenemedi"), (lambda: _yeni_liste(tarih="2026-12-31"), "daha yayımlamadı"), (lambda: _yeni_liste(20), "beklendiği gibi değil"),
+                       (lambda: {**_yeni_liste(), "semboller": _yeni_liste()["semboller"][:49]}, "beklendiği gibi değil")):
+        assert soz in TR.liste_tazele(b, indir, f) and f.read_text(encoding="utf-8") == ilk            # şüphede eldeki liste değişmez
+    m = TR.liste_tazele(b, _yeni_liste, f)
+    y = json.loads(f.read_text(encoding="utf-8"))
+    assert "yenilendi" in m and "YEN0, YEN1, YEN2" in m and y["gecerlilik_son"] == "2027-03-31" and TR.liste_denetle(y) == [] and not list(tmp_path.glob("*.tmp"))
+    assert TR.liste_tazele(b, patlar, f) is None

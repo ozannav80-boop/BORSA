@@ -813,3 +813,14 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Yeni 2, "Şarta en yakınlar" canlı:** ana sayfa ve Bugün sayfası seansta dünkü fiyatı gösteriyordu; artık bugünkü fiyat ve planın hali yazar (`yakin.bugunku`, `yakin.durum`). VİOP sekmesi cevabın eski kapanışla verildiğini söyler ve tarama düğmesine yönlendirir.
 - **Karar, eşik, plan hesabı değişmedi.** Defter eklenmedi.
 - **Test:** `test_canli_okuma.py`, `test_yakin.py`, `test_aksam_gorevi.py`. Tam paket 1.439 geçti, 14 atlandı; `kurum_tarama --gecmis` 650 analiz, sorun 0. 20.00 akşam görevi yeni kodla tamamlandı (veri günü 28.12). 28.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.
+
+## 28.12.2026 · Bir saatlik tur: kısa trade aralığı sınandı (RAPOR_54, GEÇMEDİ), BIST 50 listesi kendini yeniliyor (kullanıcı isteği)
+- **Kısa trade aralığı (T24, PLAN.md 63, ön kayıt `801f4c0`):** karttaki "ilk destekten al, ilk dirençte sat" ilk kez aynen ölçüldü. Dört pazarda da GEÇMEDİ. BIST işlem başına net %−0,91 / −0,61 / −1,05 (22.633 işlem, kazanan %42–46), ABD −0,13 / −0,08 / −0,18,
+  altın-petrol-doğalgaz −0,57 / −0,26 / −0,70, kripto −1,00 / −0,54 / −0,95. Kartın eski "10 denemenin 4–6'sı" sözü eski motorun benzer kuralındandı; artık bu ölçümden okunur (`olasilik.aralik_sinavi`, `kutu.aralik_gecmisi`). Gümüş, gram ve dövizde "sınanmadı" kalır. Aralık silinmedi.
+- **BIST 50 listesi:** süresi 31.12.2026'da doluyor, yalnız elle yenileniyordu. Akşam görevi çeyrek başında Borsa İstanbul'dan alır (`tarayici.liste_tazele`); dosya eski döneme aitse, 50 hisse değilse ya da eskisiyle 35'ten az ortaksa eldeki liste değişmez. `bist50.json` gönderilenlere eklendi:
+  gitmezse site, yeni giren hisse yüzünden bütün akşam listesini reddederdi.
+- **Endeksten çıkan hisse:** açık kayıtları karnede kalır (`analist_defteri.eski_uyeler`); yoksa zayıflayıp çıkan hisseler silinir, karne iyi görünürdü. Yeni kayıt almaz, listeye girmez.
+- **Söz düzeltmeleri:** pazartesi ve tatil sonrası "Dün akşamki plan" yerine "25.12 kapanışındaki plan"; iki yakın plan varsa kart ikisini de yazar ve grafikte hangisinin çizili olduğunu söyler (AMZN, AVGO, GM; `cumle.py`: "bekleyen plan").
+- **Açık piyasada deneme:** ABD seansı açıkken 56 hisse ile altın, petrol, kripto ve döviz (72 varlık) canlı fiyatla okundu, sorun yok. ABD'de gün sonu hacim tahmini doğru (ortanca 0,96). 15 varlığın üç bölümü (45 ekran) hatasız.
+- **Karar, eşik ve plan hesabı değişmedi.**
+- **Test:** `test_aralik_olcumu.py` (yeni), `test_tarayici.py`, `test_analist_defteri.py`, `test_aksam_gorevi.py`, `test_tepki_trade.py`. Tam paket 1.449 geçti, 14 atlandı; `kurum_tarama --gecmis` 650 analiz, sorun 0. 28.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.

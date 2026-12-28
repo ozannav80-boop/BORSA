@@ -1824,6 +1824,8 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
     - **Ekranda:** kartın altındaki geçmiş cümlesi her pazarda bu ölçümün sayılarından kurulur; "bu pazarda sınanmadı" yalnız ölçülmeyen pazarda (döviz, gram seriler, gümüş) kalır. Geçse de geçmese de aralık gözlemdir; karar, plan, eşik ve defter
       DEĞİŞMEZ, AL denmez.
     - Eşik, süre ya da çıkış sonuca bakılarak değiştirilmez.
+    - **Sonuç T24 (28.12.2026): dört pazarda da GEÇMEDİ** (RAPOR_54). İşlem başına net ortalama: BIST −0,91 / −0,61 / −1,05 (22.633 işlem; rastgele gün −0,43 / −0,47 / −0,63), ABD −0,13 / −0,08 / −0,18, altın-petrol-doğalgaz −0,57 / −0,26 / −0,70,
+      kripto −1,00 / −0,54 / −0,95. Kazanan oranı %42–55. Kart ve liste artık bu sayıları yazar; aralık gözlem olarak kalır.
 
 
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):

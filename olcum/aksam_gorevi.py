@@ -53,7 +53,9 @@ GONDERILECEK = ("siralama_defteri.csv", "olcum/sonuclar/siralama.json", "olcum/s
                 # Şirketler sayfası ve Temel (26.12.2026, kullanıcı onayı); alanlarını bilanco/denetim.py sınar
                 "olcum/sonuclar/temel_evren.json", "olcum/sonuclar/temel_evren_abd.json", "olcum/sonuclar/temel_sektor.json",
                 "olcum/sonuclar/temel_tablo.json", "olcum/sonuclar/tufe.json",
-                "olcum/sonuclar/banka_oran.json", "olcum/sonuclar/holding_nad.json")
+                "olcum/sonuclar/banka_oran.json", "olcum/sonuclar/holding_nad.json",
+                # Çeyrek başında değişir. Site listeleri buna göre denetler: gitmezse yeni giren hisse yüzünden bütün akşam listesi reddedilir (28.12.2026)
+                "bist50.json")
 # Bu adlar hiçbir koşulda gönderilmez (ikinci kilit; .gitignore'daki kişisel kayıtlar).
 ASLA = ("portfoy", "takip", "favori", "islem_gunlugu", "sanal_islemler", "gercek_islemler", "analist_cagrilari",
         "trader_ayar", "tahmin_defteri", "secret", "token", ".env", "aksam_ayar", "telegram", "bildirim")
@@ -210,6 +212,10 @@ def ag_bekle(sure=AG_BEKLE, ara=10, dene=None, uyu=time.sleep):
 def _defter_main():
     if not ag_bekle():
         raise ConnectionError("internet yok, fiyat kaynağına ulaşılamadı")
+    import tarayici
+    m = tarayici.liste_tazele(istanbul_simdi().date())            # çeyrek başında yeni BIST 50; taramadan önce ki bütün adımlar aynı listeyi okusun
+    if m:
+        print(m)
     from olcum import gunluk_defter
     return gunluk_defter.main()
 
@@ -355,6 +361,14 @@ def kisisel_veri_denetimi(kok=KOK, dosyalar=GONDERILECEK):
         except Exception:
             ic = ["okunamadı"]
         sorun += [f"kurum_liste.json: {s}" for s in ic]
+    f = Path(kok) / "bist50.json"
+    if f.exists():
+        import tarayici
+        try:
+            ic = tarayici.liste_denetle(json.loads(f.read_text(encoding="utf-8")))
+        except Exception:
+            ic = ["okunamadı"]
+        sorun += [f"bist50.json: {s}" for s in ic]
     from bilanco import denetim              # Şirketler sayfası: yalnız bilanço, fiyat, sektör ve TÜFE
     for ad in denetim.DOSYALAR:
         f = Path(kok) / "olcum" / "sonuclar" / ad

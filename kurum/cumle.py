@@ -279,6 +279,10 @@ def _buyuk_resim(h: _Ham) -> int:
 
 
 # (ad, kalıp, doğru mu?). Kalıp cümlede geçmiyorsa kural susar.
+def _pct_isaretli(gercek: float, isaret: str, yazilan: float) -> bool:
+    return abs(100 * gercek - (yazilan if isaret == "+" else -yazilan)) <= .12
+
+
 def _bugun(h: _Ham, ad: str) -> float:
     return float(h.a["x"][ad].iloc[-1])
 
@@ -324,6 +328,8 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("üstte direnç yok", r"Üstte kayıtlı direnç yok", lambda h, m: not h.dr),
     ("trade aralığı", r"alış tarafı \*\*" + N + "(?:–" + N + r")?\*\*, satış tarafı \*\*" + N + "(?:–" + N + r")?\*\*", lambda h, m: bool(h.ds and h.dr) and all(_esit(sayi(v), g) for v, g in ((m[1], h.ds[0]["alt"]), (m[2] or m[1], h.ds[0]["ust"]), (m[3], h.dr[0]["alt"]), (m[4] or m[3], h.dr[0]["ust"])))),
     ("aralık dar", r"en tepede satılsa bile masraf|En dipten alıp en tepede satılsa bile", lambda h, m: bool(h.ds and h.dr) and h.dr[0]["ust"] / h.ds[0]["alt"] - 1 < .02 + .003 + .025),
+    ("bekleyen plan", r"(?:bekleniyor:\*\*|ya da) (?:yakın geri çekilme|geri çekilme|kırılım), " + N + r" \(%([+−])" + N + r"\)",
+     lambda h, m: any(_esit(sayi(m[1]), p["tetik"]) for p in h.plan) and _pct_isaretli(sayi(m[1]) / h.f - 1, m[2], sayi(m[3]))),
     ("plan uzak", r"\*\*Trade planı uzak:\*\* .*? yeri " + N + ", bugünkü fiyattan %" + N + " (yukarıda|aşağıda)", lambda h, m: (sayi(m[1]) > h.f) == (m[3] == "yukarıda") and abs(100 * abs(sayi(m[1]) / h.f - 1) - sayi(m[2])) <= .12),
     ("aralığın yeri", r"Fiyat şu an (alış tarafında|satış tarafında|ortada)", lambda h, m: bool(h.ds and h.dr) and (lambda k: k <= .26 if m[1].startswith("alış") else k >= .74 if m[1].startswith("satış") else .24 <= k <= .76)((h.f - h.ds[0]["alt"]) / (h.dr[0]["ust"] - h.ds[0]["alt"]))),
     ("aralık bozulur", N + r" altında kapanırsa aralık bozulur(?:, sıradaki destek " + N + ")?", lambda h, m: bool(h.ds) and _esit(sayi(m[1]), h.ds[0]["alt"]) and (_esit(sayi(m[2]), h.ds[1]["ust"]) if m[2] and len(h.ds) > 1 else m[2] is None and len(h.ds) < 2)),

@@ -84,7 +84,11 @@ def trade(a: dict) -> str:
             return f"**Trade planı:** {p['ad'].lower()} şartı geldi. Alım kuralı geçmişte kazandırmadığı için yalnız izlenir; fiyatlar aşağıda, Plan bölümünde."
         if not p["yakin"]:                                                       # ENERY 27.12.2026: plan %11 aşağıdaydı, kart "trade planı var" diyordu
             return f"**Trade planı uzak:** {p['ad'].lower()} yeri {f(p['tetik'])}, bugünkü fiyattan {y(abs(p['uzaklik']), 1)} {'yukarıda' if p['uzaklik'] > 0 else 'aşağıda'}. Fiyat oraya gelmeden yapılacak bir şey yok."
-        return f"**Trade planı var, şartı bekleniyor:** {p['ad'].lower()}, {f(p['tetik'])} ({y(p['uzaklik'], 1, True)}). Stop ve satış yerleri aşağıda, Plan bölümünde."
+        yk = [q for q in pl if q["yakin"]]
+        b = a["birincil"]
+        ciz = next((q for q in yk if b and abs(q["tetik"] - b["tetik"]) < 1e-9), None) if len(yk) > 1 else None      # AMZN 28.12.2026: kart kırılımı yazıyor, grafik geri çekilmeyi çiziyordu
+        return ("**Trade planı var, şartı bekleniyor:** " + " ya da ".join(f"{q['ad'].lower()}, {f(q['tetik'])} ({y(q['uzaklik'], 1, True)})" for q in yk) + "."
+                + (f" Grafikte önce {ciz['ad'].lower()} çizili." if ciz else "") + " Stop ve satış yerleri aşağıda, Plan bölümünde.")
     if not t:
         return ""
     e, r = f(yorum.sn_fiyat(t["esik"])), olasilik.tepki_sinavi()
@@ -117,14 +121,22 @@ def al_sat_aralik(a: dict) -> str:
                 + ("masrafı çıkarmıyor" if q["kar"] <= 0 else f"masraf sonrası yalnız {y(q['kar'], 1, True)}") + ": bu aralık trade'e değmez.")
     m = (f"**Kısa trade aralığı:** alış tarafı **{bolge(q['alis'])}**, satış tarafı **{bolge(q['satis'])}**. En dipten alıp en tepede satılsa masraf sonrası {y(q['kar'], 1, True)}. {YER_SOZ[q['yer']]}. "
          f"{f(q['alis']['alt'])} altında kapanırsa aralık bozulur" + (f", sıradaki destek {f(q['sonra'])}." if q["sonra"] is not None else ", altında kayıtlı destek yok."))
-    if not pazar.etkin()["olculdu"]:
-        return m + " Bu pazarda sınanmadı: gözlemdir, alım emri değildir."
-    r = olasilik.destekten_alim_sinavi().get("ayrinti", {}).get("tepki_hepsi", {}).get("donemler")
-    if r:
-        k, n = sorted(round(10 * v["isabet"]) for v in r.values()), [v["ort_R"] for v in r.values()]
-        if max(n) < 0:
-            m += f" Geçmişte destekten alım 10 denemenin {k[0]}{'' if k[0] == k[-1] else '–' + str(k[-1])} tanesinde kazandırdı, ama kayıplar kazançlardan ağır bastı: gözlemdir, alım emri değildir."
-    return m
+    g = aralik_gecmisi(a["pazar"], a["sembol"])
+    return m + (f" {g} Gözlemdir, alım emri değildir." if g else " Bu pazarda sınanmadı: gözlemdir, alım emri değildir.")
+
+
+def aralik_gecmisi(pazar_kodu: str, sembol: str = "") -> str:
+    """Bu aralığın o pazardaki geçmiş sonucu, ölçüm dosyasından (RAPOR_54). Ölçülmediyse boş."""
+    r = olasilik.aralik_sinavi(pazar_kodu, sembol)
+    if not r:
+        return ""
+    q = r["donem"].values()
+    k, n = sorted(round(10 * v["isabet"]) for v in q), sorted((v["ort"] for v in q), reverse=True)
+    pay = f"{k[0]}{'' if k[0] == k[-1] else '–' + str(k[-1])}"
+    if n[0] < 0:
+        u, w = y(n[0], 1, True), y(n[-1], 1, True)
+        return f"Geçmişte bu aralıktan alım 10 denemenin {pay} tanesinde kazandırdı, ama ortalama sonuç zarardı (masraftan sonra işlem başına {u if u == w else u + ' ile ' + w + ' arası'})."
+    return f"Geçmişte bu aralıktan alım 10 denemenin {pay} tanesinde kazandırdı, ortalama sonuç {'kârdı ama rastgele günden belirgin iyi değildi' if r['hukum'] == 'GEÇMEDİ' else 'kârdı'}."
 
 
 KIRILIM_BAS = {"gun_ici": "Gün bitmedi, belli değil", "gun_alti": "Gün bitmedi, belli değil", "yalanci": "Yalancı çıktı", "bozuldu": "Artık geçersiz", "yeniden": "Şüpheli", "belirsiz": "Henüz belli değil", "tuttu": "Şimdilik tuttu"}

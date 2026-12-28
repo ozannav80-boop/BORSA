@@ -119,9 +119,11 @@ def calis(veri: dict, dosya: Path = DEFTER, cikti: Path | None = KARNE, yazdir=p
     if ENDEKS not in veri or len(veri) < 21:
         yazdir("KURUM defteri yazılmadı: taze veri alınamadı.")
         return None
-    ham = {s: z[0] for s, z in veri.items()}
+    from olcum.analist_defteri import eski_uyeler
+    cikan = set(eski_uyeler())                                                 # endeksten çıkanlar yalnız karnede; listeye, güç sırasına ve yeni kayda girmez
+    ham = {s: z[0] for s, z in veri.items() if s not in cikan}
     e = ham.pop(ENDEKS)
-    dz = {s: z[1] for s, z in veri.items() if s != ENDEKS}                      # göreli güç temettüsü düzeltilmiş fiyatla: sınavlardaki ve hisse sayfasındaki hesap
+    dz = {s: z[1] for s, z in veri.items() if s != ENDEKS and s not in cikan}                      # göreli güç temettüsü düzeltilmiş fiyatla: sınavlardaki ve hisse sayfasındaki hesap
     guc, gen, rows, hepsi = canli.guc_puanlari(dz, e), canli.genislik(dz), [], []
     for s in sorted(ham):
         a = motor.analiz(ham[s], e, None, {"guc": guc.get(s)}, s, genislik=gen)

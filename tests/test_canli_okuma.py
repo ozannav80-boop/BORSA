@@ -150,7 +150,7 @@ def test_dun_aksamki_plan_sabit_fiyatla_izlenir():
         a, dn = _planli(kod, float(t), float(st))
         q, s = anlam.dun_plani(a, dn), anlik.dun_plani(a, dn)
         assert q["hal"] == hal and q["oynadi"], (kod, hal, q["hal"])
-        assert s.startswith("**Dün akşamki plan (") and "sabittir" in s and not KAPANIS_SOZU.search(s) and not a.get("cumle_hatasi"), s
+        assert s.startswith("**18.12 kapanışındaki plan (") and "sabittir" in s and not KAPANIS_SOZU.search(s) and not a.get("cumle_hatasi"), s
     if m["High"] > fy * 1.002:
         assert anlam.dun_plani(*_planli("yukari", float((m["High"] + fy) / 2), fy * .9))["hal"] == "geri"
     assert anlam.dun_plani(coz(seri("yukselen", tohum=4), simdi=AKSAM), dn) is None and anlik.dun_plani(a, None) == ""

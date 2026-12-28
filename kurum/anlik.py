@@ -43,7 +43,8 @@ def dun_plani(a: dict, dun: dict | None) -> str:
            "indi": f"bugün {t} fiyatına indi. Şart için günün yükselerek {t} üstünde kapanması gerekir; kapanışı bekle.",
            "ustunde": f"bugün {t} fiyatına indi, şu an yükselişle üstünde. Gün böyle kapanırsa şart gelebilir; kapanışı bekle.",
            "bozuldu": f"fiyat plandaki stopun ({f(p['stop'])}) altında. Gün böyle kapanırsa bu plan biter."}[q["hal"]]
-    return f"**Dün akşamki plan ({p['ad'].lower()} {t}):** {soz}" + (" Bu fiyat sabittir; aşağıdakiler gün içinde oynayabilir, akşam kesinleşir." if q["oynadi"] else "")
+    dunku = (a["tarih"].normalize() - dun["tarih"].normalize()).days == 1        # pazartesi ve tatil sonrası "dün akşam" denmez (28.12.2026)
+    return f"**{'Dün akşamki' if dunku else format(dun['tarih'], '%d.%m') + ' kapanışındaki'} plan ({p['ad'].lower()} {t}):** {soz}" + (" Bu fiyat sabittir; aşağıdakiler gün içinde oynayabilir, akşam kesinleşir." if q["oynadi"] else "")
 
 
 @pazar.metin

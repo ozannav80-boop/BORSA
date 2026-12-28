@@ -4219,7 +4219,7 @@ def alis_tablosu(d, yer, ac):
         return
     st.caption("Kısa trade aralığının alt ucunda duranlar: destekten alıp ilk dirençte satmak için bakılacak yerler. Üstte UZAK DUR denmeyenler durur.")
     s = st.dataframe(pd.DataFrame(_kt.tablo(l)), hide_index=True, on_select="rerun", selection_mode="single-cell", key=f"alis_{yer}", width="stretch", alt="Fiyatı alış tarafında olan BIST 50 hisseleri").selection.cells
-    st.caption("Bir satıra dokununca hisse açılır. " + _kt.NOT)
+    st.caption("Bir satıra dokununca hisse açılır. " + _kt.notu())
     if s:
         ac(l[s[0][0]]["kod"])
 
