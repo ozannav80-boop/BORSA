@@ -481,3 +481,13 @@ def test_panel_son_kayit_uyarisi(an, uyari, _panel_geri_al):
         assert len(w) == 1 and "son kayıt: 15.12.2026" in w[0] and "Son deneme 16.12 23:00" in w[0]
     else:
         assert w == []
+
+def test_internet_gelene_kadar_beklenir_gelmezse_neden_acik_yazilir(tmp_path, monkeypatch):
+    """28.12.2026 19.20: bilgisayar yeni açılmıştı, internet yoktu; görev 'NoneType' hatasıyla çöküyordu."""
+    n, uyku = iter([False, False, True]), []
+    assert A.ag_bekle(60, 10, lambda: next(n), uyku.append) and uyku == [10, 10]
+    assert not A.ag_bekle(30, 10, lambda: False, uyku.append) and len(uyku) == 5
+    monkeypatch.setattr(A, "ag_bekle", lambda: False)
+    d = tmp_path / "d.json"
+    assert A.calistir(datetime(2026, 12, 28, 19, 20), durum_dosya=d, kilit=tmp_path / "k", otomatik=False, yazdir=lambda *_: None) == "hata"
+    assert A.durum_oku(d)["son_hata"] == "internet yok, fiyat kaynağına ulaşılamadı"

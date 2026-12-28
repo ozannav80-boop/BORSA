@@ -4786,13 +4786,16 @@ def yakin_tablosu(d):
     if not any("planlar" in z for z in d["kararlar"]):     # eski kayıt: plan alanı yok
         return
     l = _yk.satirlar(d)
+    if l and _yk.yeni_gun_var(d, _aksam.istanbul_simdi()):       # seansta: plan dünkü, fiyat bugünkü
+        _on_yukle_bekle(_on_yukle([(canli_gun, q["kod"] + ".IS") for q in l]), 8)
+        l = _yk.bugunku(l, d["tarih"], canli_gun)
     st.markdown("**Şarta en yakın hisseler**")
     if not l:
         st.caption("Yakınında alım şartı olan hisse yok.")
         return
-    st.dataframe(pd.DataFrame([{"Hisse": q["kod"], "Fiyat": _f(q["fiyat"]), "Uzaklık": "geldi" if q["geldi"] else _y(q["uzak"], 1, True), "En çok alış": _f(q["ust"]),
+    st.dataframe(pd.DataFrame([{"Hisse": q["kod"], "Fiyat": _f(q["fiyat"]), "Uzaklık": "geldi" if q["geldi"] else _y(q["uzak"], 1, True), **({"Bugün": _yk.HAL.get(q.get("hal"), "daha gelmedi" if q.get("hal") else "")} if any(z.get("saat") for z in l) else {}), "En çok alış": _f(q["ust"]),
                                 "Stop": _f(q["stop"]), "Satış": f"{_f(q['h1'])} / {_f(q['h2'])}", "Beklenen şart": q["sart"], "Başka eksiği": q["eksik"] or "yok"} for q in l]), hide_index=True, width="stretch")
-    st.caption("Satış: yarısı ilk, kalanı ikinci fiyatta. " + _yk.NOT)
+    st.caption(" ".join(m for m in (_yk.saat_notu(l, d["tarih"]), "Satış: yarısı ilk, kalanı ikinci fiyatta.", _yk.NOT) if m))
 
 
 def kurum_listesi_kutusu(d, yer, ac):
@@ -7892,6 +7895,7 @@ def arama_cubugu():
 def acilis_ozeti():
     """Henüz bir şey aranmadıysa: piyasa şeridi, borsanın durumu, günün hareketlileri ve öteki sayfalar. Karar hesaplamaz; akşam görevinin dosyalarını ve anlık fiyatları gösterir."""
     from kurum import liste as _kl
+    from kurum import yakin as _yakin
     from sayfalar import ana as _ana
     simdi = _aksam.istanbul_simdi()
     g = ha.guvenli(lambda: _bg.gorunum(_bg.ozet_oku(), simdi, _aksam.durum_oku()))
@@ -7903,14 +7907,21 @@ def acilis_ozeti():
             ha.guvenli(lambda: _ana.durum_karti(g, d, _kl.SIRA, f"{_kl.tarih(d):%d.%m.%Y}" if d else ""))
             if st.button("Bugünün listesini aç", icon=":material/arrow_forward:", icon_position="right", key="acilis_bugun", width="stretch"):
                 st.switch_page(bugun_sayfa_nesnesi())
-        with st.container(border=True, key="an_hareket_yakin", gap=None, height="stretch"):
-            ha.guvenli(lambda: _ana.yakinlar(d, _bugun_ac))
+        yakin_yeri = st.container(border=True, key="an_hareket_yakin", gap=None, height="stretch")
+        yeni = _yakin.yeni_gun_var(d, simdi)               # borsa listeden sonra açıldı: kutu anlık fiyat ister, sayfanın geri kalanını bekletmesin
+        if not yeni:
+            with yakin_yeri:
+                ha.guvenli(lambda: _ana.yakinlar(d, _bugun_ac))
         yerler = [st.empty(), st.empty()]
     ha.guvenli(lambda: _ana.kisayollar(sayfa_nesneleri()))
     not_yeri = st.empty()
     st.caption("Yatırım tavsiyesi değildir.")
     with serit_yeri:                                       # ağ isteyen parçalar en son: menü fiyatları beklemeden görünür
         fiyat_var = ha.guvenli(lambda: _ana.serit(canli_gun, lambda l: _on_yukle_bekle(_on_yukle(l), 8), benchmark_yukle))
+    if yeni:
+        _on_yukle_bekle(_on_yukle([(canli_gun, q["kod"] + ".IS") for q in _yakin.satirlar(d)[:5]]), 8)
+        with yakin_yeri:
+            ha.guvenli(lambda: _ana.yakinlar(d, _bugun_ac, canli_gun))
     from sayfalar import favori as _fav
     with favori_yeri:
         _guvenli(lambda: _fav.bolum(_bugun_ac, lambda s: _ana._al(canli_gun, benchmark_yukle, s), _ara.adi, lambda l: _on_yukle_bekle(_on_yukle([(canli_gun, s) for s in l if s not in SENTETIK]), 8)), "Favorilerim")

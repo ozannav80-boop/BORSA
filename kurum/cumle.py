@@ -279,6 +279,10 @@ def _buyuk_resim(h: _Ham) -> int:
 
 
 # (ad, kalıp, doğru mu?). Kalıp cümlede geçmiyorsa kural susar.
+def _bugun(h: _Ham, ad: str) -> float:
+    return float(h.a["x"][ad].iloc[-1])
+
+
 KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re.compile(k), g) for ad, k, g in (
     ("altta yakın destek yok", r"^Altta yakın (?:bir )?destek yok", lambda h, m: not h.destek_var(h.f + 1e-6)),
     ("fiyatın altında destek yok", N + r" altında (?:kapanış|kapanışta)[^;.]*; alt(?:ında|ta) yakın destek yok", lambda h, m: not h.destek_var(sayi(m[1]))),
@@ -393,6 +397,13 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("olağan aralık", r"olağan aralık " + N + "–" + N, _aralik),
     ("satış yeri aralığın üstünde", r"Kısa plandaki satış yeri (.+?) bunun üstünde", _aralik_ustu),
     ("iki kilit fiyatın arası", N + r" ile " + N + r" arasında kapandıkça", lambda h, m: sayi(m[1]) - h.pay <= h.f < sayi(m[2])),
+    ("bugün geçilmedi", r"bugün en yüksek " + N + r" oldu; " + N + r" daha geçilmedi", lambda h, m: _esit(sayi(m[1]), _bugun(h, "High")) and _bugun(h, "High") <= sayi(m[2]) + h.pay),
+    ("bugün inmedi", r"bugün en düşük " + N + r" oldu; " + N + r" fiyatına daha inmedi", lambda h, m: _esit(sayi(m[1]), _bugun(h, "Low")) and _bugun(h, "Low") >= sayi(m[2]) - h.pay),
+    ("gün içinde geçildi", r"gün içinde " + N + r" geçildi, fiyat şu an üstünde", lambda h, m: h.f > sayi(m[1]) - h.pay),
+    ("geçildi ama altında", r"bugün " + N + r" geçildi ama fiyat şu an altında", lambda h, m: _bugun(h, "High") >= sayi(m[1]) - h.pay and h.f <= sayi(m[1]) + h.pay),
+    ("bugün indi", r"bugün " + N + r" fiyatına indi", lambda h, m: _bugun(h, "Low") <= sayi(m[1]) + h.pay),
+    ("indi, yükselişle üstünde", r"bugün " + N + r" fiyatına indi, şu an yükselişle üstünde", lambda h, m: h.f > sayi(m[1]) - h.pay and h.f > _bugun(h, "Open") - h.pay),
+    ("dünkü stopun altında", r"fiyat plandaki stopun \(" + N + r"\) altında", lambda h, m: h.f < sayi(m[1]) + h.pay),
     ("yılın zirvesi", r"son bir yılın zirvesinde", lambda h, m: h.f >= .985 * float(h.a["x"]["High"].tail(250).max())),
 )]
 

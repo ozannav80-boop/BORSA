@@ -113,18 +113,21 @@ def hareketli(ac: Callable[[str], None], yerler: list) -> None:
                     ac(q)
 
 
-def yakinlar(d: dict | None, ac: Callable[[str], None]) -> None:
-    """Dördüncü kutu: alım şartına en yakın hisseler (kurum/yakin.satirlar, Bugün sayfasıyla aynı satırlar). İzleme listesidir."""
+def yakinlar(d: dict | None, ac: Callable[[str], None], oku: Callable | None = None) -> None:
+    """Dördüncü kutu: alım şartına en yakın hisseler (kurum/yakin.satirlar, Bugün sayfasıyla aynı satırlar). İzleme listesidir. oku: anlık fiyat; verilirse planın bugünkü hali yazılır."""
     from kurum import yakin
     from kurum.bicim import f
     l = yakin.satirlar(d)[:5]
+    l = yakin.bugunku(l, d["tarih"], oku) if oku and l else l
     yaz("<div class='an-baslik'>Şarta en yakınlar <span>izleme listesi</span></div>")
     if not l:
         st.caption("Yakınında alım şartı olan hisse yok. Beklemek de bir karardır.")
     for q in l:
-        if st.button(f"**{q['kod']}** :gray[{f(q['fiyat'])}] " + (":blue[şart geldi]" if q["geldi"] else f":gray[şarta {y(q['uzak'], 1, True)}]"), key=f"an_ac_yakin_{q['kod']}", type="tertiary", width="stretch", help=q["sart"]):
+        if st.button(f"**{q['kod']}** :gray[{f(q['fiyat'])}] " + f":{'blue' if q['geldi'] or q.get('hal') in yakin.HAL else 'gray'}[{yakin.durum(q)}]", key=f"an_ac_yakin_{q['kod']}", type="tertiary", width="stretch", help=q["sart"]):
             ac(q["kod"])
     if l:
+        if yakin.saat_notu(l, d["tarih"]):
+            st.caption(yakin.saat_notu(l, d["tarih"]))
         st.caption("Bu alım kuralı geçmiş sınavı geçemedi; alım listesi değildir.")
 
 

@@ -5,6 +5,10 @@ Alım kuralı geçmiş sınavı geçmedi: tablo izleme listesidir, AL demez.
 """
 from __future__ import annotations
 
+from datetime import date, datetime
+from typing import Callable
+
+from kurum import anlam
 from kurum.bicim import f, y
 
 PLAN_ALAN = {"kod", "ad", "tetik", "ust", "stop", "h1", "h2", "uzak", "yakin", "orada", "geldi"}
@@ -36,8 +40,42 @@ def satirlar(d: dict | None) -> list[dict]:
             continue
         p = min(l, key=lambda q: (not q["geldi"], abs(q["uzak"])))
         eksik = "" if p["geldi"] or z["neden"] == YALNIZ_SART else z["neden"]
-        out.append(dict(kod=z["sembol"].removesuffix(".IS"), fiyat=z["fiyat"], sart=sart(p), uzak=p["uzak"], ust=p["ust"], stop=p["stop"], h1=p["h1"], h2=p["h2"], geldi=p["geldi"], eksik=eksik))
+        out.append(dict(kod=z["sembol"].removesuffix(".IS"), fiyat=z["fiyat"], sart=sart(p), tur=p["kod"], tetik=p["tetik"], uzak=p["uzak"], ust=p["ust"], stop=p["stop"], h1=p["h1"], h2=p["h2"], geldi=p["geldi"], eksik=eksik))
     return sorted(out, key=lambda q: (not q["geldi"], bool(q["eksik"]), abs(q["uzak"]), q["kod"]))
+
+
+HAL = {"gecti": "geçti, kapanışa bak", "geri": "geçti, altına döndü", "indi": "indi, kapanışa bak", "ustunde": "indi, kapanışa bak", "bozuldu": "stopun altında"}
+
+
+def yeni_gun_var(d: dict | None, simdi: datetime) -> bool:
+    """Listenin kapanışından sonra borsa açıldı mı (iş günü 10.00 sonrası)? Açılmadıysa anlık fiyat sormaya gerek yok."""
+    return bool(d and not d.get("canli")) and date.fromisoformat(d["tarih"]) < simdi.date() and simdi.weekday() < 5 and simdi.hour >= 10
+
+
+def bugunku(l: list[dict], gun: str, oku: Callable[[str], dict | None]) -> list[dict]:
+    """Satırlara günün fiyatını ve planın halini ekler: fiyat, uzak, saat, hal. Plan fiyatları son kapanıştan kalır, değişmez. oku: veri.canli_gun. Fiyatı gelmeyen satır olduğu gibi durur."""
+    out = []
+    for q in l:
+        try:
+            c = oku(q["kod"] + ".IS")
+        except Exception:
+            c = None
+        if c and c.get("an") is not None and c["gun"] > date.fromisoformat(gun) and c["Close"] > 0:
+            hal = None if q["geldi"] else anlam.plan_hali(q["tur"], q["tetik"], q["stop"], c["Open"], c["High"], c["Low"], c["Close"])
+            q = {**q, "fiyat": c["Close"], "uzak": q["tetik"] / c["Close"] - 1, "saat": c["saat"], "hal": hal}
+        out.append(q)
+    return out
+
+
+def durum(q: dict) -> str:
+    """Satırın tek sözlük hali: "şart geldi", "geçti, altına döndü" ya da "şarta %+2,1"."""
+    return "şart geldi" if q["geldi"] else HAL.get(q.get("hal"), f"şarta {y(q['uzak'], 1, True)}")
+
+
+def saat_notu(l: list[dict], gun: str) -> str:
+    """Fiyatların saati; anlık fiyat yoksa boş."""
+    s = sorted(q["saat"] for q in l if q.get("saat"))
+    return f"Fiyatlar saat {s[0]}{'–' + s[-1] if s[-1] != s[0] else ''}; plan fiyatları {date.fromisoformat(gun):%d.%m} kapanışından, gün içinde değişmez." if s else ""
 
 
 def ozet(d: dict) -> str:

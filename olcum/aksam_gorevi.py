@@ -44,6 +44,7 @@ SAAT = 19                                      # görev saati (BIST kapanışın
 UYARI_PAYI = timedelta(hours=3)                # 19:00'dan sonra 3 saat yeniden deneme payı; sonra panel uyarır
 KILIT_OMRU = timedelta(minutes=90)             # daha eski kilit, kesilmiş bir çalışmadan kalmıştır
 BASARI_ORANI = 0.90
+AG_BEKLE = 300                                 # bilgisayar yeni açıldıysa internet için en çok bu kadar saniye beklenir
 
 # Siteye gereken, kişisel veri içermeyen dosyalar. Portföy, takip, işlem ve diğer canlı defterler burada YOK.
 GONDERILECEK = ("siralama_defteri.csv", "olcum/sonuclar/siralama.json", "olcum/sonuclar/aksam_durum.json",
@@ -188,7 +189,27 @@ def kilit_birak(dosya=KILIT):
 
 
 # ---------------------------------------------------------------- çalıştır
+def ag_bekle(sure=AG_BEKLE, ara=10, dene=None, uyu=time.sleep):
+    """Fiyat kaynağına ulaşılana kadar en çok `sure` saniye bekler. Bilgisayar yeni açıldığında görev internetten önce başlıyordu
+    (28.12.2026 19.20: bütün fiyatlar boş geldi, iki deneme de çöktü). Dönüş: bağlantı var mı."""
+    def _dene():
+        import socket
+        try:
+            socket.create_connection(("query1.finance.yahoo.com", 443), timeout=5).close()
+            return True
+        except OSError:
+            return False
+    for i in range(int(sure // ara) + 1):
+        if (dene or _dene)():
+            return True
+        if i < int(sure // ara):
+            uyu(ara)
+    return False
+
+
 def _defter_main():
+    if not ag_bekle():
+        raise ConnectionError("internet yok, fiyat kaynağına ulaşılamadı")
     from olcum import gunluk_defter
     return gunluk_defter.main()
 
@@ -226,7 +247,7 @@ def calistir(simdi=None, zorla=False, defter_main=_defter_main, durum_dosya=DURU
             ozet = defter_main()
             ok, neden = basari_mi(ozet)
         except Exception as ex:
-            ok, neden = False, f"{type(ex).__name__}: {ex}"[:200]
+            ok, neden = False, str(ex) if isinstance(ex, ConnectionError) and "internet yok" in str(ex) else f"{type(ex).__name__}: {ex}"[:200]
         except BaseException as ex:         # Ctrl+C / kapatma: kayda geçir; görev sonraki saatte yeniden dener
             durum.update(son_hata=f"kesildi ({type(ex).__name__})", son_hata_zaman=_z(istanbul_simdi()),
                          deneme=int(durum.get("deneme") or 0) + 1)

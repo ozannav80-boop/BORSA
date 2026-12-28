@@ -164,6 +164,8 @@ def liste(oku: Callable[[], dict | None], ac: Callable[[str], None], para: Calla
         pazar.ayarla("bist")
     with cvp.container():
         cevap(s)
+        if yakin.yeni_gun_var(l, datetime.now(timezone(timedelta(hours=3))).replace(tzinfo=None)):                 # liste bugünden eski: cevap dünkü fiyatla
+            st.markdown(f":material/schedule: Bu cevap {_kl.zaman(l)} ile verildi. Bugünkü fiyatla görmek için **BIST 50'yi şimdi tara** düğmesine bas.")
         st.caption(f"Hisseler: {_kl.zaman(l)}. Vadeli fiyat: Borsa İstanbul, {b['tarih']:%d.%m.%Y} gün sonu." + (f" Taranmayanlar (verisi gelmedi): {', '.join(disarida)}; bunlara hisse sayfasından bak." if disarida else ""))
     if s:
         st.markdown("**Yakın planı olan hisseler**")

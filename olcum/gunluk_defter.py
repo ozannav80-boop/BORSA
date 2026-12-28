@@ -336,6 +336,8 @@ def _norm(h):
 def main():
     simdi = _simdi()
     endeksler = {k: _kesinlesmemisi_at(_indir(v, "10y"), v, simdi) for k, v in ENDEKS.items()}
+    if endeksler["BIST"] is None or not len(endeksler["BIST"]):       # endekssiz karne kurulamaz; yarım kayıt yerine sonra yeniden denensin
+        raise RuntimeError("BIST 100 fiyatı alınamadı")
     endeks_by = {v: endeksler[k] for k, v in ENDEKS.items()}
     import trader as T
     from gostergeler import gostergeler

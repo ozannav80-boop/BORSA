@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from kurum import pazar
+from kurum import anlam, cumle as ham, pazar
 from kurum.an_dili import saat
 from kurum.bicim import bolge, f, y
 
@@ -27,6 +27,23 @@ def kesin(a: dict, dun: dict | None) -> str:
     e, n = dun["karar"]["etiket"], a["karar"]["etiket"]
     bas = f"**Kesin karar ({dun['tarih']:%d.%m.%Y} kapanışı, {f(dun['fiyat'])}): {e}.** "
     return bas + (f"Şu anki fiyat {f(a['fiyat'])} ile {'yine ' + n if e == n else n + '; gün böyle kapanırsa karar değişir'}." )
+
+
+@pazar.metin
+@ham.dogrula
+def dun_plani(a: dict, dun: dict | None) -> str:
+    """Dün akşam not edilen planın bugünkü hali. Kart zaten aynı fiyatı "bekleniyor" diye yazıyorsa boş döner (tekrar olmasın)."""
+    q = anlam.dun_plani(a, dun)
+    if not q or (q["hal"] == "bekliyor" and not q["oynadi"]):
+        return ""
+    p, t = q["plan"], f(q["plan"]["tetik"])
+    soz = {"bekliyor": f"bugün en yüksek {f(q['ust'])} oldu; {t} daha geçilmedi." if p["kod"] == "yukari" else f"bugün en düşük {f(q['alt'])} oldu; {t} fiyatına daha inmedi.",
+           "gecti": f"gün içinde {t} geçildi, fiyat şu an üstünde. Şart ancak günlük kapanış üstünde ve hacimli olursa gelir; kapanışı bekle.",
+           "geri": f"bugün {t} geçildi ama fiyat şu an altında. Böyle kapanırsa şart gelmez.",
+           "indi": f"bugün {t} fiyatına indi. Şart için günün yükselerek {t} üstünde kapanması gerekir; kapanışı bekle.",
+           "ustunde": f"bugün {t} fiyatına indi, şu an yükselişle üstünde. Gün böyle kapanırsa şart gelebilir; kapanışı bekle.",
+           "bozuldu": f"fiyat plandaki stopun ({f(p['stop'])}) altında. Gün böyle kapanırsa bu plan biter."}[q["hal"]]
+    return f"**Dün akşamki plan ({p['ad'].lower()} {t}):** {soz}" + (" Bu fiyat sabittir; aşağıdakiler gün içinde oynayabilir, akşam kesinleşir." if q["oynadi"] else "")
 
 
 @pazar.metin

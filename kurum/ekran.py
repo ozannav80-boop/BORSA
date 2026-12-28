@@ -285,6 +285,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         st.markdown(f"#### {k['neden'][0].upper() + k['neden'][1:]}" if a["gecerli"] else "#### Analiz yapılamadı")
         if a["canli"]:
             st.markdown(anlik.kesin(a, dun_))
+            if anlik.dun_plani(a, dun_):
+                st.markdown(anlik.dun_plani(a, dun_).replace("$", "\\$"))
         st.markdown(yorum.oz(a).replace("$", "\\$"))
         if a["gecerli"] and kutu.erken(a):
             st.markdown(kutu.erken(a))

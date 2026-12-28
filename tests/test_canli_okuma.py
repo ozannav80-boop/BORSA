@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from kurum import an_dili, anlatim, anlik, grafik, islem_plani, kilit, kutu, liste, motor, plan_denetim, saglama, sorular, uzun, veri_motoru, yorum
+from kurum import an_dili, anlam, anlatim, anlik, cumle, grafik, islem_plani, kilit, kutu, liste, motor, plan_denetim, saglama, sorular, uzun, veri_motoru, yorum
 from tests.test_kurum_tutarlilik import ENDEKS, coz, seri
 
 OGLEN, AKSAM = datetime(2026, 12, 21, 13, 0), datetime(2026, 12, 21, 20, 0)
@@ -118,3 +118,48 @@ def test_defter_ve_olcum_kapanisla_calisir():
     kok = Path(__file__).resolve().parent.parent
     for f in ("olcum/kurum_defteri.py", "olcum/kurum_tarama.py"):
         assert "canli=" not in (kok / f).read_text(encoding="utf-8").replace("canli=False", "")
+
+def test_ilk_saatlik_mumun_hacmi_kaynakta_yoksa_tahmin_sismez():
+    """Yahoo 09.30 mumunu hacimsiz verir (28.12.2026): 10.00-10.30 işlemi günlük hacimden geri bulunur."""
+    dk, gunler = {570: 0., 630: 150., 690: 100., 750: 100., 810: 100., 870: 100., 930: 120., 990: 120., 1050: 60.}, pd.bdate_range(end="2026-12-21", periods=25)
+    s = pd.DataFrame(dict(Volume=[v for _ in gunler for v in dk.values()]), index=pd.DatetimeIndex([pd.Timestamp(t.date(), tz="Europe/Istanbul") + pd.Timedelta(minutes=m) for t in gunler for m in dk]))
+    x = pd.DataFrame(dict(Volume=1000.), index=pd.bdate_range(end="2026-12-21", periods=60))
+    x.iloc[-1] = 420.                                                            # 13.00'e kadar: ilk yarım saat 120 + 150 + 100 + 50
+    y, pay = veri_motoru.gun_sonu_hacmi(x, s, AN)
+    assert pay == pytest.approx(.42) and y["Volume"].iloc[-1] == pytest.approx(1000.)
+    dolu = s.copy()
+    dolu.iloc[::9, 0] = 120.                                                     # kaynak hacmi verirse ekleme yapılmaz: iki kez sayılmasın
+    assert veri_motoru.gun_sonu_hacmi(x, dolu, AN)[1] == pytest.approx(.42)
+    assert veri_motoru.gun_sonu_hacmi(x, _saatlik(), AN)[1] == pytest.approx(.3)
+
+
+def _planli(kod: str, tetik: float, stop: float):
+    d = seri("yukselen", tohum=4)
+    a = canli(d)
+    dn = kilit.dunku(a, d, ENDEKS, a["puanlar"])
+    p = dict(kod=kod, ad="Kırılım" if kod == "yukari" else "Geri çekilme", tetik=tetik, stop=stop, yakin=True, uygun=True, uzaklik=.01)
+    dn = {**dn, "karar": {**dn["karar"], "karar": "BEKLE"}, "senaryo": {**dn["senaryo"], "kirilim": p if kod == "yukari" else None, "cekilme": None if kod == "yukari" else p, "yakin": None}}
+    return a, dn
+
+
+def test_dun_aksamki_plan_sabit_fiyatla_izlenir():
+    a, _ = _planli("yukari", 1, 1)
+    m, fy = a["x"].iloc[-1], a["fiyat"]
+    for kod, t, st, hal in (("yukari", m["High"] * 1.02, fy * .9, "bekliyor"), ("yukari", fy * .99, fy * .9, "gecti"), ("asagi", m["Low"] * .98, fy * .5, "bekliyor"), ("asagi", fy * 1.2, fy * 1.1, "bozuldu"),
+                            ("asagi", fy * 1.01, fy * .5, "indi")):
+        a, dn = _planli(kod, float(t), float(st))
+        q, s = anlam.dun_plani(a, dn), anlik.dun_plani(a, dn)
+        assert q["hal"] == hal and q["oynadi"], (kod, hal, q["hal"])
+        assert s.startswith("**Dün akşamki plan (") and "sabittir" in s and not KAPANIS_SOZU.search(s) and not a.get("cumle_hatasi"), s
+    if m["High"] > fy * 1.002:
+        assert anlam.dun_plani(*_planli("yukari", float((m["High"] + fy) / 2), fy * .9))["hal"] == "geri"
+    assert anlam.dun_plani(coz(seri("yukselen", tohum=4), simdi=AKSAM), dn) is None and anlik.dun_plani(a, None) == ""
+
+
+def test_dun_plani_yanlis_yazilirsa_ekrandan_atilir():
+    a = canli(seri("yukselen", tohum=4))
+    ust, fy = float(a["x"]["High"].iloc[-1]), a["fiyat"]
+    f = lambda v: f"{v:.2f}".replace(".", ",")
+    for s in (f"bugün en yüksek {f(ust)} oldu; {f(ust * .97)} daha geçilmedi.", f"gün içinde {f(fy * 1.05)} geçildi, fiyat şu an üstünde.", f"bugün {f(fy * .5)} fiyatına indi.",
+              f"bugün {f(ust * 1.05)} geçildi ama fiyat şu an altında.", f"fiyat plandaki stopun ({f(fy * .9)}) altında."):
+        assert cumle.hatalar(s, a), s

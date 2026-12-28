@@ -33,6 +33,26 @@ def planlar(a: dict) -> list[dict]:
     return sorted((p for p in (sn.get("yakin"), sn["cekilme"], sn["kirilim"]) if p and p["uygun"]), key=lambda p: (not p.get("calisti"), abs(p["uzaklik"])))
 
 
+def plan_hali(kod: str, tetik: float, stop: float, ac: float, ust: float, alt: float, son: float) -> str:
+    """Yazılmış bir planın sonraki günün mumuna göre hali: bekliyor, gecti (kırılım: şu an üstünde), geri (geçti, şu an altında), indi (geri çekilme yerine değdi), ustunde (değdi, gün yükselişle üstünde),
+    bozuldu (stopun altında). Şartın geldiğini söylemez: o yalnız kapanışta ve motorda belli olur."""
+    if kod == "yukari":
+        return "gecti" if son > tetik + EPS else "geri" if ust > tetik + EPS else "bekliyor"
+    return "bozuldu" if son < stop - EPS else "bekliyor" if alt > tetik + EPS else "ustunde" if son > tetik + EPS and son > ac + EPS else "indi"
+
+
+def dun_plani(a: dict, dun: dict | None) -> dict | None:
+    """Dün akşam yazılan planın gün içindeki hali; yalnız seans açıkken. Gün içinde seviyeler fiyatla oynar (ISCTR 28.12.2026: kırılım yeri 13,90 / 14,05 / 13,90), dün akşamki fiyat ise sabittir.
+    hal: plan_hali."""
+    if not a.get("canli") or not a["gecerli"] or not dun or not dun["gecerli"]:
+        return None
+    p = next((q for q in planlar(dun) if q["yakin"] and not q.get("calisti")), None)
+    if not p:
+        return None
+    m, t = a["x"].iloc[-1], p["tetik"]
+    return dict(plan=p, hal=plan_hali(p["kod"], t, p["stop"], m["Open"], m["High"], m["Low"], a["fiyat"]), ust=float(m["High"]), alt=float(m["Low"]), oynadi=not any(abs(q["tetik"] - t) < EPS for q in planlar(a)))
+
+
 def bant_yeri(a: dict) -> str | None:
     """Son kapanış Bollinger bandının neresinde: ust / alt (dışında), ust_ucu / alt_ucu (tam kenarında), None (içinde)."""
     o, pay = a["okuma"]["ort"], BANT_UCU * a["okuma"]["atr"]

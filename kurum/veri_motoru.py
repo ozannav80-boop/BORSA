@@ -92,7 +92,17 @@ def kirintisiz(f: pd.DataFrame) -> pd.DataFrame:
     return f.where((f - r).abs() > 4e-7 * f.abs(), r)
 
 
+KAPANIS_PAYI = 0.03            # BIST: günlük hacmin kapanış seansındaki payı; gün içi mumlarda hiç yoktur (28.12.2026: 5 dakikalık toplam / günlük = 0,97)
 PAY_GUN, PAY_EN_AZ = 20, 0.15     # gün sonu hacmi: son 20 günün aynı saatteki payından; günün hacminin %15'i geçilmeden tahmin yapılmaz
+
+
+def _ilk_mum_eksigi(saatlik: pd.DataFrame, yerel: pd.DatetimeIndex, gunluk: pd.Series) -> pd.Series:
+    """Yahoo, BIST'in ilk saatlik mumunun (09.30-10.30; içinde 10.00-10.30 işlemi var) hacmini hep 0 verir. Günün en yoğun yarım saati sayılmayınca gün sonu tahmini
+    saat 13.00'te gerçeğin ortanca 1,5 katı çıkıyordu (39 gün x 50 hisse; bu düzeltmeyle 1,00). Eksik = günlük hacim - saatlik toplam - kapanış seansı. İlk mumu 09.30 olmayan ya da hacmi dolu günde 0."""
+    v, gun = saatlik["Volume"].fillna(0).to_numpy(float), yerel.normalize()
+    bos = pd.Series((yerel.hour * 60 + yerel.minute == 570) & (v == 0), index=gun).groupby(level=0).any()
+    top = pd.Series(v, index=gun).groupby(level=0).sum()
+    return (gunluk * (1 - KAPANIS_PAYI) - top.reindex(gunluk.index)).clip(lower=0).where(bos.reindex(gunluk.index, fill_value=False), 0).fillna(0)
 
 
 def gun_sonu_hacmi(x: pd.DataFrame, saatlik: pd.DataFrame | None, an: pd.Timestamp | None, surekli: bool = False) -> tuple[pd.DataFrame, float | None]:
@@ -109,6 +119,7 @@ def gun_sonu_hacmi(x: pd.DataFrame, saatlik: pd.DataFrame | None, an: pd.Timesta
         t = (saatlik["Volume"].fillna(0).to_numpy(float) * np.clip(np.asarray(gecen, float) / 60, 0, 1))
         t = pd.Series(t, index=yerel.normalize()).groupby(level=0).sum()
         g = pd.Series(x["Volume"].to_numpy(float), index=gunler).iloc[-PAY_GUN - 1:-1]
+        t = t + _ilk_mum_eksigi(saatlik, yerel, g).reindex(t.index).fillna(0) * float(np.clip((simdi - simdi.normalize()).total_seconds() / 60 - 600, 0, 30) / 30)
         o = (t.reindex(g.index) / g.where(g > 0)).dropna()
         if len(o) >= PAY_GUN // 2:
             pay = float(min(o.median(), 1.0))
