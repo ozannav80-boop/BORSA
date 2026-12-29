@@ -123,7 +123,7 @@ def _oz(durum="kirmizi", veri_gunu="2026-12-16", uygun=0):
 
 def test_kirmizi_piyasa_uygun_yok():
     g = BG.gorunum(_oz("kirmizi"), datetime(2026, 12, 16, 21, 0), _durum("2026-12-16 19:00"))
-    assert g["cumle"] == "Piyasa kırmızı: borsanın geneli zayıf."
+    assert g["cumle"] == "Borsanın uzun vadeli yönü aşağı."
     assert g["uygun_yok"] == "Bugün uygun hisse yok, beklemek de bir karardır."
     assert g["renk"] == "red" and not g["eski"] and "13.209" in g["anlam"]
     assert g["sayim"] == "50 hisseden hiçbiri uygun değil, 7'si beklemede."
@@ -164,7 +164,7 @@ def test_eski_uyarisi_tarihi_ve_son_hatayi_soyler():
 
 def test_sari_yarim_boyut_ve_en_cok_uc():
     g = BG.gorunum(_oz("sari", uygun=3), datetime(2026, 12, 16, 21, 0), _durum("2026-12-16 19:00"))
-    assert g["cumle"].startswith("Piyasa sarı") and len(g["uygun"]) == 3 and g["uygun_yok"] is None
+    assert g["cumle"].startswith("Borsanın uzun vadeli yönü yukarı ama") and len(g["uygun"]) == 3 and g["uygun_yok"] is None
     assert all("yarım boyut" in z["neden"] for z in g["uygun"]) and g["uygun"][0]["giris_y"] == "312,50"
 
 
@@ -275,8 +275,8 @@ def _calis(oz, durum, an="2026-12-16 21:00", kayit=KAYIT):
 
 def test_ekran_kirmizi_uygun_yok(_geri_al):
     at, m = _calis(_oz("kirmizi"), _durum("2026-12-16 19:00"))
-    assert "Piyasa kırmızı: borsanın geneli zayıf." in m
-    assert "BIST 50 Teknik kararları" in m and "BIST 50 taraması" not in m and "Eski tarama" not in m and "tarama hiçbir" not in m and "borsanın geneli zayıf" in m
+    assert "Borsanın uzun vadeli yönü aşağı." in m
+    assert "BIST 50 Teknik kararları" in m and "BIST 50 taraması" not in m and "Eski tarama" not in m and "tarama hiçbir" not in m
     assert "Testi geçti ama sonucu yıllara göre değişiyor." in m
     assert "değişebilir, şimdi işlem yapma" in m                         # önizleme (kesin değil)
     assert "31.12.2026" in m and "Verinin tarihi: piyasa durumu 16.12.2026 kapanışı" in m
@@ -304,7 +304,7 @@ def test_ekran_hisse_listeden_acilir(_geri_al, monkeypatch):
     acilan = []
     monkeypatch.setattr(P, "_bugun_ac", acilan.append)
     at, m = _calis(_oz("yesil", uygun=3), _durum("2026-12-16 19:00"))
-    assert "Piyasa yeşil" in m and not [b for b in at.button if b.key and b.key.startswith("bg_uygun_")]
+    assert "Borsanın uzun vadeli yönü yukarı." in m and not [b for b in at.button if b.key and b.key.startswith("bg_uygun_")]
     at.selectbox(key="kl_sec_bg").select("BIMAS").run()
     at.button(key="kl_ac_bg").click().run()
     assert not at.exception and acilan == ["BIMAS"]

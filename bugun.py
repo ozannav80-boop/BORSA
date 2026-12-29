@@ -28,10 +28,10 @@ DURUMLAR = ("yesil", "sari", "kirmizi", None)
 
 KANIT_NOTU = "Geçmiş testte kanıtlanmadı."
 ILK5_NOTU = "Testi geçti ama sonucu yıllara göre değişiyor."
-DURUM_CUMLE = {"kirmizi": "Piyasa kırmızı: borsanın geneli zayıf.",
-               "sari": "Piyasa sarı: borsa uzun vadede ayakta, kısa vadesi zayıf.",
-               "yesil": "Piyasa yeşil: borsanın geneli güçlü.",
-               None: "Piyasa ışığı hesaplanamadı: endeks verisi alınamadı."}
+DURUM_CUMLE = {"kirmizi": "Borsanın uzun vadeli yönü aşağı.",
+               "sari": "Borsanın uzun vadeli yönü yukarı ama son haftalar zayıf.",
+               "yesil": "Borsanın uzun vadeli yönü yukarı.",
+               None: "Borsanın yönü hesaplanamadı: endeks verisi alınamadı."}
 KAYIT_YOK_CUMLE = "Piyasa durumu bilinmiyor: günlük tarama kaydı henüz yok."
 RENK = {"kirmizi": "red", "sari": "orange", "yesil": "green", None: "gray"}
 
@@ -212,10 +212,50 @@ def gorunum(oz, simdi, durum=None):
                           tp1_y=_sayi(z["tp1"], 2), rr_y=TR.rr_yaz(z["rr"]), kart_notu=kart_notu(z)))
     yz = oz.get("yazildi")
     return {"var": True, "eski": eski, "veri_gunu": vg, "beklenen": bek, "cumle": DURUM_CUMLE[d], "anlam": anlam,
-            "renk": RENK[d], "sayim": TR.ozet_cumlesi(oz["n_liste"], oz["n_uygun"], oz["n_bekle"]),
+            "renk": RENK[d], "sma50": p.get("sma50"), "sma200": p.get("sma200"), "sayim": TR.ozet_cumlesi(oz["n_liste"], oz["n_uygun"], oz["n_bekle"]),
             "n_uygun": oz["n_uygun"], "n_bekle": oz["n_bekle"], "uygun": uygun[:KART_N],
             "uygun_yok": None if oz["n_uygun"] else TR.UYGUN_YOK,
             "yazildi": datetime.strptime(yz, "%Y-%m-%d %H:%M") if yz else None, "liste_eski": bool(oz.get("liste_eski"))}
+
+
+GUN_ESIK = ((.02, "sert yükseldi"), (.005, "yükseldi"), (-.005, "yatay"), (-.02, "düştü"))
+
+
+def gun_sozu(d):
+    """Endeksin o günkü değişimi tek sözle. %2 eşiği alım sebeplerindeki "borsanın geneli güçlü" ile aynıdır (kurum/sebep.PIYASA_GUN)."""
+    return "yatay" if abs(d) < .005 else next((s for e, s in GUN_ESIK[:2] if d >= e), None) or ("sert düştü" if d <= -.02 else "düştü")
+
+
+def sert_gun_gecmisi():
+    """Borsa düşüş dönemindeyken gelen sert yükseliş gününün geçmişi, ölçüm dosyasından (RAPOR_55, T27). Dosya yoksa boş."""
+    from kurum import olasilik
+    r = (olasilik.sebep_sinavi().get("T27") or {}).get("donem")
+    if not r:
+        return ""
+    n = sum(v["n"] for v in r.values())
+    k = round(10 * sum(v["n"] * v["kazanan"] for v in r.values()) / n)
+    return f"Geçmişte düşüş döneminde gelen böyle {n} günden sonraki 10 günde endeks, 10 kerenin yaklaşık {k} tanesinde yükseldi. Bu, öteki günlerden belirgin farklı değildi; tek gün dönüşü kanıtlamaz."
+
+
+def canli_gorunum(g, c, simdi):
+    """Görünümün başına endeksin o günkü hareketini koyar (29.12.2026, kullanıcı: "BIST bugün çok arttı, açılışta piyasa kırmızı diyor"). g: gorunum(), c: veri.canli_gun("XU100.IS").
+    Uzun vadeli yön ikinci cümlede kalır; ikisi ayrı sorudur. Fiyat yoksa ya da kayıttan eskiyse g olduğu gibi döner."""
+    if not g or not c or not c.get("onceki") or not c.get("Close") or c["gun"] > simdi.date() or (g["veri_gunu"] and c["gun"] < g["veri_gunu"]):
+        return g
+    d, f = c["Close"] / c["onceki"] - 1, c["Close"]
+    soz, acik = gun_sozu(d), c["gun"] == simdi.date() and (simdi.hour, simdi.minute) < (18, 30)
+    ne = "bugün" if c["gun"] == simdi.date() else f"{c['gun']:%d.%m} günü"
+    yuzde = f"%{'+' if d >= 0 else '−'}{_sayi(abs(100 * d), 2)}"
+    bas = f"Borsa {ne} {'şu ana kadar ' if acik else ''}{soz} ({yuzde})."
+    s50, s200 = g.get("sma50"), g.get("sma200")
+    if not g["var"] or s200 is None:
+        return dict(g, cumle=bas, anlam=g["cumle"], renk="green" if d >= .005 else "red" if d <= -.005 else "gray")
+    uzun = "yukarı" if f > s200 else "aşağı"
+    ters = (d >= .005 and f <= s200) or (d <= -.005 and f > s200)
+    yer = lambda s: "üstünde" if f > s else "altında"
+    ort = f"BIST 100 {_sayi(f)}: " + (f"50 günlük ortalamasının ({_sayi(s50)}) {yer(s50)}, " if s50 is not None else "") + f"200 günlük ortalamasının ({_sayi(s200)}) {yer(s200)}."
+    return dict(g, cumle=f"{bas} Uzun vadeli yönü {'hâlâ ' if ters else ''}{uzun}.", anlam=ort + (f" {sert_gun_gecmisi()}".rstrip() if d >= .02 and f <= s200 else ""),
+                renk="orange" if ters else "green" if f > s200 and (s50 is None or f > s50) else "orange" if f > s200 or abs(d) < .005 and s50 is not None and f > s50 else "red")
 
 
 def kart_notu(z):

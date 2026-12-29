@@ -5,12 +5,13 @@ UZAK DUR'da alım yeri yazmaz. Her satır cumle.py'de ham fiyatla ve planın ken
 """
 from __future__ import annotations
 
-from kurum import cumle, olasilik, pazar, yorum
+from kurum import cumle, olasilik, pazar, sebep as SB, yorum
 from kurum.anlam import DENEME_GUN
 from kurum.bicim import bolge, f, s, y
 from kurum.kilit import ASAGI, satirlar as kilit_satirlari, sirada
 from kurum.plan_denetim import ilk_engel
 from kurum.teknik import HACIM_KAT
+from kurum.veri_motoru import adima_yuvarla
 
 EN_COK, PLAN = 3, 2                                                              # yazılan bölge ve plan sayısı; kalanı aşağıdaki kartlarda ve tabloda
 
@@ -95,11 +96,79 @@ def trade(a: dict) -> str:
     if not t["var"]:
         return f"**Tepki yükselişi yok.** İlk işareti {e} üstünde günlük kapanış olur ({y(max(0.0, t['esik'] / a['fiyat'] - 1), 1, True)})."
     m = f"**Tepki yükselişi var** ({t['gun']} gündür): ana yön aşağı ama fiyat 20 ve 50 günlük ortalamasının üstünde. {_ilk_direnc(a)} {e} altında kapanırsa tepki işareti kalkar."
+    if r and (a["anlam"]["sebep"] or {}).get("hal") == "firsat":                 # hemen üstteki "Alım sebepleri" satırı aynı günlerin geçmişini zaten yazıyor
+        return m + " Alım yeri değil, izleme bilgisidir."
     if r:
         k, n = [round(10 * v["kazanan"]) for v in r["donem"].values()], [v["net"] for v in r["donem"].values()]
         m += (f" Geçmişte böyle 10 tepkiden {min(k)}{'' if min(k) == max(k) else '–' + str(max(k))} tanesi 10 günde kazandırdı, ortalama sonuç {'eksiydi' if max(n) < 0 else 'artıydı' if min(n) > 0 else 'karışıktı'}: "
               + ("alım yeri değil, izleme bilgisidir." if not r["gecti"] else "yine de alım kararı değildir."))
     return m
+
+
+SEBEP_SOZ = {"uzak": "Sebep çok ama fiyat ortalamasından çok uzaklaştı: buradan kovalamak riskli.", "olaysiz": "Sebep çok ama fiyatın kendisinden yeni bir alıcı işareti gelmedi.",
+             "az": f"Fırsat gözlemi için en az {SB.FIRSAT} sebep ve fiyatta yeni bir alıcı işareti aranır."}
+
+
+@pazar.metin
+@cumle.dogrula
+def sebep(a: dict) -> str:
+    """Karttaki tek satır (29.12.2026, kullanıcı: "sadece yükselirken mi alacağız, sebepleri çeşitlendir, fırsat oluşursa söyle"). 200 günlük ortalamaya bakmayan sekiz sebebi sayar; karar ve plan değişmez."""
+    pazar.ayarla(a)
+    q = a["anlam"]["sebep"] if a["gecerli"] else None
+    if not q:
+        return ""
+    if q["hal"] == "yok":
+        return f"**Alım sebebi yok (0/{len(SB.KOD)}):** trend dışındaki sekiz işaretin hiçbiri şu an yok."
+    m = f"**Alım sebepleri {q['n']}/{len(SB.KOD)}{', fırsat gözlemi' if q['hal'] == 'firsat' else ''}:** {', '.join(SB.AD[k] for k in q['var'])}."
+    if q["hal"] != "firsat":
+        return f"{m} {SEBEP_SOZ[q['hal']]}"
+    duzelmedi = a["okuma"]["ana"] < 0 and olasilik.sebep_sinavi().get("T26", {}).get("hukum") == "GEÇMEDİ"
+    return m + (f" Karar yine UZAK DUR: {'geçmişte bu sebepler, ana yönü aşağı hisselerde sonucu düzeltmedi' if duzelmedi else a['karar']['neden']}." if a["karar"]["karar"] == "UZAK DUR" else "") + f" {sebep_gecmisi(a)}".rstrip()
+
+
+def sebep_gecmisi(a: dict) -> str:
+    """Böyle günlerin geçmiş sonucu, ölçüm dosyasından (RAPOR_55). Ana yönü aşağı hissede yalnız öyle hisselerin sonucu yazılır."""
+    r = olasilik.sebep_sinavi()
+    if not r:
+        return "Bu kural geçmişte sınanmadı: gözlemdir, alım emri değildir."
+    asagi = a["okuma"]["ana"] < 0
+    t = r["T26" if asagi else "T25"]
+    k, z = sorted(round(10 * v["kazanan"]) for v in t["donem"].values()), sorted(v["fazla"] for v in t["donem"].values())
+    pay = f"{k[0]}{'' if k[0] == k[-1] else '–' + str(k[-1])}"
+    son = f"sonuç endeksin ortalama {s(-100 * z[-1])}–{s(-100 * z[0])} puan gerisinde kaldı" if z[-1] < 0 else "sonuç endeksten iyiydi" if z[0] > 0 else "sonuç endekse göre dönemden döneme değişti"
+    return f"Geçmişte {'ana yönü aşağıyken ' if asagi else ''}böyle günlerde alınan 10 hissenin {pay} tanesi 10 günde kazandırdı, {son}: gözlemdir, alım emri değildir."
+
+
+def _sebep_eksik(a: dict, k: str) -> str:
+    """Olmayan sebep ne olursa gelir."""
+    d, r = a["anlam"]["ilk_destek"], a["anlam"]["ilk_direnc"]
+    return {"destek": f"{bolge(d)} desteğine inip yükselerek dönmesi gerekir" if d else "altta kayıtlı destek yok", "kirilim": f"{f(r['ust'])} üstünde, ortalamanın en az {s(HACIM_KAT)} katı hacimle kapanması gerekir" if r else "üstte kırılacak direnç yok",
+            "alici": "tek günde hacimli, sert bir yükseliş gerekir", "donus": "birkaç gün altında kaldıktan sonra 20 ve 50 günlük ortalamasının üstüne yeni çıkması gerekir", "momentum": "RSI 35 altını gördükten sonra 40 üstüne dönmesi gerekir",
+            "yapi": "son dibin bir öncekinden yüksek olması ve fiyatın onun üstünde kalması gerekir", "goreli": "20 günde endeksten en az 5 puan iyi olması gerekir", "piyasa": "BIST 100 bir günde en az %2 yükselmesi ve bunu geri vermemesi gerekir"}[k]
+
+
+@pazar.metin
+@cumle.dogrula
+def sebep_kutusu(a: dict) -> list[tuple[bool, str]]:
+    """Grafiğin altındaki "Alım sebepleri" kutusu: her sebep grafikte nerede, hangi gün; olmayan ne olursa gelir. [(var mı, satır)]"""
+    pazar.ayarla(a)
+    q = a["anlam"]["sebep"] if a["gecerli"] else None
+    if not q:
+        return []
+    h = a["sebep"]
+    g = {k: "bugün" if k in h["bugun"] and a["canli"] else f"{t:%d.%m} günü" for k, t in h["gun"].items()}
+    th = lambda k: " (gün sonu tahmini)" if k in h["bugun"] and a["canli"] else ""
+    yer = {k: f(adima_yuvarla(v)) for k, v in h["yer"].items()}
+    ne = {"destek": lambda: f"{g['destek']} {yer['destek']} desteğine inip yükselerek üstüne çıktı", "kirilim": lambda: f"{g['kirilim']} {yer['kirilim']} direncini olağanın {s(h['kat']['kirilim'])} katı hacimle geçti{th('kirilim')}",
+          "alici": lambda: f"{g['alici']} olağanın {s(h['kat']['alici'])} katı hacimle {y(h['artis'], 1)} yükseldi{th('alici')}", "donus": lambda: f"{g['donus']} 20 ve 50 günlük ortalamasının üstüne çıktı, hâlâ üstünde",
+          "momentum": lambda: f"RSI son 10 günde en düşük {s(h['rsi'][0], 0)}, şimdi {s(h['rsi'][1], 0)}", "yapi": lambda: f"son iki dip {f(adima_yuvarla(h['dipler'][0]))} ve {f(adima_yuvarla(h['dipler'][1]))}, ikincisi daha yüksek",
+          "goreli": lambda: f"son 20 günde endeksten {s(100 * h['fark'], 0)} puan iyi", "piyasa": lambda: f"BIST 100 {g['piyasa']} {y(h['piyasa'], 1)} yükseldi ve bunu koruyor"}
+    bas = lambda k: SB.AD[k][0].upper() + SB.AD[k][1:]
+    return [(True, f"**{bas(k)}:** {ne[k]()}.") for k in q["var"]] + [(False, f"**{EKSIK_AD[k]}:** {_sebep_eksik(a, k)}.") for k in q["eksik"]]
+
+
+EKSIK_AD = {"destek": "Destekten dönüş yok", "kirilim": "Hacimli kırılım yok", "alici": "Güçlü alıcı günü yok", "donus": "Kısa vadede yeni dönüş yok", "momentum": "Satış yorgunluğu işareti yok", "yapi": "Dipler yükselmiyor",
+            "goreli": "Endeksten belirgin güçlü değil", "piyasa": "Borsanın genelinde güçlü gün yok"}
 
 
 YER_SOZ = {"alis": "Fiyat şu an alış tarafında", "satis": "Fiyat şu an satış tarafında, almak için geç", "orta": "Fiyat şu an ortada, alış tarafına inmesi beklenir"}

@@ -1828,6 +1828,28 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       kripto −1,00 / −0,54 / −0,95. Kazanan oranı %42–55. Kart ve liste artık bu sayıları yazar; aralık gözlem olarak kalır.
 
 
+64. **Alım sebepleri trend şartı olmadan işe yarıyor mu (T25, T26, T27)** (ön kayıt 29.12.2026, sonuç görülmeden; `olcum/sebep_testi.py` → RAPOR_55). Kullanıcı isteği: "sadece yükselirken mi alacağız? alımı farklı sebeplerden
+    çeşitlendir, fırsat oluşursa söyle; bugün BIST çok arttı ama hisseler hâlâ beklemede". Yeni olan: önceki ölçümler sebepleri TEK TEK ya da ana yön şartıyla sınadı; birkaç ayrı ailenin aynı günlerde, trendden bağımsız bir araya gelmesi ve
+    "borsa düşüş dönemindeyken gelen sert yükseliş günü" hiç sınanmadı.
+    - **Sekiz sebep** (`kurum/sebep.py`; ekran aynı kodu okur): destekten dönüş, direnci hacimle kırma, güçlü alıcı günü (en az 1 ATR yükseliş, 1,2 kat hacim, kapanış günün üst üçte birinde), kısa yönün yeni dönmesi (madde 61'in tanımı), satışın
+      yorulması (RSI son 10 günde ≤ 35, şimdi ≥ 40, MACD farkı artıyor), dibin yükselmesi, 20 günde endeksten ≥ 5 puan iyi, borsa genelinde güçlü gün (BIST 100 ≥ %2 ve geri verilmemiş). Olaylar 3 gün geçerlidir. 200 günlük ortalama hiçbirinde yoktur.
+    - **Fırsat günü:** en az DÖRT sebep, içlerinden en az biri fiyatın kendi olayı (ilk dördü), fiyat 20 günlük ortalamadan 2,5 ATR'den çok uzak değil; önceki 5 günde fırsat günü yok. Dört sınırı yalnız SIKLIĞA bakılarak seçildi (8 hisse, günlerin
+      yaklaşık %5'i; üç sebep %12, beş sebep %2); getiriye bakılmadı.
+    - **Evren ve işlem:** her ayın en likit 100 BIST hissesi, ertesi açılışta al, 10. işlem günü kapanışında sat, masraf sonrası, endekse göre. Kontrol: aynı hisselerin fırsat günü olmayan günleri (her 5 günde bir).
+    - **T25 (bütün hisseler) ve T26 (yalnız ana yönü aşağı olanlar; kontrol da öyle) geçti denir ancak** üç dönemin (2018–2023, 2024–10.12.2025, sonrası) ÜÇÜNDE de n ≥ 100 / 30 / 30, net getiri > 0, endekse göre > 0 ve kontrolden en az 0,5 puan
+      iyiyse. %90 aralığı (haftaya göre kümelenmiş) sıfırı içeriyorsa "zayıf geçti".
+    - **UZAK DUR sorusu:** ana yönü aşağı hissede fırsat gününden sonraki 20 günün endekse göre sonucu üç dönemde de ≥ 0 ve öteki aşağı yönlü günlerden en az 0,5 puan iyiyse, o günlerde UZAK DUR uyarısının dayanağı yoktur ve kart "GÖZLEM" yazar;
+      değilse etiket değişmez.
+    - **T27 borsa:** BIST 100 200 günlük ortalamasının altındayken bir günde ≥ %2 yükselirse (önceki 10 günde böyle gün yoksa) ertesi açılıştan 10. gün kapanışına endeks. Dönemler 1998–2008, 2009–2017, 2018–2026. Geçti: üçünde de n ≥ 20, ortalama > 0
+      ve ortalamanın altındaki öteki günlerden en az 0,5 puan iyi.
+    - **Tarif (şarta girmez, kurala çevrilmez):** sebep sayısına göre sonuç, sebeplerin tek tek sonucu, 5 ve 20 gün, %3 eşiği.
+    - **Önyargı:** soru 29.12.2026'daki %3,9'luk günden doğdu; ölçüm verisi 11.12.2026'da bitiyor, o gün içinde değil. Borsadan çıkan şirketler eksik.
+    - **Ekranda:** sonuç ne olursa olsun kart sebepleri sayar, nelerin eksik olduğunu ve bu ölçümün sonucunu yazar. Geçse de AL yazılmaz (canlı kayıt ve kullanıcı onayı gerekir); geçmezse "gözlem" kalır. Karar kuralı, plan ve defter değişmez. Eşik, sebep
+      ve süre sonuca bakılarak oynatılmaz.
+    - **Sonuç (29.12.2026): T25 GEÇMEDİ, T26 GEÇMEDİ, T27 KARAR VERİLEMEZ** (RAPOR_55). Fırsat günü endekse göre 10 günde −1,00 / −0,82 / −0,89 puan (kazanan %48 / %46 / %41); ana yönü aşağı hissede −2,16 / −0,29 / −2,28, bu yüzden UZAK DUR etiketi
+      değişmedi. Borsa düşüş dönemindeyken ≥ %2 günler: 19 / 23 / 21 gün, sonraki 10 gün +0,52 / +0,62 / +1,34 (öteki günler +0,75 / +0,73 / +1,10); ilk dönemde 20 örnek yok. Kartta sayı, liste ve bu sonuç yazar; karar, plan ve defter değişmedi.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için

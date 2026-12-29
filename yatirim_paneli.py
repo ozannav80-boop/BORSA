@@ -4806,6 +4806,21 @@ def yakin_tablosu(d):
     st.caption(" ".join(m for m in (_yk.saat_notu(l, d["tarih"]), "Satış: yarısı ilk, kalanı ikinci fiyatta.", _yk.NOT) if m))
 
 
+def firsat_tablosu(d):
+    """Trende bakmadan en az dört alım sebebi bir arada olan hisseler (29.12.2026, kullanıcı isteği). Hisse kartındaki "Alım sebepleri" sayısının listesidir (kurum/sebep.py)."""
+    from kurum import sebep as _sb
+    from kurum.bicim import f as _f
+    if not _sb.var_mi(d):                                  # eski kayıt: alan yok
+        return
+    l = _sb.satirlar(d)
+    st.markdown("**Fırsat gözlemi olanlar**")
+    if not l:
+        st.caption(f"Hiçbir hissede {_sb.FIRSAT} alım sebebi bir araya gelmedi.")
+        return
+    st.dataframe(pd.DataFrame([{"Hisse": q["kod"], "Fiyat": _f(q["fiyat"]), "Sebep": f"{q['n']}/{len(_sb.KOD)}", "Neler var": ", ".join(q["var"]), "Teknik kararı": q["etiket"]} for q in l]), hide_index=True, width="stretch")
+    st.caption("Sekiz sebebin hiçbiri fiyatın 200 günlük ortalamanın üstünde olmasını şart koşmaz; bu yüzden UZAK DUR denen hisse de listeye girebilir. Geçmişte böyle günlerde alım endeksi geçmedi (RAPOR_55): izleme listesidir, alım listesi değildir.")
+
+
 def kurum_listesi_kutusu(d, yer, ac):
     """BIST 50'nin Teknik kararları (yeni motor): hisse sayfasının üstündeki kararla aynıdır."""
     from kurum import liste as _kl
@@ -4817,6 +4832,7 @@ def kurum_listesi_kutusu(d, yer, ac):
     if d.get("canli"):
         st.caption("Gün bitmedi: bu liste gün içi fiyatla okundu, kapanışa kadar değişebilir. Kesin karar kapanışta oluşur.")
     st.markdown(f"{len(k)} hisse: " + ", ".join(f"{len(v)} {e}" for e, v in g.items() if v) + ".")
+    firsat_tablosu(d)
     yakin_tablosu(d)
     from kurum import denetim as _dn
     dm = _dn.metin(d.get("denetim"))
@@ -4872,6 +4888,7 @@ def bugun_sayfasi():
     except Exception:
         durum = None
     g = _bg.gorunum(_bg.ozet_oku(), simdi, durum)
+    g = ha.guvenli(lambda: _bg.canli_gorunum(g, canli_gun("XU100.IS"), simdi)) or g      # önce günün hareketi, sonra uzun vadeli yön
     try:
         i5 = _bg.ilk5(_bugun(), _siralama.son_siralama_oku(), _siralama_defteri(), simdi, durum)
     except Exception:
@@ -7936,9 +7953,15 @@ def acilis_ozeti():
         st.markdown(f":material/event: {_s}")
     with st.grid(2, min_column_width=290):                 # dört kutu, iki sıra; telefonda alt alta
         with st.container(border=True, key="acilis_kutu", height="stretch"):
-            ha.guvenli(lambda: _ana.durum_karti(g, d, _kl.SIRA, f"{_kl.tarih(d):%d.%m.%Y}" if d else ""))
+            durum_yeri = st.empty()
+            with durum_yeri.container():
+                ha.guvenli(lambda: _ana.durum_karti(g, d, _kl.SIRA, f"{_kl.tarih(d):%d.%m.%Y}" if d else ""))
             if st.button("Bugünün listesini aç", icon=":material/arrow_forward:", icon_position="right", key="acilis_bugun", width="stretch"):
                 st.switch_page(bugun_sayfa_nesnesi())
+        from kurum import sebep as _sebep
+        if _sebep.var_mi(d):
+            with st.container(border=True, key="an_hareket_firsat", gap=None, height="stretch"):
+                ha.guvenli(lambda: _ana.firsatlar(d, _bugun_ac, f"{_kl.tarih(d):%d.%m}"))
         yakin_yeri = st.container(border=True, key="an_hareket_yakin", gap=None, height="stretch")
         yeni = _yakin.yeni_gun_var(d, simdi)               # borsa listeden sonra açıldı: kutu anlık fiyat ister, sayfanın geri kalanını bekletmesin
         if not yeni:
@@ -7950,6 +7973,11 @@ def acilis_ozeti():
     st.caption("Yatırım tavsiyesi değildir.")
     with serit_yeri:                                       # ağ isteyen parçalar en son: menü fiyatları beklemeden görünür
         fiyat_var = ha.guvenli(lambda: _ana.serit(canli_gun, lambda l: _on_yukle_bekle(_on_yukle(l), 8), benchmark_yukle))
+    if fiyat_var:                                          # endeksin bugünkü hareketi geldi: durum kartı önce onu söyler
+        g2 = ha.guvenli(lambda: _bg.canli_gorunum(g, canli_gun("XU100.IS"), simdi))
+        if g2 and g2 is not g:
+            with durum_yeri.container():
+                ha.guvenli(lambda: _ana.durum_karti(g2, d, _kl.SIRA, f"{_kl.tarih(d):%d.%m.%Y}" if d else ""))
     if yeni:
         _on_yukle_bekle(_on_yukle([(canli_gun, q["kod"] + ".IS") for q in _yakin.satirlar(d)[:5]]), 8)
         with yakin_yeri:

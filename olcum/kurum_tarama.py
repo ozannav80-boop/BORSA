@@ -135,7 +135,7 @@ def denetle(a: dict) -> list[str]:
     ekle(a["rejim"]["kod"] == "guclu_yukselis" and k["karar"] == "UZAK DUR" and "ana yön" in k["neden"], "güçlü yükseliş ile ana yön aşağı çelişkisi")
     ekle(o["ana"] > 0 and a["rejim"]["kod"] in ("guclu_dusus", "zayif_dusus", "tepki"), "ana yön yukarı, koşul düşüş")
     ekle(o["ana"] < 0 and a["rejim"]["kod"] in ("guclu_yukselis", "zayif_yukselis", "duzeltme"), "ana yön aşağı, koşul yükseliş")
-    yorum.oz(a), anlatim.oz(a), kutu.aralik(a), sorular.cevaplar(a), islem_plani.adimlar(a), islem_plani.dikkat(a), uzun.satirlar(a), kilit.satirlar(a), kutu.satirlar(a), kutu.trade(a), kutu.al_sat_aralik(a), kutu.kirilim(a), kutu.elinde(a)
+    yorum.oz(a), anlatim.oz(a), kutu.aralik(a), sorular.cevaplar(a), islem_plani.adimlar(a), islem_plani.dikkat(a), uzun.satirlar(a), kilit.satirlar(a), kutu.satirlar(a), kutu.sebep(a), kutu.sebep_kutusu(a), kutu.trade(a), kutu.al_sat_aralik(a), kutu.kirilim(a), kutu.elinde(a)
     for q in a.get("cumle_hatasi", []):                                           # denetçinin ekrandan attığı cümleler (kurum/cumle.py)
         out.append(f"ham fiyatla uyuşmayan cümle ({q['kural']}): {q['cumle'][:140]}")
     try:

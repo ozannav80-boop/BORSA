@@ -8,13 +8,13 @@ import json
 from datetime import date, datetime
 from pathlib import Path
 
-from kurum import an_dili, kisa_trade, yakin, yatay
+from kurum import an_dili, kisa_trade, sebep, yakin, yatay
 from kurum.bicim import f, y
 
 DOSYA = Path(__file__).resolve().parent.parent / "olcum" / "sonuclar" / "kurum_liste.json"
 SIRA = ("AL", "GÖZLEM", "BEKLE", "UZAK DUR", "VERİ YETERSİZ")
 ALAN = {"tarih", "yazildi", "kararlar", "denetim"}
-KARAR_ALAN = {"sembol", "fiyat", "etiket", "neden", "kosul", "yon", "tetik", "hedef", "iptal", "uygun", "ara", "dar", "planlar", "bant", "aralik"}
+KARAR_ALAN = {"sembol", "fiyat", "etiket", "neden", "kosul", "yon", "tetik", "hedef", "iptal", "uygun", "ara", "dar", "planlar", "bant", "aralik", "sebep"}
 DENETIM_ALAN = {"hisse", "iddia", "sorun", "hata"}
 
 
@@ -22,7 +22,7 @@ def satir(a: dict) -> dict:
     b = a["birincil"]
     return dict(sembol=a["sembol"], fiyat=a["fiyat"], etiket=a["karar"]["etiket"], neden=a["karar"]["neden"], kosul=b and b["kosul"], yon=b and b["yon"], tetik=b and b["tetik"],
                 hedef=b["hedef"][0] if b and b["hedef"] else None, iptal=b and b["iptal"], uygun=bool(b and b["uygun"]), ara=bool(b and b["ara"]), dar=bool(b and b["dar"]),
-                planlar=yakin.planlar(a), bant=yatay.bant(a["x"]["Close"]), aralik=kisa_trade.ozet(a))
+                planlar=yakin.planlar(a), bant=yatay.bant(a["x"]["Close"]), aralik=kisa_trade.ozet(a), sebep=sebep.ozet(a))
 
 
 def derle(analizler: list[dict]) -> dict:
@@ -59,7 +59,8 @@ def denetle(d, izin: set | None = None) -> list[str]:
     s = [f"beklenmeyen alan {sorted(set(d) - ALAN)}"] if set(d) - ALAN else []
     for z in d.get("kararlar") or []:
         if not isinstance(z, dict) or set(z) - KARAR_ALAN or any(not isinstance(p, dict) or set(p) - yakin.PLAN_ALAN for p in z.get("planlar") or []) or not isinstance(z.get("bant") or {}, dict) or set(z.get("bant") or {}) - yatay.ALAN \
-                or not isinstance(z.get("aralik") or {}, dict) or set(z.get("aralik") or {}) - kisa_trade.ALAN:
+                or not isinstance(z.get("aralik") or {}, dict) or set(z.get("aralik") or {}) - kisa_trade.ALAN \
+                or not isinstance(z.get("sebep") or {}, dict) or set(z.get("sebep") or {}) - sebep.ALAN or set((z.get("sebep") or {}).get("var") or []) - set(sebep.KOD):
             s.append("karar: beklenmeyen alan")
         elif z.get("sembol") not in izin:
             s.append("karar: listede olmayan sembol")

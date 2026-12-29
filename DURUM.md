@@ -845,3 +845,14 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Karar, plan ve puan değişmedi.**
 - **Özet'te bilançonun yalnız günü yazar:** kullanıcının 26.12.2026 kararı (ilk sayfada bilanço yok) korunur; beklenti sonucu Temel'dedir. İki test yalnız "Bilanço günü" sözüne izin verecek kadar daraltıldı.
 - **Test:** `tests/test_gundem.py`, `test_aksam_gorevi.py`, `test_ilk_sayfa.py`, `test_ozellik_kaybi.py`. Tam paket 1.464 geçti, 14 atlandı. 28.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.
+
+## 29.12.2026 · Alım sebepleri trendden bağımsız sayılıyor, açılış önce bugünü söylüyor (kullanıcı isteği: "sadece yükselirken mi alacağız", "BIST çok arttı, piyasa kırmızı diyor")
+- **Neden:** BIST 100 o gün %+3,92 yükseldi; ana sayfa yalnız 200 günlük ortalamaya bakıp "Piyasa kırmızı" yazıyordu, 50 hissenin 39'u yalnız ana yön yüzünden UZAK DUR'daydı ve kart bunun dışında bir şey söylemiyordu.
+- **Alım sebepleri (`kurum/sebep.py`, anlamı `anlam._sebep`):** 200 günlük ortalamayı şart koşmayan sekiz sebep: destekten dönüş, hacimli kırılım, güçlü alıcı günü, kısa yönün dönmesi, satış yorgunluğu, yükselen dip, endeksten güçlü olma, borsanın güçlü günü. En az dördü
+  bir aradaysa, içlerinden biri fiyatın kendi olayıysa ve fiyat kovalanmıyorsa "fırsat gözlemi". Kartta tek satır (`kutu.sebep`), grafiğin altında kutu (`kutu.sebep_kutusu`): sebebin günü ve fiyatı, olmayanın ne olursa geleceği. Yalnız BIST hisselerinde (endekste ve başka pazarda yok).
+- **Listeler:** ana sayfada "Fırsat gözlemi" kutusu, Bugün sayfasında ve taramada tablo; liste dosyasında `sebep` alanı.
+- **Ölçüm (RAPOR_55, ön kayıt `975616d`, `on-kayit-64` dalında): GEÇMEDİ.** Endekse göre 10 günde −1,00 / −0,82 / −0,89; ana yönü aşağı hissede −2,16 / −0,29 / −2,28. Bu yüzden AL yazmaz, UZAK DUR kalkmaz; kart sonucu yanında yazar. Eşik ve sebep listesi oynatılmaz.
+- **Piyasa yazısı (`bugun.canli_gorunum`):** önce günün hareketi, sonra uzun vadeli yön: "Borsa bugün sert yükseldi (%+3,92). Uzun vadeli yönü hâlâ aşağı." İkisi ters ise renk turuncu. "Piyasa kırmızı / sarı / yeşil" sözleri kalktı. Düşüş döneminde gelen 63 sert günün geçmişi yanında yazar.
+- **Yeni denetçi kuralları (`cumle.py`):** dokuz kural; sebep sayısı ve her sebebin fiyatı, günü, hacmi ham mumlardan sınanır.
+- **Karar, eşik, plan ve defter değişmedi.**
+- **Test:** `tests/test_sebep.py` (yeni). `test_bugun.py` yeni sözlere göre; `test_ekranlar_ayni.py`'de iki test kayıtlı verinin gününe sabitlendi (veri 18.12.2026'da bitiyor, takvim ilerleyince "güncel değil" diye kalıyordu). Tam paket (1.488 test) hatasız, sekiz parçada koştu; `kurum_tarama --gecmis` 650 analiz, sorun 0. 20.00 akşam görevi yeni kodla tamamlandı. 29.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.

@@ -254,7 +254,7 @@ def pdf_metni(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren
     pazar.ayarla(a)
     if not a["gecerli"]:
         return dict(kisa=[f"Analiz yapılamadı: {a['karar']['neden']}"], ayrinti=[])
-    ks = [f"Karar: {a['karar']['etiket']}, {a['karar']['neden']}. {an_dili.ne_zaman(a)}, {f(a['fiyat'])}.", yorum.kisa(a), kutu.erken(a), kutu.trade(a), kutu.al_sat_aralik(a), *kutu.satirlar(a), ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE]
+    ks = [f"Karar: {a['karar']['etiket']}, {a['karar']['neden']}. {an_dili.ne_zaman(a)}, {f(a['fiyat'])}.", yorum.kisa(a), kutu.erken(a), kutu.sebep(a), kutu.trade(a), kutu.al_sat_aralik(a), *kutu.satirlar(a), ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE]
     x = a["x"]
     return dict(seri=x, planlar=a["anlam"]["planlar"], destek=[(b["ust"],) for b in a["seviyeler"]["destek"]], direnc=[(b["alt"],) for b in a["seviyeler"]["direnc"]],
                 kisa=[m.replace("**", "") for m in ks if m], ayrinti=[(q["baslik"], q["metin"]) for q in yorum.ayrinti(a)])
@@ -304,6 +304,12 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
             st.markdown(kutu.erken(a))
         if k["not"]:
             st.caption(k["not"])
+        if a["gecerli"] and kutu.sebep(a):
+            m_ = kutu.sebep(a).replace("$", "\\$")
+            bol_ = m_.find(" Geçmişte ")
+            st.markdown(m_ if bol_ < 0 else m_[:bol_])
+            if bol_ > 0:                                                         # geçmiş sonuç küçük yazıyla ama hep yanında
+                st.caption(m_[bol_:].strip())
         if a["gecerli"] and kutu.trade(a):
             st.markdown(kutu.trade(a).replace("$", "\\$"))
         if a["gecerli"] and kutu.al_sat_aralik(a):
@@ -355,6 +361,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     if pl and not sec and not grafik._planli(a, None):                           # COST, ENERY 27.12.2026: Plan kutusunda plan vardı, grafik başka yolu çiziyordu
         sec = next((sn[p["kod"]] for p, _ in pl if p["kod"] in sn and grafik._planli(a, sn[p["kod"]])), None)
     st.iframe(grafik.html(a, 780, sec, gecmis() if gecmis else None), height=790, alt=f"{a['ad']} grafiği: mumlar, ortalamalar, destek ve dirençler, yapı kırılımları, RSI ve MACD")
+    _sebep_kutusu(a)
     with st.container(border=True, key="kurum_kutu"):
         st.markdown("##### Plan")
         if not pl:
@@ -407,6 +414,21 @@ def _gunler_kutusu(l: list[dict]) -> None:
         st.markdown("##### Önündeki günler")
         st.markdown("\n".join(f"- {m}" for m in gundem.satirlar(l, date.today())))
         st.caption(gundem.NOT)
+
+
+def _sebep_kutusu(a: dict) -> None:
+    """"Alım sebepleri": trende bakmayan sekiz işaretin grafikteki yeri ve günü; olmayanlar ne olursa gelir (29.12.2026, kullanıcı isteği)."""
+    l = kutu.sebep_kutusu(a)
+    if not l:
+        return
+    with st.container(border=True, key="kt_sebep"):
+        st.markdown(f"##### Alım sebepleri ({sum(v for v, _ in l)}/{len(l)})")
+        var, yok = ([m for v, m in l if v == q] for q in (True, False))
+        if var:
+            st.markdown("  \n".join(f":green[:material/check_circle:] {m}" for m in var).replace("$", "\\$"))
+        if yok:
+            st.markdown("  \n".join(f":gray[:material/radio_button_unchecked:] {m}" for m in yok).replace("$", "\\$"))
+        st.caption(f"200 günlük ortalama bu listede şart değildir. {kutu.sebep_gecmisi(a)} {TAVSIYE}")
 
 
 def _kirilim_kutusu(a: dict) -> None:

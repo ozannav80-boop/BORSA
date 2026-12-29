@@ -131,6 +131,23 @@ def yakinlar(d: dict | None, ac: Callable[[str], None], oku: Callable | None = N
         st.caption("Bu alım kuralı geçmiş sınavı geçemedi; alım listesi değildir.")
 
 
+def firsatlar(d: dict | None, ac: Callable[[str], None], tarih: str) -> None:
+    """"Fırsat gözlemi": trende bakmadan en az dört alım sebebi bir arada olan hisseler (kurum/sebep.satirlar; hisse kartındaki sayının aynısı). Alım listesi değildir."""
+    from kurum import sebep
+    from kurum.bicim import f
+    if not sebep.var_mi(d):
+        return
+    l = sebep.satirlar(d)
+    yaz(f"<div class='an-baslik'>Fırsat gözlemi <span>{tarih} kapanışı</span></div>")
+    if not l:
+        st.caption(f"Bugün hiçbir hissede {sebep.FIRSAT} alım sebebi bir araya gelmedi.")
+        return
+    for q in l[:5]:
+        if st.button(f"**{q['kod']}** :gray[{f(q['fiyat'])}] :blue[{q['n']}/{len(sebep.KOD)} sebep]", key=f"an_ac_firsat_{q['kod']}", type="tertiary", width="stretch", help=", ".join(q["var"])):
+            ac(q["kod"])
+    st.caption((f"Toplam {len(l)} hisse; hepsi Bugün sayfasında. " if len(l) > 5 else "") + "Trendden bağımsız sebeplere bakar. Geçmişte endeksi geçmedi: izleme listesidir, alım listesi değildir.")
+
+
 def kisayollar(sayfa: dict) -> None:
     """Öteki sayfalara geçiş; kartın her yeri basılır."""
     st.markdown("##### Ne yapmak istersin?")
@@ -150,4 +167,4 @@ def _sayfalar():
     return SAYFALAR
 
 
-__all__ = ["serit", "durum_karti", "hareketli", "yakinlar", "kisayollar", "s"]
+__all__ = ["serit", "durum_karti", "hareketli", "yakinlar", "firsatlar", "kisayollar", "s"]

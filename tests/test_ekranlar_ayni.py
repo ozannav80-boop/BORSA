@@ -150,10 +150,19 @@ def ekran(veri):
     P._ens.beklenen_son_kapanis, ML.oku, A_.celiski_kaydet = b, o, c
 
 
+def _onbellek_gunu(monkeypatch):
+    """Kayıtlı deneme verisi 18.12.2026'da bitiyor; takvim ilerledikçe motor onu haklı olarak "güncel değil" sayar. Bu iki test ekranı sınar, saat verinin gününe sabitlenir."""
+    from datetime import datetime
+
+    from kurum import veri_motoru
+    monkeypatch.setattr(veri_motoru, "simdi_tr", lambda: datetime(2026, 12, 18, 21, 0))
+
+
 def test_tek_motor_ve_tek_karar_gorunur(ekran, monkeypatch):
     """23.12.2026 kullanıcı isteği: önceki motor ekrandan kalktı. Eski kayıtlı görünüm "Analiz" ise Özet açılır, sekmelerde Analiz yoktur."""
     import kurum.ekran as KE
     import yatirim_paneli as P
+    _onbellek_gunu(monkeypatch)
     monkeypatch.setattr(P, "ham_fiyat", AM.onbellek_yukle)
     monkeypatch.setattr(KE, "_saatlik", lambda s: None)
     for g in ("Özet", "Analiz", "Olasılık", "TRADER"):                             # kaldırılan sekmede kalmış oturum Özet'i açar
@@ -178,6 +187,7 @@ def test_bayat_veride_karar_uretilmez(veri):
 def test_pdf_yeni_motoru_yazar(ekran, monkeypatch):
     import kurum.ekran as KE
     import yatirim_paneli as P
+    _onbellek_gunu(monkeypatch)
     monkeypatch.setattr(P, "ham_fiyat", AM.onbellek_yukle)
     monkeypatch.setattr(P, "canli_gun", lambda s: None)
     monkeypatch.setattr(KE, "_saatlik", lambda s: None)

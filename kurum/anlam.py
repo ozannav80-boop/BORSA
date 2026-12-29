@@ -5,7 +5,7 @@ Aynı soruya iki yerde iki cevap verilmesin diye vardır (22.12.2026 okuması). 
 """
 from __future__ import annotations
 
-from kurum import olasilik, pazar
+from kurum import olasilik, pazar, sebep
 from kurum.bicim import bolge, f
 from kurum.teknik import HACIM_KAT, UZAMA_ATR
 
@@ -245,6 +245,14 @@ def _kilit(a: dict, asagi: dict | None) -> dict:
     return dict(ust=ust, alt=asagi and dict(fiyat=asagi["fiyat"], rol=asagi["rol"], hedef=asagi["hedef"], bosluk=asagi["bosluk"]))
 
 
+def _sebep(a: dict) -> dict | None:
+    """Trendden bağımsız alım sebeplerinin hali (kurum/sebep.py). hal: firsat (yeterli sebep, fiyatta alıcı işareti var, kovalama değil) / uzak (sebep çok ama fiyat ortalamasından çok uzaklaşmış) / olaysiz (sebep çok ama fiyatta yeni alıcı işareti yok) / az / yok."""
+    q = a.get("sebep")
+    if not q:
+        return None
+    return dict(hal="firsat" if q["firsat"] else "yok" if not q["n"] else "az" if q["n"] < sebep.FIRSAT else "uzak" if q["olay"] else "olaysiz", var=q["var"], eksik=[k for k in sebep.KOD if k not in q["var"]], n=q["n"])
+
+
 def kur(a: dict) -> dict:
     sv, fy, at, pl = a["seviyeler"], a["fiyat"], a["okuma"]["atr"], planlar(a)
     dr, ds = sv["direnc"], sv["destek"]
@@ -258,7 +266,7 @@ def kur(a: dict) -> dict:
     gun = _gun(a)
     c = a["x"]["Close"]
     ara = a["anlik"] and a["anlik"]["ara"]
-    return dict(erken=_erken(a), tepki=_tepki(a), aralik=_aralik(a, d1, r1), kirilim=_kirilim(a), kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= dib), dar_cikis=_dar_cikis(a), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
+    return dict(sebep=_sebep(a), erken=_erken(a), tepki=_tepki(a), aralik=_aralik(a, d1, r1), kirilim=_kirilim(a), kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= dib), dar_cikis=_dar_cikis(a), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
                 ilk_direnc=r1, ikinci_direnc=r2, ilk_destek=d1, yakin_destek=d1 if d1 and fy - d1["ust"] <= YAKIN * at else None,
                 uzama="cok" if a["okuma"]["uzama"] > UZAMA[1] else "biraz" if a["okuma"]["uzama"] > UZAMA[0] else "yok",
                 yer="arada" if ur and ud else "direnc" if ur else "destek" if ud else "bos", asagi=asagi, gorus=a["gecersizlik"], durus=_durus(a, pl), roller=_roller(a, pl, asagi),

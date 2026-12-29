@@ -21,7 +21,7 @@ def canli(d, **k):
 
 
 def metinler(a: dict) -> list[str]:
-    out = [a["karar"]["neden"], yorum.kisa(a), *kilit.satirlar(a), *anlatim.anlat(a), *kutu.satirlar(a), *uzun.satirlar(a), *(c for _, c in sorular.cevaplar(a))]
+    out = [a["karar"]["neden"], yorum.kisa(a), *kilit.satirlar(a), *anlatim.anlat(a), *kutu.satirlar(a), kutu.sebep(a), *(m for _, m in kutu.sebep_kutusu(a)), *uzun.satirlar(a), *(c for _, c in sorular.cevaplar(a))]
     out += [m for _, l in islem_plani.adimlar(a) for m in l] + [q["metin"] for q in yorum.ayrinti(a)] + [q["bulgu"] for q in anlatim.zincir(a)]
     return out + [m for p in a["anlam"]["planlar"] for _, m in plan_denetim.denetle(a, p)]
 

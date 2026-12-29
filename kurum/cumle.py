@@ -287,6 +287,66 @@ def _bugun(h: _Ham, ad: str) -> float:
     return float(h.a["x"][ad].iloc[-1])
 
 
+def _gunu(h: _Ham, m: str) -> int | None:
+    """"29.12 günü" ya da "bugün" sözünün mum sırası (son 5 gün içinde)."""
+    ix = h.c.index
+    return len(ix) - 1 if m == "bugün" else next((q for q in range(len(ix) - 1, max(len(ix) - 6, 0), -1) if f"{ix[q]:%d.%m} günü" == m), None)
+
+
+def _gun_hacmi(h: _Ham, i: int) -> float:
+    return float(h.v.iloc[i] / h.v.iloc[i - 20:i].mean())
+
+
+def _sebep_say(h: _Ham, m: re.Match) -> bool:
+    n = len(m[3].split(", "))
+    return n == int(m[1]) and (not m[2] or n >= 4)
+
+
+def _sebep_destek(h: _Ham, m: re.Match) -> bool:
+    i, x = _gunu(h, m[1]), h.a["x"]
+    v = sayi(m[2])
+    pay = max(h.pay, .003 * v)
+    return i is not None and x["Low"].iloc[i] <= v + pay and x["Close"].iloc[i] > max(v - pay, x["Open"].iloc[i]) and h.f > v - pay
+
+
+def _sebep_kirilim(h: _Ham, m: re.Match) -> bool:
+    i, v = _gunu(h, m[1]), sayi(m[2])
+    pay = max(h.pay, .003 * v)
+    return i is not None and h.c.iloc[i - 1] <= v + pay and h.c.iloc[i] > v - pay and h.f > v - pay and abs(_gun_hacmi(h, i) - sayi(m[3])) <= .06
+
+
+def _sebep_alici(h: _Ham, m: re.Match) -> bool:
+    i = _gunu(h, m[1])
+    return i is not None and abs(100 * (h.c.iloc[i] / h.c.iloc[i - 1] - 1) - sayi(m[3])) <= .06 and abs(_gun_hacmi(h, i) - sayi(m[2])) <= .06
+
+
+def _sebep_rsi(h: _Ham, m: re.Match) -> bool:
+    d = h.c.diff()
+    g, k = (v.ewm(alpha=1 / 14, adjust=False).mean() for v in (d.clip(lower=0), -d.clip(upper=0)))
+    r = 100 - 100 / (1 + g / k)
+    return abs(float(r.tail(10).min()) - sayi(m[1])) <= 1.1 and abs(float(r.iloc[-1]) - sayi(m[2])) <= 1.1
+
+
+def _sebep_dip(h: _Ham, m: re.Match) -> bool:
+    u, v, l = sayi(m[1]), sayi(m[2]), h.a["x"]["Low"]
+    return u < v < h.f + h.pay and all(((l - q).abs() <= max(h.pay, .003 * q)).any() for q in (u, v))
+
+
+def _endeks_gunu(h: _Ham, m: re.Match) -> bool:
+    e, i = h.a["endeks"]["Close"], _gunu(h, m[1])
+    t = h.c.index[i] if i is not None else None
+    o = e[e.index <= t] if t is not None else e.iloc[:0]
+    return len(o) > 1 and abs(100 * (o.iloc[-1] / o.iloc[-2] - 1) - sayi(m[2])) <= .06 and e.iloc[-1] > o.iloc[-2]
+
+
+def _endeks_farki(h: _Ham, m: re.Match) -> bool:
+    e = h.a["endeks"]["Close"]
+    v = [float(e[e.index <= t].iloc[-1]) for t in (h.c.index[-1], h.c.index[-21])]
+    return abs(100 * (h.c.iloc[-1] / h.c.iloc[-21] - v[0] / v[1]) - sayi(m[1])) <= .6
+
+
+GUNU = r"(\d\d\.\d\d günü|bugün) "
+
 KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re.compile(k), g) for ad, k, g in (
     ("altta yakın destek yok", r"^Altta yakın (?:bir )?destek yok", lambda h, m: not h.destek_var(h.f + 1e-6)),
     ("fiyatın altında destek yok", N + r" altında (?:kapanış|kapanışta)[^;.]*; alt(?:ında|ta) yakın destek yok", lambda h, m: not h.destek_var(sayi(m[1]))),
@@ -410,6 +470,15 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("bugün indi", r"bugün " + N + r" fiyatına indi", lambda h, m: _bugun(h, "Low") <= sayi(m[1]) + h.pay),
     ("indi, yükselişle üstünde", r"bugün " + N + r" fiyatına indi, şu an yükselişle üstünde", lambda h, m: h.f > sayi(m[1]) - h.pay and h.f > _bugun(h, "Open") - h.pay),
     ("dünkü stopun altında", r"fiyat plandaki stopun \(" + N + r"\) altında", lambda h, m: h.f < sayi(m[1]) + h.pay),
+    ("alım sebebi sayısı", r"Alım sebepleri (\d)/8(, fırsat gözlemi)?:\*\* ([^.]+)\.", _sebep_say),
+    ("destekten döndü", GUNU + N + r" desteğine inip yükselerek üstüne çıktı", _sebep_destek),
+    ("direnci hacimle geçti", GUNU + N + r" direncini olağanın " + N + r" katı hacimle geçti", _sebep_kirilim),
+    ("alıcı günü", GUNU + "olağanın " + N + " katı hacimle %" + N + " yükseldi", _sebep_alici),
+    ("ortalamaların üstüne çıktı", r"20 ve 50 günlük ortalamasının üstüne çıktı, hâlâ üstünde", lambda h, m: h.f > max(float(h.sma(20).iloc[-1]), float(h.sma(50).iloc[-1])) - h.pay),
+    ("satış yoruldu", r"RSI son 10 günde en düşük " + N + ", şimdi " + N, _sebep_rsi),
+    ("dipler", r"son iki dip " + N + " ve " + N + ", ikincisi daha yüksek", _sebep_dip),
+    ("endeksten iyi", r"son 20 günde endeksten " + N + r" puan iyi", _endeks_farki),
+    ("borsanın güçlü günü", r"BIST 100 " + GUNU + "%" + N + r" yükseldi ve bunu koruyor", _endeks_gunu),
     ("yılın zirvesi", r"son bir yılın zirvesinde", lambda h, m: h.f >= .985 * float(h.a["x"]["High"].tail(250).max())),
 )]
 
