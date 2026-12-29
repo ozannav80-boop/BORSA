@@ -67,7 +67,10 @@ def test_hissenin_kendi_gunu_kalabalikta_kaybolmaz(dosya):
     m = " ".join(G.satirlar(l, B))
     assert "Bilanço günü (tahminî)" in m and "beklenti" not in m.split("Bilanço günü")[1] and "1 Ocak Cuma (4 gün sonra)" in m
     k = G.yakin(l, B)
-    assert "Borsa İstanbul kapalı (yılbaşı)" in k and "enflasyonu, tahminî" in k and "Bilanço" not in k and G.yakin([], B) == ""
+    assert k == "" == G.yakin([], B)                                             # genel günler kartta yinelenmez: aşağıdaki kutuda ve ana sayfada (29.12.2026)
+    m = " ".join(G.satirlar(l, B))
+    assert "Borsa İstanbul kapalı (yılbaşı)" in m and "(tahminî)" in m and m.count("Faiz beklentisini değiştirir") <= 1
+    assert G.yakin([dict(tarih=B, ad="Bilanço günü", saat=None, kesin=False, tur="bilanco", neden="x")], B).startswith("**Yaklaşan gün:** ")
     assert not [q for q in G.olaylar("ISCTR.IS", B, date(2026, 11, 5)) if q["tur"] == "bilanco"]                            # geçmiş gün yazılmaz
     assert {q["tur"] for q in G.olaylar("AAPL", B)} == {"fed"} and "tatil" not in {q["tur"] for q in G.olaylar("GRAM-ALTIN", B)}
     assert T.ne_zaman(B, B) == "bugün" and T.ne_zaman(date(2026, 12, 29), B) == "yarın" and G.serit(B).count("·") == 2

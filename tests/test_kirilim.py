@@ -81,7 +81,7 @@ def test_yanlis_soz_yakalanir(analizler):
         elif k["hal"] == "yalanci" and a["fiyat"] < k["seviye"] - .01:           # yarım kuruşluk fark yalnız yapay seride olur
             say += 1
             assert "kırılım tuttu" in kot(f"{p} direnci {t} günü kırıldı, sonraki {k['gun']} günde altında kapanış gelmedi.")
-        assert "kırılım hacmi" in kot("kırıldığı gün önceki 20 gün ortalamasının 9,7 katıydı; kırılımı destekliyor.")
+        assert "kırılım hacmi" in kot("kırıldığı gün ortalamanın 9,7 katıydı; kırılımı destekliyor.")
     a = next(a for a in analizler if a["anlam"]["kilit"]["ust"])
     assert say >= 5 and "kırılım yeri" in [q for q, _ in cumle.hatalar(f"Sıradaki kırılım yeri {f(a['fiyat'] * .9)}", a)]
 

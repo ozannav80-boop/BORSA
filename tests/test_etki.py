@@ -71,4 +71,4 @@ def test_metinler_sade_ve_emir_vermez():
         q = [dict(ad=a, kod=t, yon=y, neden=n, once=1., simdi=1.1, degisim=.1, hal="lehine", iz=.3) for a, t, y, n in l]
         m = " ".join(etki.satirlar(q)) + etki.ozet(q)
         assert not re.search(r"\bAL\b|\bSAT\b|garanti|kesin|\bNone\b|\bnan\b|\) \(", m), m
-    assert "merkez Bankası" not in etki.ozet([dict(ad="Merkez Bankası faizi", hal=None)]) and "Yatırım tavsiyesi değildir" in etki.NOT
+    assert "merkez Bankası" not in etki.ozet([dict(ad="Merkez Bankası faizi", hal=None)]) and "önceden haber vermedi" in etki.NOT

@@ -8,7 +8,7 @@ import streamlit as st
 
 import para_kutusu
 from kurum import pazar
-from kurum import an_dili, anlatim, anlik, canli as CN, etki, grafik, gundem, islem_plani, kilit, kiyas, kutu, motor, olasilik, plan_denetim, pozisyon, saglama, sorular, temel, temel_yorum, uzun, yorum
+from kurum import an_dili, anlatim, anlik, canli as CN, etki, grafik, gundem, islem_plani, kilit, kiyas, kutu, motor, olasilik, plan_denetim, pozisyon, saglama, sebep, sorular, temel, temel_yorum, uzun, yorum
 from kurum.bicim import adet, bolge, f, oran, s, y
 
 RENK = {"AL": "green", "BEKLE": "orange", "UZAK DUR": "red", "GÖZLEM": "blue", "VERİ YETERSİZ": "gray"}
@@ -305,19 +305,11 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         if k["not"]:
             st.caption(k["not"])
         if a["gecerli"] and kutu.sebep(a):
-            m_ = kutu.sebep(a).replace("$", "\\$")
-            bol_ = m_.find(" Geçmişte ")
-            st.markdown(m_ if bol_ < 0 else m_[:bol_])
-            if bol_ > 0:                                                         # geçmiş sonuç küçük yazıyla ama hep yanında
-                st.caption(m_[bol_:].strip())
+            st.markdown(kutu.sebep(a).replace("$", "\\$"))
         if a["gecerli"] and kutu.trade(a):
             st.markdown(kutu.trade(a).replace("$", "\\$"))
         if a["gecerli"] and kutu.al_sat_aralik(a):
-            m_ = kutu.al_sat_aralik(a).replace("$", "\\$")
-            bol_ = next((k for k in (m_.find(" Geçmişte "), m_.find(" Bu pazarda sınanmadı")) if k > 0), len(m_))
-            st.markdown(m_[:bol_])
-            if m_[bol_:]:                                                        # geçmiş sonuç küçük yazıyla ama hep yanında
-                st.caption(m_[bol_:].strip())
+            st.markdown(kutu.al_sat_aralik(a).replace("$", "\\$"))
         if a["gecerli"] and etkenler_:
             st.markdown(etki.ozet(etkenler_))
         if a["gecerli"] and gundem.yakin(gunler_, date.today()):
@@ -377,7 +369,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
             para_kutusu.kutu(f"{'Borsaya' if pz['kod'] == 'bist' else 'Yatırıma'} ayırdığın toplam para ({pz['para']})", pz["para"], an, sonra=esitle, help=f"Bir kez yaz: bütün {pz['para']} varlıklarında ve Araçlar > Risk'te aynı sayı kullanılır. Günlükte kapanan işlemlerin sonucu kendiliğinden eklenir. " + pazar.uyarla("Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır. Açık işlemlerin toplam riski en çok %4, aynı sektörde en çok 2 işlem olur." if pz["kod"] != "kripto" else "Adet, tek işlemde en çok %1 kayıp ve tek coine en çok %20 para kuralıyla hesaplanır. Açık işlemlerin toplam riski en çok %4 olur."))
             if hesap is not None:
                 st.caption(hesap["uyari"] or pozisyon.ozet(a))
-        st.caption(("Şart günlük kapanışla tamamlanır, stop fiyat değince çalışır. Alındıysa en çok 20 işlem günü tutulur. " if pl else "") + ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; izlemek içindir. ") + TAVSIYE)
+        st.caption(("Şart günlük kapanışla tamamlanır, stop fiyat değince çalışır; en çok 20 işlem günü tutulur. " + ("" if olasilik.kural_gecti("al") else "Bu kural geçmişte kazandırmadı; izlemek içindir.")) if pl else "Yeni bir yer oluşunca burada yazar.")
     _kirilim_kutusu(a)
     if not pz.get("alinmaz"):
         _elinde(a, sembol, elde)
@@ -422,13 +414,13 @@ def _sebep_kutusu(a: dict) -> None:
     if not l:
         return
     with st.container(border=True, key="kt_sebep"):
-        st.markdown(f"##### Alım sebepleri ({sum(v for v, _ in l)}/{len(l)})")
+        st.markdown(f"##### Alım sebepleri ({a['anlam']['sebep']['n']}/{len(sebep.KOD)})")
         var, yok = ([m for v, m in l if v == q] for q in (True, False))
         if var:
             st.markdown("  \n".join(f":green[:material/check_circle:] {m}" for m in var).replace("$", "\\$"))
         if yok:
-            st.markdown("  \n".join(f":gray[:material/radio_button_unchecked:] {m}" for m in yok).replace("$", "\\$"))
-        st.caption(f"200 günlük ortalama bu listede şart değildir. {kutu.sebep_gecmisi(a)} {TAVSIYE}")
+            st.markdown(" ".join(yok).replace("$", "\\$"))
+        st.caption(f"200 günlük ortalama burada şart değildir. {kutu.sebep_gecmisi(a)}")
 
 
 def _kirilim_kutusu(a: dict) -> None:
@@ -439,7 +431,8 @@ def _kirilim_kutusu(a: dict) -> None:
     with st.container(border=True, key="kt_kirilim"):
         st.markdown("##### Kırılım gerçek mi?")
         st.markdown("\n".join(f"- {q}" for q in m).replace("$", "\\$"))
-        st.caption(f"{kutu.kirilim_notu(a)} {TAVSIYE}".strip())
+        if kutu.kirilim_notu(a):
+            st.caption(kutu.kirilim_notu(a))
 
 
 def _elinde(a: dict, sembol: str, elde) -> None:
@@ -462,7 +455,7 @@ def _elinde(a: dict, sembol: str, elde) -> None:
         h = kutu.elde_hesabi(a, ml, ad)
         if h:
             st.markdown("\n".join(f"- {m}" for m in h).replace("$", "\\$"))
-        st.caption(("Hesap masraf hariçtir; yazdığın sayılar kaydedilmez. " if h else "Aldığın fiyatı yazarsan kârını ve bu yerlerde ne olacağını hesaplar; yazdığın kaydedilmez. ") + TAVSIYE)
+        st.caption(("Hesap masraf hariçtir; yazdığın kaydedilmez." if h else "Aldığın fiyatı yazarsan kârını hesaplar; yazdığın kaydedilmez."))
 
 
 SENARYO_BAS = {"Yükselirse": ":green[:material/trending_up: Yükselirse]", "Düşerse": ":red[:material/trending_down: Düşerse]", "Arada kalırsa": ":gray[:material/trending_flat: Arada kalırsa]"}

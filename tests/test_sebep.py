@@ -64,10 +64,10 @@ def test_kart_ve_kutu_ayni_sayiyi_yazar_ham_fiyatla_tutar():
     hal = set()
     for a in _analizler():
         q, m, l = a["anlam"]["sebep"], kutu.sebep(a), kutu.sebep_kutusu(a)
-        assert len(l) == len(SB.KOD) and sum(v for v, _ in l) == q["n"] == a["sebep"]["n"] and not a.get("cumle_hatasi"), a.get("cumle_hatasi")
+        assert sum(v for v, _ in l) == q["n"] == a["sebep"]["n"] and len(q["eksik"]) == len(SB.KOD) - q["n"] and (l[-1][1].startswith("**Henüz yok:**") if q["eksik"] else l[-1][0]) and not a.get("cumle_hatasi"), a.get("cumle_hatasi")
         assert f"{q['n']}/8" in m and ("fırsat gözlemi" in m) == (q["hal"] == "firsat")
         if q["hal"] == "firsat":
-            assert "alım emri değildir" in m and ("Karar yine UZAK DUR" in m) == (a["karar"]["karar"] == "UZAK DUR")
+            assert ("Gözlemdir: geçmişte endeksi geçmedi" in m) != ("Karar yine UZAK DUR" in m) and ("Karar yine UZAK DUR" in m) == (a["karar"]["karar"] == "UZAK DUR")
         hal.add(q["hal"])
         assert a["karar"]["etiket"] != "AL"
     assert {"az"} < hal
@@ -81,15 +81,15 @@ def test_dusen_hissede_de_firsat_gorulur():
     d.iloc[-1, d.columns.get_indexer(["Open", "Low", "High", "Close"])] = [d["Close"].iloc[-2], d["Close"].iloc[-2] * .998, d["Close"].iloc[-2] * 1.08, d["Close"].iloc[-2] * 1.075]
     d.iloc[-1, d.columns.get_loc("Volume")] *= 6
     a = coz(d)
-    assert a["okuma"]["ana"] < 0 and "alici" in a["anlam"]["sebep"]["var"] and any(v and "katı hacimle %7,5 yükseldi" in m for v, m in kutu.sebep_kutusu(a)) and not a.get("cumle_hatasi")
+    assert a["okuma"]["ana"] < 0 and "alici" in a["anlam"]["sebep"]["var"] and any(v and "%+7,5, hacim" in m for v, m in kutu.sebep_kutusu(a)) and not a.get("cumle_hatasi")
 
 
 def test_yanlis_sebep_sozu_yakalanir():
     from kurum import cumle
     a = _analizler()[0]
     t = f"{a['tarih']:%d.%m} günü"
-    for m in ("**Alım sebepleri 5/8, fırsat gözlemi:** destekten döndü, endeksten güçlü.", "**Alım sebepleri 3/8, fırsat gözlemi:** a, b, c.", f"{t} olağanın 9,9 katı hacimle %55,0 yükseldi.", "RSI son 10 günde en düşük 1, şimdi 99.",
-              f"BIST 100 {t} %44,0 yükseldi ve bunu koruyor.", "son 20 günde endeksten 77 puan iyi.", "son iki dip 5 ve 4, ikincisi daha yüksek.", f"{t} 9.999 direncini olağanın 2,0 katı hacimle geçti.", f"{t} 9.999 desteğine inip yükselerek üstüne çıktı."):
+    for m in ("**Alım sebepleri 5/8, fırsat gözlemi:** destekten döndü, endeksten güçlü.", "**Alım sebepleri 3/8, fırsat gözlemi:** a, b, c.", f"{t} %+55,0, hacim 9,9 kat.", "RSI son 10 günde en düşük 1, şimdi 99.",
+              f"BIST 100 {t} %+44,0.", "20 günde 77 puan önde.", "**Dipler yükseliyor:** son iki dip 5 ve 4.", f"{t} 9.999 üstüne, hacim 2,0 kat.", f"{t} 9.999 desteğinden."):
         assert cumle.hatalar(m, a), m
 
 

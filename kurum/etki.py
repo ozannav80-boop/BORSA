@@ -250,7 +250,7 @@ def ozet(l: list[dict]) -> str:
     if not l:
         return ""
     kucuk = lambda s: s if s.startswith(OZEL_AD) else ("i" if s[0] == "İ" else "ı" if s[0] == "I" else s[0].lower()) + s[1:]
-    return "**Fiyatını etkileyenler:** " + ", ".join(kucuk(q["ad"]) + (f" (son ay {q['hal']})" if q["hal"] in ("lehine", "aleyhine") else "") for q in l) + ". Nedenleri aşağıda."
+    return "**Fiyatını etkileyenler:** " + ", ".join(kucuk(q["ad"]) + (f" (son ay {q['hal']})" if q["hal"] in ("lehine", "aleyhine") else "") for q in l) + "."
 
 
-NOT = "Şirketin işinden gelen nedenlerdir; hissenin ne yapacağını söylemez. Ölçümde dış etkenler hissenin yönünü önceden haber vermedi. Yatırım tavsiyesi değildir."
+NOT = "Şirketin işinden gelen nedenlerdir; geçmişte hissenin yönünü önceden haber vermedi."

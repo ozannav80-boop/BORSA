@@ -317,7 +317,7 @@ def _sebep_kirilim(h: _Ham, m: re.Match) -> bool:
 
 def _sebep_alici(h: _Ham, m: re.Match) -> bool:
     i = _gunu(h, m[1])
-    return i is not None and abs(100 * (h.c.iloc[i] / h.c.iloc[i - 1] - 1) - sayi(m[3])) <= .06 and abs(_gun_hacmi(h, i) - sayi(m[2])) <= .06
+    return i is not None and abs(100 * (h.c.iloc[i] / h.c.iloc[i - 1] - 1) - sayi(m[2])) <= .06 and abs(_gun_hacmi(h, i) - sayi(m[3])) <= .06
 
 
 def _sebep_rsi(h: _Ham, m: re.Match) -> bool:
@@ -380,19 +380,19 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("gündür üstünde", r"(\d+) gündür 50 günlük ortalamasının üstünde", lambda h, m: _sure(h, int(m[1]), 1)),
     ("gündür altında", r"(\d+) gündür 50 günlük ortalamasının altında", lambda h, m: _sure(h, int(m[1]), -1)),
     ("200 günlüğün altında", r"200 günlük ortalamasının %" + N + r" altında", lambda h, m: _pct(m, h.f / float(h.sma(200).iloc[-1]) - 1) and h.f < float(h.sma(200).iloc[-1])),
-    ("tepki var", r"\*\*Tepki yükselişi var\*\* \(\d+ gündür\): ana yön aşağı ama fiyat 20 ve 50 günlük ortalamasının üstünde", lambda h, m: max(float(h.sma(20).iloc[-1]), float(h.sma(50).iloc[-1])) < h.f < float(h.sma(200).iloc[-1]) and float(h.sma(50).iloc[-1]) < float(h.sma(200).iloc[-1])),
+    ("tepki var", r"\*\*Tepki yükselişi var\*\* \(\d+ gündür\)", lambda h, m: max(float(h.sma(20).iloc[-1]), float(h.sma(50).iloc[-1])) < h.f < float(h.sma(200).iloc[-1]) and float(h.sma(50).iloc[-1]) < float(h.sma(200).iloc[-1])),
     ("tepki yok", r"Tepki yükselişi yok\.\*\*", lambda h, m: float(h.sma(200).iloc[-1]) > h.f),
     ("tepki işareti", r"İlk işareti " + N + r" üstünde günlük kapanış", lambda h, m: sayi(m[1]) >= max(h.f, float(h.sma(20).iloc[-1]), float(h.sma(50).iloc[-1])) - h.pay - .004 * h.f),
-    ("tepki biter", N + r" altında kapanırsa tepki işareti kalkar", lambda h, m: max(float(h.sma(20).iloc[-1]), float(h.sma(50).iloc[-1])) - h.pay - .004 * h.f <= sayi(m[1]) <= h.f + h.pay + .004 * h.f),
-    ("ilk direnç", r"Önündeki ilk direnç " + N + "(?:–" + N + r")? \(%[+]?" + N + r"\)", lambda h, m: bool(h.dr) and _esit(sayi(m[1]), h.dr[0]["alt"]) and _esit(sayi(m[2] or m[1]), h.dr[0]["ust"]) and abs(100 * max(0.0, h.dr[0]["alt"] / h.f - 1) - sayi(m[3])) <= .06),
-    ("üstte direnç yok", r"Üstte kayıtlı direnç yok", lambda h, m: not h.dr),
-    ("trade aralığı", r"alış tarafı \*\*" + N + "(?:–" + N + r")?\*\*, satış tarafı \*\*" + N + "(?:–" + N + r")?\*\*", lambda h, m: bool(h.ds and h.dr) and all(_esit(sayi(v), g) for v, g in ((m[1], h.ds[0]["alt"]), (m[2] or m[1], h.ds[0]["ust"]), (m[3], h.dr[0]["alt"]), (m[4] or m[3], h.dr[0]["ust"])))),
-    ("aralık dar", r"en tepede satılsa bile masraf|En dipten alıp en tepede satılsa bile", lambda h, m: bool(h.ds and h.dr) and h.dr[0]["ust"] / h.ds[0]["alt"] - 1 < .02 + .003 + .025),
+    ("tepki biter", N + r" altında kapanırsa tepki biter", lambda h, m: max(float(h.sma(20).iloc[-1]), float(h.sma(50).iloc[-1])) - h.pay - .004 * h.f <= sayi(m[1]) <= h.f + h.pay + .004 * h.f),
+    ("ilk direnç", r"Kârdaysan:\*\* ilk direnç " + N + "(?:–" + N + r")? \(%[+]?" + N + r"\)", lambda h, m: bool(h.dr) and _esit(sayi(m[1]), h.dr[0]["alt"]) and _esit(sayi(m[2] or m[1]), h.dr[0]["ust"]) and abs(100 * max(0.0, h.dr[0]["alt"] / h.f - 1) - sayi(m[3])) <= .06),
+    ("üstte direnç yok", r"[Üü]stte kayıtlı direnç yok", lambda h, m: not h.dr),
+    ("trade aralığı", r"alış(?: tarafı)? \*\*" + N + "(?:–" + N + r")?\*\*, satış(?: tarafı)? \*\*" + N + "(?:–" + N + r")?\*\*", lambda h, m: bool(h.ds and h.dr) and all(_esit(sayi(v), g) for v, g in ((m[1], h.ds[0]["alt"]), (m[2] or m[1], h.ds[0]["ust"]), (m[3], h.dr[0]["alt"]), (m[4] or m[3], h.dr[0]["ust"])))),
+    ("aralık dar", r"En iyi hâlde bile masraf", lambda h, m: bool(h.ds and h.dr) and h.dr[0]["ust"] / h.ds[0]["alt"] - 1 < .02 + .003 + .025),
     ("bekleyen plan", r"(?:bekleniyor:\*\*|ya da) (?:yakın geri çekilme|geri çekilme|kırılım), " + N + r" \(%([+−])" + N + r"\)",
      lambda h, m: any(_esit(sayi(m[1]), p["tetik"]) for p in h.plan) and _pct_isaretli(sayi(m[1]) / h.f - 1, m[2], sayi(m[3]))),
     ("plan uzak", r"\*\*Trade planı uzak:\*\* .*? yeri " + N + ", bugünkü fiyattan %" + N + " (yukarıda|aşağıda)", lambda h, m: (sayi(m[1]) > h.f) == (m[3] == "yukarıda") and abs(100 * abs(sayi(m[1]) / h.f - 1) - sayi(m[2])) <= .12),
     ("aralığın yeri", r"Fiyat şu an (alış tarafında|satış tarafında|ortada)", lambda h, m: bool(h.ds and h.dr) and (lambda k: k <= .26 if m[1].startswith("alış") else k >= .74 if m[1].startswith("satış") else .24 <= k <= .76)((h.f - h.ds[0]["alt"]) / (h.dr[0]["ust"] - h.ds[0]["alt"]))),
-    ("aralık bozulur", N + r" altında kapanırsa aralık bozulur(?:, sıradaki destek " + N + ")?", lambda h, m: bool(h.ds) and _esit(sayi(m[1]), h.ds[0]["alt"]) and (_esit(sayi(m[2]), h.ds[1]["ust"]) if m[2] and len(h.ds) > 1 else m[2] is None and len(h.ds) < 2)),
+    ("aralık bozulur", N + r" altında kapanırsa aralık bozulur", lambda h, m: bool(h.ds) and _esit(sayi(m[1]), h.ds[0]["alt"])),
     ("kırılım yalancı", r"(?P<t>\d\d\.\d\d) günü kırılan (?P<p>[\d.,]+) direncinin üstünde kalamadı, ilk 5 günde altında kapanış geldi", _kirilim_hali("yalanci")),
     ("kırılım bozuldu", r"(?P<t>\d\d\.\d\d) günü kırılan (?P<p>[\d.,]+) direncinin yeniden altına indi", _kirilim_hali("bozuldu")),
     ("kırılım şüpheli", r"(?P<t>\d\d\.\d\d) günü kırılan (?P<p>[\d.,]+) direncinin altında bir kez kapanış geldi", _kirilim_hali("yeniden")),
@@ -400,7 +400,7 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("kırılım denemede", r"(?P<p>[\d.,]+) direnci (?P<t>\d\d\.\d\d) günü kırıldı; (?:5 günlük denemenin (?P<g>\d)\. günü geride|5 günlük deneme yeni başlıyor)", _kirilim_hali("sag")),
     ("kırılım tuttu", r"(?P<p>[\d.,]+) direnci (?P<t>\d\d\.\d\d) günü kırıldı, sonraki (?P<g>\d+) günde altında kapanış gelmedi", _kirilim_hali("sag")),
     ("bugün üstüne çıktı", r"fiyat bugün " + N + r" üstüne çıktı", lambda h, m: h.f > sayi(m[1]) - h.pay and h.c.iloc[-2] <= sayi(m[1]) + h.pay),
-    ("kırılım hacmi", r"kırıldığı gün önceki 20 gün ortalamasının " + N + r" katıydı; ([^.]+)", _kirilim_hacmi),
+    ("kırılım hacmi", r"kırıldığı gün ortalamanın " + N + r" katıydı; ([^.]+)", _kirilim_hacmi),
     ("kırılım yeri", r"(?:Sıradaki|Beklenen) kırılım yeri " + N, lambda h, m: h.f <= sayi(m[1]) + h.pay and (any(_esit(sayi(m[1]), b["ust"]) for b in h.dr) or any(q and _esit(sayi(m[1]), q["tetik"]) for q in (h.a["senaryo"]["kirilim"],)))),
     ("zararı sınırla", r"\*\*Zararı sınırla:\*\* " + N + r" altında [^;]*(?:; sıradaki yer " + N + ")?", _kutu_satim),
     ("elinde destek yok", r"\*\*Zararı sınırla:\*\* altta kayıtlı destek yok", lambda h, m: not h.ds),
@@ -470,15 +470,15 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("bugün indi", r"bugün " + N + r" fiyatına indi", lambda h, m: _bugun(h, "Low") <= sayi(m[1]) + h.pay),
     ("indi, yükselişle üstünde", r"bugün " + N + r" fiyatına indi, şu an yükselişle üstünde", lambda h, m: h.f > sayi(m[1]) - h.pay and h.f > _bugun(h, "Open") - h.pay),
     ("dünkü stopun altında", r"fiyat plandaki stopun \(" + N + r"\) altında", lambda h, m: h.f < sayi(m[1]) + h.pay),
-    ("alım sebebi sayısı", r"Alım sebepleri (\d)/8(, fırsat gözlemi)?:\*\* ([^.]+)\.", _sebep_say),
-    ("destekten döndü", GUNU + N + r" desteğine inip yükselerek üstüne çıktı", _sebep_destek),
-    ("direnci hacimle geçti", GUNU + N + r" direncini olağanın " + N + r" katı hacimle geçti", _sebep_kirilim),
-    ("alıcı günü", GUNU + "olağanın " + N + " katı hacimle %" + N + " yükseldi", _sebep_alici),
-    ("ortalamaların üstüne çıktı", r"20 ve 50 günlük ortalamasının üstüne çıktı, hâlâ üstünde", lambda h, m: h.f > max(float(h.sma(20).iloc[-1]), float(h.sma(50).iloc[-1])) - h.pay),
+    ("alım sebebi sayısı", r"Alım sebepleri (\d)/8(, fırsat gözlemi):\*\* ([^.]+)\.", _sebep_say),
+    ("destekten döndü", GUNU + N + r" desteğinden", _sebep_destek),
+    ("direnci hacimle geçti", GUNU + N + r" üstüne, hacim " + N + r" kat", _sebep_kirilim),
+    ("alıcı günü", GUNU + r"%\+" + N + ", hacim " + N + " kat", _sebep_alici),
+    ("ortalamaların üstüne çıktı", r"20 ve 50 günlük ortalamasının üstüne çıktı", lambda h, m: h.f > max(float(h.sma(20).iloc[-1]), float(h.sma(50).iloc[-1])) - h.pay),
     ("satış yoruldu", r"RSI son 10 günde en düşük " + N + ", şimdi " + N, _sebep_rsi),
-    ("dipler", r"son iki dip " + N + " ve " + N + ", ikincisi daha yüksek", _sebep_dip),
-    ("endeksten iyi", r"son 20 günde endeksten " + N + r" puan iyi", _endeks_farki),
-    ("borsanın güçlü günü", r"BIST 100 " + GUNU + "%" + N + r" yükseldi ve bunu koruyor", _endeks_gunu),
+    ("dipler", r"Dipler yükseliyor:\*\* son iki dip " + N + " ve " + N, _sebep_dip),
+    ("endeksten iyi", r"20 günde " + N + r" puan önde", _endeks_farki),
+    ("borsanın güçlü günü", r"BIST 100 " + GUNU + r"%\+" + N, _endeks_gunu),
     ("yılın zirvesi", r"son bir yılın zirvesinde", lambda h, m: h.f >= .985 * float(h.a["x"]["High"].tail(250).max())),
 )]
 

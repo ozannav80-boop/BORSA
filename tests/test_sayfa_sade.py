@@ -1,0 +1,51 @@
+"""29.12.2026, kullanıcı isteği: "her yerde aynı kelimeler var, sadeleştir". Hisse sayfası kullanıcının gördüğü gibi okunur: tekrar yok, uzun değil, bölümler birbirini yalanlamıyor (olcum/sayfa_tarama.py)."""
+import pytest
+
+from kurum import kutu
+from olcum import sayfa_tarama as S
+from test_kurum_tutarlilik import ENDEKS, coz, seri
+
+
+@pytest.fixture(scope="module")
+def sayfalar():
+    out = []
+    for t in ("yukselen", "dusen", "yatay", "oynak"):
+        for k in (1, 2, 3, 4):
+            d = seri(t, tohum=k)
+            a = coz(d)
+            out.append((a, S.sayfa("TEST.IS", d, ENDEKS, a)))
+    return out
+
+
+def test_sayfa_kisa_tekrarsiz_ve_celiskisiz(sayfalar):
+    for a, m in sayfalar:
+        assert S.denetle(a, m) == []
+    assert sum(S.kelime("\n".join(m)) for _, m in sayfalar) / len(sayfalar) < 480
+
+
+def test_tarayici_bozuk_sayfayi_yakalar(sayfalar):
+    a, m = next((a, m) for a, m in sayfalar if a["anlam"]["kilit"]["alt"] and a["anlam"]["kilit"]["ust"] and a["anlam"]["sebep"])
+    k = lambda *ek: " | ".join(S.denetle(a, [*m, *ek]))
+    assert "aynı söz" in k("Bu cümle sayfada iki kez yazıyor.", "Bu cümle sayfada iki kez yazıyor.") and "uyarı 2 kez" in k("Yatırım tavsiyesi değildir") and "bozuk söz" in k("fiyat None")
+    assert "aşağı:" in k("**Aşağıda 1,23** (%−1,0)") and "zararı sınırla:" in k("**Zararı sınırla:** 1,23 altında") and "sebep sayısı" in k("**Alım sebepleri 9/8:** x")
+    assert "bölüm yok" in " ".join(S.denetle(a, [q for q in m if "Senaryolar" not in q]))
+
+
+def test_dar_yer_sozu_hangi_yer_oldugunu_soyler():
+    """BIMAS 29.12.2026: başlık "kazanç yeri riske göre dar", Plan "1 TL riske 2,7 TL kazanç yeri" diyordu; dar olan bugün gelen kırılımdı."""
+    n = 0
+    for t in ("yukselen", "oynak", "yatay"):
+        for k in range(1, 40):
+            a = coz(seri(t, tohum=k))
+            if a["gecerli"] and "kazanç yeri riske göre dar" in a["karar"].get("eksik", [])[:1]:
+                n += 1
+                assert "bu fiyattan kazanç yeri dar" in a["karar"]["neden"] and a["karar"]["neden"].startswith(("kırılım var", "destekten dönüş var")), a["karar"]
+    assert n >= 1
+
+
+def test_uyari_fiyati_senaryo_ve_elinde_varsa_aynidir(sayfalar):
+    from kurum.bicim import f
+    for a, _ in sayfalar:
+        d = a["anlam"]["kilit"]["alt"]
+        if d:
+            assert f(d["fiyat"]) in kutu.elinde(a)[0] and f(d["fiyat"]) in dict(kutu.senaryolar(a))["Düşerse"]

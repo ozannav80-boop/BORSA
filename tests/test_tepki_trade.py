@@ -82,7 +82,7 @@ def test_kart_tepkiyi_dogru_soyler_ve_alim_yeri_vermez(analizler):
             assert ("yükselişi var" in m) == (o["kisa"] > 0) and ("yükselişi yok" in m) == (o["kisa"] <= 0)
             var, yok = var + (o["kisa"] > 0), yok + (o["kisa"] <= 0)
             if o["kisa"] > 0:
-                assert "alım yeri değil" in m and a["anlam"]["tepki"]["gun"] >= 1 and a["anlam"]["tepki"]["esik"] < a["fiyat"]
+                assert ("alım yeri değil" in m or a["anlam"]["sebep"]["hal"] == "firsat") and a["anlam"]["tepki"]["gun"] >= 1 and a["anlam"]["tepki"]["esik"] < a["fiyat"]
         else:
             assert m == ""
         assert not re.search(r"\bAL\b|fırsatı kaçır|kesin kazan|garanti", m)
@@ -123,7 +123,7 @@ def test_elinde_varsa_her_hissede_yazar(analizler):
     for a in analizler:
         m = kutu.elinde(a)
         assert not a.get("cumle_hatasi") and m[0].startswith("**Zararı sınırla:**") and any(q.startswith("**Kârdaysan:**") for q in m) and m[-1].startswith("**Ekleme:**")
-        assert ("şimdi yapma" in m[-1]) == (a["karar"]["karar"] == "UZAK DUR") and ("Plan bölümündeki" in m[-1]) == bool(a["anlam"]["planlar"])
+        assert ("şimdi yapma" in m[-1]) == (a["karar"]["karar"] == "UZAK DUR") and ("plandaki şart" in m[-1]) == bool(a["anlam"]["planlar"])
 
 
 def test_maliyet_hesabi_elle(analizler):
@@ -178,7 +178,7 @@ def test_kisa_trade_araligi_ilk_destek_ve_ilk_direnctir(analizler):
         assert q["alis"] is d and q["satis"] is r and d["alt"] <= a["fiyat"] + 1e-9
         n[q["yer"]] += 1
         if m:
-            assert f(d["alt"]) in m and f(r["ust"]) in m and ("değmez" in m if q["dar"] else "alım emri değildir" in m and "zarardı" in m) and not re.search(r"\bAL\b|garanti|kesin kazan", m)
+            assert f(d["alt"]) in m and f(r["ust"]) in m and ("değmez" in m if q["dar"] else "gözlemdir" in m and "zarardı" in m) and not re.search(r"\bAL\b|garanti|kesin kazan", m)
         else:
             assert any(p["kod"] != "yukari" for p in a["anlam"]["planlar"])                  # aynı destek Plan'da yazıyor
     assert sum(n.values()) >= 5 and sum(v > 0 for v in n.values()) >= 2
@@ -230,7 +230,7 @@ def test_aralik_oteki_pazarlarda_da_yazar(kod):
                 a = motor.analiz(seri(t, tohum=k), None, None, {}, kod, bist=False)
                 m = kutu.al_sat_aralik(a) if a["gecerli"] else ""
                 n += bool(m)
-                assert not m or "değmez" in m or ("Geçmişte bu aralıktan alım 10 denemenin" in m and "ortalama sonuç zarardı" in m and "sınanmadı" not in m and "alım emri değildir" in m)
+                assert not m or "değmez" in m or ("Geçmişte ortalama sonucu zarardı" in m and "sınanmadı" not in m and "gözlemdir" in m)
                 assert not [q for q in a.get("cumle_hatasi", []) if "aral" in q["kural"]]
         a = motor.analiz(seri("yatay", tohum=1), None, None, {}, "XU100.IS", bist=False)
         assert kutu.al_sat_aralik(a) == ""                                       # endeks doğrudan alınmaz

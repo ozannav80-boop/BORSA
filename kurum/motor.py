@@ -323,11 +323,11 @@ def _etiketle(k: dict) -> dict:
     if k["karar"] == "AL":
         gecti = olasilik.kural_gecti("al")
         return {**k, "kanitli": gecti, "etiket": "AL" if gecti else "GÖZLEM", "neden": k["neden"] if gecti else "alım yeri çalıştı ama kural kanıtlanmadı",
-                "not": "" if gecti else "Alım şartları tamam ama bu kural geçmiş sınavını geçemedi: rastgele girişten iyi değildi. Alım sinyali değildir."}
+                "not": "" if gecti else "Bu kural geçmişte rastgele girişten iyi çıkmadı: alım sinyali değildir."}
     if k["karar"] == "UZAK DUR":
         gecti = olasilik.kural_gecti("uzak")
         return {**k, "kanitli": gecti, "etiket": "UZAK DUR" if gecti else "GÖZLEM",
-                "not": "Bu uyarı üç dönemde de tuttu: böyle hisseler sonraki 20 günde endeksin gerisinde kaldı." if gecti else "Bu uyarı geçmiş sınavını geçemedi."}
+                "not": "Geçmişte böyle hisseler üç dönemde de sonraki 20 günde endeksin gerisinde kaldı." if gecti else "Bu uyarı geçmiş sınavını geçemedi."}
     return {**k, "kanitli": None, "etiket": "BEKLE", "not": ""}
 
 
@@ -427,4 +427,6 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["anlam"] = anlam.kur(a)                                                    # bütün metinler anlamı buradan okur
     if a["karar"]["neden"] == "alım yeri henüz çalışmadı" and not a["anlam"]["planlar"]:      # karar aynı, neden doğru yazılır: ortada beklenecek bir yer yok (BIMAS 25.12.2026: başlık "çalışmadı", kısa plan "yok" diyordu)
         a["karar"]["neden"] = "kazancı riskine değen bir alım yeri yok"
+    if a["karar"]["neden"] == "kazanç yeri riske göre dar":                    # hangi yer dar? Bugün gelen kırılımın yeri; Plan'daki yeni yerle karışmasın (BIMAS 29.12.2026: başlık "dar", Plan "1 TL riske 2,7 TL" diyordu)
+        a["karar"]["neden"] = f"{'kırılım' if a['karar']['kod'] == 'yukari' else 'destekten dönüş'} var ama bu fiyattan kazanç yeri dar"
     return a

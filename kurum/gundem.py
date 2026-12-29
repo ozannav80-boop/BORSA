@@ -7,7 +7,7 @@ from bilanco import takvim
 from kurum.bicim import f, y
 
 YAKIN_GUN, GUN, OZEL_GUN, EN_COK = 7, 45, 100, 5
-NOT = "Büyük haber günlerinde fiyat boşlukla açılabilir; stop yazdığın fiyattan çalışmayabilir. Yatırım tavsiyesi değildir."
+NOT = "Büyük haber günlerinde fiyat boşlukla açılabilir; stop yazdığın fiyattan çalışmayabilir."
 
 
 def yerli(sembol: str) -> bool:
@@ -35,16 +35,18 @@ def olaylar(sembol: str, bugun: date, bilanco: date | None = None, temettu: date
 
 
 def satirlar(l: list[dict], bugun: date) -> list[str]:
+    gordu = set()                                                                # aynı açıklama iki güne iki kez yazılmaz (ocak ve şubat enflasyonu)
+    ne = lambda q: "" if q["neden"] in gordu or gordu.add(q["neden"]) else f" {q['neden'][0].upper() + q['neden'][1:]}."
     return [f"**{takvim.ne_zaman(q['tarih'], bugun)[0].upper() + takvim.ne_zaman(q['tarih'], bugun)[1:]}:** {q['ad']}" + (f", saat {q['saat']}" if q["saat"] and q["saat"][0].isdigit() else ", akşam" if q["saat"] else "")
-            + ("" if q["kesin"] else " (tahminî)") + f". {q['neden'][0].upper() + q['neden'][1:]}." for q in l]
+            + ("" if q["kesin"] else " (tahminî)") + "." + ne(q) for q in l]
 
 
 def yakin(l: list[dict], bugun: date) -> str:
-    """Karttaki tek satır: yalnız bir hafta içindekiler."""
-    q = [z for z in l if (z["tarih"] - bugun).days <= YAKIN_GUN]
+    """Karttaki tek satır: yalnız bir hafta içindeki KENDİ günleri (bilanço, temettü). Genel günler aşağıdaki kutuda ve ana sayfada; kartta yinelenmez (29.12.2026, kullanıcı isteği: tekrar azalsın)."""
+    q = [z for z in l if z["tur"] in ("bilanco", "temettu") and (z["tarih"] - bugun).days <= YAKIN_GUN]
     if not q:
         return ""
-    return "**Önündeki günler:** " + "; ".join(f"{takvim.ne_zaman(z['tarih'], bugun)}: {z['ad']}" + ("" if z["kesin"] else ", tahminî") for z in q) + "."
+    return "**Yaklaşan gün:** " + "; ".join(f"{takvim.ne_zaman(z['tarih'], bugun).split(' (')[0]}: {z['ad']}" + ("" if z["kesin"] else ", tahminî") for z in q) + "."
 
 
 def serit(bugun: date, n: int = 3) -> str:
