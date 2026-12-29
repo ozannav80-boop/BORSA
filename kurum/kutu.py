@@ -170,7 +170,9 @@ def al_sat_aralik(a: dict) -> str:
     """Kısa trade: nereden alınır, nerede satılır (27.12.2026, kullanıcı: "trade benim için CCOLA'yı 74,50'den alıp 77,50'den satmak"). İlk destek ve ilk direncin kendisidir; karar değiştirmez, adet vermez.
     Planın alım yeri zaten bu destekse yinelenmez. Destekten alımın geçmiş sonucu aynı satırda yazar."""
     pazar.ayarla(a)
-    q = a["anlam"]["aralik"] if a["gecerli"] else None
+    q, gd = (a["anlam"]["aralik"], a["anlam"]["guclu"]) if a["gecerli"] else (None, None)
+    if q and gd and abs(gd["giris"] - q["alis"]["ust"]) < 1e-9:                    # aynı destek için iki ayrı çıkış yazılmaz: stoplu plan kalır
+        return ""
     if not q or any(p["kod"] != "yukari" and q["alis"]["alt"] - 1e-9 <= p["tetik"] <= q["alis"]["ust"] + 1e-9 for p in _yazilan(a["anlam"]["planlar"])):
         return ""
     if q["dar"]:
@@ -182,6 +184,18 @@ def al_sat_aralik(a: dict) -> str:
          f"{f(q['alis']['alt'])} altında kapanırsa aralık bozulur.")
     r = olasilik.aralik_sinavi(a["pazar"], a["sembol"])
     return m + (" Bu pazarda sınanmadı: gözlemdir." if not r else f" Geçmişte ortalama sonucu {'zarardı' if all(v['ort'] < 0 for v in r['donem'].values()) else 'rastgele günden iyi değildi' if r['hukum'] == 'GEÇMEDİ' else 'kârdı'}: gözlemdir.")
+
+
+@pazar.metin
+@cumle.dogrula
+def guclu_destek(a: dict) -> str:
+    """Karttaki tek satır: güçlü destekten dönüş planı (29.12.2026, kullanıcının tarifi). Gözlemdir; sayılarla geçmişi Bugün sayfasındaki tablonun altında."""
+    pazar.ayarla(a)
+    q = a["anlam"]["guclu"] if a["gecerli"] else None
+    if not q:
+        return ""
+    return (f"**Güçlü destek planı:** {f(q['giris'])} desteğinden " + ("döndü;" if q["hal"] == "dondu" else "dönerse") + f" ertesi açılışta en çok {f(q['en_cok'])}, stop {f(q['stop'])}, satış {f(q['h1'])} ve {f(q['h2'])}."
+            + (" Gözlemdir: geçmişte endeksi geçmedi." if olasilik.destek_donus_sinavi().get("donus", {}).get("hukum") == "GEÇMEDİ" else " Gözlemdir."))
 
 
 def aralik_gecmisi(pazar_kodu: str, sembol: str = "") -> str:

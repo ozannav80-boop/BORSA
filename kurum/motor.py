@@ -11,7 +11,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from kurum import anlam, bolgeler, formasyon, gucler, olasilik, piyasa, rejim, risk, sebep, seviye, teknik, veri_motoru, yapi, zaman
+from kurum import anlam, bolgeler, destek_donus, formasyon, gucler, olasilik, piyasa, rejim, risk, sebep, seviye, teknik, veri_motoru, yapi, zaman
 from kurum import karar as KR
 from enstruman import profil
 from kurum import pazar
@@ -426,6 +426,7 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
         cal = yk["son_calisti"]
         a["yollar"]["yakin"] = _yol(1, "calisan" if cal else "cekilme", yk["ad"], f"ertesi açılış {F(yk['giris_ust'])} üstünde değilse" if cal else _iner(yk['tetik'], a, yk), yk["tetik"], [yk["h1"], yk["h2"]], yk["stop"], -1, yk)
     a["sebep"] = _guvenli("Alım sebepleri", ht, lambda: sebep.bugun(h, e), None) if pz["olculdu"] and vr["hacim_var"] else None      # 200 günlük ortalamaya bakmaz; kararı değiştirmez (PLAN.md 64)
+    a["guclu"] = _guvenli("Güçlü destek", ht, lambda: destek_donus.bugun(h, None if e is None else e["Close"]), None) if pz["olculdu"] else None      # gözlem; kararı ve planı değiştirmez (PLAN.md 65)
     a["anlik"] = _anlik(a)
     a["anlam"] = anlam.kur(a)                                                    # bütün metinler anlamı buradan okur
     if a["karar"]["neden"] == "alım yeri henüz çalışmadı" and not a["anlam"]["planlar"]:      # karar aynı, neden doğru yazılır: ortada beklenecek bir yer yok (BIMAS 25.12.2026: başlık "çalışmadı", kısa plan "yok" diyordu)

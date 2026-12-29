@@ -137,6 +137,13 @@ def tepki_sinavi() -> dict:
 
 
 @lru_cache(maxsize=1)
+def destek_donus_sinavi() -> dict:
+    """Güçlü destekten dönüş, stoplu ve şişmemiş hissede (olcum/destek_donus_testi.py, PLAN.md 65). Dosya yoksa boş."""
+    f = DOSYA.with_name("destek_donus.json")
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+@lru_cache(maxsize=1)
 def sebep_sinavi() -> dict:
     """Trend şartı olmadan alım sebepleri: T25 bütün hisseler, T26 ana yönü aşağı olanlar, T27 borsanın sert yükselen günü (olcum/sebep_testi.py, PLAN.md 64). Dosya yoksa boş."""
     f = DOSYA.with_name("sebep.json")

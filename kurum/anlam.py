@@ -265,6 +265,14 @@ def _sebep(a: dict) -> dict | None:
     return dict(hal="firsat" if q["firsat"] else "yok" if not q["n"] else "az" if q["n"] < sebep.FIRSAT else "uzak" if q["olay"] else "olaysiz", var=q["var"], eksik=[k for k in sebep.KOD if k not in q["var"]], n=q["n"])
 
 
+def _guclu(a: dict) -> dict | None:
+    """Güçlü destek planı (kurum/destek_donus.py), yalnız söylenecek bir şey varsa. Motorun planı aynı desteğe kuruluysa yinelenmez."""
+    q = a.get("guclu")
+    if not q or not q["hal"] or any(abs(p["tetik"] - q["giris"]) <= ORADA * a["okuma"]["atr"] for p in planlar(a) if p["kod"] != "yukari" or p.get("calisti")):
+        return None
+    return q
+
+
 def kur(a: dict) -> dict:
     sv, fy, at, pl = a["seviyeler"], a["fiyat"], a["okuma"]["atr"], planlar(a)
     dr, ds = sv["direnc"], sv["destek"]
@@ -279,7 +287,7 @@ def kur(a: dict) -> dict:
     gun = _gun(a)
     c = a["x"]["Close"]
     ara = a["anlik"] and a["anlik"]["ara"]
-    return dict(sebep=_sebep(a), erken=_erken(a), tepki=_tepki(a), aralik=_aralik(a, d1, r1), kirilim=_kirilim(a), kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= dib), dar_cikis=_dar_cikis(a), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
+    return dict(guclu=_guclu(a), sebep=_sebep(a), erken=_erken(a), tepki=_tepki(a), aralik=_aralik(a, d1, r1), kirilim=_kirilim(a), kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= dib), dar_cikis=_dar_cikis(a), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
                 ilk_direnc=r1, ikinci_direnc=r2, ilk_destek=d1, yakin_destek=d1 if d1 and fy - d1["ust"] <= YAKIN * at else None,
                 uzama="cok" if a["okuma"]["uzama"] > UZAMA[1] else "biraz" if a["okuma"]["uzama"] > UZAMA[0] else "yok",
                 yer="arada" if ur and ud else "direnc" if ur else "destek" if ud else "bos", asagi=asagi, gorus=a["gecersizlik"], durus=_durus(a, pl), roller=_roller(a, pl, asagi),

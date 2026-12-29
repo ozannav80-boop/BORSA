@@ -4806,6 +4806,22 @@ def yakin_tablosu(d):
     st.caption(" ".join(m for m in (_yk.saat_notu(l, d["tarih"]), "Satış: yarısı ilk, kalanı ikinci fiyatta.", _yk.NOT) if m))
 
 
+def destek_tablosu(d):
+    """Güçlü desteğine inen ya da oradan dönen, şişmemiş hisseler; stop ve satış yerleriyle (29.12.2026, kullanıcının tarifi; kurum/destek_donus.py)."""
+    from kurum import destek_donus as _dd
+    from kurum.bicim import f as _f, s as _s, y as _y
+    if not _dd.var_mi(d):                                  # eski kayıt: alan yok
+        return
+    l, sis = _dd.satirlar(d), _dd.sismis(d)
+    st.markdown("**Güçlü desteğindekiler**")
+    if l:
+        st.dataframe(pd.DataFrame([{"Hisse": q["kod"], "Fiyat": _f(q["fiyat"]), "Durum": "destekten döndü" if q["hal"] == "dondu" else "desteğe yakın", "Destek": _f(q["giris"]), "Uzaklık": _y(q["uzak"], 1, True), "En çok alış": _f(q["en_cok"]), "Stop": _f(q["stop"]),
+                                    "Satış": f"{_f(q['h1'])} / {_f(q['h2'])}", "1 TL riske": _s(q["oran"]), "Teknik kararı": q["etiket"]} for q in l]), hide_index=True, width="stretch")
+    else:
+        st.caption("Güçlü desteğine inmiş, kazancı riskine değen hisse yok.")
+    st.caption("Fiyat desteğe değip yükselişle kapanırsa ertesi açılışta alınır; stop fiyat değince çalışır, en çok 20 gün tutulur. " + (f"Fazla şiştiği için alınmayanlar: {', '.join(sis)}. " if sis else "") + _dd.gecmis() + " İzleme listesidir.")
+
+
 def firsat_tablosu(d):
     """Trende bakmadan en az dört alım sebebi bir arada olan hisseler (29.12.2026, kullanıcı isteği). Hisse kartındaki "Alım sebepleri" sayısının listesidir (kurum/sebep.py)."""
     from kurum import sebep as _sb
@@ -4832,6 +4848,7 @@ def kurum_listesi_kutusu(d, yer, ac):
     if d.get("canli"):
         st.caption("Gün bitmedi: bu liste gün içi fiyatla okundu, kapanışa kadar değişebilir. Kesin karar kapanışta oluşur.")
     st.markdown(f"{len(k)} hisse: " + ", ".join(f"{len(v)} {e}" for e, v in g.items() if v) + ".")
+    destek_tablosu(d)
     firsat_tablosu(d)
     yakin_tablosu(d)
     from kurum import denetim as _dn
@@ -7958,7 +7975,10 @@ def acilis_ozeti():
                 ha.guvenli(lambda: _ana.durum_karti(g, d, _kl.SIRA, f"{_kl.tarih(d):%d.%m.%Y}" if d else ""))
             if st.button("Bugünün listesini aç", icon=":material/arrow_forward:", icon_position="right", key="acilis_bugun", width="stretch"):
                 st.switch_page(bugun_sayfa_nesnesi())
-        from kurum import sebep as _sebep
+        from kurum import destek_donus as _dd, sebep as _sebep
+        if _dd.var_mi(d):
+            with st.container(border=True, key="an_hareket_alim", gap=None, height="stretch"):
+                ha.guvenli(lambda: _ana.alim_yerleri(d, _bugun_ac, f"{_kl.tarih(d):%d.%m}"))
         if _sebep.var_mi(d):
             with st.container(border=True, key="an_hareket_firsat", gap=None, height="stretch"):
                 ha.guvenli(lambda: _ana.firsatlar(d, _bugun_ac, f"{_kl.tarih(d):%d.%m}"))

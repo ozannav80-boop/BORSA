@@ -156,7 +156,8 @@ def _adet(h: _Ham, lot: float, kayip: float, ust: float | None = None) -> bool:
 
 def _plan_stop(h: _Ham, v: float) -> bool:
     pl = [p for p in (h.a["senaryo"]["kirilim"], h.a["senaryo"]["cekilme"], h.a["senaryo"].get("yakin")) if p]
-    return any(abs(p["stop"] - v) < h.pay for p in pl)
+    g = h.a.get("guclu") or {}                                                   # güçlü destek planının kendi stopu; doğruluğunu _guclu_destek ayrıca sınar
+    return any(abs(p["stop"] - v) < h.pay for p in pl) or (g.get("hal") is not None and abs(g["stop"] - v) < h.pay)
 
 
 def _ilk_uyari(h: _Ham, v: float) -> bool:
@@ -353,6 +354,14 @@ def _yeni_yer(h: _Ham, m: re.Match) -> bool:
     return any(b["Low"] <= p["tetik"] + 1e-9 < b["Close"] and b["Close"] > b["Open"] and (p["kuruldu"] == x.index[-1] if p["kod"] == "yakin" else dun is None or abs(dun - p["tetik"]) > .24 * h.at) for p in yer)
 
 
+def _guclu_destek(h: _Ham, m: re.Match) -> bool:
+    """Yer haritadaki güçlü bir destek (döndüyse dünkü, bugün fiyatın altında kalan); stop altında, satış yerleri üstünde ve sırayla, en az 1,5 kazanç/risk."""
+    g, dn, en, st, h1, h2 = sayi(m[1]), m[2] == "döndü;", *(sayi(m[k]) for k in (3, 4, 5, 6))
+    x = h.a["x"].iloc[-1]
+    yer = x["Low"] <= g + h.pay and x["Close"] > max(x["Open"], g - h.pay) if dn else any(_esit(g, b["ust"]) and b["sinif"] == 2 for b in h.ds) and g <= h.f + h.pay
+    return yer and st < g <= en < h2 and g < h1 <= h2 and ((h1 + h2) / 2 - g) / (g - st) >= 1.45
+
+
 GUNU = r"(\d\d\.\d\d günü|bugün) "
 
 KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re.compile(k), g) for ad, k, g in (
@@ -478,6 +487,7 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("bugün indi", r"bugün " + N + r" fiyatına indi", lambda h, m: _bugun(h, "Low") <= sayi(m[1]) + h.pay),
     ("indi, yükselişle üstünde", r"bugün " + N + r" fiyatına indi, şu an yükselişle üstünde", lambda h, m: h.f > sayi(m[1]) - h.pay and h.f > _bugun(h, "Open") - h.pay),
     ("dünkü stopun altında", r"fiyat plandaki stopun \(" + N + r"\) altında", lambda h, m: h.f < sayi(m[1]) + h.pay),
+    ("güçlü destek planı", N + r" desteğinden (döndü;|dönerse) ertesi açılışta en çok " + N + ", stop " + N + ", satış " + N + " ve " + N, _guclu_destek),
     ("yer son gün oluştu", r"bu yer son gün oluştu", _yeni_yer),
     ("alım sebebi sayısı", r"Alım sebepleri (\d)/8(, fırsat gözlemi):\*\* ([^.]+)\.", _sebep_say),
     ("destekten döndü", GUNU + N + r" desteğinden", _sebep_destek),

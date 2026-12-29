@@ -148,6 +148,24 @@ def firsatlar(d: dict | None, ac: Callable[[str], None], tarih: str) -> None:
     st.caption((f"Toplam {len(l)} hisse; hepsi Bugün sayfasında. " if len(l) > 5 else "") + "Trendden bağımsız sebeplere bakar. Geçmişte endeksi geçmedi: izleme listesidir, alım listesi değildir.")
 
 
+def alim_yerleri(d: dict | None, ac: Callable[[str], None], tarih: str) -> None:
+    """"Bugünün alım yerleri": şartı gelen planlar ve güçlü desteğine inen, şişmemiş hisseler (kurum/yakin, kurum/destek_donus). Alış, stop ve satış yazar; AL demez."""
+    from kurum import destek_donus as D, yakin
+    from kurum.bicim import f
+    if not D.var_mi(d):
+        return
+    gel, l = [q for q in yakin.satirlar(d) if q["geldi"]], D.satirlar(d)
+    l = [q for q in l if q["kod"] not in {z["kod"] for z in gel}]
+    yaz(f"<div class='an-baslik'>Bugünün alım yerleri <span>{tarih} kapanışı, gözlem</span></div>")
+    if not gel and not l:
+        st.caption("Bugün şartı gelen ya da güçlü desteğine inen hisse yok.")
+    for q, ne in [*((q, "şart geldi") for q in gel), *((q, f"{f(q['giris'])} desteğinden döndü" if q["hal"] == "dondu" else f"{f(q['giris'])} desteğine yakın") for q in l)][:6]:
+        if st.button(f"**{q['kod']}** :gray[{f(q['fiyat'])}] :blue[{ne}]", key=f"an_ac_alim_{q['kod']}", type="tertiary", width="stretch"):
+            ac(q["kod"])
+        st.caption(f"En çok alış {f(q['ust'] if q in gel else q['en_cok'])} · stop {f(q['stop'])} · satış {f(q['h1'])} / {f(q['h2'])}")
+    st.caption("Desteğe yakın olanda önce dönüş beklenir. " + D.gecmis())
+
+
 def kisayollar(sayfa: dict) -> None:
     """Öteki sayfalara geçiş; kartın her yeri basılır."""
     st.markdown("##### Ne yapmak istersin?")
@@ -167,4 +185,4 @@ def _sayfalar():
     return SAYFALAR
 
 
-__all__ = ["serit", "durum_karti", "hareketli", "yakinlar", "firsatlar", "kisayollar", "s"]
+__all__ = ["serit", "durum_karti", "hareketli", "yakinlar", "firsatlar", "alim_yerleri", "kisayollar", "s"]

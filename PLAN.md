@@ -1850,6 +1850,24 @@ Amaç: uygulamada gösterilen ama ölçülmemiş ya da yanlı ölçülmüş şey
       değişmedi. Borsa düşüş dönemindeyken ≥ %2 günler: 19 / 23 / 21 gün, sonraki 10 gün +0,52 / +0,62 / +1,34 (öteki günler +0,75 / +0,73 / +1,10); ilk dönemde 20 örnek yok. Kartta sayı, liste ve bu sonuç yazar; karar, plan ve defter değişmedi.
 
 
+65. **Güçlü destekten dönüş: stoplu, şişmemiş hissede (T28, T29, T30)** (ön kayıt 29.12.2026, sonuç görülmeden; `olcum/destek_donus_testi.py` → RAPOR_56). Kullanıcının tarifi: "güçlü desteğe gelmiş, oradan geri dönecek diye bir plan; stop-loss olacak;
+    bazen hisseler fazla şişer, onların desteği çalışmaz". Madde 63'ten (T24) farkı: yalnız GÜÇLÜ destek (T24 her desteği alıyordu), stop gün içinde fiyat değince çalışır (T24 kapanışı bekliyordu), satış motorun iki hedefinde yarı yarıya, en az 1,5 kazanç/risk ve
+    fazla şişmiş hisse elenir. Şişme süzgeci hiç sınanmadı. Bu, kullanıcının açık isteğiyle destek alımının son denemesidir.
+    - **Yer (`kurum/destek_donus.py`; ekran aynı kodu okur):** bir gün ÖNCEKİ haritada fiyatın altındaki ilk "güçlü" bölge (puan ≥ 4,1). Stop: bölgenin altı − 0,4 ATR (1–2 ATR arası). Satış: yarısı ilk, yarısı ikinci dirençte (en çok 3 ve 5 ATR). Masraf sonrası oran ≥ 1,5.
+    - **Şişmiş hisse:** 200 günlük ortalamanın ≥ %40 üstünde ya da 60 günde BIST 100'den ≥ 30 puan fazla yükselmiş. Sınır yalnız SIKLIĞA bakılarak seçildi (14 hissede günlerin yıllara göre %9–37'si); getiriye bakılmadı.
+    - **T28 dönüş:** gün içinde bölgenin üst kenarına değip yükselişle üstünde kapanan günün ertesi açılışında alınır. **T29 bekleyen emir:** bölgenin üst kenarına limit emir, değdiği gün alınır; aynı gün stopa da değdiyse stopla çıkılmış sayılır, satış ertesi günden başlar.
+    - **Çıkış:** stop (altında açılırsa açılıştan), satış yerleri, en çok 20 işlem günü. Aynı hissede işlem sürerken yenisi açılmaz. Masraf: binde 1,5 komisyon + bir fiyat adımı, her yönde.
+    - **Evren:** her ayın en likit 100 BIST hissesi. **Kontrol:** aynı hisse ve dönemden 5 rastgele günün ertesi açılışı; stop ve satış uzaklıkları ATR olarak aynı.
+    - **Geçti denir ancak** üç dönemin (2018–2023, 2024–10.12.2025, sonrası) ÜÇÜNDE de n ≥ 100 / 30 / 30, işlem başına net > 0, aynı günlerin BIST 100'ünden iyi ve kontrolden en az 0,10 puan iyiyse. %90 aralığı (haftaya göre kümelenmiş) sıfırı içeriyorsa "zayıf geçti".
+    - **T30 "şişenin desteği çalışmaz":** aynı iki kol şişmiş hisselerde de ölçülür. Doğru denir ancak T28 ve T29'un ikisinde de, üç dönemde de şişmemiş hissenin sonucu şişmişten en az 0,50 puan iyiyse.
+    - **Tarif (şarta girmez, kurala çevrilmez):** ana yön ayrımı, zayıf desteklerde aynı kural, kazanan oranı, ortalama kazanç ve kayıp, stopla çıkan oranı.
+    - **Önyargı:** borsadan çıkan şirketler eksik; ölçüm verisi 11.12.2026'da bitiyor, soru sonraki günlere bakılarak doğdu.
+    - **Ekranda:** geçerse "güçlü destekten dönüş" ayrı bir plan olarak yazılır, AL yazdırmak yine kullanıcı onayı ve canlı kayıt ister. Geçmezse yerler "gözlem" olarak, bu ölçümün sonucuyla yazılır. T30 doğruysa şişmiş hissede uyarı çıkar, değilse çıkmaz. Sınırlar sonuca
+      bakılarak oynatılmaz.
+    - **Sonuç (29.12.2026): T28 GEÇMEDİ, T29 GEÇMEDİ, T30 KANITLANMADI** (RAPOR_56). T28 işlem başına net +1,07 / +0,71 / −1,92 (275 / 62 / 52 işlem, kazanan %46 / %37 / %21), endekse göre −0,48 / −0,11 / −0,74. T29 0,00 / −0,46 / −1,40. Şişmiş hisse 2024–2025'te
+      şişmemişten İYİ çıktı (az örnek), bu yüzden uyarı yazılmaz; süzgeç listede kalır. Yerler gözlem olarak ana sayfada, Bugün sayfasında ve kartta; karar, plan ve defter değişmedi.
+
+
 Eski araştırmadan hâlâ açık kalanlar (önem sırasıyla):
 - Motorun iki vadesi de güvenilir değil (RAPOR_3); uzun vade için Aşama 3'te planlanan girdiler (Weinstein evresi,
   3–12 ay göreli güç, temel kalite) motora değil sıralamaya girdi. Motoru yeniden eğitmek son sınav kullanıldığı için

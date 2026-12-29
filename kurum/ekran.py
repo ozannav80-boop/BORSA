@@ -254,7 +254,7 @@ def pdf_metni(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren
     pazar.ayarla(a)
     if not a["gecerli"]:
         return dict(kisa=[f"Analiz yapılamadı: {a['karar']['neden']}"], ayrinti=[])
-    ks = [f"Karar: {a['karar']['etiket']}, {a['karar']['neden']}. {an_dili.ne_zaman(a)}, {f(a['fiyat'])}.", yorum.kisa(a), kutu.erken(a), kutu.sebep(a), kutu.trade(a), kutu.al_sat_aralik(a), *kutu.satirlar(a), ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE]
+    ks = [f"Karar: {a['karar']['etiket']}, {a['karar']['neden']}. {an_dili.ne_zaman(a)}, {f(a['fiyat'])}.", yorum.kisa(a), kutu.erken(a), kutu.sebep(a), kutu.trade(a), kutu.guclu_destek(a), kutu.al_sat_aralik(a), *kutu.satirlar(a), ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE]
     x = a["x"]
     return dict(seri=x, planlar=a["anlam"]["planlar"], destek=[(b["ust"],) for b in a["seviyeler"]["destek"]], direnc=[(b["alt"],) for b in a["seviyeler"]["direnc"]],
                 kisa=[m.replace("**", "") for m in ks if m], ayrinti=[(q["baslik"], q["metin"]) for q in yorum.ayrinti(a)])
@@ -308,6 +308,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
             st.markdown(kutu.sebep(a).replace("$", "\\$"))
         if a["gecerli"] and kutu.trade(a):
             st.markdown(kutu.trade(a).replace("$", "\\$"))
+        if a["gecerli"] and kutu.guclu_destek(a):
+            st.markdown(kutu.guclu_destek(a).replace("$", "\\$"))
         if a["gecerli"] and kutu.al_sat_aralik(a):
             st.markdown(kutu.al_sat_aralik(a).replace("$", "\\$"))
         if a["gecerli"] and etkenler_:

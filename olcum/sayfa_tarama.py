@@ -98,6 +98,11 @@ def denetle(a: dict, m: list[str]) -> list[str]:
         y = re.search(r"Direnci hacimle kırdı:\*\* \S+(?: günü)? ([\d.,]*\d) üstüne", t)
         ekle(kr and y and kr["tarih"] == d["gun"]["kirilim"] and abs(kr["seviye"] - d["yer"]["kirilim"]) <= .5 * a["okuma"]["atr"] and y[1] != f(kr["seviye"]), "aynı kırılım iki fiyatla yazıyor")
         ekle(kr and kr["hal"] in ("yalanci", "bozuldu") and y and y[1] == f(kr["seviye"]), "kırılım hem sebep hem yalancı")
+    gd = n["guclu"]
+    ekle(bool(gd) != ("Güçlü destek planı" in t), "güçlü destek planı kartla uyuşmuyor")
+    ekle(gd and a["guclu"]["sis"], "şişmiş hissede güçlü destek planı")
+    ekle(gd and any(p["kod"] != "yukari" and abs(p["tetik"] - gd["giris"]) < 1e-9 for p in plan), "aynı desteğe iki plan")
+    ekle("Güçlü destek planı" in t and "Kısa trade aralığı:" in t and n["aralik"] and abs(n["aralik"]["alis"]["ust"] - gd["giris"]) < 1e-9, "aynı destek için iki ayrı çıkış")
     q = n["aralik"]
     ekle(q and plan and any(p["kod"] != "yukari" and q["alis"]["alt"] - 1e-9 <= p["tetik"] <= q["alis"]["ust"] + 1e-9 for p in plan) and "Kısa trade aralığı" in t, "aynı destek hem planda hem aralıkta")
     return out

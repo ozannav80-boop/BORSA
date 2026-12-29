@@ -1,6 +1,6 @@
 {
  "tarih": "2026-12-29",
- "yazildi": "2026-12-29 20:02",
+ "yazildi": "2026-12-29 21:20",
  "kararlar": [
   {
    "sembol": "BRSAN.IS",
@@ -27,6 +27,7 @@
      "uzak": 0.0,
      "yakin": true,
      "orada": false,
+     "yeni": false,
      "geldi": true
     }
    ],
@@ -48,6 +49,17 @@
      "yapi",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": "yakin",
+    "sis": false,
+    "giris": 714.5,
+    "stop": 691.5,
+    "h1": 760.0,
+    "h2": 783.0,
+    "en_cok": 720.5,
+    "oran": 2.09,
+    "uzak": -0.0028
    }
   },
   {
@@ -84,6 +96,10 @@
      "yapi",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -91,7 +107,7 @@
    "fiyat": 397.5,
    "etiket": "BEKLE",
    "neden": "ana yön henüz yukarı dönmedi",
-   "kosul": "391,25 civarına inip o gün yükselerek kapanış",
+   "kosul": "391,25 civarına yeniden inip o gün yükselerek kapanış",
    "yon": 1,
    "tetik": 391.25,
    "hedef": 406.0,
@@ -111,6 +127,7 @@
      "uzak": -0.0157,
      "yakin": true,
      "orada": false,
+     "yeni": true,
      "geldi": false
     },
     {
@@ -124,6 +141,7 @@
      "uzak": 0.039,
      "yakin": true,
      "orada": false,
+     "yeni": false,
      "geldi": false
     }
    ],
@@ -145,14 +163,18 @@
      "goreli",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
    "sembol": "BIMAS.IS",
    "fiyat": 409.0,
    "etiket": "BEKLE",
-   "neden": "kazanç yeri riske göre dar",
-   "kosul": "408,25 seviyesine (fiyat zaten burada) değip o gün yükselerek kapanış",
+   "neden": "kırılım var ama bu fiyattan kazanç yeri dar",
+   "kosul": "408,25 civarına yeniden inip o gün yükselerek kapanış",
    "yon": 1,
    "tetik": 408.25,
    "hedef": 437.5,
@@ -172,6 +194,7 @@
      "uzak": -0.0018,
      "yakin": true,
      "orada": true,
+     "yeni": true,
      "geldi": false
     },
     {
@@ -185,6 +208,7 @@
      "uzak": 0.0837,
      "yakin": false,
      "orada": false,
+     "yeni": false,
      "geldi": false
     }
    ],
@@ -206,6 +230,17 @@
      "goreli",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": "yakin",
+    "sis": false,
+    "giris": 399.75,
+    "stop": 389.5,
+    "h1": 404.0,
+    "h2": 437.5,
+    "en_cok": 400.25,
+    "oran": 1.64,
+    "uzak": -0.0226
    }
   },
   {
@@ -233,6 +268,7 @@
      "uzak": -0.1484,
      "yakin": false,
      "orada": false,
+     "yeni": false,
      "geldi": false
     }
    ],
@@ -246,6 +282,10 @@
      "goreli",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": true
    }
   },
   {
@@ -273,6 +313,7 @@
      "uzak": 0.014,
      "yakin": true,
      "orada": false,
+     "yeni": false,
      "geldi": false
     }
    ],
@@ -286,6 +327,10 @@
      "alici",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -313,6 +358,7 @@
      "uzak": 0.0,
      "yakin": true,
      "orada": true,
+     "yeni": false,
      "geldi": false
     },
     {
@@ -326,6 +372,7 @@
      "uzak": 0.0612,
      "yakin": false,
      "orada": false,
+     "yeni": false,
      "geldi": false
     }
    ],
@@ -347,6 +394,17 @@
      "goreli",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": "yakin",
+    "sis": false,
+    "giris": 13.9,
+    "stop": 13.46,
+    "h1": 14.54,
+    "h2": 15.21,
+    "en_cok": 13.97,
+    "oran": 1.86,
+    "uzak": 0.0
    }
   },
   {
@@ -354,7 +412,7 @@
    "fiyat": 168.2,
    "etiket": "BEKLE",
    "neden": "ana yön henüz yukarı dönmedi",
-   "kosul": "163,50 civarına inip o gün yükselerek kapanış",
+   "kosul": "163,50 civarına yeniden inip o gün yükselerek kapanış",
    "yon": 1,
    "tetik": 163.5,
    "hedef": 172.1,
@@ -374,6 +432,7 @@
      "uzak": -0.0279,
      "yakin": true,
      "orada": false,
+     "yeni": true,
      "geldi": false
     },
     {
@@ -387,6 +446,7 @@
      "uzak": 0.0404,
      "yakin": true,
      "orada": false,
+     "yeni": false,
      "geldi": false
     }
    ],
@@ -400,6 +460,17 @@
      "goreli",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": "yakin",
+    "sis": false,
+    "giris": 163.5,
+    "stop": 157.6,
+    "h1": 172.1,
+    "h2": 181.6,
+    "en_cok": 164.6,
+    "oran": 1.94,
+    "uzak": -0.0279
    }
   },
   {
@@ -430,6 +501,10 @@
     "var": [
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -437,7 +512,7 @@
    "fiyat": 336.0,
    "etiket": "BEKLE",
    "neden": "alım yeri henüz çalışmadı",
-   "kosul": "335 seviyesine (fiyat zaten burada) değip o gün yükselerek kapanış",
+   "kosul": "335 civarına yeniden inip o gün yükselerek kapanış",
    "yon": 1,
    "tetik": 335.0,
    "hedef": 352.5,
@@ -457,6 +532,7 @@
      "uzak": -0.003,
      "yakin": true,
      "orada": true,
+     "yeni": true,
      "geldi": false
     },
     {
@@ -470,6 +546,7 @@
      "uzak": 0.058,
      "yakin": false,
      "orada": false,
+     "yeni": false,
      "geldi": false
     }
    ],
@@ -488,6 +565,10 @@
      "yapi",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -495,7 +576,7 @@
    "fiyat": 297.25,
    "etiket": "BEKLE",
    "neden": "ana yön henüz yukarı dönmedi",
-   "kosul": "292,50 civarına inip o gün yükselerek kapanış",
+   "kosul": "292,50 civarına yeniden inip o gün yükselerek kapanış",
    "yon": 1,
    "tetik": 292.5,
    "hedef": 305.75,
@@ -515,6 +596,7 @@
      "uzak": -0.016,
      "yakin": true,
      "orada": false,
+     "yeni": true,
      "geldi": false
     },
     {
@@ -528,6 +610,7 @@
      "uzak": 0.0421,
      "yakin": true,
      "orada": false,
+     "yeni": false,
      "geldi": false
     }
    ],
@@ -547,14 +630,25 @@
      "goreli",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": "yakin",
+    "sis": false,
+    "giris": 292.5,
+    "stop": 282.25,
+    "h1": 305.75,
+    "h2": 322.75,
+    "en_cok": 293.75,
+    "oran": 1.8,
+    "uzak": -0.016
    }
   },
   {
    "sembol": "TUPRS.IS",
    "fiyat": 362.0,
    "etiket": "BEKLE",
-   "neden": "kazanç yeri riske göre dar",
-   "kosul": "356 civarına inip o gün yükselerek kapanış",
+   "neden": "kırılım var ama bu fiyattan kazanç yeri dar",
+   "kosul": "356 civarına yeniden inip o gün yükselerek kapanış",
    "yon": 1,
    "tetik": 356.0,
    "hedef": 363.25,
@@ -574,6 +668,7 @@
      "uzak": -0.0166,
      "yakin": true,
      "orada": false,
+     "yeni": true,
      "geldi": false
     },
     {
@@ -587,6 +682,7 @@
      "uzak": 0.0193,
      "yakin": true,
      "orada": false,
+     "yeni": false,
      "geldi": false
     }
    ],
@@ -607,6 +703,10 @@
      "yapi",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -639,6 +739,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -670,6 +774,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -707,6 +815,10 @@
      "yapi",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -738,6 +850,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -768,6 +884,10 @@
     "var": [
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -798,6 +918,10 @@
     "var": [
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -833,6 +957,10 @@
     "var": [
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -869,6 +997,10 @@
      "destek",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -900,6 +1032,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -931,6 +1067,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -962,6 +1102,10 @@
      "alici",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -993,6 +1137,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1020,6 +1168,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1047,6 +1199,10 @@
      "donus",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1083,6 +1239,10 @@
      "yapi",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1114,6 +1274,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1150,6 +1314,10 @@
      "yapi",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1182,6 +1350,10 @@
      "yapi",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1216,6 +1388,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1247,6 +1423,10 @@
      "yapi",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1271,6 +1451,10 @@
     "var": [
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1301,6 +1485,10 @@
     "var": [
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1331,6 +1519,10 @@
     "var": [
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1356,6 +1548,10 @@
      "alici",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1387,6 +1583,10 @@
      "alici",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1412,6 +1612,10 @@
      "destek",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1437,6 +1641,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1468,6 +1676,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1499,6 +1711,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1523,6 +1739,10 @@
     "var": [
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1553,6 +1773,10 @@
     "var": [
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1583,6 +1807,10 @@
     "var": [
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1614,6 +1842,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1645,6 +1877,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1676,6 +1912,10 @@
      "destek",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1702,6 +1942,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1733,6 +1977,10 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   },
   {
@@ -1766,12 +2014,16 @@
      "momentum",
      "piyasa"
     ]
+   },
+   "guclu": {
+    "hal": null,
+    "sis": false
    }
   }
  ],
  "denetim": {
   "hisse": 50,
-  "iddia": 2352,
+  "iddia": 2318,
   "sorun": []
  }
 }

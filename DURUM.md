@@ -873,3 +873,12 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **Düzelen yazı:** plan "408,25 seviyesine (fiyat zaten burada) değip o gün yükselerek" diyordu ve o günkü mum bunu sağlıyor görünüyordu; aynı gün 6 hissede vardı. Artık "408,25 civarına yeniden inip" ve "bu yer son gün oluştu, o günkü yükseliş şart sayılmaz" yazar (kart, liste, Telegram tablosu, PDF).
 - **Anlamı `anlam.yer_hali`** (yeni / eksik), denetçi kuralı "yer son gün oluştu". Karar, plan ve fiyatlar 300 analizde birebir aynı.
 - **Test:** `tests/test_sayfa_sade.py`. Tam paket hatasız. 29.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.
+
+## 29.12.2026 · "Bugünün alım yerleri": güçlü destek, stop ve satış yeriyle (kullanıcı isteği: "hiçbir gün alım yazmıyor", "güçlü desteğe gelmiş oradan dönecek, stop-loss olacak, şişenin desteği çalışmaz")
+- **Neden hiç alım görünmüyordu:** kuralın bütün şartları 13.07'den beri 21 kez geldi (12 hisse), ama kural sınavı geçmediği için "GÖZLEM" yazıyordu. Biten 19'un 6'sı kazandı, ortalama %−1,3; o sürede BIST 100 %−18,6.
+- **Yeni plan (`kurum/destek_donus.py`):** fiyatın altındaki ilk GÜÇLÜ destek, gün içi stop, iki satış yeri, masraf sonrası en az 1,5 kazanç/risk; 200 günlük ortalamanın %40 üstündeki ya da 60 günde endeksten 30 puan fazla yükselen hisse "şişmiş" sayılır, girmez. Ana yöne bakmaz.
+- **Ölçüm (RAPOR_56, ön kayıt `cb3d6e1`, `on-kayit-65` dalında): GEÇMEDİ.** Dönüş görülünce almak +1,07 / +0,71 / −1,92; destekte emirle beklemek 0,00 / −0,46 / −1,40. İkisi de her dönemde endeksin gerisinde. "Şişenin desteği çalışmaz" kanıtlanmadı. AL yazmaz.
+- **Ekranda:** ana sayfada "Bugünün alım yerleri" (önce şartı gelen plan, sonra güçlü desteğindekiler; en çok alış, stop, satış), Bugün sayfasında ve taramada "Güçlü desteğindekiler" tablosu, kartta tek satır. Aynı desteğe motorun planı varsa yinelenmez; aynı destek için "Kısa trade aralığı" yerine bu yazar.
+- **29.12 kapanışı:** şartı gelen BRSAN; güçlü desteğine yakın ISCTR 13,90, TOASO 292,50, BIMAS 399,75, PGSUS 163,50; şişmiş ENERY.
+- **Karar, plan ve fiyatlar 300 analizde birebir aynı.** Yeni denetçi kuralı "güçlü destek planı"; `sayfa_tarama`ya dört çelişki kuralı eklendi.
+- **Test:** `tests/test_destek_donus.py` (yeni). Tam paket hatasız; `kurum_tarama --gecmis` 650 analiz ve `sayfa_tarama --gecmis` 417 sayfa, sorun 0. 29.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.
