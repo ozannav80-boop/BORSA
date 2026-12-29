@@ -1,20 +1,68 @@
 {
- "tarih": "2026-12-28",
- "yazildi": "2026-12-28 20:02",
+ "tarih": "2026-12-29",
+ "yazildi": "2026-12-29 20:02",
  "kararlar": [
   {
-   "sembol": "ALARK.IS",
-   "fiyat": 105.0,
-   "etiket": "BEKLE",
-   "neden": "hisse en güçlü üçte birde değil",
-   "kosul": "107,40 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
+   "sembol": "BRSAN.IS",
+   "fiyat": 716.5,
+   "etiket": "GÖZLEM",
+   "neden": "alım yeri çalıştı ama kural kanıtlanmadı",
+   "kosul": "ertesi açılış 727,50 üstünde değilse",
    "yon": 1,
-   "tetik": 107.4,
-   "hedef": 109.7,
-   "iptal": 104.1,
-   "uygun": false,
+   "tetik": 716.5,
+   "hedef": 758.0,
+   "iptal": 692.5,
+   "uygun": true,
    "ara": false,
    "dar": false,
+   "planlar": [
+    {
+     "kod": "cekilme",
+     "ad": "Çalışan alım yeri",
+     "tetik": 716.5,
+     "ust": 727.5,
+     "stop": 692.5,
+     "h1": 758.0,
+     "h2": 780.0,
+     "uzak": 0.0,
+     "yakin": true,
+     "orada": false,
+     "geldi": true
+    }
+   ],
+   "bant": null,
+   "aralik": {
+    "a0": 701.5,
+    "a1": 714.5,
+    "s0": 722.0,
+    "s1": 731.0,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 5,
+    "firsat": true,
+    "var": [
+     "destek",
+     "kirilim",
+     "alici",
+     "yapi",
+     "piyasa"
+    ]
+   }
+  },
+  {
+   "sembol": "ALARK.IS",
+   "fiyat": 103.6,
+   "etiket": "BEKLE",
+   "neden": "hisse en güçlü üçte birde değil",
+   "kosul": "105,50 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
+   "yon": 1,
+   "tetik": 105.5,
+   "hedef": 106.6,
+   "iptal": 102.3,
+   "uygun": false,
+   "ara": false,
+   "dar": true,
    "planlar": [],
    "bant": {
     "gun": 30,
@@ -23,46 +71,31 @@
     "gidis": 3
    },
    "aralik": {
-    "a0": 103.1,
-    "a1": 104.8,
-    "s0": 105.4,
-    "s1": 107.4,
+    "a0": 101.5,
+    "a1": 103.1,
+    "s0": 103.7,
+    "s1": 105.5,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "yapi",
+     "piyasa"
+    ]
    }
   },
   {
-   "sembol": "BIMAS.IS",
-   "fiyat": 389.0,
+   "sembol": "ASELS.IS",
+   "fiyat": 397.5,
    "etiket": "BEKLE",
-   "neden": "kazancı riskine değen bir alım yeri yok",
-   "kosul": "399,25 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
+   "neden": "ana yön henüz yukarı dönmedi",
+   "kosul": "391,25 civarına inip o gün yükselerek kapanış",
    "yon": 1,
-   "tetik": 399.25,
-   "hedef": 403.5,
-   "iptal": 390.0,
-   "uygun": false,
-   "ara": false,
-   "dar": true,
-   "planlar": [],
-   "bant": null,
-   "aralik": {
-    "a0": 380.5,
-    "a1": 385.75,
-    "s0": 389.25,
-    "s1": 390.0,
-    "yer": "satis"
-   }
-  },
-  {
-   "sembol": "BRSAN.IS",
-   "fiyat": 687.5,
-   "etiket": "BEKLE",
-   "neden": "kazanç yeri riske göre dar",
-   "kosul": "677,50 civarına inip o gün yükselerek kapanış",
-   "yon": 1,
-   "tetik": 677.5,
-   "hedef": 701.5,
-   "iptal": 655.5,
+   "tetik": 391.25,
+   "hedef": 406.0,
+   "iptal": 379.0,
    "uygun": true,
    "ara": false,
    "dar": false,
@@ -70,12 +103,12 @@
     {
      "kod": "cekilme",
      "ad": "Geri çekilme",
-     "tetik": 677.5,
-     "ust": 685.5,
-     "stop": 655.5,
-     "h1": 701.5,
-     "h2": 743.0,
-     "uzak": -0.0145,
+     "tetik": 391.25,
+     "ust": 396.0,
+     "stop": 379.0,
+     "h1": 406.0,
+     "h2": 427.75,
+     "uzak": -0.0157,
      "yakin": true,
      "orada": false,
      "geldi": false
@@ -83,41 +116,108 @@
     {
      "kod": "yukari",
      "ad": "Kırılım",
-     "tetik": 714.5,
-     "ust": 725.5,
-     "stop": 692.5,
-     "h1": 758.0,
-     "h2": 780.0,
-     "uzak": 0.0393,
+     "tetik": 413.0,
+     "ust": 419.25,
+     "stop": 400.75,
+     "h1": 437.25,
+     "h2": 449.5,
+     "uzak": 0.039,
      "yakin": true,
      "orada": false,
      "geldi": false
     }
    ],
-   "bant": {
-    "gun": 60,
-    "alt": 625.0,
-    "ust": 695.0,
-    "gidis": 8
-   },
+   "bant": null,
    "aralik": {
-    "a0": 665.5,
-    "a1": 677.5,
-    "s0": 688.5,
-    "s1": 688.5,
+    "a0": 384.25,
+    "a1": 391.25,
+    "s0": 399.25,
+    "s1": 399.5,
     "yer": "satis"
+   },
+   "sebep": {
+    "n": 5,
+    "firsat": false,
+    "var": [
+     "kirilim",
+     "alici",
+     "yapi",
+     "goreli",
+     "piyasa"
+    ]
+   }
+  },
+  {
+   "sembol": "BIMAS.IS",
+   "fiyat": 409.0,
+   "etiket": "BEKLE",
+   "neden": "kazanç yeri riske göre dar",
+   "kosul": "408,25 seviyesine (fiyat zaten burada) değip o gün yükselerek kapanış",
+   "yon": 1,
+   "tetik": 408.25,
+   "hedef": 437.5,
+   "iptal": 398.0,
+   "uygun": true,
+   "ara": false,
+   "dar": false,
+   "planlar": [
+    {
+     "kod": "cekilme",
+     "ad": "Geri çekilme",
+     "tetik": 408.25,
+     "ust": 413.25,
+     "stop": 398.0,
+     "h1": 437.5,
+     "h2": 447.5,
+     "uzak": -0.0018,
+     "yakin": true,
+     "orada": true,
+     "geldi": false
+    },
+    {
+     "kod": "yukari",
+     "ad": "Kırılım",
+     "tetik": 443.25,
+     "ust": 448.5,
+     "stop": 433.0,
+     "h1": 463.25,
+     "h2": 473.25,
+     "uzak": 0.0837,
+     "yakin": false,
+     "orada": false,
+     "geldi": false
+    }
+   ],
+   "bant": null,
+   "aralik": {
+    "a0": 404.0,
+    "a1": 408.25,
+    "s0": 414.5,
+    "s1": 419.75,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 5,
+    "firsat": true,
+    "var": [
+     "kirilim",
+     "alici",
+     "yapi",
+     "goreli",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "ENERY.IS",
-   "fiyat": 17.12,
+   "fiyat": 17.32,
    "etiket": "BEKLE",
    "neden": "fiyat ortalamasından çok uzaklaştı",
-   "kosul": "17,16 üstünde günlük kapanış",
+   "kosul": "17,37 üstünde günlük kapanış",
    "yon": 1,
-   "tetik": 17.16,
+   "tetik": 17.37,
    "hedef": null,
-   "iptal": 16.45,
+   "iptal": 16.65,
    "uygun": false,
    "ara": true,
    "dar": false,
@@ -125,150 +225,79 @@
     {
      "kod": "cekilme",
      "ad": "Geri çekilme",
-     "tetik": 15.19,
-     "ust": 15.41,
-     "stop": 14.75,
-     "h1": 16.07,
-     "h2": 16.51,
-     "uzak": -0.1127,
+     "tetik": 14.75,
+     "ust": 14.97,
+     "stop": 14.3,
+     "h1": 15.63,
+     "h2": 16.07,
+     "uzak": -0.1484,
      "yakin": false,
      "orada": false,
      "geldi": false
     }
    ],
    "bant": null,
-   "aralik": null
+   "aralik": null,
+   "sebep": {
+    "n": 3,
+    "firsat": false,
+    "var": [
+     "yapi",
+     "goreli",
+     "piyasa"
+    ]
+   }
   },
   {
    "sembol": "GARAN.IS",
-   "fiyat": 138.3,
+   "fiyat": 143.1,
    "etiket": "BEKLE",
    "neden": "ana yön henüz yukarı dönmedi",
-   "kosul": "141 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
+   "kosul": "145,10 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
    "yon": 1,
-   "tetik": 141.0,
-   "hedef": 143.3,
-   "iptal": 137.5,
-   "uygun": false,
+   "tetik": 145.1,
+   "hedef": 152.3,
+   "iptal": 141.4,
+   "uygun": true,
    "ara": false,
    "dar": false,
-   "planlar": [],
+   "planlar": [
+    {
+     "kod": "yukari",
+     "ad": "Kırılım",
+     "tetik": 145.1,
+     "ust": 147.0,
+     "stop": 141.4,
+     "h1": 152.3,
+     "h2": 155.9,
+     "uzak": 0.014,
+     "yakin": true,
+     "orada": false,
+     "geldi": false
+    }
+   ],
    "bant": null,
-   "aralik": {
-    "a0": 137.3,
-    "a1": 137.8,
-    "s0": 139.0,
-    "s1": 141.0,
-    "yer": "orta"
+   "aralik": null,
+   "sebep": {
+    "n": 3,
+    "firsat": false,
+    "var": [
+     "kirilim",
+     "alici",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "ISCTR.IS",
-   "fiyat": 13.53,
+   "fiyat": 13.9,
    "etiket": "BEKLE",
    "neden": "ana yön henüz yukarı dönmedi",
-   "kosul": "13,90 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
+   "kosul": "13,90 seviyesine (fiyat zaten burada) değip o gün yükselerek kapanış",
    "yon": 1,
    "tetik": 13.9,
    "hedef": 14.54,
-   "iptal": 13.45,
-   "uygun": true,
-   "ara": false,
-   "dar": false,
-   "planlar": [
-    {
-     "kod": "yukari",
-     "ad": "Kırılım",
-     "tetik": 13.9,
-     "ust": 14.1,
-     "stop": 13.45,
-     "h1": 14.54,
-     "h2": 15.22,
-     "uzak": 0.0273,
-     "yakin": true,
-     "orada": false,
-     "geldi": false
-    }
-   ],
-   "bant": null,
-   "aralik": {
-    "a0": 13.19,
-    "a1": 13.39,
-    "s0": 13.66,
-    "s1": 13.9,
-    "yer": "orta"
-   }
-  },
-  {
-   "sembol": "PGSUS.IS",
-   "fiyat": 162.5,
-   "etiket": "BEKLE",
-   "neden": "ana yön henüz yukarı dönmedi",
-   "kosul": "165,70 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
-   "yon": 1,
-   "tetik": 165.7,
-   "hedef": 172.7,
-   "iptal": 159.8,
-   "uygun": true,
-   "ara": false,
-   "dar": false,
-   "planlar": [
-    {
-     "kod": "yukari",
-     "ad": "Kırılım",
-     "tetik": 165.7,
-     "ust": 167.7,
-     "stop": 159.8,
-     "h1": 172.7,
-     "h2": 181.6,
-     "uzak": 0.0197,
-     "yakin": true,
-     "orada": false,
-     "geldi": false
-    }
-   ],
-   "bant": null,
-   "aralik": {
-    "a0": 158.3,
-    "a1": 161.5,
-    "s0": 162.9,
-    "s1": 165.7,
-    "yer": "orta"
-   }
-  },
-  {
-   "sembol": "TAVHL.IS",
-   "fiyat": 273.75,
-   "etiket": "BEKLE",
-   "neden": "ana yön henüz yukarı dönmedi",
-   "kosul": "281,75 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
-   "yon": 1,
-   "tetik": 281.75,
-   "hedef": 289.0,
-   "iptal": 272.5,
-   "uygun": false,
-   "ara": false,
-   "dar": false,
-   "planlar": [],
-   "bant": null,
-   "aralik": {
-    "a0": 272.25,
-    "a1": 273.25,
-    "s0": 276.25,
-    "s1": 281.75,
-    "yer": "alis"
-   }
-  },
-  {
-   "sembol": "THYAO.IS",
-   "fiyat": 333.5,
-   "etiket": "BEKLE",
-   "neden": "alım yeri henüz çalışmadı",
-   "kosul": "330,25 civarına inip o gün yükselerek kapanış",
-   "yon": 1,
-   "tetik": 330.25,
-   "hedef": 352.5,
-   "iptal": 321.25,
+   "iptal": 13.46,
    "uygun": true,
    "ara": false,
    "dar": false,
@@ -276,12 +305,73 @@
     {
      "kod": "cekilme",
      "ad": "Geri çekilme",
-     "tetik": 330.25,
-     "ust": 334.5,
-     "stop": 321.25,
-     "h1": 352.5,
-     "h2": 361.25,
-     "uzak": -0.0097,
+     "tetik": 13.9,
+     "ust": 14.1,
+     "stop": 13.46,
+     "h1": 14.54,
+     "h2": 15.21,
+     "uzak": 0.0,
+     "yakin": true,
+     "orada": true,
+     "geldi": false
+    },
+    {
+     "kod": "yukari",
+     "ad": "Kırılım",
+     "tetik": 14.75,
+     "ust": 14.97,
+     "stop": 14.31,
+     "h1": 15.62,
+     "h2": 16.06,
+     "uzak": 0.0612,
+     "yakin": false,
+     "orada": false,
+     "geldi": false
+    }
+   ],
+   "bant": null,
+   "aralik": {
+    "a0": 13.64,
+    "a1": 13.9,
+    "s0": 13.99,
+    "s1": 14.11,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 5,
+    "firsat": false,
+    "var": [
+     "kirilim",
+     "alici",
+     "momentum",
+     "goreli",
+     "piyasa"
+    ]
+   }
+  },
+  {
+   "sembol": "PGSUS.IS",
+   "fiyat": 168.2,
+   "etiket": "BEKLE",
+   "neden": "ana yön henüz yukarı dönmedi",
+   "kosul": "163,50 civarına inip o gün yükselerek kapanış",
+   "yon": 1,
+   "tetik": 163.5,
+   "hedef": 172.1,
+   "iptal": 157.6,
+   "uygun": true,
+   "ara": false,
+   "dar": false,
+   "planlar": [
+    {
+     "kod": "cekilme",
+     "ad": "Geri çekilme",
+     "tetik": 163.5,
+     "ust": 166.4,
+     "stop": 157.6,
+     "h1": 172.1,
+     "h2": 181.6,
+     "uzak": -0.0279,
      "yakin": true,
      "orada": false,
      "geldi": false
@@ -289,26 +379,123 @@
     {
      "kod": "yukari",
      "ad": "Kırılım",
+     "tetik": 175.0,
+     "ust": 178.0,
+     "stop": 169.1,
+     "h1": 181.6,
+     "h2": 195.7,
+     "uzak": 0.0404,
+     "yakin": true,
+     "orada": false,
+     "geldi": false
+    }
+   ],
+   "bant": null,
+   "aralik": null,
+   "sebep": {
+    "n": 3,
+    "firsat": false,
+    "var": [
+     "kirilim",
+     "goreli",
+     "piyasa"
+    ]
+   }
+  },
+  {
+   "sembol": "TAVHL.IS",
+   "fiyat": 279.0,
+   "etiket": "BEKLE",
+   "neden": "ana yön henüz yukarı dönmedi",
+   "kosul": "285 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
+   "yon": 1,
+   "tetik": 285.0,
+   "hedef": 289.0,
+   "iptal": 276.0,
+   "uygun": false,
+   "ara": false,
+   "dar": true,
+   "planlar": [],
+   "bant": null,
+   "aralik": {
+    "a0": 274.25,
+    "a1": 279.0,
+    "s0": 280.5,
+    "s1": 285.0,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 1,
+    "firsat": false,
+    "var": [
+     "piyasa"
+    ]
+   }
+  },
+  {
+   "sembol": "THYAO.IS",
+   "fiyat": 336.0,
+   "etiket": "BEKLE",
+   "neden": "alım yeri henüz çalışmadı",
+   "kosul": "335 seviyesine (fiyat zaten burada) değip o gün yükselerek kapanış",
+   "yon": 1,
+   "tetik": 335.0,
+   "hedef": 352.5,
+   "iptal": 326.25,
+   "uygun": true,
+   "ara": false,
+   "dar": false,
+   "planlar": [
+    {
+     "kod": "cekilme",
+     "ad": "Geri çekilme",
+     "tetik": 335.0,
+     "ust": 339.25,
+     "stop": 326.25,
+     "h1": 352.5,
+     "h2": 361.0,
+     "uzak": -0.003,
+     "yakin": true,
+     "orada": true,
+     "geldi": false
+    },
+    {
+     "kod": "yukari",
+     "ad": "Kırılım",
      "tetik": 355.5,
      "ust": 360.0,
-     "stop": 346.5,
-     "h1": 373.25,
-     "h2": 382.0,
-     "uzak": 0.066,
+     "stop": 346.75,
+     "h1": 372.5,
+     "h2": 381.0,
+     "uzak": 0.058,
      "yakin": false,
      "orada": false,
      "geldi": false
     }
    ],
    "bant": null,
-   "aralik": null
+   "aralik": {
+    "a0": 333.25,
+    "a1": 335.0,
+    "s0": 340.25,
+    "s1": 344.75,
+    "yer": "alis"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "yapi",
+     "piyasa"
+    ]
+   }
   },
   {
    "sembol": "TOASO.IS",
-   "fiyat": 287.0,
+   "fiyat": 297.25,
    "etiket": "BEKLE",
    "neden": "ana yön henüz yukarı dönmedi",
-   "kosul": "292,50 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
+   "kosul": "292,50 civarına inip o gün yükselerek kapanış",
    "yon": 1,
    "tetik": 292.5,
    "hedef": 305.75,
@@ -318,110 +505,152 @@
    "dar": false,
    "planlar": [
     {
-     "kod": "yukari",
-     "ad": "Kırılım",
+     "kod": "cekilme",
+     "ad": "Geri çekilme",
      "tetik": 292.5,
      "ust": 296.75,
      "stop": 282.25,
      "h1": 305.75,
-     "h2": 322.5,
-     "uzak": 0.0192,
-     "yakin": true,
-     "orada": false,
-     "geldi": false
-    }
-   ],
-   "bant": null,
-   "aralik": {
-    "a0": 275.0,
-    "a1": 280.75,
-    "s0": 287.25,
-    "s1": 292.5,
-    "yer": "orta"
-   }
-  },
-  {
-   "sembol": "TUPRS.IS",
-   "fiyat": 351.0,
-   "etiket": "BEKLE",
-   "neden": "alım yeri henüz çalışmadı",
-   "kosul": "356 üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim",
-   "yon": 1,
-   "tetik": 356.0,
-   "hedef": 364.5,
-   "iptal": 345.25,
-   "uygun": true,
-   "ara": false,
-   "dar": false,
-   "planlar": [
-    {
-     "kod": "yukari",
-     "ad": "Kırılım",
-     "tetik": 356.0,
-     "ust": 360.0,
-     "stop": 345.25,
-     "h1": 364.5,
-     "h2": 391.5,
-     "uzak": 0.0142,
+     "h2": 322.75,
+     "uzak": -0.016,
      "yakin": true,
      "orada": false,
      "geldi": false
     },
     {
-     "kod": "yakin",
-     "ad": "Yakın geri çekilme",
-     "tetik": 342.75,
-     "ust": 348.0,
-     "stop": 330.75,
-     "h1": 363.0,
-     "h2": 391.5,
-     "uzak": -0.0235,
+     "kod": "yukari",
+     "ad": "Kırılım",
+     "tetik": 309.75,
+     "ust": 315.0,
+     "stop": 299.5,
+     "h1": 330.0,
+     "h2": 340.0,
+     "uzak": 0.0421,
      "yakin": true,
      "orada": false,
      "geldi": false
     }
    ],
-   "bant": {
-    "gun": 45,
-    "alt": 320.0,
-    "ust": 358.75,
-    "gidis": 4
-   },
+   "bant": null,
    "aralik": {
-    "a0": 347.25,
-    "a1": 350.75,
-    "s0": 352.0,
-    "s1": 356.0,
+    "a0": 286.5,
+    "a1": 292.5,
+    "s0": 299.75,
+    "s1": 301.0,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 3,
+    "firsat": false,
+    "var": [
+     "yapi",
+     "goreli",
+     "piyasa"
+    ]
+   }
+  },
+  {
+   "sembol": "TUPRS.IS",
+   "fiyat": 362.0,
+   "etiket": "BEKLE",
+   "neden": "kazanç yeri riske göre dar",
+   "kosul": "356 civarına inip o gün yükselerek kapanış",
+   "yon": 1,
+   "tetik": 356.0,
+   "hedef": 363.25,
+   "iptal": 344.75,
+   "uygun": true,
+   "ara": false,
+   "dar": false,
+   "planlar": [
+    {
+     "kod": "cekilme",
+     "ad": "Geri çekilme",
+     "tetik": 356.0,
+     "ust": 359.25,
+     "stop": 344.75,
+     "h1": 363.25,
+     "h2": 391.25,
+     "uzak": -0.0166,
+     "yakin": true,
+     "orada": false,
+     "geldi": false
+    },
+    {
+     "kod": "yukari",
+     "ad": "Kırılım",
+     "tetik": 369.0,
+     "ust": 374.75,
+     "stop": 357.75,
+     "h1": 391.25,
+     "h2": 423.0,
+     "uzak": 0.0193,
+     "yakin": true,
+     "orada": false,
+     "geldi": false
+    }
+   ],
+   "bant": null,
+   "aralik": {
+    "a0": 350.75,
+    "a1": 356.0,
+    "s0": 363.25,
+    "s1": 369.0,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 4,
+    "firsat": true,
+    "var": [
+     "kirilim",
+     "alici",
+     "yapi",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "AEFES.IS",
-   "fiyat": 13.92,
+   "fiyat": 14.39,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "13,65 altında günlük kapanış",
+   "kosul": "13,90 altında günlük kapanış",
    "yon": -1,
-   "tetik": 13.65,
-   "hedef": null,
-   "iptal": 15.92,
+   "tetik": 13.9,
+   "hedef": 13.66,
+   "iptal": 15.84,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
-   "aralik": null
+   "aralik": {
+    "a0": 13.9,
+    "a1": 14.09,
+    "s0": 14.55,
+    "s1": 14.74,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 3,
+    "firsat": false,
+    "var": [
+     "alici",
+     "momentum",
+     "piyasa"
+    ]
+   }
   },
   {
    "sembol": "AKBNK.IS",
-   "fiyat": 58.0,
+   "fiyat": 59.3,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "57,05 altında günlük kapanış",
    "yon": -1,
    "tetik": 57.05,
    "hedef": 55.15,
-   "iptal": 69.05,
+   "iptal": 69.0,
    "uygun": false,
    "ara": false,
    "dar": false,
@@ -429,73 +658,67 @@
    "bant": null,
    "aralik": {
     "a0": 57.05,
-    "a1": 57.5,
+    "a1": 57.45,
     "s0": 59.45,
     "s1": 59.5,
-    "yer": "orta"
+    "yer": "satis"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "AKSEN.IS",
-   "fiyat": 61.3,
+   "fiyat": 62.85,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "59,55 altında günlük kapanış",
+   "kosul": "59,65 altında günlük kapanış",
    "yon": -1,
-   "tetik": 59.55,
+   "tetik": 59.65,
    "hedef": 57.8,
-   "iptal": 65.95,
-   "uygun": false,
-   "ara": false,
-   "dar": false,
-   "planlar": [],
-   "bant": null,
-   "aralik": {
-    "a0": 59.55,
-    "a1": 61.15,
-    "s0": 61.95,
-    "s1": 63.05,
-    "yer": "orta"
-   }
-  },
-  {
-   "sembol": "ASELS.IS",
-   "fiyat": 365.0,
-   "etiket": "UZAK DUR",
-   "neden": "ana yön aşağı",
-   "kosul": "356 altında günlük kapanış",
-   "yon": -1,
-   "tetik": 356.0,
-   "hedef": 350.0,
-   "iptal": 373.0,
+   "iptal": 67.35,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": {
-    "gun": 60,
-    "alt": 322.25,
-    "ust": 365.25,
-    "gidis": 4
+    "gun": 30,
+    "alt": 59.8,
+    "ust": 65.7,
+    "gidis": 5
    },
    "aralik": {
-    "a0": 356.0,
-    "a1": 361.75,
-    "s0": 367.0,
-    "s1": 373.0,
+    "a0": 62.1,
+    "a1": 62.75,
+    "s0": 63.05,
+    "s1": 64.35,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 3,
+    "firsat": false,
+    "var": [
+     "destek",
+     "yapi",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "ASTOR.IS",
-   "fiyat": 140.3,
+   "fiyat": 141.9,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "136,30 altında günlük kapanış",
    "yon": -1,
    "tetik": 136.3,
    "hedef": 118.3,
-   "iptal": 158.4,
+   "iptal": 157.6,
    "uygun": false,
    "ara": false,
    "dar": false,
@@ -505,19 +728,27 @@
     "a0": 136.3,
     "a1": 139.7,
     "s0": 144.8,
-    "s1": 149.0,
+    "s1": 148.0,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "BTCIM.IS",
-   "fiyat": 1.47,
+   "fiyat": 1.5,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "1,36 altında günlük kapanış",
+   "kosul": "1,42 altında günlük kapanış",
    "yon": -1,
-   "tetik": 1.36,
-   "hedef": null,
+   "tetik": 1.42,
+   "hedef": 1.36,
    "iptal": 1.71,
    "uygun": false,
    "ara": false,
@@ -525,23 +756,30 @@
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 1.44,
-    "a1": 1.44,
-    "s0": 1.49,
-    "s1": 1.53,
+    "a0": 1.42,
+    "a1": 1.49,
+    "s0": 1.57,
+    "s1": 1.6,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 1,
+    "firsat": false,
+    "var": [
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "CANTE.IS",
-   "fiyat": 0.75,
+   "fiyat": 0.78,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "0,75 altında günlük kapanış",
    "yon": -1,
    "tetik": 0.75,
    "hedef": null,
-   "iptal": 0.81,
+   "iptal": 0.8,
    "uygun": false,
    "ara": false,
    "dar": false,
@@ -549,25 +787,32 @@
    "bant": null,
    "aralik": {
     "a0": 0.75,
-    "a1": 0.75,
-    "s0": 0.78,
+    "a1": 0.76,
+    "s0": 0.79,
     "s1": 0.79,
-    "yer": "alis"
+    "yer": "satis"
+   },
+   "sebep": {
+    "n": 1,
+    "firsat": false,
+    "var": [
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "CCOLA.IS",
-   "fiyat": 76.6,
+   "fiyat": 77.95,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "74,50 altında günlük kapanış",
+   "kosul": "77,15 altında günlük kapanış",
    "yon": -1,
-   "tetik": 74.5,
-   "hedef": 73.5,
+   "tetik": 77.15,
+   "hedef": 75.8,
    "iptal": 79.8,
    "uygun": false,
    "ara": false,
-   "dar": true,
+   "dar": false,
    "planlar": [],
    "bant": {
     "gun": 30,
@@ -576,86 +821,128 @@
     "gidis": 4
    },
    "aralik": {
-    "a0": 74.5,
-    "a1": 75.8,
-    "s0": 77.1,
-    "s1": 77.4,
+    "a0": 77.15,
+    "a1": 77.4,
+    "s0": 78.5,
+    "s1": 79.8,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 1,
+    "firsat": false,
+    "var": [
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "CIMSA.IS",
-   "fiyat": 36.64,
+   "fiyat": 37.5,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "36,56 altında günlük kapanış",
+   "kosul": "36,42 altında günlük kapanış",
    "yon": -1,
-   "tetik": 36.56,
+   "tetik": 36.42,
    "hedef": 32.52,
-   "iptal": 36.94,
+   "iptal": 46.08,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
-   "bant": null,
-   "aralik": null
+   "bant": {
+    "gun": 60,
+    "alt": 37.48,
+    "ust": 42.36,
+    "gidis": 3
+   },
+   "aralik": {
+    "a0": 36.42,
+    "a1": 36.94,
+    "s0": 37.74,
+    "s1": 38.16,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "destek",
+     "piyasa"
+    ]
+   }
   },
   {
    "sembol": "CVKMD.IS",
-   "fiyat": 10.48,
+   "fiyat": 10.88,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "8,91 altında günlük kapanış",
+   "kosul": "10,50 altında günlük kapanış",
    "yon": -1,
-   "tetik": 8.91,
-   "hedef": 6.95,
-   "iptal": 12.11,
+   "tetik": 10.5,
+   "hedef": 8.91,
+   "iptal": 11.77,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 8.91,
-    "a1": 8.91,
-    "s0": 10.5,
-    "s1": 10.85,
-    "yer": "satis"
+    "a0": 10.5,
+    "a1": 10.84,
+    "s0": 10.93,
+    "s1": 11.16,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "CWENE.IS",
-   "fiyat": 14.45,
+   "fiyat": 15.0,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "13,78 altında günlük kapanış",
    "yon": -1,
    "tetik": 13.78,
    "hedef": 12.73,
-   "iptal": 15.15,
+   "iptal": 15.41,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 13.78,
-    "a1": 13.99,
-    "s0": 14.8,
-    "s1": 15.15,
+    "a0": 14.8,
+    "a1": 14.8,
+    "s0": 15.15,
+    "s1": 15.41,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "DOAS.IS",
-   "fiyat": 92.8,
+   "fiyat": 96.5,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "92 altında günlük kapanış",
    "yon": -1,
    "tetik": 92.0,
    "hedef": 71.75,
-   "iptal": 100.0,
+   "iptal": 98.8,
    "uygun": false,
    "ara": false,
    "dar": false,
@@ -663,22 +950,30 @@
    "bant": null,
    "aralik": {
     "a0": 92.0,
-    "a1": 92.4,
-    "s0": 100.0,
-    "s1": 100.0,
-    "yer": "alis"
+    "a1": 92.05,
+    "s0": 98.45,
+    "s1": 98.8,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "alici",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "ECILC.IS",
-   "fiyat": 44.0,
+   "fiyat": 44.06,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "39,82 altında günlük kapanış",
    "yon": -1,
    "tetik": 39.82,
    "hedef": null,
-   "iptal": 47.8,
+   "iptal": 44.96,
    "uygun": false,
    "ara": false,
    "dar": false,
@@ -688,74 +983,85 @@
     "a0": 43.76,
     "a1": 43.76,
     "s0": 44.1,
-    "s1": 44.88,
-    "yer": "alis"
+    "s1": 44.96,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "EKGYO.IS",
-   "fiyat": 14.73,
+   "fiyat": 15.74,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "14,18 altında günlük kapanış",
+   "kosul": "15,46 altında günlük kapanış",
    "yon": -1,
-   "tetik": 14.18,
-   "hedef": null,
-   "iptal": 15.74,
+   "tetik": 15.46,
+   "hedef": 15.04,
+   "iptal": 19.11,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
-   "aralik": {
-    "a0": 14.63,
-    "a1": 14.63,
-    "s0": 15.03,
-    "s1": 15.07,
-    "yer": "alis"
+   "aralik": null,
+   "sebep": {
+    "n": 4,
+    "firsat": true,
+    "var": [
+     "destek",
+     "alici",
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "ENKAI.IS",
-   "fiyat": 77.95,
+   "fiyat": 83.2,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "76,70 altında günlük kapanış",
+   "kosul": "81,70 altında günlük kapanış",
    "yon": -1,
-   "tetik": 76.7,
-   "hedef": 75.6,
-   "iptal": 79.45,
+   "tetik": 81.7,
+   "hedef": 80.7,
+   "iptal": 89.35,
    "uygun": false,
    "ara": false,
-   "dar": false,
+   "dar": true,
    "planlar": [],
-   "bant": {
-    "gun": 60,
-    "alt": 74.95,
-    "ust": 82.75,
-    "gidis": 5
-   },
-   "aralik": {
-    "a0": 76.7,
-    "a1": 77.9,
-    "s0": 78.25,
-    "s1": 79.45,
-    "yer": "orta"
+   "bant": null,
+   "aralik": null,
+   "sebep": {
+    "n": 4,
+    "firsat": true,
+    "var": [
+     "kirilim",
+     "alici",
+     "donus",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "EREGL.IS",
-   "fiyat": 30.9,
+   "fiyat": 31.68,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "30,18 altında günlük kapanış",
+   "kosul": "31,16 altında günlük kapanış",
    "yon": -1,
-   "tetik": 30.18,
-   "hedef": 29.84,
-   "iptal": 35.66,
+   "tetik": 31.16,
+   "hedef": 30.4,
+   "iptal": 36.08,
    "uygun": false,
    "ara": false,
-   "dar": true,
+   "dar": false,
    "planlar": [],
    "bant": {
     "gun": 45,
@@ -764,23 +1070,31 @@
     "gidis": 4
    },
    "aralik": {
-    "a0": 30.18,
-    "a1": 30.42,
-    "s0": 31.22,
-    "s1": 31.58,
+    "a0": 31.16,
+    "a1": 31.62,
+    "s0": 31.9,
+    "s1": 31.92,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "yapi",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "FROTO.IS",
-   "fiyat": 59.75,
+   "fiyat": 61.95,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "59,60 altında günlük kapanış",
    "yon": -1,
    "tetik": 59.6,
    "hedef": 55.25,
-   "iptal": 63.45,
+   "iptal": 63.4,
    "uygun": false,
    "ara": false,
    "dar": false,
@@ -788,22 +1102,30 @@
    "bant": null,
    "aralik": {
     "a0": 59.6,
-    "a1": 59.75,
-    "s0": 62.3,
-    "s1": 63.45,
-    "yer": "alis"
+    "a1": 60.1,
+    "s0": 62.1,
+    "s1": 63.4,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "GLRMK.IS",
-   "fiyat": 121.7,
+   "fiyat": 124.1,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "115,80 altında günlük kapanış",
    "yon": -1,
    "tetik": 115.8,
    "hedef": 111.5,
-   "iptal": 124.0,
+   "iptal": 128.6,
    "uygun": false,
    "ara": false,
    "dar": false,
@@ -811,255 +1133,346 @@
    "bant": {
     "gun": 45,
     "alt": 106.1,
-    "ust": 122.3,
+    "ust": 123.8,
     "gidis": 5
    },
    "aralik": {
-    "a0": 115.8,
-    "a1": 118.1,
-    "s0": 121.9,
-    "s1": 124.0,
-    "yer": "orta"
+    "a0": 123.2,
+    "a1": 124.0,
+    "s0": 126.1,
+    "s1": 128.6,
+    "yer": "alis"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "yapi",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "GUBRF.IS",
-   "fiyat": 258.25,
+   "fiyat": 274.5,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "253,75 altında günlük kapanış",
+   "kosul": "268,75 altında günlük kapanış",
    "yon": -1,
-   "tetik": 253.75,
-   "hedef": 249.5,
+   "tetik": 268.75,
+   "hedef": 261.75,
    "iptal": 285.75,
+   "uygun": false,
+   "ara": false,
+   "dar": false,
+   "planlar": [],
+   "bant": null,
+   "aralik": {
+    "a0": 268.75,
+    "a1": 273.75,
+    "s0": 279.25,
+    "s1": 285.75,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 3,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "yapi",
+     "piyasa"
+    ]
+   }
+  },
+  {
+   "sembol": "HALKB.IS",
+   "fiyat": 40.06,
+   "etiket": "UZAK DUR",
+   "neden": "ana yön aşağı",
+   "kosul": "39,20 altında günlük kapanış",
+   "yon": -1,
+   "tetik": 39.2,
+   "hedef": 38.68,
+   "iptal": 41.16,
    "uygun": false,
    "ara": false,
    "dar": true,
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 253.75,
-    "a1": 256.5,
-    "s0": 261.75,
-    "s1": 264.5,
+    "a0": 39.2,
+    "a1": 39.88,
+    "s0": 40.78,
+    "s1": 41.16,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 5,
+    "firsat": true,
+    "var": [
+     "destek",
+     "kirilim",
+     "donus",
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
-   "sembol": "HALKB.IS",
-   "fiyat": 39.24,
-   "etiket": "UZAK DUR",
-   "neden": "ana yön aşağı",
-   "kosul": "37,86 altında günlük kapanış",
-   "yon": -1,
-   "tetik": 37.86,
-   "hedef": 36.38,
-   "iptal": 41.1,
-   "uygun": false,
-   "ara": false,
-   "dar": false,
-   "planlar": [],
-   "bant": null,
-   "aralik": null
-  },
-  {
    "sembol": "HEKTS.IS",
-   "fiyat": 1.42,
+   "fiyat": 1.49,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "1,36 altında günlük kapanış",
+   "kosul": "1,44 altında günlük kapanış",
    "yon": -1,
-   "tetik": 1.36,
-   "hedef": null,
-   "iptal": 1.48,
+   "tetik": 1.44,
+   "hedef": 1.39,
+   "iptal": 1.58,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 1.42,
-    "a1": 1.42,
-    "s0": 1.44,
-    "s1": 1.48,
-    "yer": "alis"
+    "a0": 1.44,
+    "a1": 1.48,
+    "s0": 1.53,
+    "s1": 1.58,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "yapi",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "KCHOL.IS",
-   "fiyat": 177.5,
+   "fiyat": 184.8,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "177,20 altında günlük kapanış",
+   "kosul": "182,10 altında günlük kapanış",
    "yon": -1,
-   "tetik": 177.2,
-   "hedef": 166.6,
-   "iptal": 180.2,
+   "tetik": 182.1,
+   "hedef": 180.2,
+   "iptal": 201.9,
    "uygun": false,
    "ara": false,
-   "dar": false,
+   "dar": true,
    "planlar": [],
    "bant": null,
-   "aralik": null
+   "aralik": null,
+   "sebep": {
+    "n": 1,
+    "firsat": false,
+    "var": [
+     "piyasa"
+    ]
+   }
   },
   {
    "sembol": "KRDMD.IS",
-   "fiyat": 31.48,
+   "fiyat": 32.68,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "30,18 altında günlük kapanış",
+   "kosul": "31,74 altında günlük kapanış",
    "yon": -1,
-   "tetik": 30.18,
-   "hedef": 29.0,
-   "iptal": 39.26,
+   "tetik": 31.74,
+   "hedef": 30.7,
+   "iptal": 39.28,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 30.18,
-    "a1": 30.7,
-    "s0": 31.74,
-    "s1": 32.22,
+    "a0": 31.74,
+    "a1": 32.06,
+    "s0": 32.98,
+    "s1": 33.28,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 1,
+    "firsat": false,
+    "var": [
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "MAVI.IS",
-   "fiyat": 24.74,
+   "fiyat": 25.6,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "14,62 altında günlük kapanış",
+   "kosul": "24,74 altında günlük kapanış",
    "yon": -1,
-   "tetik": 14.62,
+   "tetik": 24.74,
    "hedef": null,
-   "iptal": 25.6,
+   "iptal": 26.38,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 24.74,
-    "a1": 24.74,
-    "s0": 25.6,
-    "s1": 25.6,
+    "a0": 25.6,
+    "a1": 25.6,
+    "s0": 26.2,
+    "s1": 26.38,
     "yer": "alis"
+   },
+   "sebep": {
+    "n": 1,
+    "firsat": false,
+    "var": [
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "MGROS.IS",
-   "fiyat": 399.0,
+   "fiyat": 413.5,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "393,75 altında günlük kapanış",
+   "kosul": "406 altında günlük kapanış",
    "yon": -1,
-   "tetik": 393.75,
-   "hedef": 388.0,
-   "iptal": 424.5,
+   "tetik": 406.0,
+   "hedef": 400.25,
+   "iptal": 428.0,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
-   "aralik": {
-    "a0": 393.75,
-    "a1": 393.75,
-    "s0": 406.0,
-    "s1": 407.25,
-    "yer": "orta"
+   "aralik": null,
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "alici",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "OYAKC.IS",
-   "fiyat": 15.88,
+   "fiyat": 16.53,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "15,65 altında günlük kapanış",
+   "kosul": "15,73 altında günlük kapanış",
    "yon": -1,
-   "tetik": 15.65,
-   "hedef": 14.87,
-   "iptal": 16.52,
+   "tetik": 15.73,
+   "hedef": null,
+   "iptal": 20.34,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 15.65,
-    "a1": 15.8,
-    "s0": 16.42,
-    "s1": 16.52,
-    "yer": "orta"
+    "a0": 16.42,
+    "a1": 16.52,
+    "s0": 17.63,
+    "s1": 17.97,
+    "yer": "alis"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "alici",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "PETKM.IS",
-   "fiyat": 14.72,
+   "fiyat": 15.2,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "14,54 altında günlük kapanış",
    "yon": -1,
    "tetik": 14.54,
-   "hedef": 14.12,
-   "iptal": 15.41,
+   "hedef": 14.36,
+   "iptal": 15.88,
    "uygun": false,
    "ara": false,
-   "dar": false,
+   "dar": true,
    "planlar": [],
    "bant": null,
-   "aralik": {
-    "a0": 14.54,
-    "a1": 14.72,
-    "s0": 15.14,
-    "s1": 15.41,
-    "yer": "alis"
+   "aralik": null,
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "destek",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "SAHOL.IS",
-   "fiyat": 72.65,
+   "fiyat": 76.1,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "72,10 altında günlük kapanış",
+   "kosul": "74,50 altında günlük kapanış",
    "yon": -1,
-   "tetik": 72.1,
-   "hedef": 59.3,
-   "iptal": 89.25,
+   "tetik": 74.5,
+   "hedef": 73.3,
+   "iptal": 89.15,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
-   "aralik": null
+   "aralik": null,
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "piyasa"
+    ]
+   }
   },
   {
    "sembol": "SASA.IS",
-   "fiyat": 1.23,
+   "fiyat": 1.27,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "1,22 altında günlük kapanış",
+   "kosul": "1,24 altında günlük kapanış",
    "yon": -1,
-   "tetik": 1.22,
-   "hedef": 1.09,
-   "iptal": 1.28,
+   "tetik": 1.24,
+   "hedef": 1.22,
+   "iptal": 1.33,
    "uygun": false,
    "ara": false,
-   "dar": false,
+   "dar": true,
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 1.22,
-    "a1": 1.22,
-    "s0": 1.24,
-    "s1": 1.28,
-    "yer": "alis"
+    "a0": 1.24,
+    "a1": 1.26,
+    "s0": 1.3,
+    "s1": 1.33,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "SISE.IS",
-   "fiyat": 30.8,
+   "fiyat": 31.7,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "30,16 altında günlük kapanış",
@@ -1073,130 +1486,175 @@
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 30.16,
-    "a1": 30.68,
-    "s0": 31.62,
-    "s1": 31.76,
-    "yer": "orta"
+    "a0": 31.62,
+    "a1": 31.66,
+    "s0": 32.04,
+    "s1": 32.6,
+    "yer": "alis"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "TCELL.IS",
-   "fiyat": 80.85,
+   "fiyat": 83.25,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "75,15 altında günlük kapanış",
+   "kosul": "79,45 altında günlük kapanış",
    "yon": -1,
-   "tetik": 75.15,
-   "hedef": 62.65,
-   "iptal": 85.0,
+   "tetik": 79.45,
+   "hedef": 75.95,
+   "iptal": 101.9,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
-   "aralik": {
-    "a0": 75.15,
-    "a1": 75.3,
-    "s0": 83.9,
-    "s1": 85.0,
-    "yer": "orta"
+   "aralik": null,
+   "sebep": {
+    "n": 1,
+    "firsat": false,
+    "var": [
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "TRALT.IS",
-   "fiyat": 32.44,
+   "fiyat": 32.86,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "31,90 altında günlük kapanış",
    "yon": -1,
    "tetik": 31.9,
-   "hedef": 31.4,
+   "hedef": 31.26,
    "iptal": 34.84,
    "uygun": false,
    "ara": false,
-   "dar": true,
+   "dar": false,
    "planlar": [],
    "bant": null,
    "aralik": {
     "a0": 31.9,
-    "a1": 31.98,
+    "a1": 32.04,
     "s0": 33.04,
     "s1": 33.18,
-    "yer": "orta"
+    "yer": "satis"
+   },
+   "sebep": {
+    "n": 1,
+    "firsat": false,
+    "var": [
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "TRMET.IS",
-   "fiyat": 100.3,
+   "fiyat": 104.9,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "98 altında günlük kapanış",
+   "kosul": "100,80 altında günlük kapanış",
    "yon": -1,
-   "tetik": 98.0,
-   "hedef": 95.8,
-   "iptal": 121.9,
+   "tetik": 100.8,
+   "hedef": 96.55,
+   "iptal": 117.9,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 98.0,
-    "a1": 98.25,
-    "s0": 100.8,
-    "s1": 102.7,
+    "a0": 100.8,
+    "a1": 102.5,
+    "s0": 105.0,
+    "s1": 106.4,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 1,
+    "firsat": false,
+    "var": [
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "TSKB.IS",
-   "fiyat": 8.65,
+   "fiyat": 8.84,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "8,06 altında günlük kapanış",
+   "kosul": "8,59 altında günlük kapanış",
    "yon": -1,
-   "tetik": 8.06,
-   "hedef": null,
-   "iptal": 8.98,
+   "tetik": 8.59,
+   "hedef": 8.16,
+   "iptal": 11.02,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 8.58,
-    "a1": 8.63,
+    "a0": 8.59,
+    "a1": 8.69,
     "s0": 8.87,
     "s1": 8.98,
-    "yer": "alis"
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "TTKOM.IS",
-   "fiyat": 40.58,
+   "fiyat": 41.86,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "39,84 altında günlük kapanış",
+   "kosul": "41,40 altında günlük kapanış",
    "yon": -1,
-   "tetik": 39.84,
-   "hedef": 35.12,
-   "iptal": 42.48,
+   "tetik": 41.4,
+   "hedef": 40.48,
+   "iptal": 50.05,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
-   "aralik": null
+   "aralik": {
+    "a0": 41.4,
+    "a1": 41.76,
+    "s0": 42.28,
+    "s1": 42.48,
+    "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "piyasa"
+    ]
+   }
   },
   {
    "sembol": "TURSG.IS",
-   "fiyat": 2.53,
+   "fiyat": 2.6,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "2,45 altında günlük kapanış",
+   "kosul": "2,46 altında günlük kapanış",
    "yon": -1,
-   "tetik": 2.45,
+   "tetik": 2.46,
    "hedef": null,
    "iptal": 2.82,
    "uygun": false,
@@ -1205,68 +1663,87 @@
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 2.45,
-    "a1": 2.52,
-    "s0": 2.54,
-    "s1": 2.59,
+    "a0": 2.46,
+    "a1": 2.54,
+    "s0": 2.62,
+    "s1": 2.7,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "destek",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "ULKER.IS",
-   "fiyat": 57.25,
+   "fiyat": 61.3,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "54,05 altında günlük kapanış",
+   "kosul": "60,55 altında günlük kapanış",
    "yon": -1,
-   "tetik": 54.05,
-   "hedef": 38.3,
-   "iptal": 59.3,
+   "tetik": 60.55,
+   "hedef": 59.05,
+   "iptal": 83.4,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
-   "aralik": {
-    "a0": 54.05,
-    "a1": 54.8,
-    "s0": 59.25,
-    "s1": 59.3,
-    "yer": "orta"
+   "aralik": null,
+   "sebep": {
+    "n": 3,
+    "firsat": false,
+    "var": [
+     "alici",
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "VAKBN.IS",
-   "fiyat": 26.58,
+   "fiyat": 27.36,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
    "kosul": "25,96 altında günlük kapanış",
    "yon": -1,
    "tetik": 25.96,
-   "hedef": 24.56,
-   "iptal": 30.84,
+   "hedef": null,
+   "iptal": 30.72,
    "uygun": false,
    "ara": false,
    "dar": false,
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 25.96,
-    "a1": 25.96,
-    "s0": 27.1,
-    "s1": 27.34,
-    "yer": "orta"
+    "a0": 27.12,
+    "a1": 27.34,
+    "s0": 28.4,
+    "s1": 28.82,
+    "yer": "alis"
+   },
+   "sebep": {
+    "n": 2,
+    "firsat": false,
+    "var": [
+     "momentum",
+     "piyasa"
+    ]
    }
   },
   {
    "sembol": "YKBNK.IS",
-   "fiyat": 33.22,
+   "fiyat": 34.32,
    "etiket": "UZAK DUR",
    "neden": "ana yön aşağı",
-   "kosul": "32,68 altında günlük kapanış",
+   "kosul": "33,72 altında günlük kapanış",
    "yon": -1,
-   "tetik": 32.68,
-   "hedef": 32.26,
+   "tetik": 33.72,
+   "hedef": 33.38,
    "iptal": 35.72,
    "uygun": false,
    "ara": false,
@@ -1274,17 +1751,27 @@
    "planlar": [],
    "bant": null,
    "aralik": {
-    "a0": 32.68,
-    "a1": 33.22,
-    "s0": 33.26,
-    "s1": 33.72,
+    "a0": 33.72,
+    "a1": 34.26,
+    "s0": 34.4,
+    "s1": 34.84,
     "yer": "orta"
+   },
+   "sebep": {
+    "n": 4,
+    "firsat": false,
+    "var": [
+     "destek",
+     "donus",
+     "momentum",
+     "piyasa"
+    ]
    }
   }
  ],
  "denetim": {
   "hisse": 50,
-  "iddia": 2041,
+  "iddia": 2352,
   "sorun": []
  }
 }
