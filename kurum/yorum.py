@@ -285,7 +285,7 @@ def _plan_metni(p: dict, a: dict) -> str:
         g = (f"{f(p['tetik'])} üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim gerekir; gün içi aşma yetmez. Giriş ertesi açılıştır, {f(p['giris_ust'])} üstünde açılırsa kovalanmaz. "
              f"Kaçırılırsa fiyatın {f(p['tetik'])} civarına dönüp tutunması ikinci fırsattır.")
     else:
-        g = (f"Fiyat zaten {f(p['tetik'])} civarında; gün içinde buraya değip yükselerek üstünde kapanmalı, yalnız değmesi yetmez." if p["orada"] else f"Fiyat {f(p['tetik'])} civarına inip o gün yükselerek kapanmalı; yalnız değmesi yetmez.") + f" Giriş ertesi açılıştır, {f(p['giris_ust'])} üstünde açılırsa beklenir."
+        g = (f"Fiyat {f(p['tetik'])} civarına yeniden inip o gün yükselerek kapanmalı; bu yer son gün oluştu, o günkü yükseliş şart sayılmaz." if p.get("yer_hali") == "yeni" else f"Fiyat zaten {f(p['tetik'])} civarında; gün içinde buraya değip yükselerek üstünde kapanmalı, yalnız değmesi yetmez." if p["orada"] else f"Fiyat {f(p['tetik'])} civarına inip o gün yükselerek kapanmalı; yalnız değmesi yetmez.") + f" Giriş ertesi açılıştır, {f(p['giris_ust'])} üstünde açılırsa beklenir."
     kr, ro = p["kod"] == "yukari", oran(p["ro"])
     ek = f" Stop {f(p['stop'])} (fiyat değerse çıkılır), hedefler {f(p['h1'])} ve {f(p['h2'])}" + (f"; güçlü sürerse üçüncü yer {f(p['h3'])}. " if p.get("h3") else ". ") + (f"Masraf dahil 1 lira riske {ro} lira kazanç yeri var." if kr else f"Masraflar düşülünce riske atılan her liraya {ro} lira kazanç yeri kalıyor.")
     # hedeften önceki zayıf dirençler gizlenmez; kırılım planı da varsa geri çekilmede yalnız ilk hedefe kadar olanlar yazılır (gerisi orada yazıyor)

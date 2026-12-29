@@ -11,7 +11,7 @@ from typing import Callable
 from kurum import anlam
 from kurum.bicim import f, y
 
-PLAN_ALAN = {"kod", "ad", "tetik", "ust", "stop", "h1", "h2", "uzak", "yakin", "orada", "geldi"}
+PLAN_ALAN = {"kod", "ad", "tetik", "ust", "stop", "h1", "h2", "uzak", "yakin", "orada", "geldi", "yeni"}
 YALNIZ_SART = "alım yeri henüz çalışmadı"                                        # karar.py'nin sözü: öteki şartlar tamam, yalnız fiyat bekleniyor
 NOT = "Bu alım kuralı geçmiş sınavı geçemedi; tablo izleme listesidir, alım listesi değil."
 TAVSIYE = "Yatırım tavsiyesi değildir."
@@ -20,7 +20,7 @@ TAVSIYE = "Yatırım tavsiyesi değildir."
 def planlar(a: dict) -> list[dict]:
     """Liste dosyasına yazılan kısa plan: yalnız piyasa fiyatları (adet ve para yazılmaz, dosya herkese açık)."""
     return [dict(kod=p["kod"], ad=p["ad"], tetik=p["tetik"], ust=p["giris_ust"], stop=p["stop"], h1=p["h1"], h2=p["h2"], uzak=round(p["uzaklik"], 4), yakin=bool(p["yakin"]),
-                 orada=bool(p.get("orada")), geldi=bool(p.get("calisti") or p.get("son_calisti"))) for p in a["anlam"]["planlar"]]
+                 orada=bool(p.get("orada")), yeni=p.get("yer_hali") == "yeni", geldi=bool(p.get("calisti") or p.get("son_calisti"))) for p in a["anlam"]["planlar"]]
 
 
 def sart(p: dict) -> str:
@@ -28,7 +28,7 @@ def sart(p: dict) -> str:
         return "şart son kapanışta geldi"
     if p["kod"] == "yukari":
         return f"{f(p['tetik'])} üstünde hacimli kapanış"
-    return f"{f(p['tetik'])} seviyesine {'(fiyat zaten burada) değip' if p['orada'] else 'inip'} yükselerek üstünde kapanış"
+    return f"{f(p['tetik'])} seviyesine {'yeniden inip' if p.get('yeni') else '(fiyat zaten burada) değip' if p['orada'] else 'inip'} yükselerek üstünde kapanış"
 
 
 def satirlar(d: dict | None) -> list[dict]:

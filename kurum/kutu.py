@@ -31,7 +31,9 @@ def _plan(p: dict, a: dict | None = None) -> str:
     uzak = "" if p["yakin"] or p.get("calisti") or p.get("son_calisti") else f" Burası uzak: bugünkü fiyatın {y(abs(p['uzaklik']))} {'üstünde' if p['uzaklik'] > 0 else 'altında'}."
     b = a and ilk_engel(a, p)                                                    # ilk satıştan önceki direnç kutuda da söylenir (TOASO 24.12.2026: girişin 0,50 TL üstündeydi)
     engel = f"; yolda önce {bolge(b)} direnci var" if b else ""
-    ne = "şart geldi" if p.get("calisti") or p.get("son_calisti") else f"{f(p['tetik'])} üstünde hacimli kapanış gelirse" if p["kod"] == "yukari" else f"{f(p['tetik'])} seviyesine (fiyat zaten burada) değip o gün yükselerek üstünde kapanırsa" if p["orada"] else f"{f(p['tetik'])} civarına inip o gün yükselerek üstünde kapanırsa"
+    ne = "şart geldi" if p.get("calisti") or p.get("son_calisti") else f"{f(p['tetik'])} üstünde hacimli kapanış gelirse" if p["kod"] == "yukari" else f"{f(p['tetik'])} civarına yeniden inip o gün yükselerek üstünde kapanırsa" if p.get("yer_hali") == "yeni" else f"{f(p['tetik'])} seviyesine (fiyat zaten burada) değip o gün yükselerek üstünde kapanırsa" if p["orada"] else f"{f(p['tetik'])} civarına inip o gün yükselerek üstünde kapanırsa"
+    hal = {"yeni": "; bu yer son gün oluştu, o günkü yükseliş şart sayılmaz", "eksik": f"; şart son gün geldi ama eksik var: {a['karar']['neden'] if a else ''}"}.get(p.get("yer_hali"), "")
+    engel += hal
     return f"**Alım ({p['ad'].lower()}):** {ne}, ertesi açılışta en çok {f(p['giris_ust'])}; **stop** {f(p['stop'])}; **satım** yarısı {f(p['h1'])}, kalanı {f(p['h2'])}{engel}.{uzak}"
 
 

@@ -345,6 +345,14 @@ def _endeks_farki(h: _Ham, m: re.Match) -> bool:
     return abs(100 * (h.c.iloc[-1] / h.c.iloc[-21] - v[0] / v[1]) - sayi(m[1])) <= .6
 
 
+def _yeni_yer(h: _Ham, m: re.Match) -> bool:
+    """Son günün mumu yere değip yükselişle üstünde bitti ve dünkü geri çekilme yeri (a["dun_yer"]) başka bir fiyattı."""
+    x = h.a["x"]
+    b, dun = x.iloc[-1], h.a.get("dun_yer")
+    yer = [p for p in (h.a["senaryo"].get("cekilme"), h.a["senaryo"].get("yakin")) if p]      # oranı dar olduğu için plan sayılmayan yer de ayrıntıda anlatılır
+    return any(b["Low"] <= p["tetik"] + 1e-9 < b["Close"] and b["Close"] > b["Open"] and (p["kuruldu"] == x.index[-1] if p["kod"] == "yakin" else dun is None or abs(dun - p["tetik"]) > .24 * h.at) for p in yer)
+
+
 GUNU = r"(\d\d\.\d\d günü|bugün) "
 
 KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re.compile(k), g) for ad, k, g in (
@@ -470,6 +478,7 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("bugün indi", r"bugün " + N + r" fiyatına indi", lambda h, m: _bugun(h, "Low") <= sayi(m[1]) + h.pay),
     ("indi, yükselişle üstünde", r"bugün " + N + r" fiyatına indi, şu an yükselişle üstünde", lambda h, m: h.f > sayi(m[1]) - h.pay and h.f > _bugun(h, "Open") - h.pay),
     ("dünkü stopun altında", r"fiyat plandaki stopun \(" + N + r"\) altında", lambda h, m: h.f < sayi(m[1]) + h.pay),
+    ("yer son gün oluştu", r"bu yer son gün oluştu", _yeni_yer),
     ("alım sebebi sayısı", r"Alım sebepleri (\d)/8(, fırsat gözlemi):\*\* ([^.]+)\.", _sebep_say),
     ("destekten döndü", GUNU + N + r" desteğinden", _sebep_destek),
     ("direnci hacimle geçti", GUNU + N + r" üstüne, hacim " + N + r" kat", _sebep_kirilim),

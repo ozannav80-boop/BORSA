@@ -43,6 +43,26 @@ def test_dar_yer_sozu_hangi_yer_oldugunu_soyler():
     assert n >= 1
 
 
+def test_bugun_olusan_yerin_sarti_gelmis_sanilmaz():
+    """BIMAS 29.12.2026 (kullanıcı: "bugün zaten aynı hareketi yapmadı mı"): 408,25 dün dirençti, fiyat 391,50'den gelip 409'da kapandı. Yer o gün oluştu; Plan bunu söylemeli, alım şartı geldi denmemeli."""
+    from kurum import cumle, yakin
+    n = 0
+    for t in ("yukselen", "yatay", "oynak"):
+        for k in range(1, 30):
+            a = coz(seri(t, tohum=k))
+            for p in a["anlam"]["planlar"] if a["gecerli"] else []:
+                b, m = a["x"].iloc[-1], kutu._plan(p, a)
+                gibi = p["kod"] != "yukari" and b["Low"] <= p["tetik"] < b["Close"] and b["Close"] > b["Open"] and not (p.get("calisti") or p.get("son_calisti"))
+                assert ("bu yer son gün oluştu" in m) == (p.get("yer_hali") == "yeni") and (p.get("yer_hali") != "yeni" or gibi and "yeniden inip" in m and "zaten burada" not in m)
+                if p.get("yer_hali") == "yeni":
+                    n += 1
+                    assert "yeniden inip" in yakin.sart(next(q for q in yakin.planlar(a) if q["tetik"] == p["tetik"] and q["kod"] == p["kod"])) and not cumle.hatalar(m, a)
+                    assert abs(a["dun_yer"] - p["tetik"]) > 1e-9 if p["kod"] == "cekilme" and a["dun_yer"] else True
+                elif not any(q and q.get("yer_hali") == "yeni" for q in (a["senaryo"].get("cekilme"), a["senaryo"].get("yakin"))):
+                    assert "yer son gün oluştu" in [q for q, _ in cumle.hatalar("Bu plan için bu yer son gün oluştu.", a)]
+    assert n >= 2
+
+
 def test_uyari_fiyati_senaryo_ve_elinde_varsa_aynidir(sayfalar):
     from kurum.bicim import f
     for a, _ in sayfalar:

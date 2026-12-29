@@ -41,6 +41,18 @@ def plan_hali(kod: str, tetik: float, stop: float, ac: float, ust: float, alt: f
     return "bozuldu" if son < stop - EPS else "bekliyor" if alt > tetik + EPS else "ustunde" if son > tetik + EPS and son > ac + EPS else "indi"
 
 
+def yer_hali(a: dict, tetik: float, p: dict | None = None) -> str | None:
+    """Son günün mumu geri çekilme yerine değip yükselişle üstünde bittiyse neden "şart geldi" denmiyor? yeni: yer o günün hareketiyle oluştu, dün başka yerdeydi (BIMAS 29.12.2026: 408,25 dün dirençti, fiyat aşağıdan
+    gelip kırdı; bu bir geri çekilme değildir). eksik: yer dünküyle aynı, şart geldi ama kararın başka bir şartı eksik. Mum şartı sağlamıyorsa ya da plan zaten çalıştıysa None."""
+    m, at = a["x"].iloc[-1], a["okuma"]["atr"]
+    if (p and (p.get("calisti") or p.get("son_calisti"))) or not (m["Low"] <= tetik + EPS < m["Close"] and m["Close"] > m["Open"]):
+        return None
+    if p and p["kod"] == "yakin":
+        return "yeni" if p["kuruldu"] == a["x"].index[-1] else None
+    d = a.get("dun_yer")
+    return "yeni" if d is None or abs(d - tetik) > KILIT_OYNA * at else "eksik"
+
+
 def dun_plani(a: dict, dun: dict | None) -> dict | None:
     """Dün akşam yazılan planın gün içindeki hali; yalnız seans açıkken. Gün içinde seviyeler fiyatla oynar (ISCTR 28.12.2026: kırılım yeri 13,90 / 14,05 / 13,90), dün akşamki fiyat ise sabittir.
     hal: plan_hali."""
@@ -261,6 +273,7 @@ def kur(a: dict) -> dict:
     ur, ud = r1 is not None and r1["alt"] - fy <= dib, d1 is not None and fy - d1["ust"] <= dib
     for p in (a["senaryo"].get("cekilme"), a["senaryo"].get("yakin")):
         if p:
+            p["yer_hali"] = yer_hali(a, p["tetik"], p)
             p["orada"] = not (p.get("calisti") or p.get("son_calisti")) and abs(fy - p["tetik"]) <= ORADA * at
     asagi, hk = _asagi(a, pl), a["okuma"]["hacim"]
     gun = _gun(a)

@@ -27,7 +27,7 @@ def _sart(p: dict) -> str:
         return f"şart son kapanışta geldi; giriş ertesi açılış, {f(p['giris_ust'])} üstünde açılırsa girilmez"
     if p["kod"] == "yukari":
         return f"{f(p['tetik'])} üstünde günlük kapanış ve ortalamanın en az 1,2 katı hacim; giriş ertesi açılış, {f(p['giris_ust'])} üstünde açılırsa girilmez"
-    return (f"fiyat zaten {f(p['tetik'])} civarında: gün içinde buraya değip" if p["orada"] else f"{f(p['tetik'])} civarına inip") + f" o gün yükselerek ve bu fiyatın üstünde kapanış; giriş ertesi açılış, {f(p['giris_ust'])} üstünde açılırsa girilmez"
+    return (f"{f(p['tetik'])} civarına yeniden inip" if p.get("yer_hali") == "yeni" else f"fiyat zaten {f(p['tetik'])} civarında: gün içinde buraya değip" if p["orada"] else f"{f(p['tetik'])} civarına inip") + f" o gün yükselerek ve bu fiyatın üstünde kapanış; giriş ertesi açılış, {f(p['giris_ust'])} üstünde açılırsa girilmez"
 
 
 def _bilanco(tarih: date | None, bugun: date) -> str:

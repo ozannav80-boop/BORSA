@@ -171,8 +171,10 @@ def _yakin_plan(a: dict) -> dict | None:
             "bolge": dict(alt=veri_motoru.adima_yuvarla(p["bolge"]["alt"], -1), ust=veri_motoru.adima_yuvarla(p["bolge"]["ust"], -1))}
 
 
-def _iner(t: float, a: dict) -> str:
+def _iner(t: float, a: dict, p: dict | None = None) -> str:
     """Geri çekilme yerinin koşulu. Fiyat zaten oradaysa "inip" denmez (TOASO 24.12.2026); eşik kutudaki sözle aynıdır."""
+    if anlam.yer_hali(a, t, p) == "yeni":                                       # son gün aşağıdan gelip geçti: şart, buraya YENİDEN inmesidir
+        return f"{F(t)} civarına yeniden inip o gün yükselerek kapanış"
     return f"{F(t)} " + ("seviyesine (fiyat zaten burada) değip" if abs(a["fiyat"] - t) <= anlam.ORADA * a["okuma"]["atr"] else "civarına inip") + " o gün yükselerek kapanış"
 
 
@@ -414,6 +416,7 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["karar"] = _etiketle(k)
     a["kanit"] = _kanit(dict(yapi=_yapi_oyu(a["yapi"]), trend=a["trend"]["oy"], momentum=a["momentum"]["oy"], hacim=a["hacim"]["oy"], goreli=a["goreli"]["oy"]), a["rejim"]["agirlik"])
     a["islem"] = _islem(x, o["fiyat"], bist, sembol, bool(temel["canli"]))
+    a["dun_yer"] = once["plan"]["cekilme"]["giris"] if once["plan"].get("cekilme") else None      # şart hep DÜNKÜ yere göre aranır (karar.tetik)
     a["senaryo"] = _senaryolar(a)
     a["senaryo"]["yakin"] = _guvenli("Yakın geri çekilme", ht, lambda: _yakin_plan(a), None)
     a["gecersizlik"], a["eksik"], a["celiski"] = _gorus(a), _eksik(a), _celiskiler(a)
@@ -421,7 +424,7 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     yk = a["senaryo"]["yakin"]
     if yk:                                                                      # yalnız grafikte seçilebilen ek yol; birincil senaryo değişmez
         cal = yk["son_calisti"]
-        a["yollar"]["yakin"] = _yol(1, "calisan" if cal else "cekilme", yk["ad"], f"ertesi açılış {F(yk['giris_ust'])} üstünde değilse" if cal else _iner(yk['tetik'], a), yk["tetik"], [yk["h1"], yk["h2"]], yk["stop"], -1, yk)
+        a["yollar"]["yakin"] = _yol(1, "calisan" if cal else "cekilme", yk["ad"], f"ertesi açılış {F(yk['giris_ust'])} üstünde değilse" if cal else _iner(yk['tetik'], a, yk), yk["tetik"], [yk["h1"], yk["h2"]], yk["stop"], -1, yk)
     a["sebep"] = _guvenli("Alım sebepleri", ht, lambda: sebep.bugun(h, e), None) if pz["olculdu"] and vr["hacim_var"] else None      # 200 günlük ortalamaya bakmaz; kararı değiştirmez (PLAN.md 64)
     a["anlik"] = _anlik(a)
     a["anlam"] = anlam.kur(a)                                                    # bütün metinler anlamı buradan okur

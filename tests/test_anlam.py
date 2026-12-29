@@ -175,6 +175,7 @@ def test_fiyat_zaten_oradaysa_inip_denmez(analizler):
         if not p or p.get("calisti"):
             continue
         assert p["orada"] == (abs(a["fiyat"] - p["tetik"]) <= .25 * a["okuma"]["atr"])
+        p = {**p, "yer_hali": None}                                              # o gün oluşan yerde "yeniden inip" yazar: tests/test_sayfa_sade.py
         for metin in (kutu._plan({**p, "orada": True}), yorum._plan_metni({**p, "orada": True}, a), islem_plani._sart({**p, "orada": True})):
             n += 1
             assert "zaten" in metin and "civarına inip" not in metin and f(p["tetik"]) in metin

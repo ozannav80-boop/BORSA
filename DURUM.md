@@ -866,3 +866,10 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
   "böyle günlerde" diye yazıyordu. (4) ASELS: "kovalamak riskli" artık "bugünkü fiyattan" der, kırılım planıyla çelişmez. (5) Takvimde aynı açıklama iki kez yazılıyordu.
 - **Yeni tarayıcı (`olcum/sayfa_tarama.py`, `--gecmis`):** sayfayı kullanıcının gördüğü gibi açar; tekrar, uzunluk (en çok 600 kelime), eksik bölüm ve bölümler arası fiyat, sayı, karar çelişkisi arar. BIST 50, 18 ABD hissesi, altın, emtia, kripto, döviz, endeks; geçmiş 6 gün ve seans içi hali: 417 sayfa, sorun 0.
 - **Test:** `tests/test_sayfa_sade.py` (yeni); değişen sözler için `test_sebep.py`, `test_tepki_trade.py`, `test_kirilim.py`, `test_gundem.py`, `test_etki.py`. Tam paket hatasız; `kurum_tarama --gecmis` 650 analiz, sorun 0. 29.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.
+
+## 29.12.2026 · Bugün oluşan alım yeri "şart gelmiş" gibi görünmüyor (kullanıcı sorusu: "BIMAS bugün zaten aynı hareketi yapmadı mı, alım demesi gerekmez mi")
+- **Cevap:** hayır. 408,25 dün dirençti (403,50–408,25); fiyat 391,50'den gelip kırdı ve 409'da kapandı. Yer ancak o kapanışla destek oldu; şart hep DÜNKÜ yere göre aranır (`karar.tetik`), yoksa her yükselen gün kendi desteğini üretip "alım" derdi. O gün gelen şart kırılımdı
+  (399,25), ama 409'dan alınca kazanç/risk 0,2: ilk satış yeri 403,57 zaten geçilmişti. Bu yüzden BEKLE.
+- **Düzelen yazı:** plan "408,25 seviyesine (fiyat zaten burada) değip o gün yükselerek" diyordu ve o günkü mum bunu sağlıyor görünüyordu; aynı gün 6 hissede vardı. Artık "408,25 civarına yeniden inip" ve "bu yer son gün oluştu, o günkü yükseliş şart sayılmaz" yazar (kart, liste, Telegram tablosu, PDF).
+- **Anlamı `anlam.yer_hali`** (yeni / eksik), denetçi kuralı "yer son gün oluştu". Karar, plan ve fiyatlar 300 analizde birebir aynı.
+- **Test:** `tests/test_sayfa_sade.py`. Tam paket hatasız. 29.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.
