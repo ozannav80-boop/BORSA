@@ -258,7 +258,8 @@ def _kilit(a: dict, asagi: dict | None) -> dict:
     """İki kilit fiyat: yorumdaki, karttaki ve grafikteki yukarı kırılım fiyatı ile aşağıdaki ilk fiyat. ust: {fiyat, hedef, arada}; alt: {fiyat, rol, hedef, bosluk}."""
     kp = next((q for q in (a["birincil"], a["ikincil"], a["yollar"].get("kirilim")) if q and q["tur"] == "kirilim"), None)
     dr = a["seviyeler"]["direnc"]
-    ust = dict(fiyat=kp["tetik"], hedef=kp["hedef"][0] if kp["hedef"] else None) if kp else dict(fiyat=dr[0]["ust"], hedef=dr[1]["alt"] if len(dr) > 1 else None) if dr else None
+    sonraki = kp and min((b["alt"] for b in dr if b["alt"] > kp["tetik"] + EPS), default=None)      # yolun hedefi eşiğin altında kalıp elendiyse üstteki direnç yine söylenir (OYAKC 14.07.2023: 14,58 varken "engel kalmaz")
+    ust = dict(fiyat=kp["tetik"], hedef=kp["hedef"][0] if kp["hedef"] else sonraki) if kp else dict(fiyat=dr[0]["ust"], hedef=dr[1]["alt"] if len(dr) > 1 else None) if dr else None
     if ust:
         ust |= dict(aralar=ara_direncler(a, ust["fiyat"], ust["hedef"]), hesap=hesap_hedefi(a, ust["hedef"]))
     return dict(ust=ust, alt=asagi and dict(fiyat=asagi["fiyat"], rol=asagi["rol"], hedef=asagi["hedef"], bosluk=asagi["bosluk"]))

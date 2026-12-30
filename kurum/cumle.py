@@ -392,6 +392,12 @@ def _stop_icinde(h: _Ham, m: re.Match) -> bool:
     return bool(b) and any(b["alt"] < q[1] <= b["ust"] + h.pay for q in _planlari(h)) and b["alt"] - .8 * h.at < sayi(m[3]) < b["alt"]
 
 
+def _kisaca_elinde(h: _Ham, m: re.Match) -> bool:
+    """Uyarı fiyatı gerçek bir yer olmalı ve bugünkü fiyatın üstünde olamaz (sıradaki yer yazılmaz)."""
+    q = re.match(N + "(yok)?", m[1])
+    return bool(q) and _kutu_satim(h, q)
+
+
 GUNU = r"(\d\d\.\d\d günü|bugün) "
 
 KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re.compile(k), g) for ad, k, g in (
@@ -527,6 +533,14 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("alış bölgesinde", r"fiyat alış bölgesinde ama onay yok", lambda h, m: any(q[1] < h.f < q[2] for q in _planlari(h))),
     ("stop desteğin içinde", r"stop " + N + "(?:–" + N + r")? desteğinin içinde, desteğin altı " + N, _stop_icinde),
     ("yer son gün oluştu", r"bu yer son gün oluştu", _yeni_yer),
+    ("kısaca kırılım", N + r" (?:hacimle )?(?:geçilmeden alım yok; geçerse|geçilirse) bakacağım yer " + N, lambda h, m: h.f <= sayi(m[1]) + h.pay and any(_esit(sayi(m[1]), p["tetik"]) and _esit(sayi(m[2]), p["h1"]) for p in h.plan if p["kod"] == "yukari")),
+    ("kısaca ikinci yol", r"geçilmezse " + N + " civarından dönüş beklerim", lambda h, m: any(_esit(sayi(m[1]), q[0]) for q in _planlari(h)) and not any(_esit(sayi(m[1]), p["tetik"]) for p in h.plan if p["kod"] == "yukari")),
+    ("kısaca kovalamam", r"Kovalamam, " + N, lambda h, m: any(_esit(sayi(m[1]), q[0]) and h.f > q[0] for q in _planlari(h))),
+    ("kısaca alış yeri", r"(?:Fiyat alış yerinde, ama|Fiyat alış yerinde ama çok hızlı yükseldi;) " + N + " civarın", lambda h, m: any(_esit(sayi(m[1]), q[0]) and q[1] < h.f < q[2] for q in _planlari(h))),
+    ("kısaca plan altı", N + r" üstüne dönmeden bu plan çalışmaz", lambda h, m: any(_esit(sayi(m[1]), q[0]) and h.f <= q[1] + h.pay for q in _planlari(h))),
+    ("kısaca şart geldi", r"Şart geldi; " + N + r" üstünde açılırsa kovalamam", lambda h, m: any(q[0] <= sayi(m[1]) + h.pay < q[3] for q in _planlari(h))),
+    ("kısaca sinyal yok", r"Alım sinyali yok(?:; " + N + r" üstünde kapanmadan yeniden bakmam)?", lambda h, m: not _planlari(h) and (m[1] is None or _gorus_yeri(h, sayi(m[1])) or _uzak_kalkar(h, m))),
+    ("kısaca elinde", r"Elimde olsa " + N + r" altındaki kapanışta yeniden düşünürdüm", _kisaca_elinde),
     ("fiyat bölgenin içinde", r"Fiyat " + N + "–" + N + r" bölgesinin içinde", lambda h, m: bool(h.ds and h.dr) and _esit(sayi(m[1]), h.ds[0]["alt"]) and _esit(sayi(m[2]), h.dr[0]["ust"]) and h.dr[0]["alt"] - h.ds[0]["ust"] < .36 * h.at),
     ("fırsat gözlemi", r"Alım sebepleri (\d)/8: fırsat gözlemi", lambda h, m: int(m[1]) >= 4 and int(m[1]) == len(h.a["sebep"]["var"])),
     ("alım sebebi sayısı", r"Alım sebepleri (\d)/8(, fırsat gözlemi):\*\* ([^.]+)\.", _sebep_say),

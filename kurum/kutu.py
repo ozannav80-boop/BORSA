@@ -97,6 +97,34 @@ def trade(a: dict) -> str:
     return m
 
 
+@pazar.metin
+@cumle.dogrula
+def kisaca(a: dict) -> str:
+    """Kartta ekran analisti gibi tek söyleyiş (30.12.2026, kullanıcı: "bizim motoru da analiste benzetsene"): önce tek kapı, sonra elinde olan için tek fiyat. Fiyatlar ve hal a["anlam"]'dan; yeni fiyat ya da karar üretmez."""
+    pz = pazar.ayarla(a)
+    if not a["gecerli"] or pz.get("alinmaz"):
+        return ""
+    n = a["anlam"]
+    ge, d = n["gorus"], n["kilit"]["alt"]
+    if n["trade"]:
+        p = n["trade"][0]
+        g = f(p["giris"])
+        m = {"geldi": f"Şart geldi; {f(p['giris_ust'])} üstünde açılırsa kovalamam.", "bolgede": f"Fiyat alış yerinde, ama {g} civarından döndüğünü görmeden almam.", "sisti": f"Fiyat alış yerinde ama çok hızlı yükseldi; {g} civarında dinlenmeden almam.",
+             "gec": f"Kovalamam, {g} civarına inmesini beklerim.", "alti": f"{g} üstüne dönmeden bu plan çalışmaz.",
+             "kirilim": f"{f(p['tetik'])} {'hacimle ' if pazar.hacimli() else ''}geçilmeden alım yok; geçerse bakacağım yer {f(p['h1'])}."}[p["hal"]]
+        iki = next((q for q in n["trade"][1:] if q["kod"] != "yukari"), None) if p["hal"] == "kirilim" else None      # iki yol varsa ikisi de söylenir (TOASO 30.12.2026)
+        if iki:
+            m = f"{f(p['tetik'])} {'hacimle ' if pazar.hacimli() else ''}geçilirse bakacağım yer {f(p['h1'])}; geçilmezse {f(iki['giris'])} civarından dönüş beklerim."
+    elif n["planlar"]:
+        m = "Yakında alım yeri yok, acele etmem."
+    else:
+        yer = None if not ge else ge["kalkar"] if yorum.kalkar_soz(ge) else ge["fiyat"] if ge["yon"] > 0 else None      # Plan bölümündeki "o zaman yeniden bakarım" fiyatı
+        m = "Alım sinyali yok" + (f"; {f(yer)} üstünde kapanmadan yeniden bakmam." if yer is not None else ".")
+    if d and n["alis_altta"] is None and n["satis_yeri"] != "plan":              # planın alışı uyarının altındaysa ya da plan başladıysa ikinci bir çıkış fiyatı söylenmez
+        m += f" Elimde olsa {f(d['fiyat'])} altındaki kapanışta yeniden düşünürdüm."
+    return f"**Kısaca:** {m}"
+
+
 SEBEP_SOZ = {"uzak": ", ama fiyat çok uzaklaştı: kovalamak riskli.", "olaysiz": ", ama fiyatta yeni alıcı işareti yok.", "az": f" (fırsat için en az {SB.FIRSAT})."}
 
 
@@ -372,7 +400,7 @@ def trade_kartlari(a: dict) -> list[list[str]]:
         else:
             l.append(f"**Onay:** {f(p['tetik'])} civarına {'yeniden ' if p.get('yer_hali') == 'yeni' else ''}inip o gün yükselerek üstünde kapanış" + ("; bu yer son gün oluştu, o günkü yükseliş sayılmaz." if p.get("yer_hali") == "yeni" else ("; son gün geldi ama karttaki eksik yüzünden sayılmadı." if eksik(a) else f"; son gün geldi ama eksik var: {a['karar']['neden']}.") if p.get("yer_hali") == "eksik" else "."))
         if p["simdi"] is not None:
-            l.append(f"**Şimdi ({f(a['fiyat'])}) alınırsa:** 1 {para} riske {s(max(p['simdi'], 0))} {para} kazanç yeri; " + ("fiyat alış bölgesinde ama onay yok." if p["hal"] == "bolgede" else "fiyat çok hızlı yükseldi, kovalamak riskli." if p["hal"] == "sisti" else f"fiyat kaçtı, {f(p['giris_ust'])} altına inmesi beklenir."))
+            l.append(f"**Şimdi ({f(a['fiyat'])}) alınırsa:** 1 {para} riske {s(max(p['simdi'], 0))} {para} kazanç yeri" + ("; fiyat alış bölgesinde ama onay yok." if p["hal"] == "bolgede" else "; fiyat çok hızlı yükseldi, kovalamak riskli." if p["hal"] == "sisti" else "."))      # "fiyat kaçtı, inmesi beklenir" planın adının yanında yazıyor
         b, u = ilk_engel(a, p), p["alti"]
         dk = ([f"yolda önce {bolge(b)} direnci var"] if b else []) + ([f"stop {bolge(u['bolge'])} desteğinin içinde, desteğin altı {f(u['fiyat'])} ({yz(u['fiyat'])})"] if u and u["ic"] else [])
         if dk:

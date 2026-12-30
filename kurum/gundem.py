@@ -7,7 +7,7 @@ from bilanco import takvim
 from kurum.bicim import f, y
 
 YAKIN_GUN, GUN, OZEL_GUN, EN_COK = 7, 45, 100, 5
-NOT = "Bu günlerde fiyat boşlukla açılabilir; stop yazdığın fiyattan çalışmayabilir."
+NOT = "Fiyat boşlukla açılabilir; stop yazdığın fiyattan çalışmayabilir."
 
 
 def yerli(sembol: str) -> bool:

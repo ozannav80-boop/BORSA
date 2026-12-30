@@ -302,7 +302,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
                 st.markdown(anlik.dun_plani(a, dun_).replace("$", "\\$"))
         st.markdown(yorum.oz(a).replace("$", "\\$"))
         if a["gecerli"]:                                                        # her satır kısa ve tek iş yapar; sebeplerin adı, etkenler ve günler aşağıdaki bölümlerde
-            for m in (kutu.trade(a), kutu.eksik(a), kutu.sebep(a), kutu.al_sat_aralik(a), kutu.erken(a), gundem.yakin(gunler_, date.today())):
+            for m in (kutu.kisaca(a), kutu.trade(a), kutu.eksik(a), kutu.sebep(a), kutu.al_sat_aralik(a), kutu.erken(a), gundem.yakin(gunler_, date.today())):
                 if m:
                     st.markdown(m.replace("$", "\\$"))
         if k["not"]:
