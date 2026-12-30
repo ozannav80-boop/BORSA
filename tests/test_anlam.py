@@ -217,6 +217,7 @@ def test_fiyatin_kendisi_direnc_olamaz(analizler, monkeypatch):
     x.iloc[i, x.columns.get_loc("Close")] = c
     kademe = seviye.fiyat_adimi(c)
     temel = dict(puan=3.0, neden=["trend çizgisi"], donus=0)
+    monkeypatch.setattr(seviye, "belirgin", lambda *k: [])                       # yalnız aşağıda verilen bölge sınanır
     for bolge_, beklenen in ((dict(alt=c + 1e-9, ust=c + 2e-9), None), (dict(alt=c + 1e-9, ust=c + 4 * kademe), c)):
         monkeypatch.setattr(seviye.T, "seviyeler", lambda *k, **kw: ([{**temel, **bolge_}], [], None))
         dr = [b for b in seviye.harita(x, i)["direnc"] if not b["eski"]]

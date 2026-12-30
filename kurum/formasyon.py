@@ -14,6 +14,8 @@ AD = {"cift_tepe": "çift tepe", "cift_dip": "çift dip", "obo": "omuz baş omuz
 YON = {"cift_tepe": -1, "cift_dip": 1, "obo": -1, "tobo": 1, "yukselen_ucgen": 1, "alcalan_ucgen": -1, "simetrik_ucgen": 0, "yukselen_kanal": 0, "dusen_kanal": 0, "yatay_kanal": 0,
        "yukselen_takoz": -1, "dusen_takoz": 1, "boga_bayragi": 1, "ayi_bayragi": -1, "fincan_kulp": 1, "boga_flamasi": 1, "ayi_flamasi": -1}
 
+GERI_ALMA = .382
+
 
 def _uclar(v: np.ndarray, y: int, n: int) -> list[int]:
     s = pd.Series(v * y)
@@ -21,11 +23,12 @@ def _uclar(v: np.ndarray, y: int, n: int) -> list[int]:
     return [int(i) for k, i in enumerate(p) if k == 0 or i - p[k - 1] > 1]
 
 
-def _durum(c: np.ndarray, i: int, boyun: float, y: int, ters: float) -> str | None:
-    """i'den sonra: boyun kapanışla geçildiyse 'tamamlandı', ters uç geçildiyse None (bozuldu), yoksa 'oluşuyor'."""
+def _durum(c: np.ndarray, i: int, boyun, y: int, ters: float) -> str | None:
+    """i'den sonra: boyun kapanışla geçildiyse 'tamamlandı', ters uç geçildiyse None (bozuldu), yoksa 'oluşuyor'. boyun: sabit fiyat ya da mum sırasından fiyat veren işlev (eğik boyun çizgisi)."""
+    b = boyun if callable(boyun) else lambda j: boyun
     for j in range(i + 1, len(c)):
-        if y * (c[j] - boyun) > 0:
-            return "tamamlandı" if len(c) - 1 - j <= 15 and y * (c[-1] - boyun) > 0 else None
+        if y * (c[j] - b(j)) > 0:
+            return "tamamlandı" if len(c) - 1 - j <= 15 and y * (c[-1] - b(len(c) - 1)) > 0 else None
         if y * (c[j] - ters) < 0:
             return None
     return "oluşuyor"
@@ -68,8 +71,11 @@ def bul(x: pd.DataFrame, atr: float, n: int = 5) -> list[dict]:
             if q1 and q2 and N - s2 <= 30 and y * (u[bs] - u[s1]) >= atr and y * (u[bs] - u[s2]) >= atr and abs(u[s1] - u[s2]) <= 1.2 * atr and 0.5 <= (s2 - bs) / max(bs - s1, 1) <= 2:
                 k1, k2 = min(q1, key=lambda q: y * a[q]), min(q2, key=lambda q: y * a[q])
                 if abs(a[k1] - a[k2]) <= 1.5 * atr and y * (u[s1] - c[max(0, s1 - 30)]) >= 2 * atr:   # dönüş formasyonu: öncesinde trend olmalı (çift tepe/dip ile aynı şart)
-                    b = a[k2]
-                    ekle(kod, _durum(c, s2, b, -y, u[s2]), b, b - y * abs(u[bs] - b), s1, s2, [(s1, u[s1]), (k1, a[k1]), (bs, u[bs]), (k2, a[k2]), (s2, u[s2])], "baş iki omuzdan belirgin uzak, omuzlar benzer")
+                    eg = (a[k2] - a[k1]) / (k2 - k1)                             # boyun iki ara dönüşten geçen ÇİZGİdir; yalnız ikincisinin fiyatı alınınca eğik boyunda yer yanlış çıkıyordu (30.12.2026)
+                    hat = lambda j, eg=eg, k2=k2: a[k2] + eg * (j - k2)
+                    kr = next((j for j in range(s2 + 1, N) if -y * (c[j] - hat(j)) > 0), N - 1)
+                    b = hat(kr)
+                    ekle(kod, _durum(c, s2, hat, -y, u[s2]), b, b - y * abs(u[bs] - hat(bs)), s1, s2, [(s1, u[s1]), (k1, a[k1]), (bs, u[bs]), (k2, a[k2]), (s2, u[s2])], "baş iki omuzdan belirgin uzak, omuzlar benzer")
     tt, dd = [i for i in T if i >= N - 90][-4:], [i for i in D if i >= N - 90][-4:]
     if len(tt) >= 2 and len(dd) >= 2 and len(tt) + len(dd) >= 5:
         i0, i1 = min(tt[0], dd[0]), max(tt[-1], dd[-1])
@@ -96,14 +102,14 @@ def bul(x: pd.DataFrame, atr: float, n: int = 5) -> list[dict]:
                 b = U if YON[kod] >= 0 else A
                 hd = None if "kanal" in kod or drm is None else (U + g0 if drm.startswith("yukarı") else A - g0 if drm.startswith("aşağı") else None)
                 ekle(kod, drm, b, hd, i0, i1, [(i0, eu * i0 + bu), (t, U), (i0, ea * i0 + ba), (t, A)], f"{len(tt)} tepe ve {len(dd)} dip iki düz çizgiye oturuyor")
-    for y, kod in ((1, "boga_bayragi"), (-1, "ayi_bayragi")):                        # direk: 10 günde >= 5 ATR; bayrak: 5-15 gün, geri alma <= %50
+    for y, kod in ((1, "boga_bayragi"), (-1, "ayi_bayragi")):                        # direk: 10 günde >= 5 ATR; bayrak: 5-15 gün, geri alma <= %38 (Fibonacci 0,382) ve dar; %50'ye kadar izin verilince sert düşüş sonrası V tepkileri "bayrak" sayılıyordu (30.12.2026: 45 hisse, AFL, USB)
         for son in range(5, 16):
             i = N - 1 - son
             if i < 12:
                 break
             dr = y * (c[i] - c[i - 10])
             by = c[i + 1:]
-            if dr >= 5 * atr and y * (c[i] - (y * (y * by).min())) <= 0.5 * dr and np.ptp(by) <= 0.5 * dr and y * (by[-1] - c[i]) <= 0.2 * atr and y * c[i] >= (y * c[i - 10:i + 1]).max():
+            if dr >= 5 * atr and y * (c[i] - (y * (y * by).min())) <= GERI_ALMA * dr and np.ptp(by) <= GERI_ALMA * dr and y * (by[-1] - c[i]) <= 0.2 * atr and y * c[i] >= (y * c[i - 10:i + 1]).max():
                 b = (h if y > 0 else l)[i:].max() if y > 0 else l[i:].min()
                 if son >= 6:                                                          # flama: tepeler alçalır, dipler yükselir, aralık en az üçte bir daralır
                     t = np.arange(son)

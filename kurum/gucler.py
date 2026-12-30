@@ -43,7 +43,7 @@ def trend(x: pd.DataFrame) -> dict:
 
 def uyumsuzluk(x: pd.DataFrame, rsi: pd.Series, n: int = 5, en_yeni: int = 25) -> dict | None:
     """Yalnız onaylı iki dönüş noktası arasında. Klasik: fiyat yeni uç, RSI değil. Gizli: tersi (trend devamı)."""
-    h, l, r = x["High"].to_numpy(), x["Low"].to_numpy(), rsi.to_numpy()
+    h, l, c, r = x["High"].to_numpy(), x["Low"].to_numpy(), x["Close"].to_numpy(), rsi.to_numpy()
     N = len(x)
     out = []
     for v, y in ((h, 1), (l, -1)):
@@ -54,6 +54,8 @@ def uyumsuzluk(x: pd.DataFrame, rsi: pd.Series, n: int = 5, en_yeni: int = 25) -
             continue
         a, b = p[-2], p[-1]
         if N - 1 - b > en_yeni or not 5 <= b - a <= 60 or not np.isfinite(r[a]):
+            continue
+        if (y * (c[b + 1:] - v[b]) > 0).any():                                    # fiyat o tepenin üstünde (dibin altında) kapandı: uyumsuzluk bozuldu (30.12.2026 taraması: 14 hissede hâlâ yazıyordu)
             continue
         fiyat, mom = np.sign(v[b] / v[a] - 1) if abs(v[b] / v[a] - 1) > 0.005 else 0, r[b] - r[a]
         if fiyat == y and y * mom < -3:

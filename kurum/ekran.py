@@ -371,6 +371,8 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         with st.container():
             st.markdown("##### Destek ve direnç")
             st.dataframe(_seviye_tablosu(a)[["Tür", "Bölge", "Uzaklık", "Güç", "Denedi / döndü / geçti"]], hide_index=True, alt="Destek ve direnç bölgeleri ve güçleri")
+            if kutu.icinde(a):
+                st.caption(kutu.icinde(a).replace("$", "\\$"))
         if kutu.sebep_kutusu(a):
             with st.container():
                 _sebep_kutusu(a)

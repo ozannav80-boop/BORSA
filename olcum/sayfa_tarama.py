@@ -126,7 +126,7 @@ def denetle(a: dict, m: list[str]) -> list[str]:
         ekle("böyle günlerde alınan" in t, "sebep geçmişi hangi günlere ait, belli değil")      # ölçüm yalnız dört ve üstü sebep için (RAPOR_55)
         kr, d = n["kirilim"], a["sebep"]
         y = re.search(r"Direnci hacimle kırdı:\*\* \S+(?: günü)? ([\d.,]*\d) üstüne", t)
-        ekle(kr and y and kr["tarih"] == d["gun"]["kirilim"] and abs(kr["seviye"] - d["yer"]["kirilim"]) <= .5 * a["okuma"]["atr"] and y[1] != f(kr["seviye"]), "aynı kırılım iki fiyatla yazıyor")
+        ekle(kr and y and kr["tarih"] == d["gun"]["kirilim"] and abs(kr["seviye"] - d["yer"]["kirilim"]) <= .5 * a["okuma"]["atr"] and a["fiyat"] > kr["seviye"] and y[1] != f(kr["seviye"]), "aynı kırılım iki fiyatla yazıyor")
         ekle(kr and kr["hal"] in ("yalanci", "bozuldu") and y and y[1] == f(kr["seviye"]), "kırılım hem sebep hem yalancı")
     ekle(n["guclu"] and a["guclu"]["sis"], "şişmiş hissede güçlü destek planı")
     ekle(len(re.findall(r"\*\*Alış\*\* ", t)) != len(n["trade"]), "Plan bölümünde eksik plan")

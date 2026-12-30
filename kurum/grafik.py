@@ -43,10 +43,11 @@ def veri(a: dict, plan: str | None = None, gecmis: pd.Series | None = None) -> d
     dz = [dict(i=g(z["tarih"]), f=z["fiyat"], y=z["yon"], ad=z["sinif"]) for z in a["yapi"]["gunluk"]["dizi"] if z["tarih"] >= x.index[0]]
     cz = []
     n0 = len(a["x"]) + bool(ac) - len(x)
-    for tur, (son, i1, p1, i2, p2) in a["okuma"]["cizgi"].items():
-        e = (p2 - p1) / (i2 - i1)
+    for tur, q in a["cizgiler"].items():
+        son, i1, p1 = q["son"], q["i1"], q["p1"]
+        e = (q["p2"] - p1) / (q["i2"] - i1)
         b = max(0, i1 - n0)
-        cz.append(dict(i0=b, f0=p1 + e * (b + n0 - i1), i1=len(x) - 1, f1=son + e * bool(ac), egim=e, tur=tur))      # son = son KAPANMIŞ mumdaki değer; açık mum varsa çizgi bir mum ileri uzar
+        cz.append(dict(i0=b, f0=p1 + e * (b + n0 - i1), i1=len(x) - 1, f1=son + e * bool(ac), egim=e, tur=tur, taslak=q["taslak"]))      # son = son KAPANMIŞ mumdaki değer; açık mum varsa çizgi bir mum ileri uzar
     sn = a["senaryo"]
     adaylar = [sn[k] for k in (("cekilme", "kirilim") if a["okuma"]["ana"] >= 0 else ("kirilim", "cekilme")) if sn[k]]
     p = sn.get(plan) if plan else next((q for q in adaylar if q["uygun"] and q["yakin"]), None)

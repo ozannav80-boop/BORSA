@@ -117,6 +117,43 @@ def eski_seviyeler(x: pd.DataFrame, i: int, yn: int, sinir: float, adet: int) ->
     return out
 
 
+BELIRGIN_ATR, BELIRGIN_UZAK = 3.0, 6.0      # salınımın boyu / fiyattan uzaklık
+
+
+def belirgin(x: pd.DataFrame, i: int) -> list[tuple[int, float]]:
+    """Son bir yılın belirgin uçları: ardından en az 3 ATR'lik ters hareket gelmiş tepe (1) ve dipler (-1). Yalnız i'ye kadarki mumlar."""
+    b0 = max(0, i - T.PENCERE)                                                   # salınımlar bütün geçmişten sayılır; pencerenin başından başlayınca bazı uçlar kaçıyordu (TRMET 113,20)
+    h, l, a = (x[k].to_numpy(float)[:i + 1] for k in ("High", "Low", "ATR"))
+    out, yon, u, d = [], 0, 0, 0
+    for j in range(1, len(h)):
+        u, d = j if h[j] > h[u] else u, j if l[j] < l[d] else d
+        if yon >= 0 and u < j and h[u] - l[j] >= BELIRGIN_ATR * a[j]:
+            out.append((1, u, float(h[u])))
+            yon, d = -1, j
+        elif yon <= 0 and d < j and h[j] - l[d] >= BELIRGIN_ATR * a[j]:
+            out.append((-1, d, float(l[d])))
+            yon, u = 1, j
+    return [(y, p) for y, j, p in out if j >= b0]
+
+
+def _belirgin_ekle(bs: list[dict], x: pd.DataFrame, i: int, yn: int, c: float, a: float) -> list[dict]:
+    """Haritada karşılığı olmayan belirgin uçlardan en yakın ikisi eklenir. Yalnız harita: puanı ara seviye kadardır, plan kurulmaz (BAC 30.12.2026: yılın belirgin dibi 46,12 haritada yoktu)."""
+    bs, n = list(bs), 0                                                        # kırılan eski dip direnç, aşılan eski tepe destek olabilir: iki tür uç da sayılır (TRMET 113,20)
+    for y, p in sorted((q for q in belirgin(x, i) if 0 < yn * (q[1] - c) <= BELIRGIN_UZAK * a), key=lambda q: yn * q[1]):
+        if n < 2 and not any(b["alt"] - T.ARA_ATR[T.SURUM] * a <= p <= b["ust"] + T.ARA_ATR[T.SURUM] * a for b in bs):
+            bs.append(dict(alt=p, ust=p, puan=T.ESIK[T.SURUM][0], donus=1, belirgin=True, neden=["belirgin bir " + ("tepe" if y > 0 else "dip")]))
+            n += 1
+    return sorted(bs, key=lambda b: yn * b["alt"])
+
+
+BITISIK_ATR = .35         # ilk destek ile ilk direnç arası bundan darsa fiyat bir bölgenin içindedir
+
+
+def icinde(d: list[dict], s: list[dict], a: float) -> dict | None:
+    """Fiyat bir bölgenin içinde mi? Harita fiyatın altını destek, üstünü direnç sayar; ikisi bitişikse aynı bölgenin iki yarısıdır (AEFES 30.12.2026: 14,55–14,65 destek, 14,66–14,84 direnç)."""
+    return dict(alt=s[0]["alt"], ust=d[0]["ust"]) if d and s and d[0]["alt"] - s[0]["ust"] < BITISIK_ATR * a else None
+
+
 def _ayir(l: list[dict], yn: int) -> list[dict]:
     """Fiyat adımına yuvarlanınca üst üste binen komşu bölgeleri ayırır (ADESE 0,43 TL: 0,47–0,48 ile 0,47–0,50). Yer kalmayan bölge düşer; yakın olan kalır."""
     out: list[dict] = []
@@ -136,6 +173,7 @@ def harita(x: pd.DataFrame, i: int | None = None, prof: dict | None = None, yuva
     i = len(x) - 1 if i is None else i
     dr, ds, _ = T.seviyeler(x, i, T.ESIK[T.SURUM][0])
     c, a = float(x["Close"].iloc[i]), float(x["ATR"].iloc[i])
+    dr, ds = _belirgin_ekle(dr, x, i, 1, c, a), _belirgin_ekle(ds, x, i, -1, c, a)
     for bs, yn in ((dr, 1), (ds, -1)):
         if len(bs) < 2:
             bs += eski_seviyeler(x, i, yn, (bs[-1]["ust" if yn > 0 else "alt"] if bs else c), 2 - len(bs))
@@ -148,8 +186,10 @@ def harita(x: pd.DataFrame, i: int | None = None, prof: dict | None = None, yuva
 
     def sec(bs: list[dict]) -> list[dict]:
         """En yakın 5 bölge; planın dayandığı ilk orta/güçlü bölge daha uzaktaysa o da listede olur, yoksa plan ekranda olmayan bir yere kurulmuş görünür (ons gümüş 21.12.2026: 57,25)."""
-        k = bs[:EN_COK]
-        return k if any(b["puan"] >= orta for b in k) else k + [b for b in bs[EN_COK:] if b["puan"] >= orta][:1]
+        ek, asil = [b for b in bs if b.get("belirgin")], [b for b in bs if not b.get("belirgin")]      # sonradan eklenen uç, listedeki bir bölgenin yerini almaz
+        k = asil[:EN_COK]
+        k = k if any(b["puan"] >= orta for b in k) else k + [b for b in asil[EN_COK:] if b["puan"] >= orta][:1]
+        return [b for b in bs if b in k or b in ek]
     d, s = [kart(x, i, b, 1, hz, prof, yuvarla) for b in sec(dr)], [kart(x, i, b, -1, hz, prof, yuvarla) for b in sec(ds)]
     if not yuvarla:
         return dict(direnc=d, destek=s)

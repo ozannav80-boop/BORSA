@@ -11,7 +11,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from kurum import anlam, bolgeler, destek_donus, formasyon, gucler, olasilik, piyasa, rejim, risk, sebep, seviye, teknik, veri_motoru, yapi, zaman
+from kurum import anlam, bolgeler, cizgi, destek_donus, formasyon, gucler, olasilik, piyasa, rejim, risk, sebep, seviye, teknik, veri_motoru, yapi, zaman
 from kurum import karar as KR
 from enstruman import profil
 from kurum import pazar
@@ -400,6 +400,10 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["formasyon"] = _guvenli("Formasyon", ht, lambda: formasyon.bul(x, o["atr"]), [])
     a["mum"] = _guvenli("Mum", ht, lambda: formasyon.mum(x, o["atr"]), None)
     a["seviyeler"] = seviye.harita(h, prof=a["profil"])
+    a["icinde"] = seviye.icinde(a["seviyeler"]["direnc"], a["seviyeler"]["destek"], o["atr"])
+    a["cizgiler"] = _guvenli("Trend çizgisi", ht, lambda: cizgi.oku(h, o["cizgi"]), {})
+    if pz["kod"] == "abd" and o["atr"] < .005 * o["fiyat"]:                     # satın alma teklifiyle sabitlenen fiyat (PTC 30.12.2026: günde %0,4)
+        vr["notlar"].append(f"Fiyat neredeyse sabit (günlük oynama %{S(100 * o['atr'] / o['fiyat'])}); satın alma teklifi olabilir. Seviye ve plan bu hâlde anlamlı değildir.")
     for b in a["seviyeler"]["direnc"] + a["seviyeler"]["destek"]:
         b["degme"], b["deginde"] = (olasilik.degme(b["atr_uzaklik"], b["yon"]), olasilik.deginde(b["sinif"], b["yon"])) if pz["olculdu"] else (None, None)
     a["yeni_taban"] = _guvenli("Yeni taban", ht, lambda: _yeni_taban(h, a["seviyeler"]["destek"]), None)

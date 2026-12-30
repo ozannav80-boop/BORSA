@@ -527,6 +527,7 @@ KURAL: list[tuple[str, re.Pattern, Callable[[_Ham, re.Match], bool]]] = [(ad, re
     ("alış bölgesinde", r"fiyat alış bölgesinde ama onay yok", lambda h, m: any(q[1] < h.f < q[2] for q in _planlari(h))),
     ("stop desteğin içinde", r"stop " + N + "(?:–" + N + r")? desteğinin içinde, desteğin altı " + N, _stop_icinde),
     ("yer son gün oluştu", r"bu yer son gün oluştu", _yeni_yer),
+    ("fiyat bölgenin içinde", r"Fiyat " + N + "–" + N + r" bölgesinin içinde", lambda h, m: bool(h.ds and h.dr) and _esit(sayi(m[1]), h.ds[0]["alt"]) and _esit(sayi(m[2]), h.dr[0]["ust"]) and h.dr[0]["alt"] - h.ds[0]["ust"] < .36 * h.at),
     ("fırsat gözlemi", r"Alım sebepleri (\d)/8: fırsat gözlemi", lambda h, m: int(m[1]) >= 4 and int(m[1]) == len(h.a["sebep"]["var"])),
     ("alım sebebi sayısı", r"Alım sebepleri (\d)/8(, fırsat gözlemi):\*\* ([^.]+)\.", _sebep_say),
     ("destekten döndü", GUNU + N + r" desteğinden", _sebep_destek),

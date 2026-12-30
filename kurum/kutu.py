@@ -144,7 +144,7 @@ def sebep_kutusu(a: dict) -> list[tuple[bool, str]]:
     g = {z: "bugün" if z in h["bugun"] and a["canli"] else f"{t:%d.%m} günü" for z, t in h["gun"].items()}
     th = lambda z: " (gün sonu tahmini)" if z in h["bugun"] and a["canli"] else ""
     yer = {z: f(adima_yuvarla(v)) for z, v in h["yer"].items()}
-    if "kirilim" in yer and k and k["tarih"] == h["gun"]["kirilim"] and abs(k["seviye"] - h["yer"]["kirilim"]) <= .5 * a["okuma"]["atr"]:
+    if "kirilim" in yer and k and k["tarih"] == h["gun"]["kirilim"] and abs(k["seviye"] - h["yer"]["kirilim"]) <= .5 * a["okuma"]["atr"] and a["fiyat"] > k["seviye"]:      # fiyat o seviyenin altına indiyse kırılıp tutulan yer ötekidir (AKSEN 21.12.2026: 62,75 tutuldu, 64,15 tutulamadı)
         yer["kirilim"] = f(k["seviye"])                                          # aynı günkü aynı kırılım iki kutuda iki fiyatla yazılmaz (BIMAS 29.12.2026: 399,25 ve 399,75)
     ne = {"destek": lambda: f"{g['destek']} {yer['destek']} desteğinden", "kirilim": lambda: f"{g['kirilim']} {yer['kirilim']} üstüne, hacim {s(h['kat']['kirilim'])} kat{th('kirilim')}",
           "alici": lambda: f"{g['alici']} {y(h['artis'], 1, True)}, hacim {s(h['kat']['alici'])} kat{th('alici')}", "donus": lambda: f"{g['donus']} 20 ve 50 günlük ortalamasının üstüne çıktı",
@@ -302,6 +302,15 @@ def satirlar(a: dict) -> list[str]:
     if d:
         out.append(f"**Satım (elinde varsa):** {f(d['fiyat'])} {ASAGI[d['rol']]}" + sirada(d, a["fiyat"]))
     return out + [_bolgeler(a, "destek"), _bolgeler(a, "direnc")]
+
+
+@pazar.metin
+@cumle.dogrula
+def icinde(a: dict) -> str:
+    """Seviye tablosunun altındaki tek satır: fiyat bir bölgenin içindeyse ilk destek ile ilk direnç aynı bölgenin iki yarısıdır (30.12.2026: 603 hissenin 190'ı)."""
+    pazar.ayarla(a)
+    q = a.get("icinde") if a["gecerli"] else None
+    return f"Fiyat {bolge(q)} bölgesinin içinde: ilk destek ile ilk direnç bitişik, aynı bölgenin iki yarısı." if q else ""
 
 
 def ekran(a: dict) -> list[str]:
