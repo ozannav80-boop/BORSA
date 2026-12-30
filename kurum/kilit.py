@@ -12,6 +12,8 @@ _NEDEN = {"gecildi": "kapanış {e} seviyesinin {y} geçti.", "yaklasti": "fiyat
           "araya": "araya daha yakın bir yer girdi.", "duruyor": "{e} haritada duruyor ama öne çıkan yer değişti.", "kalmadi": "yeni günün mumuyla {e} ayrı bir bölge olmaktan çıktı; kapanış orayı geçmedi."}
 ASAGI = {"ilk_uyari": "altında günlük kapanış ilk uyarıdır", "destek_kaybi": "altında günlük kapanışta risk artar", "bozulma": "altında günlük kapanışta tablo bozulur"}
 
+KISA = {"ilk_uyari": "ilk uyarı", "destek_kaybi": "risk artar", "bozulma": "tablo bozulur"}
+
 
 def sirada(d: dict, fy: float) -> str:
     """Aşağıdaki ilk fiyattan sonra nereye bakılır. Arada tutunacak yer yoksa uzaktaki eski seviye "sıradaki yer" diye yazılmaz (MAVI 25.12.2026: 24,80 altında "sıradaki yer 14,86", %40 aşağıda)."""
@@ -29,8 +31,8 @@ def satirlar(a: dict) -> list[str]:
         return []
     k, fy = a["anlam"]["kilit"], a["fiyat"]
     u, d = k["ust"], k["alt"]
-    ust = f"**Yukarıda {f(u['fiyat'])}** ({y(u['fiyat'] / fy - 1, 1, True)}): üstünde günlük kapanış" + (f" gelirse bakılacak yer {f(u['hedef'])}{', arada ' + direncler(u['aralar']) + ' var' if u['aralar'] else ''}{'; ' + f(u['hedef']) + ' direnç değil, uzaklık hesabıdır' if u['hesap'] else ''}." if u["hedef"] is not None else " gelirse üstte kayıtlı engel kalmaz.") if u else "**Yukarıda** kayıtlı bir direnç yok."
-    alt = f"**Aşağıda {f(d['fiyat'])}** ({y(d['fiyat'] / fy - 1, 1, True)}): {ASAGI[d['rol']]}" + sirada(d, fy) if d else "**Aşağıda** kayıtlı bir destek yok."
+    ust = f"**Yukarıda {f(u['fiyat'])}** ({y(u['fiyat'] / fy - 1, 1, True)}) üstünde günlük kapanış → " + (f"{f(u['hedef'])}{', arada ' + direncler(u['aralar']) + ' var' if u['aralar'] else ''}{'; ' + f(u['hedef']) + ' direnç değil, uzaklık hesabıdır' if u['hesap'] else ''}." if u["hedef"] is not None else "üstte kayıtlı engel kalmaz.") if u else "**Yukarıda** kayıtlı bir direnç yok."
+    alt = f"**Aşağıda {f(d['fiyat'])}** ({y(d['fiyat'] / fy - 1, 1, True)}) altında günlük kapanış: {KISA[d['rol']]}" + (sirada(d, fy) if d["hedef"] is None or d["bosluk"] else f" → {f(d['hedef'])}.") if d else "**Aşağıda** kayıtlı bir destek yok."
     return [ust, alt]
 
 

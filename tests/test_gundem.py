@@ -65,7 +65,7 @@ def test_hissenin_kendi_gunu_kalabalikta_kaybolmaz(dosya):
     l = G.olaylar("ISCTR.IS", B, date(2027, 2, 4))
     assert len(l) <= G.EN_COK and [q for q in l if q["tur"] == "bilanco"] and l == sorted(l, key=lambda q: (q["tarih"], q["ad"]))
     m = " ".join(G.satirlar(l, B))
-    assert "Bilanço günü (tahminî)" in m and "beklenti" not in m.split("Bilanço günü")[1] and "1 Ocak Cuma (4 gün sonra)" in m
+    assert "Bilanço günü (tahminî)" in m and "beklenti" not in m.split("Bilanço günü")[1] and "1 Ocak Cuma (4 gün)" in m
     k = G.yakin(l, B)
     assert k == "" == G.yakin([], B)                                             # genel günler kartta yinelenmez: aşağıdaki kutuda ve ana sayfada (29.12.2026)
     m = " ".join(G.satirlar(l, B))

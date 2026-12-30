@@ -178,3 +178,18 @@ def test_temel_ekraninin_butun_bolumleri_hatasiz(sembol, fiyat):
 def test_ornek_tablo_kisisel_veri_icermez():
     v = json.loads((KOK / "tests" / "veri" / "temel_ornek.json").read_text(encoding="utf-8"))
     assert set(v) == {"BIMAS", "GARAN", "THYAO"} and all(set(t) == {"kod", "tur", "son", "donem", "cekim", "para", "kaynak"} for t in v.values())
+
+
+def test_ana_dosya_bellekten_bosaltilir(monkeypatch):
+    """29.12.2026: siteye biri bağlıyken gönderilen ana dosya eski kalıyordu; damga değişince derlenmiş hali boşaltılır. İç yapı değişirse site yine çalışır."""
+    import streamlit.runtime as R
+
+    import yatirim_paneli as P
+    n = []
+    monkeypatch.setattr(R, "get_instance", lambda: type("X", (), {"_script_cache": type("C", (), {"clear": lambda s: n.append(1)})()})())
+    assert P._ana_dosyayi_tazele() and n == [1]
+    monkeypatch.setattr(R, "get_instance", lambda: object())
+    assert not P._ana_dosyayi_tazele()
+    from streamlit.runtime.runtime import Runtime
+    import inspect
+    assert "_script_cache" in inspect.getsource(Runtime.__init__)                      # Streamlit güncellenince bu ad kaybolursa haber versin

@@ -197,14 +197,15 @@ UC = .25                  # alış–satış aralığının alt ve üst dörtte 
 
 def _aralik(a: dict, d1: dict | None, r1: dict | None) -> dict | None:
     """Kısa trade aralığı: ilk destek (alış tarafı) ile ilk direnç (satış tarafı), ikisi de yakınsa. CCOLA 27.12.2026: destek 74,50–75,80, direnç 76,40–77,40. yer: fiyat aralığın neresinde.
-    kar: desteğin dibinden alıp direncin tepesinde satınca, yani en iyi hâlde masraf sonrası getiri. sonra: destek bozulunca sıradaki destek."""
+    kar: desteğin dibinden alıp direncin tepesinde satınca, yani en iyi hâlde masraf sonrası getiri. sonra: destek bozulunca sıradaki destek.
+    dar: en iyi hâl masrafa değmiyor ya da desteğin üstünden alıp direncin başında satmanın kazancı, destek bozulunca kaybedilenden küçük (TSLA 30.12.2026: 384,04'ten al, 385,39'da sat, 375,22'de çık; 1,35 için 8,82 risk)."""
     fy, at = a["fiyat"], a["okuma"]["atr"]
     if pazar.etkin().get("alinmaz") or not d1 or not r1 or fy - d1["ust"] > YAKIN * at or r1["alt"] - fy > YAKIN * at:
         return None
     k = (fy - d1["alt"]) / (r1["ust"] - d1["alt"])
     ds = a["seviyeler"]["destek"]
     kar = float(pazar.net_getiri(d1["alt"], r1["ust"]))
-    return dict(alis=d1, satis=r1, yer="alis" if k <= UC else "satis" if k >= 1 - UC else "orta", kar=kar, dar=kar < DAR_KAR, sonra=ds[1]["ust"] if len(ds) > 1 else None)
+    return dict(alis=d1, satis=r1, yer="alis" if k <= UC else "satis" if k >= 1 - UC else "orta", kar=kar, dar=kar < DAR_KAR or r1["alt"] - d1["ust"] < d1["ust"] - d1["alt"] - EPS or float(pazar.net_getiri(d1["ust"], r1["alt"])) <= 0, sonra=ds[1]["ust"] if len(ds) > 1 else None)
 
 
 def _roller(a: dict, pl: list[dict], asagi: dict | None) -> list[tuple[float, str, str]]:
@@ -273,6 +274,67 @@ def _guclu(a: dict) -> dict | None:
     return q
 
 
+def trade_hali(p: dict, fiyat: float, sisti: bool = False) -> str:
+    """Planın alıcı için hali: geldi (şart tamamlandı) / bolgede (fiyat alış aralığında, dönüş onayı yok) / sisti (aralıkta ama fiyat ortalamasından çok uzak, kovalama) / gec (fiyat alış aralığının üstünde) /
+    kirilim (kırılması beklenir) / alti (stopun altına inmiş)."""
+    if p.get("calisti") or p.get("son_calisti"):
+        return "geldi"
+    if p["kod"] == "yukari":
+        return "kirilim"
+    return "gec" if fiyat > p["giris_ust"] + EPS else "sisti" if sisti and fiyat > p["stop"] + EPS else "bolgede" if fiyat > p["stop"] + EPS else "alti"
+
+
+def sira(hal: str, uzak: float) -> tuple:
+    """Birden çok plan varsa hangisi önce yazılır: şartı gelen, alış bölgesindeki, sonra fiyata en yakın olan. Kart, Plan, grafik ve ana sayfa listesi aynı sırayı kullanır
+    (TUPRS 30.12.2026: liste %2 yukarıdaki 369'u, kart %5 aşağıdaki 342,75'i yazıyordu)."""
+    return 0 if hal == "geldi" else 1 if hal == "bolgede" else 2, abs(uzak)
+
+
+def destegin_alti(a: dict, stop: float | None) -> dict | None:
+    """Stop bir desteğin İÇİNDEYSE o desteğin altı; değilse ya da stop yoksa ilk güçlü desteğin altı. Uzaklık motorun kendi stop payıdır (0,4 ATR). {bolge, fiyat, ic} ya da None."""
+    from kurum.veri_motoru import adima_yuvarla
+    ds, at = [b for b in a["seviyeler"]["destek"] if b["ust"] <= a["fiyat"] + EPS], a["okuma"]["atr"]
+    ic = next((b for b in ds if stop is not None and b["alt"] < stop <= b["ust"] + EPS), None)
+    b = ic or next((b for b in ds if b["sinif"] == 2), None)
+    g = a.get("guclu") or {}
+    v = b and (g["stop"] if g.get("hal") and abs(g["giris"] - b["ust"]) < 1e-9 else adima_yuvarla(b["alt"] - .4 * at, -1))      # aynı desteğin altı tek sayıdır
+    return dict(bolge=b, fiyat=v, ic=ic is not None) if b and v > 0 and a["fiyat"] - v <= 2 * YAKIN * at and (stop is None or v < stop - EPS) else None
+
+
+def _trade(a: dict, guclu: dict | None) -> list[dict]:
+    """Plan bölümünün satırları: motorun planları (yakını varken uzağı yazılmaz), yoksa güçlü destek planı. simdi: bugünkü fiyattan alınsa masraf dahil 1 liralık riske kaç lira. Yeni yer, stop ya da karar üretmez."""
+    from kurum.risk import _oran
+    sis = a["okuma"]["uzama"] > UZAMA[1]
+    pl = [p for p in planlar(a) if p["h1"] > a["fiyat"] + EPS and (p["yakin"] or p.get("calisti") or p.get("son_calisti"))]      # uzaktaki ya da satış yeri çoktan geçilmiş plan bugünün planı değildir (ENERY: 14,75'ten al, 15,63'te sat; fiyat 17,32)
+    l = sorted(pl, key=lambda p: sira(trade_hali(p, a["fiyat"], sis), p["uzaklik"]))[:2]
+    if not l and guclu:
+        l = [dict(kod="guclu", ad="Güçlü destek", tetik=guclu["giris"], giris=guclu["giris"], giris_ust=guclu["en_cok"], stop=guclu["stop"], h1=guclu["h1"], h2=guclu["h2"], ro=guclu["oran"], lot=0, orada=False, yakin=True, calisti="cekilme" if guclu["hal"] == "dondu" else None, yer_hali=None)]
+    out = []
+    for p in l:
+        h = trade_hali(p, a["fiyat"], sis)
+        out.append(dict(p, hal=h, simdi=float(_oran(a["fiyat"], p["stop"], p["h1"], p["h2"])) if h in ("bolgede", "sisti", "gec") else None, alti=destegin_alti(a, p["stop"])))
+    return out
+
+
+def alis_altta(asagi: dict | None, tr: list[dict]) -> float | None:
+    """Aşağıdaki uyarı fiyatı planın alış yerinin üstündeyse o alış yeri: fiyat oraya inerken önce uyarı gelir, ikisi birbirini yalanlamasın (META 30.12.2026: 711,68 altı "ilk uyarı", plan 692,65'ten alıyor)."""
+    p = next((p for p in tr if p["kod"] != "yukari" and p["hal"] != "geldi"), None)
+    return p["giris"] if p and asagi and asagi["fiyat"] > p["giris"] + EPS else None
+
+
+def satis_yeri(tr: list[dict]) -> str:
+    """Elinde olan nereye bakar? 'plan': planın alışı gerçekleşti ya da fiyat alış bölgesinde; 'direnc': plan daha başlamadı, önce ilk direnç gelir (AMGN 30.12.2026: fiyat 476,59, "satış yeri 507,92" yazıyor, 484'teki direnci atlıyordu)."""
+    return "plan" if tr and tr[0]["hal"] in ("geldi", "bolgede", "sisti") else "direnc"
+
+
+def baslik(a: dict, tr: list[dict], pl: list[dict]) -> str:
+    """Kartın başlığı: hangi durumdayız? planın hali / uzakta (yalnız uzak plan var) / neden (kararın kendi nedeni)."""
+    k = a["karar"]
+    if k["karar"] != "BEKLE" or a.get("canli") and k.get("eksik") == ["günlük kapanış"]:
+        return "neden"
+    return tr[0]["hal"] if tr else "uzakta" if pl else "neden"
+
+
 def kur(a: dict) -> dict:
     sv, fy, at, pl = a["seviyeler"], a["fiyat"], a["okuma"]["atr"], planlar(a)
     dr, ds = sv["direnc"], sv["destek"]
@@ -286,8 +348,10 @@ def kur(a: dict) -> dict:
     asagi, hk = _asagi(a, pl), a["okuma"]["hacim"]
     gun = _gun(a)
     c = a["x"]["Close"]
+    gd = _guclu(a)
     ara = a["anlik"] and a["anlik"]["ara"]
-    return dict(guclu=_guclu(a), sebep=_sebep(a), erken=_erken(a), tepki=_tepki(a), aralik=_aralik(a, d1, r1), kirilim=_kirilim(a), kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= dib), dar_cikis=_dar_cikis(a), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
+    tr = _trade(a, gd)
+    return dict(destek_alti=destegin_alti(a, None), guclu=gd, trade=tr, alis_altta=alis_altta(asagi, tr), satis_yeri=satis_yeri(tr), baslik=baslik(a, tr, pl), sebep=_sebep(a), erken=_erken(a), tepki=_tepki(a), aralik=_aralik(a, d1, r1), kirilim=_kirilim(a), kilit=_kilit(a, asagi), kilit_oynadi=_oynadi, kilit_neden=kilit_neden, sert_5=bool(c.iloc[-6] - c.iloc[-1] > DUS_5 * at), ara_yakin=bool(ara and ara["alt"] - fy <= dib), dar_cikis=_dar_cikis(a), planlar=pl, gun=gun, satis=_satis(a, gun), hacim_kat=hk if hk and hk >= BUYUK_HACIM else None, olay=_olay(a),
                 ilk_direnc=r1, ikinci_direnc=r2, ilk_destek=d1, yakin_destek=d1 if d1 and fy - d1["ust"] <= YAKIN * at else None,
                 uzama="cok" if a["okuma"]["uzama"] > UZAMA[1] else "biraz" if a["okuma"]["uzama"] > UZAMA[0] else "yok",
                 yer="arada" if ur and ud else "direnc" if ur else "destek" if ud else "bos", asagi=asagi, gorus=a["gecersizlik"], durus=_durus(a, pl), roller=_roller(a, pl, asagi),

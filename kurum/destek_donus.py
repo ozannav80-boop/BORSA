@@ -77,14 +77,27 @@ def bugun(x: pd.DataFrame, endeks: pd.Series | None) -> dict | None:
         return dict(hal=None, sis=sis)
     q = dict(giris=yuv(p["giris"]), stop=yuv(p["stop"], -1), h1=yuv(p["h1"], -1), h2=yuv(p["h2"], -1))
     q["en_cok"] = max(q["giris"], yuv(en_cok(q), -1))
-    if oran(q, q["giris"]) < RO:                                                 # kuruşluk hissede yuvarlama oranı bozabilir (CANTE)
+    ilk = (q["h1"] - q["giris"] * (1 + MASRAF)) / (q["giris"] * (1 + MASRAF) - q["stop"])
+    if oran(q, q["giris"]) < RO or ilk < 1:                                      # ilk satışın kazancı stoptaki kayıptan küçükse plan sayılmaz (BIMAS 29.12.2026: 399,75'ten al, 404'te sat, stop 389,50)
         hal = None
     return dict(hal=None if sis else hal, sis=sis, **q, oran=round(oran(q, q["giris"]), 2), uzak=round(q["giris"] / c - 1, 4))
 
 
 def satirlar(d: dict | None) -> list[dict]:
-    """Listedeki hisseler: önce destekten dönenler, sonra yakın olanlar; yakından uzağa."""
-    l = [dict(kod=z["sembol"].removesuffix(".IS"), fiyat=z["fiyat"], etiket=z["etiket"], **z["guclu"]) for z in (d or {}).get("kararlar") or [] if (z.get("guclu") or {}).get("hal")]
+    """Listedeki hisseler: önce destekten dönenler, sonra yakın olanlar; yakından uzağa. Hisse kartı aynı desteğe motorun planını yazıyorsa fiyatlar o planındır, başka bir plan yazıyorsa hisse burada çıkmaz
+    (TOASO 30.12.2026: ana sayfa "en çok 293,75", kart "en çok 296,75" diyordu)."""
+    l = []
+    for z in (d or {}).get("kararlar") or []:
+        g = z.get("guclu") or {}
+        if not g.get("hal"):
+            continue
+        pl = [p for p in z.get("planlar") or [] if (p["geldi"] or p["yakin"]) and p["h1"] > z["fiyat"]]
+        ayni = next((p for p in pl if p["kod"] != "yukari" and abs(p["tetik"] / g["giris"] - 1) < .003), None)
+        if pl and not ayni:
+            continue
+        if ayni:
+            g = {**g, "giris": ayni["tetik"], "en_cok": ayni["ust"], "stop": ayni["stop"], "h1": ayni["h1"], "h2": ayni["h2"], "oran": ayni.get("oran") or g["oran"]}
+        l.append(dict(kod=z["sembol"].removesuffix(".IS"), fiyat=z["fiyat"], etiket=z["etiket"], **g))
     return sorted(l, key=lambda q: (q["hal"] != "dondu", abs(q["uzak"]), q["kod"]))
 
 
@@ -107,3 +120,17 @@ def gecmis() -> str:
     k = sorted(round(10 * v["kazanan"]) for v in q)
     return (f"Geçmişte böyle 10 alımın {k[0]}{'' if k[0] == k[-1] else '–' + str(k[-1])} tanesi kazandırdı. İşlem başına sonuç: 2018–2023 {y(q[0]['ort'], 1, True)}, 2024–2025 {y(q[1]['ort'], 1, True)}, son bir yıl {y(q[2]['ort'], 1, True)}"
             + ("; üçünde de borsanın gerisinde." if all(v["fazla"] < 0 for v in q) else "."))
+
+
+def trade_gecmisi() -> str:
+    """Listede iki ayrı plan var; her birinin geçmişi kendi ölçümünden: şartı gelen motor planı RAPOR_39 (T3), güçlü destekten dönüş RAPOR_56 (T28)."""
+    from kurum import olasilik
+    def pay(l):
+        k = sorted(round(10 * v) for v in l)
+        return f"{k[0]}{'' if k[0] == k[-1] else '–' + str(k[-1])}"
+    d3 = ("gelistirme", "dogrulama", "son_sinav")
+    m, g = olasilik.sonuc().get("t3", {}).get("donemler"), olasilik.destek_donus_sinavi().get("donus", {}).get("guclu")
+    if not m or not g:
+        return "Bu planların geçmiş sonucu okunamadı."
+    return (f"Geçmişte şartı gelen 10 plandan {pay(m[k]['AL']['isabet'] for k in d3)} tanesi, güçlü destekten dönen 10 alımdan {pay(g[k]['kazanan'] for k in d3)} tanesi kazandırdı. "
+            + ("İkisi de sınavı geçemedi: izleme listesidir." if not olasilik.kural_gecti("al") and olasilik.destek_donus_sinavi()["donus"]["hukum"] == "GEÇMEDİ" else "Alım listesi değildir."))

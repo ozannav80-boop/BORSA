@@ -13,7 +13,7 @@ import sys
 from kurum import kutu, pazar
 from kurum.bicim import f
 
-EN_COK_KELIME = 600                                                              # sayfadaki sözler (tablo ve grafik hariç); 29.12.2026'da ortalama 680 idi
+EN_COK_KELIME = 490                                                              # sayfadaki sözler (tablo ve grafik hariç); 29.12.2026'da ortalama 680, 30.12.2026'da 359 idi
 BASLIK = ("##### Senaryolar", "##### Plan", "##### Destek ve direnç")
 BOL = re.compile(r"(?<=[.!?;:])\s+|\n+|\s{2,}")
 OTEKI = ("AAPL", "NVDA", "MSFT", "AMZN", "TSLA", "JPM", "KO", "XOM", "GC=F", "SI=F", "BZ=F", "NG=F", "BTC-USD", "ETH-USD", "USDTRY=X", "EURUSD=X", "XU100.IS", "^GSPC")
@@ -82,9 +82,39 @@ def denetle(a: dict, m: list[str]) -> list[str]:
     n, k = a["anlam"], a["karar"]
     plan, uzak = [p for p, _ in kutu.plan_kartlari(a)], k["karar"] == "UZAK DUR"
     ekle(uzak and plan, "UZAK DUR ama plan yazıyor")
-    ekle(bool(plan) == ("**Alım:** şu an yok" in t), "Plan kutusu ile planlar uyuşmuyor")
-    ekle("Trade planı" in t and not plan, "kartta trade planı var, Plan bölümünde yok")
-    ekle(plan and "Trade planı" not in t, "Plan var, kart söylemiyor")
+    ekle(bool(n["trade"]) == ("**Alım:** şu an yok" in t or "Bugün için plan yok" in t), "Plan kutusu ile planlar uyuşmuyor")
+    tr = n["trade"]
+    ekle(("**Trade planı" in t) != bool(tr), "kart ile Plan bölümü uyuşmuyor")
+    # 29.12.2026, kullanıcı: "bu karar kartında büyük çelişkiler var" (BRSAN iki alış yeri, BIMAS 4 TL kazanca 10 TL risk): kartta TEK plan, fiyatları açık ve riske değer
+    ekle(tr and "Kısa trade aralığı" in t, "kartta plandan başka ikinci bir alış yeri var")
+    ekle(any((p["h1"] - p["giris"]) < .97 * (p["giris"] - p["stop"]) for p in tr), "ilk satışın kazancı stoptaki kayıptan küçük")
+    ekle(any(p["h1"] <= a["fiyat"] for p in tr), "ilk satış yeri şimdiki fiyatın altında")
+    ekle(tr and "yeni alım aranmaz" in t, "plan var ama 'yeni alım aranmaz' yazıyor")
+    ekle(tr and tr[0]["hal"] == "geldi" and re.search(r"plandaki şart (beklenir|gelirse)", t), "şart geldi ama 'şart beklenir' yazıyor")
+    ekle(tr and tr[0]["hal"] == "geldi" and "alım şartı geldi" not in k["neden"] and k["karar"] == "AL", "başlık şartın geldiğini söylemiyor")
+    ekle(any(p["hal"] == "bolgede" for p in tr) and "kovalamak riskli" in t, "hem alış bölgesinde hem kovalama uyarısı")
+    ekle(tr and "kazanç yeri dar" in k["neden"], "başlık yer dar diyor ama Plan yeni bir yer yazıyor")
+    ekle(tr and "ilk direnç " in "".join(q for q in m if "Kârdaysan" in q and "ilk direnç" in q.split("Kârdaysan")[1].split("\n")[0]), "Kârdaysan plandan başka satış yeri yazıyor") if tr and tr[0]["hal"] in ("geldi", "bolgede", "sisti") else None
+    # 30.12.2026 taraması (179 hisse): kart, liste, grafik ve uyarı fiyatı aynı planı anlatmalı
+    al = re.search(r"\*\*Aşağıda ([\d.,]*\d)\*\*[^\n]*", t)
+    p0 = next(iter(tr), None)
+    ekle(p0 and p0["kod"] != "yukari" and p0["hal"] != "geldi" and al and n["kilit"]["alt"]["fiyat"] > p0["giris"] + 1e-9 and "planın alış yeri" not in al[0], "uyarı fiyatı alış yerinin üstünde ama söylenmiyor")
+    b1 = n["ilk_direnc"]
+    ekle(b1 and p0 and p0["hal"] in ("gec", "kirilim", "alti") and "Kârdaysan:** planın" in t, "plan başlamadı ama Kârdaysan ilk direnci atlıyor")
+    q_ = n["aralik"]
+    ekle(q_ and not q_["dar"] and q_["satis"]["alt"] - q_["alis"]["ust"] < q_["alis"]["ust"] - q_["alis"]["alt"] - 1e-9, "kısa trade aralığında kazanç riskten küçük")
+    from kurum import ekran as E_, grafik, yakin
+    sec = E_._cizilecek(a, {p["kod"]: k_ for k_ in ("yakin", "cekilme", "kirilim") if (p := a["senaryo"].get(k_))})
+    y_ = grafik._yol(a, sec) if p0 else None
+    ekle(p0 and not (y_ and grafik._planli(a, sec) and abs(y_["tetik"] - p0["tetik"]) < 1e-6 and abs(y_["stop"] - p0["stop"]) < 1e-6 and abs(y_["hedef"][0] - p0["h1"]) < 1e-6), "grafik kartın planını çizmiyor")
+    ls = yakin.satirlar(dict(kararlar=[dict(sembol=a["sembol"], fiyat=a["fiyat"], etiket=k["etiket"], neden=k["neden"], planlar=yakin.planlar(a))]))
+    ekle(ls and p0 and p0["kod"] != "guclu" and abs(ls[0]["tetik"] - p0["tetik"]) > 1e-9, "ana sayfa listesi başka bir plan yazıyor")
+    from kurum import destek_donus
+    gl = destek_donus.satirlar(dict(kararlar=[dict(sembol=a["sembol"], fiyat=a["fiyat"], etiket=k["etiket"], planlar=yakin.planlar(a), guclu=a.get("guclu"))]))
+    ekle(gl and not any(abs(p["giris_ust"] - gl[0]["en_cok"]) < 1e-9 and abs(p["stop"] - gl[0]["stop"]) < 1e-9 and abs(p["h1"] - gl[0]["h1"]) < 1e-9 for p in tr), "ana sayfadaki güçlü destek satırı kartın planından farklı")
+    ekle(p0 and p0["hal"] == "bolgede" and "yeni yer bekleniyor" in t, "başlık yeni yer bekliyor ama fiyat alış bölgesinde")
+    if tr:
+        ekle(not all(f(tr[0][z]) in "".join(q for q in m if q.startswith("**Trade planı")) for z in ("giris_ust", "stop", "h1", "h2")), "kart planın fiyatlarını yazmıyor")
     ekle(re.search(r"(kazanç yeri|kazancı).*(dar|yok)", k["neden"]) and any(p["yakin"] for p in plan) and "bu fiyattan" not in k["neden"], "başlık yer yok diyor, Plan var")
     for ad, kalip, deger in (("kırılım yeri", r"kırılım yeri ([\d.,]*\d)", n["kilit"]["ust"] and n["kilit"]["ust"]["fiyat"]), ("yukarı", r"\*\*Yukarıda ([\d.,]*\d)", n["kilit"]["ust"] and n["kilit"]["ust"]["fiyat"]),
                              ("aşağı", r"\*\*Aşağıda ([\d.,]*\d)", n["kilit"]["alt"] and n["kilit"]["alt"]["fiyat"]), ("zararı sınırla", r"Zararı sınırla:\*\* ([\d.,]*\d)", n["kilit"]["alt"] and n["kilit"]["alt"]["fiyat"]),
@@ -98,13 +128,10 @@ def denetle(a: dict, m: list[str]) -> list[str]:
         y = re.search(r"Direnci hacimle kırdı:\*\* \S+(?: günü)? ([\d.,]*\d) üstüne", t)
         ekle(kr and y and kr["tarih"] == d["gun"]["kirilim"] and abs(kr["seviye"] - d["yer"]["kirilim"]) <= .5 * a["okuma"]["atr"] and y[1] != f(kr["seviye"]), "aynı kırılım iki fiyatla yazıyor")
         ekle(kr and kr["hal"] in ("yalanci", "bozuldu") and y and y[1] == f(kr["seviye"]), "kırılım hem sebep hem yalancı")
-    gd = n["guclu"]
-    ekle(bool(gd) != ("Güçlü destek planı" in t), "güçlü destek planı kartla uyuşmuyor")
-    ekle(gd and a["guclu"]["sis"], "şişmiş hissede güçlü destek planı")
-    ekle(gd and any(p["kod"] != "yukari" and abs(p["tetik"] - gd["giris"]) < 1e-9 for p in plan), "aynı desteğe iki plan")
-    ekle("Güçlü destek planı" in t and "Kısa trade aralığı:" in t and n["aralik"] and abs(n["aralik"]["alis"]["ust"] - gd["giris"]) < 1e-9, "aynı destek için iki ayrı çıkış")
+    ekle(n["guclu"] and a["guclu"]["sis"], "şişmiş hissede güçlü destek planı")
+    ekle(len(re.findall(r"\*\*Alış\*\* ", t)) != len(n["trade"]), "Plan bölümünde eksik plan")
     q = n["aralik"]
-    ekle(q and plan and any(p["kod"] != "yukari" and q["alis"]["alt"] - 1e-9 <= p["tetik"] <= q["alis"]["ust"] + 1e-9 for p in plan) and "Kısa trade aralığı" in t, "aynı destek hem planda hem aralıkta")
+    ekle(q and tr and any(p["kod"] != "yukari" and q["alis"]["alt"] - 1e-9 <= p["tetik"] <= q["alis"]["ust"] + 1e-9 for p in plan) and "Kısa trade aralığı" in t, "aynı destek hem planda hem aralıkta")
     return out
 
 

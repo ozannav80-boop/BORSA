@@ -129,7 +129,7 @@ def _tufe(bugun: date, son: date) -> list[dict]:
     while date(y, a, 1) <= son:
         dy, da = (y - 1, 12) if a == 1 else (y, a - 1)                           # ayın başında bir önceki ayın enflasyonu açıklanır
         ad = f"{AY[da - 1]} {dy}"
-        out.append(dict(tarih=resmi.get(ad) or is_gunu(date(y, a, 3)), ad=f"{AY[da - 1]} ayı enflasyonu", saat="10.00", kesin=ad in resmi, tur="tufe", neden="faiz beklentisini değiştirir, bütün borsayı oynatabilir"))
+        out.append(dict(tarih=resmi.get(ad) or is_gunu(date(y, a, 3)), ad=f"{AY[da - 1]} ayı enflasyonu", saat="10.00", kesin=ad in resmi, tur="tufe", neden="faiz beklentisini değiştirir"))
         y, a = (y + 1, 1) if a == 12 else (y, a + 1)
     return out
 
@@ -137,14 +137,14 @@ def _tufe(bugun: date, son: date) -> list[dict]:
 def olaylar(bugun: date, gun: int = 45, abd: bool = False) -> list[dict]:
     """Yaklaşan genel günler, yakından uzağa: {tarih, ad, saat, kesin, tur, neden}. abd: ABD varlıkları için yalnız Fed."""
     son = bugun + timedelta(days=gun)
-    out = [dict(tarih=date.fromisoformat(q), ad="ABD Merkez Bankası (Fed) faiz kararı", saat="akşam", kesin=True, tur="fed", neden="dünya borsalarını, altını ve doları oynatır") for q in oku().get("fed") or []]
+    out = [dict(tarih=date.fromisoformat(q), ad="ABD Merkez Bankası (Fed) faiz kararı", saat="akşam", kesin=True, tur="fed", neden="borsaları, altını ve doları oynatır") for q in oku().get("fed") or []]
     if not abd:
-        out += [dict(tarih=date.fromisoformat(q), ad="Merkez Bankası faiz kararı", saat="14.00", kesin=True, tur="ppk", neden="en çok bankaları ve borçlu şirketleri oynatır") for q in oku().get("ppk") or []]
+        out += [dict(tarih=date.fromisoformat(q), ad="Merkez Bankası faiz kararı", saat="14.00", kesin=True, tur="ppk", neden="bankaları ve borçlu şirketleri oynatır") for q in oku().get("ppk") or []]
         out += _tufe(bugun, son)
         for i in range(gun + 1):
             g = bugun + timedelta(days=i)
             if tatil(g) and g.weekday() < 5:
-                out.append(dict(tarih=g, ad=f"Borsa İstanbul kapalı ({tatil(g)})", saat=None, kesin=True, tur="tatil", neden="o gün alım satım yapılamaz"))
+                out.append(dict(tarih=g, ad=f"Borsa İstanbul kapalı ({tatil(g)})", saat=None, kesin=True, tur="tatil", neden="alım satım yapılamaz"))
     return sorted((q for q in out if bugun <= q["tarih"] <= son), key=lambda q: (q["tarih"], q["ad"]))
 
 

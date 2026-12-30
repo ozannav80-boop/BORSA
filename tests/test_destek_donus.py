@@ -63,23 +63,22 @@ def test_en_cok_alis_orani_korur():
     assert v > 100. and abs(D.oran(p, v) - D.RO) < 1e-9 and D.oran(p, 100.) > D.RO
 
 
-def test_kart_satiri_ham_fiyatla_tutar_sismis_hissede_cikmaz():
-    from kurum import cumle, kutu
+def test_guclu_destek_plani_kartta_ve_sismis_hissede_cikmaz():
+    from kurum import kutu
     from test_kurum_tutarlilik import coz
-    n = {"yakin": 0, "dondu": 0}
+    n = 0
     for tur in ("yukselen", "dusen", "yatay", "oynak"):
         for k in range(1, 40):
             a = coz(seri(tur, tohum=k))
             if not a["gecerli"]:
                 continue
-            q, m = a["guclu"], kutu.guclu_destek(a)
+            q, m, tr = a["guclu"], kutu.trade(a), a["anlam"]["trade"]
             assert not a.get("cumle_hatasi"), a["cumle_hatasi"]
-            assert q["hal"] is None or not q["sis"] and q["stop"] < q["giris"] <= q["en_cok"] and q["giris"] < q["h1"] <= q["h2"] and q["oran"] >= 1.4
-            assert bool(m) == bool(a["anlam"]["guclu"]) and (not m or "Gözlemdir" in m and " AL" not in m)
-            if m:
-                n[q["hal"]] += 1
-                assert "güçlü destek planı" in [z for z, _ in cumle.hatalar(m.replace("desteğinden", "9 desteğinden", 1).replace(m.split("**")[2].split()[0] + " 9", "9.999"), a)]
-    assert n["yakin"] >= 2, n
+            assert q["hal"] is None or not q["sis"] and q["stop"] < q["giris"] <= q["en_cok"] and q["oran"] >= 1.4 and q["h1"] - q["giris"] > .97 * (q["giris"] - q["stop"])      # 4 TL için 10 TL risk alınmaz
+            if tr and tr[0]["kod"] == "guclu":
+                n += 1
+                assert str(m).startswith("**Trade planı") and a["guclu"]["hal"] and not a["anlam"]["planlar"] and len(tr) == 1
+    assert n >= 1
 
 
 def test_liste_ve_gecmis_sozu():
@@ -92,6 +91,31 @@ def test_liste_ve_gecmis_sozu():
     assert (D.RO, D.YAKIN) == (DT.RO, 1.0)
 
 
+def test_grafik_guclu_destek_planini_cizer():
+    """GLYHO 29.12.2026: kart 15,20 / 14,68 / 15,93 yazıyor, grafik yalnız "destek kaybı 14,92" çiziyordu."""
+    from kurum import ekran, grafik
+    from test_kurum_tutarlilik import coz
+    n = 0
+    for tur in ("yukselen", "dusen", "yatay", "oynak"):
+        for k in range(1, 40):
+            a = coz(seri(tur, tohum=k))
+            p = next(iter(a["anlam"]["trade"]), None) if a["gecerli"] else None
+            if p and p["kod"] == "guclu":
+                n += 1
+                sec = ekran._cizilecek(a, {})
+                b = grafik.veri(a, sec)
+                assert sec == "guclu" and b["planli"] and [b["birincil"][z] for z in ("tetik", "stop")] == [p["tetik"], p["stop"]] and b["birincil"]["hedef"] == [p["h1"], p["h2"]] and grafik.html(a, 640, sec)
+    assert n >= 1
+
+
+def test_liste_kartin_planini_yazar():
+    """TOASO 30.12.2026: ana sayfa "en çok 293,75", kart "en çok 296,75" yazıyordu."""
+    g = dict(hal="yakin", sis=False, giris=292.5, en_cok=293.75, stop=282.25, h1=305.75, h2=322.75, oran=1.6, uzak=-.016)
+    p = dict(kod="cekilme", ad="Geri çekilme", tetik=292.5, ust=296.75, stop=282.25, h1=305.75, h2=322.75, uzak=-.016, yakin=True, orada=False, geldi=False, oran=1.9)
+    z = lambda *pl: dict(kararlar=[dict(sembol="TOASO.IS", fiyat=297.25, etiket="BEKLE", guclu=g, planlar=list(pl))])
+    assert D.satirlar(z())[0]["en_cok"] == 293.75 and D.satirlar(z(p))[0]["en_cok"] == 296.75 and D.satirlar(z({**p, "kod": "yukari", "tetik": 310., "h1": 330.})) == []
+
+
 def test_ana_sayfa_kutusu():
     from streamlit.testing.v1 import AppTest
 
@@ -100,11 +124,11 @@ def test_ana_sayfa_kutusu():
 
         from sayfalar import ana
         g = dict(hal="yakin", sis=False, giris=9.9, en_cok=10., stop=9.5, h1=10.5, h2=11., oran=1.9, uzak=-.01)
-        p = dict(kod="yukari", ad="Çalışan alım yeri", tetik=20., ust=20.5, stop=19., h1=22., h2=23., uzak=0., yakin=True, orada=False, geldi=True)
-        ana.alim_yerleri(dict(kararlar=[dict(sembol="AAA.IS", fiyat=10., etiket="BEKLE", neden="x", planlar=[], guclu=g), dict(sembol="BBB.IS", fiyat=20., etiket="GÖZLEM", neden="x", planlar=[p], guclu=g)]), lambda k: st.session_state.update(_ac=k), "29.12")
+        p = dict(kod="yukari", ad="Çalışan alım yeri", tetik=20., ust=20.5, stop=19., h1=22., h2=23., uzak=0., yakin=True, orada=False, geldi=True, oran=1.8)
+        ana.trade_firsatlari(dict(kararlar=[dict(sembol="AAA.IS", fiyat=10., etiket="BEKLE", neden="x", planlar=[], guclu=g), dict(sembol="BBB.IS", fiyat=20., etiket="GÖZLEM", neden="x", planlar=[p], guclu=g)]), lambda k: st.session_state.update(_ac=k), "29.12")
     at = AppTest.from_function(e, default_timeout=60).run()
     assert not at.exception, at.exception
-    assert [b.key for b in at.button] == ["an_ac_alim_BBB", "an_ac_alim_AAA"] and "şart geldi" in at.button[0].label and "9,90 desteğine yakın" in at.button[1].label and "En çok alış 20,50 · stop 19 · satış 22 / 23" == at.caption[0].value
-    assert "Geçmişte böyle 10 alımın" in at.caption[-1].value
+    assert [b.key for b in at.button] == ["an_ac_trade_BBB", "an_ac_trade_AAA"] and "alım şartı geldi" in at.button[0].label and "9,90 desteğine yakın" in at.button[1].label and "En çok 20,50 · stop 19 · satış 22 / 23 · 1 TL riske 1,8 TL" == at.caption[0].value
+    assert "şartı gelen 10 plandan 3–4 tanesi, güçlü destekten dönen 10 alımdan 2–5 tanesi" in at.caption[-1].value and "sınavı geçemedi" in at.caption[-1].value
     at.button[1].click().run()
     assert at.session_state["_ac"] == "AAA"

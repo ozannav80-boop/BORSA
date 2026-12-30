@@ -17,19 +17,19 @@ from olcum.maliyet import net_getiri as _bist_net
 PAZAR = {
     "bist": dict(kod="bist", para="TL", birim="lira", endeks="BIST 100", evren="BIST 50", olculdu=True),
     "abd": dict(kod="abd", para="dolar", birim="dolar", endeks="S&P 500", evren=None, olculdu=False,
-                not_="Bu motorun yön sözleri 101 ABD hissesinde sınandı ve tutmadı: aşağı yönlü denen hisseler geride kalmadı. Yalnız grafik okumasıdır."),
+                not_="Yön sözleri 101 ABD hissesinde sınandı ve tutmadı; yalnız grafik okumasıdır."),
     "ons": dict(kod="ons", para="dolar", birim="dolar", endeks=None, evren=None, olculdu=False),
     "gram": dict(kod="gram", para="TL", birim="lira", endeks=None, evren=None, olculdu=False),
     # 7/24 piyasa: hafta pazar biter, gün 03.00'te (00:00 UTC) kapanır, adet kesirli olabilir; günlük hacim vardır ama saatlik hacim güvenilmez
     "kripto": dict(kod="kripto", para="dolar", birim="dolar", endeks=None, evren=None, olculdu=False, hacim=True, kesirli=True,
-                   not_="Bu motorun yön sözleri ve alım planı 33 coinde sınandı ve tutmadı: aşağı yönlü denen coinler üç dönemin ikisinde geride kalmadı. Yalnız grafik okumasıdır."),
+                   not_="Yön sözleri ve alım planı 33 coinde sınandı ve tutmadı (aşağı denenler üç dönemin ikisinde geride kalmadı); yalnız grafik okumasıdır."),
     # 23.12.2026, kullanıcı isteği (tek motor): döviz ve endeks. Döviz dört ondalıkla yazılır; endeks doğrudan alınmaz, adet hesaplanmaz
     "kur": dict(kod="kur", para="TL", birim="lira", endeks=None, evren=None, olculdu=False, ondalik=4),
     "parite": dict(kod="parite", para="dolar", birim="dolar", endeks=None, evren=None, olculdu=False, ondalik=4),
     "endeks": dict(kod="endeks", para="puan", birim="puan", endeks=None, evren=None, olculdu=False, hacim=True, alinmaz=True),
     "dxy": dict(kod="dxy", para="puan", birim="puan", endeks=None, evren=None, olculdu=False, alinmaz=True),
 }
-SINANMADI = "Bu motorun kuralları yalnız BIST'te sınandı, burada sınanmadı. Yalnız grafik okumasıdır."
+SINANMADI = "Kurallar yalnız BIST'te sınandı; burada yalnız grafik okumasıdır."
 _ETKIN: ContextVar[str] = ContextVar("kurum_pazar", default="bist")
 
 

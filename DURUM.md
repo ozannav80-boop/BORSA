@@ -882,3 +882,38 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **29.12 kapanışı:** şartı gelen BRSAN; güçlü desteğine yakın ISCTR 13,90, TOASO 292,50, BIMAS 399,75, PGSUS 163,50; şişmiş ENERY.
 - **Karar, plan ve fiyatlar 300 analizde birebir aynı.** Yeni denetçi kuralı "güçlü destek planı"; `sayfa_tarama`ya dört çelişki kuralı eklendi.
 - **Test:** `tests/test_destek_donus.py` (yeni). Tam paket hatasız; `kurum_tarama --gecmis` 650 analiz ve `sayfa_tarama --gecmis` 417 sayfa, sorun 0. 29.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.
+
+## 29.12.2026 · Site, bağlı biri varken ana dosyanın eski halini gösteriyordu (gönderim `c2769ac` sonrası bulundu)
+- **Belirti:** hisse kartı yeniydi ama ana sayfadaki "Bugünün alım yerleri" ve Bugün sayfasındaki tablo çıkmadı. Streamlit ana dosyanın derlenmiş halini, siteye bağlı tek kişi bile kaldıkça bellekte tutuyor; 27.12 çözümü yalnız yardımcı dosyaları yeniliyordu.
+- **Çözüm (`yatirim_paneli._ana_dosyayi_tazele`):** program değişince derlenmiş hali boşaltılır ve sayfa bir kez baştan çalışır. İki sekmeli deneme sunucusunda (dosya izleyici kapalı) sınandı. Bu çözüm de ana dosyada olduğu için ilk kez etkin olması Reboot ister; sonraki gönderimlerde gerekmez.
+- **Test:** `tests/test_arayuz.py`. 30.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde).
+
+## 29.12.2026 · Plan trade için yeniden düzenlendi (kullanıcı isteği: "teknikler doğru ama planlamada sıkıntı var, trade için uygun hale getir, fırsatı söyle")
+- **Eksik olan:** plan yalnız şartı yazıyordu; fiyat alış bölgesinde mi, şimdi alınırsa ne olur, stop desteğin içinde mi, elindekini nerede kesersin yazmıyordu (kullanıcı BIMAS'ı 408'den almıştı).
+- **Plan bölümü (`anlam._trade`, `kutu.trade_kartlari`):** her planda hal (şart geldi / alış bölgesinde, onay bekliyor / geç / kırılım bekleniyor), alış aralığı, stop ve iki satış yeri yüzdeleriyle, onay, "Şimdi alınırsa" masraf dahil kazanç/risk, dikkat (yoldaki direnç, stopun desteğin içinde
+  kalması ve desteğin altı). Motorun planı yoksa güçlü destek planı aynı biçimde yazılır.
+- **Elinde varsa (`kutu.elde_hesabi`):** aldığın fiyata göre üç kesme yeri (kapanış uyarısı, plan stopu, desteğin altı), satış yerleri, yüzde ve TL; aldığın fiyattan kazanç/risk; planın en çok fiyatının üstünde aldıysan söyler.
+- **Ana sayfa:** "Bugünün alım yerleri" adı "Trade fırsatları" oldu; önce şartı gelen, sonra alış bölgesindekiler (kazanç/riski yüksek olan önde), sonra güçlü desteğine yakınlar. Seansta anlık fiyatla bakar. Bugün sayfasındaki tabloya "Durum" ve "1 TL riske" eklendi. Altındaki not iki planın geçmişini ayrı yazar.
+- **Değişmeyen:** seviye, stop, hedef, karar ve eşikler (300 analizde birebir aynı). Kurallar sınavı geçmediği için AL yazılmaz.
+- **Düzelen:** kaynak birkaç hisseyi boş verince liste eksik yazılıyordu (48 hisse); gelmeyenler bir kez daha istenir (`liste.topla`).
+- **Test:** `tests/test_trade_plani.py` (yeni); denetçiye dört kural, `sayfa_tarama`ya iki çelişki kuralı. Tam paket hatasız; `kurum_tarama --gecmis` 650, `sayfa_tarama --gecmis` 417 sayfa, sorun 0. 30.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.
+
+## 29.12.2026 · Kartta tek plan, çelişkiler tarandı (kullanıcı: "plan kaçmış, fiyat kaçmış, 4 TL için mi risk alıyoruz, kartta büyük çelişkiler var")
+- **Tarama (50 hisse x 12 gün, 600 analiz), düzelmeden önce:** kaçmış fiyata "şartı bekleniyor" 94, planın yanında ikinci alış yeri 65, ilk satışı riske değmeyen plan 64 (motor 51, güçlü destek 13), plan varken "yeni alım aranmaz" ya da "ekleme yapma" 20, satış yeri şimdiki fiyatın altında 9, şart gelmişken "şart beklenir" 5,
+  hem alış bölgesinde hem kovalama uyarısı 3.
+- **Plan kuralı değişti (`risk.ILK_MIN`):** ilk satışın kazancı en az stoptaki kayıp kadar olmalı. BIMAS'ta 399,75 al, 404 sat, stop 389,50 gibi planlar artık yazılmaz. Geçmişte bu elemeden geçen motor planları üç dönemde de daha iyiydi (−0,2 / +0,7 / −1,8; elenenler −0,7 / −0,1 / −2,9), ama hâlâ kazandırmıyor;
+  sonradan bakılmış tariftir, sınav değildir. 300 analizde 34 plan elendi; ikisinin yerine motorun "yakın geri çekilme" planı geldi. Karar ve seviyeler aynı.
+- **Kart:** tek satır plan, fiyatları açık: "Trade planı, alım şartı geldi: ertesi açılışta en çok 727,50 · stop 692,50 · satış 758 / 780." Plan varken "Kısa trade aralığı" ve ayrı "Güçlü destek planı" satırı yazmaz (aralık Tarayıcı'da duruyor). Haller: alım şartı geldi / alış bölgesinde / fiyat kaçtı / fiyat çok uzaklaştı / kırılım bekleniyor.
+- **Aynı planı gösterenler:** kart, Plan bölümü, grafik, "Arada kalırsa", "Elinde varsa" (Kârdaysan artık planın satış yerleri), ana sayfa listesi. Uzaktaki plan bugünün planı sayılmaz (ENERY), grafikte de çizilmez.
+- **Başlıklar:** "Alım yeri çalıştı ama kural kanıtlanmadı" yerine "Alım şartı geldi, ama bu kural geçmişte kazandırmadı"; "bu fiyattan kazanç yeri dar" yerine, yeni plan varken "kırılım için geç, yeni yer bekleniyor".
+- **Tarayıcı (`olcum/sayfa_tarama.py`):** on yeni çelişki kuralı; 417 sayfa, sorun 0. `kurum_tarama --gecmis` 650, sorun 0. Tam paket hatasız. Canlı defter kuralı değişmedi. 30.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.
+
+## 30.12.2026 · 179 hisse tek tek denetlendi, ilk sayfa kısaldı (kullanıcı: "alım kartlarını, planları, grafiği tek tek test et", "fazla kutucuk koymadan sıkıştır")
+- **Tarama:** 99 BIST 100 + 80 büyük ABD hissesi (uygulamanın kendi listesi; S&P 500 üyeliği ayrıca doğrulanmadı). AGHOL verisi gelmedi. Kart, Plan, grafik ve ana sayfa listesi ham mumlarla karşılaştırıldı.
+- **Düzelen çelişkiler:** (1) Kısa trade aralığında kazanç riskten küçüktü, 30 hisse (TSLA 1,35 kazanca 8,82 risk): artık "riske değmez" (`anlam._aralik`). (2) Başlamamış planda "Kârdaysan" ilk direnci atlıyordu, 30 hisse (`anlam.satis_yeri`). (3) Uyarı fiyatı planın alış
+  yerinin üstündeydi ve söylenmiyordu, 12 hisse (META; `anlam.alis_altta`). (4) Ana sayfa listesi ile kart başka plan ya da fiyat yazıyordu (TUPRS, XOM, LMT; TOASO 293,75 / 296,75): sıra tek yerde (`anlam.sira`), güçlü destek satırı kartın planını okur (`destek_donus.satirlar`).
+  (5) Başlık planı yalanlıyordu (BIMAS): başlık planın halinden (`anlam.baslik`, `kutu.baslik`), öteki şartlar "Eksik" satırında. (6) Güçlü destek planı grafikte yoktu (GLYHO): `grafik._guclu_yol`.
+- **Değişmeyen:** karar, seviye ve plan fiyatları 179 hissede birebir aynı; yalnız XOM ve LMT'de iki planın sırası değişti. Eşik ve ölçüm oynatılmadı, kurallar hâlâ sınavı geçmiş değil.
+- **İlk sayfa:** çerçeveli kutu ikiye indi (karar kartı, Plan). Bölümlerin hepsi duruyor, çerçevesiz ve iki sütun; telefonda alt alta. Ortalama 359 kelimeden 297'ye. Karttan yalnız aşağıda zaten yazanlar çıktı: sebeplerin adları ve "Fiyatını etkileyenler" satırı.
+- **Tarayıcı (`olcum/sayfa_tarama.py`):** yukarıdaki çelişkiler için yeni kurallar, sayfa sınırı 600'den 490 kelimeye. `cumle.py`'ye yeni sözlerin kuralları eklendi.
+- **Test:** 1.499 geçti, 14 atlandı; `kurum_tarama --gecmis` 650 analiz, sorun 0; `sayfa_tarama --gecmis` 401 sayfada çelişki 0 (Yahoo bazı hisseleri vermediği için 417 değil). 30.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.

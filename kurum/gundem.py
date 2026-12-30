@@ -7,7 +7,7 @@ from bilanco import takvim
 from kurum.bicim import f, y
 
 YAKIN_GUN, GUN, OZEL_GUN, EN_COK = 7, 45, 100, 5
-NOT = "Büyük haber günlerinde fiyat boşlukla açılabilir; stop yazdığın fiyattan çalışmayabilir."
+NOT = "Bu günlerde fiyat boşlukla açılabilir; stop yazdığın fiyattan çalışmayabilir."
 
 
 def yerli(sembol: str) -> bool:
@@ -35,9 +35,10 @@ def olaylar(sembol: str, bugun: date, bilanco: date | None = None, temettu: date
 
 
 def satirlar(l: list[dict], bugun: date) -> list[str]:
+    zaman = lambda t: (z := takvim.ne_zaman(t, bugun).replace(" gün sonra)", " gün)"))[0].upper() + z[1:]
     gordu = set()                                                                # aynı açıklama iki güne iki kez yazılmaz (ocak ve şubat enflasyonu)
     ne = lambda q: "" if q["neden"] in gordu or gordu.add(q["neden"]) else f" {q['neden'][0].upper() + q['neden'][1:]}."
-    return [f"**{takvim.ne_zaman(q['tarih'], bugun)[0].upper() + takvim.ne_zaman(q['tarih'], bugun)[1:]}:** {q['ad']}" + (f", saat {q['saat']}" if q["saat"] and q["saat"][0].isdigit() else ", akşam" if q["saat"] else "")
+    return [f"**{zaman(q['tarih'])}:** {q['ad']}" + (f", saat {q['saat']}" if q["saat"] and q["saat"][0].isdigit() else ", akşam" if q["saat"] else "")
             + ("" if q["kesin"] else " (tahminî)") + "." + ne(q) for q in l]
 
 

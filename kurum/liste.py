@@ -135,7 +135,13 @@ def topla(canli_oku: bool = False) -> dict:
                 pass
         return s, h
     with ThreadPoolExecutor(6) as p:
-        v = {s: h for s, h in p.map(al, [*bist50(), "XU100.IS"]) if h is not None and len(h)}
+        hep = [*bist50(), "XU100.IS"]
+        v = {s: h for s, h in p.map(al, hep) if h is not None and len(h)}
+    eksik = [s for s in hep if s not in v]
+    if 0 < len(eksik) <= 10:                                                   # kaynak ara sıra birkaç hisseyi boş verir (29.12.2026: liste 48 hisseyle yazıldı); çoğu gelmediyse ağ yoktur, beklenmez
+        import time
+        time.sleep(3)
+        v |= {s: h for s, h in map(al, eksik) if h is not None and len(h)}
     e = v.pop("XU100.IS")
     dz = {s: canli.duzeltilmis(h) for s, h in v.items()}
     guc, gen = canli.guc_puanlari(dz, e), canli.genislik(dz)

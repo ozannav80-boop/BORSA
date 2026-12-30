@@ -75,7 +75,7 @@ def test_plan_varsa_grafik_onu_cizer(analizler):
     n = 0
     for a in analizler:
         sn = {p["kod"]: k for k in ad if (p := a["senaryo"].get(k))}
-        if a["anlam"]["planlar"]:
+        if [p for p in a["anlam"]["trade"] if p["kod"] != "guclu"]:
             n += 1
-            assert grafik._planli(a, None) or any(grafik._planli(a, sn[p["kod"]]) for p in a["anlam"]["planlar"])
+            assert grafik._planli(a, None) or any(grafik._planli(a, sn[p["kod"]]) for p in [p for p in a["anlam"]["trade"] if p["kod"] != "guclu"])
     assert n >= 5

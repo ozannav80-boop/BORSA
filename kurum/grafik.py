@@ -13,7 +13,7 @@ import pandas as pd
 
 from kurum import getiri, pazar
 from kurum.anlam import ara_direncler
-from kurum.bicim import bolge, direncler
+from kurum.bicim import bolge, direncler, f
 from kurum.veri_motoru import simdi_tr
 from kurum.yapi import KISA
 
@@ -78,7 +78,7 @@ def _bozuk(a: dict, e: dict) -> bool:
 def _planli(a: dict, plan: str | None) -> bool:
     """Çizilen yol ekrandaki Plan kutusunda da var mı? Yoksa grafik "stop" ve "hedef" demez (BIMAS 25.12.2026: Plan "alım şu an yok" derken grafikte stop ve hedef yazıyordu)."""
     q = _yol(a, plan)
-    return bool(q and q["yon"] > 0 and any(abs(p["tetik"] - q["tetik"]) < 1e-9 for p in a["anlam"]["planlar"]))
+    return bool(q and q["yon"] > 0 and any(abs(p["tetik"] - q["tetik"]) < 1e-9 for p in a["anlam"]["trade"]))
 
 
 def sartli(q: dict) -> str:
@@ -89,9 +89,22 @@ def sartli(q: dict) -> str:
     return k[:-len("kapanış")] + "kapanırsa" if q["tur"] == "cekilme" and k.endswith("yükselerek kapanış") else k + " gelirse"
 
 
+def _guclu_yol(a: dict) -> list:
+    """Plan bölümündeki güçlü destek planı, öteki yollarla aynı alanlarla; ikincil koşul aşağı yöndekidir."""
+    p = next((p for p in a["anlam"]["trade"] if p["kod"] == "guclu"), None)
+    if not p:
+        return [a["birincil"], a["ikincil"]]
+    ne = f"ertesi açılış {f(p['giris_ust'])} üstünde değilse" if p["hal"] == "geldi" else f"{f(p['tetik'])} civarına inip o gün yükselerek kapanış"
+    q = dict(yon=1, tur="calisan" if p["hal"] == "geldi" else "cekilme", ad=p["ad"], kosul=ne, tetik=p["tetik"], hedef=[p["h1"], p["h2"]], iptal=p["stop"], iptal_yon=-1, giris=p["giris"], stop=p["stop"], ro1=None, ro=p["ro"],
+             uygun=True, ara=False, bosluk=False, vade="günlük mum, en çok 20 işlem günü")
+    return [q, next((z for z in (a["birincil"], a["ikincil"]) if z and z["yon"] < 0), None)]
+
+
 def _yol(a: dict, plan: str | None, n: int = 0) -> dict | None:
     """Grafikte tek yol. plan verilirse kullanıcının seçtiği plan çizilir ve öyle adlandırılır; ikincil koşul hep ters yöndedir."""
     y = [a["birincil"], a["ikincil"]]
+    if plan == "guclu":                                                         # güçlü destek planı motorun senaryosu değildir; kart ve Plan yazıyorsa grafik de onu çizer (GLYHO 30.12.2026)
+        y = _guclu_yol(a)
     if plan and a["yollar"].get(plan):
         y[0] = a["yollar"][plan]
         y[1] = next((q for q in (a["ikincil"], a["birincil"]) if q and q["yon"] != y[0]["yon"]), None)

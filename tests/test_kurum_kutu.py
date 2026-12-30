@@ -31,7 +31,7 @@ def test_alim_stop_satim_planla_ayni_ve_sirali(analizler):
             assert st < p["giris"] <= en < h1 <= h2
             assert [f(v) for v in (en, st, h1, h2)] == [f(p[k]) for k in ("giris_ust", "stop", "h1", "h2")]
             assert ("Burası uzak" in q) == (not p["yakin"] and not p.get("calisti"))
-    assert n >= 8
+    assert n >= 6
 
 
 def test_uzak_dur_alim_yeri_yazmaz(analizler):

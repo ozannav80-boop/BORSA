@@ -112,7 +112,7 @@ def _senaryolar(a: dict) -> dict:
     pl = {k: risk.plan(k, o["plan"][k], f, at, a["sermaye"]) for k in ("yukari", "cekilme") if o["plan"].get(k)}
     k = a["karar"]
     if k["karar"] == "AL":                                                      # bugün çalışan alım yeri "geri çekilme" kartının yerini alır: tek giriş, tek stop
-        pl["cekilme"] = {**risk.plan("cekilme", {**k["plan"], "giris": f}, f, at, a["sermaye"]), "ad": "Çalışan alım yeri", "calisti": k["kod"], "yakin": True}
+        pl["cekilme"] = {**risk.plan("cekilme", {**k["plan"], "giris": f}, f, at, a["sermaye"]), "ad": "Kırılım" if k["kod"] == "yukari" else "Geri çekilme", "calisti": k["kod"], "yakin": True}
     for p in pl.values():                                                       # üçüncü hedef yalnız gerçekten bir direnç varsa ve ulaşılabilir uzaklıktaysa; orana girmez
         p["h3"] = next((b["alt"] for b in sv["direnc"] if b["sinif"] >= 1 and p["h2"] + .5 * at < b["alt"] <= p["giris"] + 8 * at), None)
     if "yukari" in pl and o["plan"]["yukari"]["bolge"] is None:                  # üstte direnç yok: kırılacak yer de yok
@@ -324,12 +324,12 @@ def _etiketle(k: dict) -> dict:
                 "neden": "alım yeri henüz çalışmadı" if "üçte birde" in k["neden"] else k["neden"], "not": pazar.etkin().get("not_", pazar.SINANMADI)}
     if k["karar"] == "AL":
         gecti = olasilik.kural_gecti("al")
-        return {**k, "kanitli": gecti, "etiket": "AL" if gecti else "GÖZLEM", "neden": k["neden"] if gecti else "alım yeri çalıştı ama kural kanıtlanmadı",
-                "not": "" if gecti else "Bu kural geçmişte rastgele girişten iyi çıkmadı: alım sinyali değildir."}
+        return {**k, "kanitli": gecti, "etiket": "AL" if gecti else "GÖZLEM", "neden": k["neden"] if gecti else "alım şartı geldi, ama bu kural geçmişte kazandırmadı",
+                "not": "" if gecti else "Geçmişte böyle 10 plandan yaklaşık 3–4 tanesi kazandırdı: izlemek içindir."}
     if k["karar"] == "UZAK DUR":
         gecti = olasilik.kural_gecti("uzak")
         return {**k, "kanitli": gecti, "etiket": "UZAK DUR" if gecti else "GÖZLEM",
-                "not": "Geçmişte böyle hisseler üç dönemde de sonraki 20 günde endeksin gerisinde kaldı." if gecti else "Bu uyarı geçmiş sınavını geçemedi."}
+                "not": "Geçmişte böyle hisseler 20 günde endeksin gerisinde kaldı." if gecti else "Bu uyarı geçmiş sınavını geçemedi."}
     return {**k, "kanitli": None, "etiket": "BEKLE", "not": ""}
 
 
@@ -431,6 +431,10 @@ def analiz(gunluk: pd.DataFrame, endeks: pd.DataFrame | None = None, saatlik: pd
     a["anlam"] = anlam.kur(a)                                                    # bütün metinler anlamı buradan okur
     if a["karar"]["neden"] == "alım yeri henüz çalışmadı" and not a["anlam"]["planlar"]:      # karar aynı, neden doğru yazılır: ortada beklenecek bir yer yok (BIMAS 25.12.2026: başlık "çalışmadı", kısa plan "yok" diyordu)
         a["karar"]["neden"] = "kazancı riskine değen bir alım yeri yok"
+    if a["karar"]["karar"] == "AL" and not a["anlam"]["planlar"]:                # şart geldi ama ilk satış yeri riske değmiyor: plan yazılmaz, başlık da bunu söyler
+        a["karar"]["neden"] = "alım şartı geldi ama ilk satış yeri çok yakın, trade'e değmez"
     if a["karar"]["neden"] == "kazanç yeri riske göre dar":                    # hangi yer dar? Bugün gelen kırılımın yeri; Plan'daki yeni yerle karışmasın (BIMAS 29.12.2026: başlık "dar", Plan "1 TL riske 2,7 TL" diyordu)
-        a["karar"]["neden"] = f"{'kırılım' if a['karar']['kod'] == 'yukari' else 'destekten dönüş'} var ama bu fiyattan kazanç yeri dar"
+        ne = "kırılım" if a["karar"]["kod"] == "yukari" else "destekten dönüş"
+        # Plan bölümü yeni bir yer yazıyorsa "bu fiyattan dar" sözü onunla çelişir gibi durur (BIMAS 29.12.2026: Plan "şimdi alınırsa 1 TL riske 2,5 TL" diyordu)
+        a["karar"]["neden"] = f"{ne} için geç, yeni yer bekleniyor" if a["anlam"]["trade"] else f"{ne} var ama bu fiyattan kazanç yeri dar"
     return a

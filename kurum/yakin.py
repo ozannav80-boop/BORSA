@@ -11,7 +11,7 @@ from typing import Callable
 from kurum import anlam
 from kurum.bicim import f, y
 
-PLAN_ALAN = {"kod", "ad", "tetik", "ust", "stop", "h1", "h2", "uzak", "yakin", "orada", "geldi", "yeni"}
+PLAN_ALAN = {"kod", "ad", "tetik", "ust", "stop", "h1", "h2", "uzak", "yakin", "orada", "geldi", "yeni", "oran", "sis"}
 YALNIZ_SART = "alım yeri henüz çalışmadı"                                        # karar.py'nin sözü: öteki şartlar tamam, yalnız fiyat bekleniyor
 NOT = "Bu alım kuralı geçmiş sınavı geçemedi; tablo izleme listesidir, alım listesi değil."
 TAVSIYE = "Yatırım tavsiyesi değildir."
@@ -20,7 +20,7 @@ TAVSIYE = "Yatırım tavsiyesi değildir."
 def planlar(a: dict) -> list[dict]:
     """Liste dosyasına yazılan kısa plan: yalnız piyasa fiyatları (adet ve para yazılmaz, dosya herkese açık)."""
     return [dict(kod=p["kod"], ad=p["ad"], tetik=p["tetik"], ust=p["giris_ust"], stop=p["stop"], h1=p["h1"], h2=p["h2"], uzak=round(p["uzaklik"], 4), yakin=bool(p["yakin"]),
-                 orada=bool(p.get("orada")), yeni=p.get("yer_hali") == "yeni", geldi=bool(p.get("calisti") or p.get("son_calisti"))) for p in a["anlam"]["planlar"]]
+                 orada=bool(p.get("orada")), yeni=p.get("yer_hali") == "yeni", oran=round(p["ro"], 2), sis=bool(a["okuma"]["uzama"] > anlam.UZAMA[1]), geldi=bool(p.get("calisti") or p.get("son_calisti"))) for p in a["anlam"]["planlar"]]
 
 
 def sart(p: dict) -> str:
@@ -31,6 +31,11 @@ def sart(p: dict) -> str:
     return f"{f(p['tetik'])} seviyesine {'yeniden inip' if p.get('yeni') else '(fiyat zaten burada) değip' if p['orada'] else 'inip'} yükselerek üstünde kapanış"
 
 
+def bolgede(kod: str, stop: float, ust: float, fiyat: float, sis: bool = False) -> bool:
+    """Fiyat geri çekilme planının alış aralığında mı? Hisse sayfasındaki hal ile aynı kural (anlam.trade_hali)."""
+    return anlam.trade_hali(dict(kod=kod, stop=stop, giris_ust=ust), fiyat, sis) == "bolgede"
+
+
 def satirlar(d: dict | None) -> list[dict]:
     """Hisse başına en yakın plan. Önce şartı gelenler, sonra yalnız fiyatı beklenenler, sonra başka eksiği de olanlar; her grupta yakından uzağa."""
     out = []
@@ -38,9 +43,13 @@ def satirlar(d: dict | None) -> list[dict]:
         l = [p for p in z.get("planlar") or [] if p["geldi"] or p["yakin"]]
         if z["etiket"] == "UZAK DUR" or not l:
             continue
-        p = min(l, key=lambda q: (not q["geldi"], abs(q["uzak"])))
+        hal = lambda q: "geldi" if q["geldi"] else "bolgede" if bolgede(q["kod"], q["stop"], q["ust"], z["fiyat"], bool(q.get("sis"))) else "bekler"
+        l = [q for q in l if q["h1"] > z["fiyat"]]                               # hisse sayfası da ilk satışı geçilmiş planı yazmaz
+        if not l:
+            continue
+        p = min(l, key=lambda q: anlam.sira(hal(q), q["uzak"]))
         eksik = "" if p["geldi"] or z["neden"] == YALNIZ_SART else z["neden"]
-        out.append(dict(kod=z["sembol"].removesuffix(".IS"), fiyat=z["fiyat"], sart=sart(p), tur=p["kod"], tetik=p["tetik"], uzak=p["uzak"], ust=p["ust"], stop=p["stop"], h1=p["h1"], h2=p["h2"], geldi=p["geldi"], eksik=eksik))
+        out.append(dict(kod=z["sembol"].removesuffix(".IS"), fiyat=z["fiyat"], sart=sart(p), tur=p["kod"], tetik=p["tetik"], uzak=p["uzak"], ust=p["ust"], stop=p["stop"], h1=p["h1"], h2=p["h2"], geldi=p["geldi"], eksik=eksik, oran=p.get("oran"), sis=bool(p.get("sis")), bolgede=bolgede(p["kod"], p["stop"], p["ust"], z["fiyat"], bool(p.get("sis")))))
     return sorted(out, key=lambda q: (not q["geldi"], bool(q["eksik"]), abs(q["uzak"]), q["kod"]))
 
 
@@ -62,7 +71,7 @@ def bugunku(l: list[dict], gun: str, oku: Callable[[str], dict | None]) -> list[
             c = None
         if c and c.get("an") is not None and c["gun"] > date.fromisoformat(gun) and c["Close"] > 0:
             hal = None if q["geldi"] else anlam.plan_hali(q["tur"], q["tetik"], q["stop"], c["Open"], c["High"], c["Low"], c["Close"])
-            q = {**q, "fiyat": c["Close"], "uzak": q["tetik"] / c["Close"] - 1, "saat": c["saat"], "hal": hal}
+            q = {**q, "fiyat": c["Close"], "uzak": q["tetik"] / c["Close"] - 1, "bolgede": bolgede(q["tur"], q["stop"], q["ust"], c["Close"], q["sis"]), "saat": c["saat"], "hal": hal}
         out.append(q)
     return out
 

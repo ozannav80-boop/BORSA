@@ -75,9 +75,11 @@ def test_kart_tepkiyi_dogru_soyler_ve_alim_yeri_vermez(analizler):
     for a in analizler:
         m, o, pl = kutu.trade(a), a["okuma"], a["anlam"]["planlar"]
         assert not a.get("cumle_hatasi"), a["cumle_hatasi"]
-        if pl:
+        if a["anlam"]["trade"]:
             plan += 1
             assert m.startswith("**Trade planı") and "Tepki" not in m
+        elif pl:
+            assert "Trade planı" not in m                                        # uzaktaki plan bugünün planı değildir
         elif o["ana"] < 0:
             assert ("yükselişi var" in m) == (o["kisa"] > 0) and ("yükselişi yok" in m) == (o["kisa"] <= 0)
             var, yok = var + (o["kisa"] > 0), yok + (o["kisa"] <= 0)
@@ -123,14 +125,15 @@ def test_elinde_varsa_her_hissede_yazar(analizler):
     for a in analizler:
         m = kutu.elinde(a)
         assert not a.get("cumle_hatasi") and m[0].startswith("**Zararı sınırla:**") and any(q.startswith("**Kârdaysan:**") for q in m) and m[-1].startswith("**Ekleme:**")
-        assert ("şimdi yapma" in m[-1]) == (a["karar"]["karar"] == "UZAK DUR") and ("plandaki şart" in m[-1]) == bool(a["anlam"]["planlar"])
+        t = a["anlam"]["trade"]
+        assert ("şimdi yapma" in m[-1]) == (a["karar"]["karar"] == "UZAK DUR") and ("plandaki şart" in m[-1]) == bool(t and t[0]["hal"] != "geldi" and a["karar"]["karar"] != "UZAK DUR")
 
 
 def test_maliyet_hesabi_elle(analizler):
     a = next(a for a in analizler if a["anlam"]["kilit"]["alt"] and a["anlam"]["ilk_direnc"] and a["anlam"]["ilk_direnc"]["alt"] > a["fiyat"])
     v = a["fiyat"]
     h = kutu.elde_hesabi(a, v / 1.25, 100)
-    assert "%+25,0" in h[0] and f"+{f(round(v * .2 * 100))} TL" in h[0] and len(h) == 3
+    assert "%+25,0" in h[0] and f"+{f(round(v * .2 * 100))} TL" in h[0] and any(q.startswith("**Nerede kesersin:**") for q in h) and any(q.startswith("**Nerede satarsın:**") for q in h)
     assert "%−20,0" in kutu.elde_hesabi(a, v * 1.25, None)[0] and "TL" not in " ".join(kutu.elde_hesabi(a, v * 1.25, None))
     assert kutu.elde_hesabi(a, None, 5) == [] == kutu.elde_hesabi(a, 0, 5)
 
@@ -152,7 +155,7 @@ def test_elinde_ekrani_portfoyden_dolar_ve_kaydetmez(analizler):
         at.run()
         assert not at.exception, at.exception
         m = " ".join(q.value for q in at.markdown)
-        assert "Elinde varsa" in m and ("Şu an (" in m) == dolu
+        assert "Elinde varsa" in m and ("**Şu an** (" in m) == dolu
     at.number_input[0].set_value(round(a["fiyat"] * 2, 2)).run()
     assert "%−50,0" in " ".join(q.value for q in at.markdown) and at.session_state["_elde"]["THYAO.IS"][1]
 
@@ -210,12 +213,13 @@ def test_dar_aralik_ve_uzak_plan_acikca_soylenir(analizler):
     n = 0
     for a in analizler:
         q, m = a["anlam"]["aralik"], kutu.al_sat_aralik(a)
-        assert not q or q["dar"] == (q["kar"] < .02)
+        kz, rs = (q["satis"]["alt"] - q["alis"]["ust"], q["alis"]["ust"] - q["alis"]["alt"]) if q else (0, 0)
+        assert not q or q["dar"] == (q["kar"] < .02 or kz < rs - 1e-9 or pazar.net_getiri(q["alis"]["ust"], q["satis"]["alt"]) <= 0)      # 30.12.2026: kazancı riskinden küçük aralık da "değmez" (TSLA: 1,35 için 8,82)
         n += bool(m and q["dar"])
-        assert not m or ("aralığı dar" in m) == q["dar"]
+        assert not m or ("aralığı riske değmez" in m) == q["dar"]
         pl = a["anlam"]["planlar"]
         if pl and not any(p["yakin"] or p.get("calisti") or p.get("son_calisti") for p in pl):
-            assert "planı uzak" in kutu.trade(a)
+            assert "Trade planı" not in kutu.trade(a) and (a["anlam"]["trade"] or "uzakta" in kutu.plansiz(a))
         assert not a.get("cumle_hatasi"), a["cumle_hatasi"]
     assert n >= 1
 
@@ -239,17 +243,18 @@ def test_aralik_oteki_pazarlarda_da_yazar(kod):
     assert n >= 4
 
 
-def test_iki_yakin_plan_da_yazilir_ve_grafiktekini_soyler(analizler):
-    """AMZN 28.12.2026: iki plan vardı; kart yalnız kırılımı yazıyor, grafik geri çekilmeyi çiziyordu."""
-    n = 0
+def test_kartta_tek_plan_ve_grafik_onu_cizer(analizler):
+    """AMZN 28.12.2026: kart kırılımı yazıyor, grafik geri çekilmeyi çiziyordu. BRSAN 29.12.2026: kartta iki ayrı alış yeri vardı."""
+    from kurum import ekran
+    n = iki = 0
     for a in analizler:
-        yk = [p for p in kutu._yazilan(a["anlam"]["planlar"]) if p["yakin"]]
-        if not yk or any(p.get("calisti") or p.get("son_calisti") for p in yk):
+        tr, m = a["anlam"]["trade"], kutu.trade(a)
+        if not tr:
             continue
-        m = kutu.trade(a)
-        assert all(f"{p['ad'].lower()}, {f(p['tetik'])}" in m for p in yk) and not a.get("cumle_hatasi"), m
-        cizili = [p for p in yk if a["birincil"] and abs(p["tetik"] - a["birincil"]["tetik"]) < 1e-9]
-        assert ("Grafikte önce" in m) == (len(yk) > 1 and bool(cizili))
-        n += len(yk) > 1
-        assert "bekleyen plan" in [q for q, _ in cumle.hatalar(f"bekleniyor:** kırılım, {f(yk[0]['tetik'] * 1.1)} (%+1,0)", a)]
-    assert n >= 1
+        n, iki, p = n + 1, iki + (len(tr) > 1), tr[0]
+        assert m.count("stop ") == 1 and all(f(p[k]) in m for k in ("giris_ust", "stop", "h1", "h2")) and not kutu.al_sat_aralik(a) and not a.get("cumle_hatasi"), m
+        sn = {q["kod"]: k_ for k_ in ("yakin", "cekilme", "kirilim") if (q := a["senaryo"].get(k_))}
+        sec = ekran._cizilecek(a, sn)
+        assert p["kod"] == "guclu" or (sec == sn[p["kod"]] if sec else abs(a["birincil"]["tetik"] - p["tetik"]) < 1e-9)
+        assert "trade kartı" in [q for q, _ in cumle.hatalar(m.replace(f"stop {f(p['stop'])}", f"stop {f(p['stop'] * .8)}"), a)]
+    assert n >= 5 and iki >= 1

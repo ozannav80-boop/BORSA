@@ -14,6 +14,7 @@ from kurum.bicim import adet, bolge, f, oran, s, y
 RENK = {"AL": "green", "BEKLE": "orange", "UZAK DUR": "red", "GÖZLEM": "blue", "VERİ YETERSİZ": "gray"}
 SIMGE = {"AL": ":material/check_circle:", "BEKLE": ":material/hourglass_empty:", "UZAK DUR": ":material/block:", "GÖZLEM": ":material/visibility:", "VERİ YETERSİZ": ":material/help:"}
 TAVSIYE = "Yatırım tavsiyesi değildir."
+TRADE_RENK = {"geldi": "blue", "bolgede": "green", "gec": "orange", "sisti": "orange", "kirilim": "gray", "alti": "red"}
 
 
 @st.cache_data(ttl=900, show_spinner=False)
@@ -254,7 +255,7 @@ def pdf_metni(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, evren
     pazar.ayarla(a)
     if not a["gecerli"]:
         return dict(kisa=[f"Analiz yapılamadı: {a['karar']['neden']}"], ayrinti=[])
-    ks = [f"Karar: {a['karar']['etiket']}, {a['karar']['neden']}. {an_dili.ne_zaman(a)}, {f(a['fiyat'])}.", yorum.kisa(a), kutu.erken(a), kutu.sebep(a), kutu.trade(a), kutu.guclu_destek(a), kutu.al_sat_aralik(a), *kutu.satirlar(a), ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE]
+    ks = [f"Karar: {a['karar']['etiket']}, {a['karar']['neden']}. {an_dili.ne_zaman(a)}, {f(a['fiyat'])}.", yorum.kisa(a), kutu.erken(a), kutu.sebep(a), kutu.trade(a), kutu.al_sat_aralik(a), *kutu.satirlar(a), ("" if olasilik.kural_gecti("al") else "Bu alım kuralı geçmişte kazandırmadı; plan izlemek içindir. ") + TAVSIYE]
     x = a["x"]
     return dict(seri=x, planlar=a["anlam"]["planlar"], destek=[(b["ust"],) for b in a["seviyeler"]["destek"]], direnc=[(b["alt"],) for b in a["seviyeler"]["direnc"]],
                 kisa=[m.replace("**", "") for m in ks if m], ayrinti=[(q["baslik"], q["metin"]) for q in yorum.ayrinti(a)])
@@ -294,30 +295,20 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
             pass
     with st.container(border=True, key=f"kt_karar_{RENK[k['etiket']]}"):
         st.badge(k["etiket"], icon=SIMGE[k["etiket"]], color=RENK[k["etiket"]])
-        st.markdown(f"#### {k['neden'][0].upper() + k['neden'][1:]}" if a["gecerli"] else "#### Analiz yapılamadı")
+        st.markdown(f"#### {kutu.baslik(a)}" if a["gecerli"] else "#### Analiz yapılamadı")
         if a["canli"]:
             st.markdown(anlik.kesin(a, dun_))
             if anlik.dun_plani(a, dun_):
                 st.markdown(anlik.dun_plani(a, dun_).replace("$", "\\$"))
         st.markdown(yorum.oz(a).replace("$", "\\$"))
-        if a["gecerli"] and kutu.erken(a):
-            st.markdown(kutu.erken(a))
+        if a["gecerli"]:                                                        # her satır kısa ve tek iş yapar; sebeplerin adı, etkenler ve günler aşağıdaki bölümlerde
+            for m in (kutu.trade(a), kutu.eksik(a), kutu.sebep(a), kutu.al_sat_aralik(a), kutu.erken(a), gundem.yakin(gunler_, date.today())):
+                if m:
+                    st.markdown(m.replace("$", "\\$"))
         if k["not"]:
             st.caption(k["not"])
-        if a["gecerli"] and kutu.sebep(a):
-            st.markdown(kutu.sebep(a).replace("$", "\\$"))
-        if a["gecerli"] and kutu.trade(a):
-            st.markdown(kutu.trade(a).replace("$", "\\$"))
-        if a["gecerli"] and kutu.guclu_destek(a):
-            st.markdown(kutu.guclu_destek(a).replace("$", "\\$"))
-        if a["gecerli"] and kutu.al_sat_aralik(a):
-            st.markdown(kutu.al_sat_aralik(a).replace("$", "\\$"))
-        if a["gecerli"] and etkenler_:
-            st.markdown(etki.ozet(etkenler_))
-        if a["gecerli"] and gundem.yakin(gunler_, date.today()):
-            st.markdown(gundem.yakin(gunler_, date.today()))
         if a["gecerli"]:
-            st.caption(an_dili.ne_zaman(a) + (" (bugünkü açık mum okunmadı)" if a["veri"]["acik_mum"] else "") + f" · {f(a['fiyat'])} {pz['para']} · {TAVSIYE}")
+            st.caption(an_dili.ne_zaman(a) + f" · {f(a['fiyat'])} {pz['para']} · {TAVSIYE}")
     if a["veri"]["notlar"] + a["hatalar"]:
         st.warning("  \n".join(a["veri"]["notlar"] + a["hatalar"]))
     if not a["gecerli"]:
@@ -341,10 +332,7 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
     for m in kiyas.farklar(a):
         st.info(m, icon=":material/info:")
     st.markdown("##### Senaryolar")
-    with st.grid(3, min_column_width=235, gap=12):
-        for i, (ad, m) in enumerate(kutu.senaryolar(a)):
-            with st.container(border=True, key=f"kt_senaryo_{i}", height="stretch"):
-                st.markdown(f"**{SENARYO_BAS.get(ad, ad)}**  \n{m}".replace("$", "\\$"))
+    st.markdown("\n".join(f"- **{SENARYO_BAS.get(ad, ad)}:** {m}" for ad, m in kutu.senaryolar(a)).replace("$", "\\$"))
     pl = kutu.plan_kartlari(a)
     sn = {p["kod"]: k_ for k_ in ("yakin", "cekilme", "kirilim") if (p := a["senaryo"].get(k_))}
     sec = None
@@ -354,34 +342,60 @@ def teknik_ekrani(sembol: str, ham: pd.DataFrame, endeks: pd.DataFrame | None, e
         sec = None if sec == "motor" else sec
     if pl and not sec and not grafik._planli(a, None):                           # COST, ENERY 27.12.2026: Plan kutusunda plan vardı, grafik başka yolu çiziyordu
         sec = next((sn[p["kod"]] for p, _ in pl if p["kod"] in sn and grafik._planli(a, sn[p["kod"]])), None)
+    if not sec:
+        sec = _cizilecek(a, sn)
     st.iframe(grafik.html(a, 780, sec, gecmis() if gecmis else None), height=790, alt=f"{a['ad']} grafiği: mumlar, ortalamalar, destek ve dirençler, yapı kırılımları, RSI ve MACD")
-    _sebep_kutusu(a)
     with st.container(border=True, key="kurum_kutu"):
         st.markdown("##### Plan")
-        if not pl:
+        tr = list(zip(a["anlam"]["trade"], kutu.trade_kartlari(a)))
+        if not tr:
             st.markdown(kutu.plansiz(a).replace("$", "\\$"))
-        for c, (p, m) in zip(st.columns(max(1, len(pl))), pl):
+        for c, (p, m) in zip(st.columns(max(1, len(tr))), tr):
             with c:
+                st.markdown(f"**{p['ad']}** :{TRADE_RENK[p['hal']]}-badge[{kutu.TRADE_HAL[p['hal']]}]")
                 st.markdown("\n".join(f"- {q}" for q in m).replace("$", "\\$"))
-                ek = f"1 {pz['para']} riske {s(p['ro'])} {pz['para']} kazanç yeri." + (f" En çok {adet(p['lot'])} {'lot' if pz['kod'] == 'bist' else 'adet'}; stopta kayıp yaklaşık {f(round(p['en_cok_kayip']))} {pz['para']}." if p["lot"] else "")
+                ek = f"Planda 1 {pz['para']} riske {s(p['ro'])} {pz['para']}." + (f" En çok {adet(p['lot'])} {'lot' if pz['kod'] == 'bist' else 'adet'}, stopta kayıp yaklaşık {f(round(p['en_cok_kayip']))} {pz['para']}." if p["lot"] else "")
                 st.caption(ek + pazar.uyarla(pozisyon.lot_eki(p)))
         if pz.get("alinmaz"):
             st.caption("Endeks doğrudan alınıp satılmaz; bu yerler yön okumak içindir, adet yazılmaz.")
-        elif pl:
+        elif tr:
             para_kutusu.kutu(f"{'Borsaya' if pz['kod'] == 'bist' else 'Yatırıma'} ayırdığın toplam para ({pz['para']})", pz["para"], an, sonra=esitle, help=f"Bir kez yaz: bütün {pz['para']} varlıklarında ve Araçlar > Risk'te aynı sayı kullanılır. Günlükte kapanan işlemlerin sonucu kendiliğinden eklenir. " + pazar.uyarla("Lot sayısı, tek işlemde en çok %1 kayıp ve tek hisseye en çok %20 para kuralıyla hesaplanır. Açık işlemlerin toplam riski en çok %4, aynı sektörde en çok 2 işlem olur." if pz["kod"] != "kripto" else "Adet, tek işlemde en çok %1 kayıp ve tek coine en çok %20 para kuralıyla hesaplanır. Açık işlemlerin toplam riski en çok %4 olur."))
             if hesap is not None:
                 st.caption(hesap["uyari"] or pozisyon.ozet(a))
-        st.caption(("Şart günlük kapanışla tamamlanır, stop fiyat değince çalışır; en çok 20 işlem günü tutulur. " + ("" if olasilik.kural_gecti("al") else "Bu kural geçmişte kazandırmadı; izlemek içindir.")) if pl else "Yeni bir yer oluşunca burada yazar.")
-    _kirilim_kutusu(a)
-    if not pz.get("alinmaz"):
-        _elinde(a, sembol, elde)
-    _etki_kutusu(a, etkenler_)
-    _gunler_kutusu(gunler_)
-    st.markdown("##### Destek ve direnç")
-    st.dataframe(_seviye_tablosu(a)[["Tür", "Bölge", "Uzaklık", "Güç", "Denedi / döndü / geçti"]], hide_index=True, alt="Destek ve direnç bölgeleri ve güçleri")
+        if tr:
+            st.caption("Şart günlük kapanışla, stop fiyat değince çalışır; en çok 20 işlem günü. " + ("" if olasilik.kural_gecti("al") else "Bu kural geçmişte kazandırmadı."))
+    with st.grid(2, min_column_width=340, gap=28):                                # çerçevesiz iki sütun; telefonda alt alta (30.12.2026, kullanıcı: "fazla kutucuk koyma, sıkıştır")
+        if not pz.get("alinmaz"):
+            with st.container():
+                _elinde(a, sembol, elde)
+        with st.container():
+            st.markdown("##### Destek ve direnç")
+            st.dataframe(_seviye_tablosu(a)[["Tür", "Bölge", "Uzaklık", "Güç", "Denedi / döndü / geçti"]], hide_index=True, alt="Destek ve direnç bölgeleri ve güçleri")
+        if kutu.sebep_kutusu(a):
+            with st.container():
+                _sebep_kutusu(a)
+        if kutu.kirilim(a):
+            with st.container():
+                _kirilim_kutusu(a)
+        if etkenler_:
+            with st.container():
+                _etki_kutusu(a, etkenler_)
+        if gunler_:
+            with st.container():
+                _gunler_kutusu(gunler_)
     _fazlasi(a, sembol, kt, dun_, ilk5, hisse=pz["kod"] in ("bist", "abd"))
     if a.get("cumle_hatasi"):
         st.warning(f"{len(a['cumle_hatasi'])} cümle ham fiyatla uyuşmadığı için gösterilmedi: " + "; ".join(dict.fromkeys(q["kural"] for q in a["cumle_hatasi"])) + ".", icon=":material/report:")
+
+
+def _cizilecek(a: dict, sn: dict) -> str | None:
+    """Grafikte kartın yazdığı plan çizilir. Motorun birincil yolu zaten oysa None (varsayılan çizim)."""
+    p = next(iter(a["anlam"]["trade"]), None)
+    if p and p["kod"] == "guclu":
+        return "guclu"
+    if not p or p["kod"] not in sn or (a["birincil"] and abs(a["birincil"]["tetik"] - p["tetik"]) < 1e-9):
+        return None
+    return sn[p["kod"]] if grafik._planli(a, sn[p["kod"]]) else None
 
 
 def _etki_kutusu(a: dict, l: list[dict]) -> None:
@@ -389,7 +403,7 @@ def _etki_kutusu(a: dict, l: list[dict]) -> None:
     if not l:
         return
     pz = pazar.PAZAR[a["pazar"]]
-    with st.container(border=True, key="kt_etki"):
+    with st.container(key="oz_etki"):
         st.markdown("##### Fiyatını ne etkiler?")
         st.markdown("\n".join(f"- {m}" for m in etki.satirlar(l, (a.get("risk") or {}).get("beta"), pz["endeks"])).replace("$", "\\$"))
         st.caption(etki.NOT)
@@ -404,7 +418,7 @@ def _gunler(sembol: str, hisse: bool) -> list[dict]:
 def _gunler_kutusu(l: list[dict]) -> None:
     if not l:
         return
-    with st.container(border=True, key="kt_gunler"):
+    with st.container(key="oz_gunler"):
         st.markdown("##### Önündeki günler")
         st.markdown("\n".join(f"- {m}" for m in gundem.satirlar(l, date.today())))
         st.caption(gundem.NOT)
@@ -415,14 +429,14 @@ def _sebep_kutusu(a: dict) -> None:
     l = kutu.sebep_kutusu(a)
     if not l:
         return
-    with st.container(border=True, key="kt_sebep"):
+    with st.container(key="oz_sebep"):
         st.markdown(f"##### Alım sebepleri ({a['anlam']['sebep']['n']}/{len(sebep.KOD)})")
         var, yok = ([m for v, m in l if v == q] for q in (True, False))
         if var:
             st.markdown("  \n".join(f":green[:material/check_circle:] {m}" for m in var).replace("$", "\\$"))
         if yok:
             st.markdown(" ".join(yok).replace("$", "\\$"))
-        st.caption(f"200 günlük ortalama burada şart değildir. {kutu.sebep_gecmisi(a)}")
+        st.caption(f"Uzun vadeli yöne bakmaz. {kutu.sebep_gecmisi(a)}")
 
 
 def _kirilim_kutusu(a: dict) -> None:
@@ -430,7 +444,7 @@ def _kirilim_kutusu(a: dict) -> None:
     m = kutu.kirilim(a)
     if not m:
         return
-    with st.container(border=True, key="kt_kirilim"):
+    with st.container(key="oz_kirilim"):
         st.markdown("##### Kırılım gerçek mi?")
         st.markdown("\n".join(f"- {q}" for q in m).replace("$", "\\$"))
         if kutu.kirilim_notu(a):
@@ -440,7 +454,7 @@ def _kirilim_kutusu(a: dict) -> None:
 def _elinde(a: dict, sembol: str, elde) -> None:
     """"Elinde varsa": çıkış, kâr ve ekleme yerleri; maliyet yazılırsa kendi kârı ve zararı. Yazılan sayılar yalnız bu oturumda durur, dosyaya yazılmaz."""
     pz = pazar.PAZAR[a["pazar"]]
-    with st.container(border=True, key="kt_elinde"):
+    with st.container(key="oz_elinde"):
         st.markdown("##### Elinde varsa")
         st.markdown("\n".join(f"- {m}" for m in kutu.elinde(a)).replace("$", "\\$"))
         sakli = st.session_state.setdefault("_elde", {})
@@ -457,7 +471,7 @@ def _elinde(a: dict, sembol: str, elde) -> None:
         h = kutu.elde_hesabi(a, ml, ad)
         if h:
             st.markdown("\n".join(f"- {m}" for m in h).replace("$", "\\$"))
-        st.caption(("Hesap masraf hariçtir; yazdığın kaydedilmez." if h else "Aldığın fiyatı yazarsan kârını hesaplar; yazdığın kaydedilmez."))
+        st.caption(("Masraf hariç; yazdığın kaydedilmez. Çıkış yerini fiyat yaklaşınca aşağı kaydırma." if h else "Aldığın fiyatı yaz, kârını hesaplasın; kaydedilmez."))
 
 
 SENARYO_BAS = {"Yükselirse": ":green[:material/trending_up: Yükselirse]", "Düşerse": ":red[:material/trending_down: Düşerse]", "Arada kalırsa": ":gray[:material/trending_flat: Arada kalırsa]"}

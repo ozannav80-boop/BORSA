@@ -20,7 +20,52 @@ def sayfalar():
 def test_sayfa_kisa_tekrarsiz_ve_celiskisiz(sayfalar):
     for a, m in sayfalar:
         assert S.denetle(a, m) == []
-    assert sum(S.kelime("\n".join(m)) for _, m in sayfalar) / len(sayfalar) < 480
+    assert sum(S.kelime("\n".join(m)) for _, m in sayfalar) / len(sayfalar) < 380      # 30.12.2026, kullanıcı: "kısalt, sıkıştır" (önce 480)
+
+
+def test_ilk_sayfada_en_cok_iki_cerceve():
+    """30.12.2026, kullanıcı: "fazla kutucuk koymadan". Çerçeveli kutu yalnız karar kartı ve Plan; öteki bölümler çerçevesiz ama hepsi sayfada."""
+    from pathlib import Path
+    e = (Path(__file__).resolve().parents[1] / "kurum" / "ekran.py").read_text(encoding="utf-8")
+    g = e[e.index("def teknik_ekrani"):e.index("def _fazlasi")]
+    assert g.count("border=True") == 2 and all(q in g for q in ("Senaryolar", "##### Plan", "Elinde varsa", "Destek ve direnç", "Alım sebepleri", "Kırılım gerçek mi?", "Fiyatını ne etkiler?", "Önündeki günler"))
+
+
+def test_uyari_fiyati_alis_yerinin_ustundeyse_soylenir(sayfalar):
+    """META 30.12.2026: "711,68 altı ilk uyarı" yazıyor, plan 692,65'ten alıyordu; ikisinin bağı söylenmiyordu."""
+    from kurum import cumle
+    from kurum.bicim import f
+    n = 0
+    for t in ("yukselen", "yatay", "oynak"):
+        for k in range(1, 30):
+            a = coz(seri(t, tohum=k))
+            if not a["gecerli"]:
+                continue
+            m, v, d = dict(kutu.senaryolar(a)).get("Düşerse", ""), a["anlam"]["alis_altta"], a["anlam"]["kilit"]["alt"]
+            assert ("planın alış yeri" in m) == (v is not None) and not a.get("cumle_hatasi")
+            if v is not None:
+                n += 1
+                ayni = "(planın alış yeri)" in m
+                bozuk = m.replace(f"{f(v)} (planın", f"{f(v * .9)} (planın") if ayni else m.replace(f"alış yeri {f(v)}", f"alış yeri {f(d['fiyat'] * 1.05)}")
+                assert f(v) in m and v < d["fiyat"] and ("sıradaki yer planın alış yeri" if ayni else "alış yeri uyarının altında") in [q for q, _ in cumle.hatalar(bozuk, a)]
+    assert n >= 1
+
+
+def test_plan_sirasi_her_yerde_ayni():
+    """TUPRS 30.12.2026: ana sayfa listesi 369 kırılımını, kart 342,75 geri çekilmesini yazıyordu. Başlamamış planda "Kârdaysan" ilk dirence bakar."""
+    from kurum import liste, yakin
+    n = iki = 0
+    for t in ("yukselen", "yatay", "oynak"):
+        for k in range(1, 40):
+            a = coz(seri(t, tohum=k))
+            tr = [p for p in a["anlam"]["trade"] if p["kod"] != "guclu"] if a["gecerli"] else []
+            l = yakin.satirlar(dict(kararlar=[{**liste.satir(a), "sembol": "T.IS"}])) if a["gecerli"] else []
+            assert bool(l) == bool(tr)
+            if tr:
+                n, iki = n + 1, iki + (len(tr) > 1)
+                assert l[0]["tetik"] == tr[0]["tetik"] and ("planın satış" in " ".join(kutu.elinde(a))) == (tr[0]["hal"] in ("geldi", "bolgede", "sisti"))
+                assert tr[0]["hal"] != "bolgede" or "yeni yer" not in kutu.baslik(a)
+    assert n >= 10 and iki >= 2
 
 
 def test_tarayici_bozuk_sayfayi_yakalar(sayfalar):

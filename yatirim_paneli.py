@@ -53,6 +53,16 @@ def _eski_modulleri_birak(kok, moduller):
     return out
 
 
+def _ana_dosyayi_tazele():
+    """Streamlit ana dosyanın derlenmiş halini, siteye bağlı biri olduğu sürece bellekte tutar (29.12.2026: yeni kutu iki sayfada çıkmadı, yardımcı dosyalar yeniydi). Boşaltır; boşaltamazsa False."""
+    try:
+        from streamlit.runtime import get_instance
+        get_instance()._script_cache.clear()
+        return True
+    except Exception:                                      # Streamlit'in iç yapısı değişirse site eskisi gibi sürer
+        return False
+
+
 if __name__ == "__main__":
     # 27.12.2026: site her gönderimde ana dosyayı yeniler ama yardımcı dosyaların eski halini bellekte tutuyordu
     # ("teknik_ekrani() got an unexpected keyword argument 'hesap'"). Program dosyası değiştiyse hepsi yeniden okunur.
@@ -63,11 +73,15 @@ if __name__ == "__main__":
         _dm = sys.modules.setdefault("_panel_damga", types.ModuleType("_panel_damga"))
         with _dm.__dict__.setdefault("kilit", threading.Lock()):
             _yeni = _program_damgasi(Path(__file__).resolve().parent)
-            if getattr(_dm, "damga", None) != _yeni:
+            _eski, _taze = getattr(_dm, "damga", None), False
+            if _eski != _yeni:
                 if _eski_modulleri_birak(Path(__file__).resolve().parent, sys.modules):
                     st.cache_data.clear()              # eski kodun ürettiği sonuçlar yeni ekrana uymayabilir
                     st.cache_resource.clear()
                 _dm.damga = _yeni
+                _taze = _eski is not None and _ana_dosyayi_tazele()
+        if _taze:                                          # ilk açılışta değil, yalnız program değişince: sayfa yeni ana dosyayla baştan çalışır
+            st.rerun()
 
 import enstruman as _ens  # noqa: E402  (enstrüman profilleri: tür, seans, kesin mum, likidite)
 import hisse_analiz as ha
@@ -4790,7 +4804,7 @@ import arama as _ara  # noqa: E402
 def yakin_tablosu(d):
     """Şarta en yakın hisseler (25.12.2026, kullanıcı isteği). Akşam Telegram mesajı da aynı satırları yazar (kurum/yakin.py)."""
     from kurum import yakin as _yk
-    from kurum.bicim import f as _f, y as _y
+    from kurum.bicim import f as _f, s as _s, y as _y
     if not any("planlar" in z for z in d["kararlar"]):     # eski kayıt: plan alanı yok
         return
     l = _yk.satirlar(d)
@@ -4802,7 +4816,7 @@ def yakin_tablosu(d):
         st.caption("Yakınında alım şartı olan hisse yok.")
         return
     st.dataframe(pd.DataFrame([{"Hisse": q["kod"], "Fiyat": _f(q["fiyat"]), "Uzaklık": "geldi" if q["geldi"] else _y(q["uzak"], 1, True), **({"Bugün": _yk.HAL.get(q.get("hal"), "daha gelmedi" if q.get("hal") else "")} if any(z.get("saat") for z in l) else {}), "En çok alış": _f(q["ust"]),
-                                "Stop": _f(q["stop"]), "Satış": f"{_f(q['h1'])} / {_f(q['h2'])}", "Beklenen şart": q["sart"], "Başka eksiği": q["eksik"] or "yok"} for q in l]), hide_index=True, width="stretch")
+                                "Stop": _f(q["stop"]), "Satış": f"{_f(q['h1'])} / {_f(q['h2'])}", "1 TL riske": _s(q["oran"]) if q.get("oran") else "", "Durum": "şart geldi" if q["geldi"] else "alış bölgesinde" if q["bolgede"] else "bekliyor", "Beklenen şart": q["sart"], "Başka eksiği": q["eksik"] or "yok"} for q in l]), hide_index=True, width="stretch")
     st.caption(" ".join(m for m in (_yk.saat_notu(l, d["tarih"]), "Satış: yarısı ilk, kalanı ikinci fiyatta.", _yk.NOT) if m))
 
 
@@ -7977,8 +7991,10 @@ def acilis_ozeti():
                 st.switch_page(bugun_sayfa_nesnesi())
         from kurum import destek_donus as _dd, sebep as _sebep
         if _dd.var_mi(d):
-            with st.container(border=True, key="an_hareket_alim", gap=None, height="stretch"):
-                ha.guvenli(lambda: _ana.alim_yerleri(d, _bugun_ac, f"{_kl.tarih(d):%d.%m}"))
+            trade_yeri = st.container(border=True, key="an_hareket_alim", gap=None, height="stretch")
+            if not _yakin.yeni_gun_var(d, simdi):          # seansta anlık fiyat ister: aşağıda, sayfa göründükten sonra dolar
+                with trade_yeri:
+                    ha.guvenli(lambda: _ana.trade_firsatlari(d, _bugun_ac, f"{_kl.tarih(d):%d.%m}"))
         if _sebep.var_mi(d):
             with st.container(border=True, key="an_hareket_firsat", gap=None, height="stretch"):
                 ha.guvenli(lambda: _ana.firsatlar(d, _bugun_ac, f"{_kl.tarih(d):%d.%m}"))
@@ -7999,7 +8015,10 @@ def acilis_ozeti():
             with durum_yeri.container():
                 ha.guvenli(lambda: _ana.durum_karti(g2, d, _kl.SIRA, f"{_kl.tarih(d):%d.%m.%Y}" if d else ""))
     if yeni:
-        _on_yukle_bekle(_on_yukle([(canli_gun, q["kod"] + ".IS") for q in _yakin.satirlar(d)[:5]]), 8)
+        _on_yukle_bekle(_on_yukle([(canli_gun, q["kod"] + ".IS") for q in _yakin.satirlar(d)]), 8)
+        if _dd.var_mi(d):
+            with trade_yeri:
+                ha.guvenli(lambda: _ana.trade_firsatlari(d, _bugun_ac, f"{_kl.tarih(d):%d.%m}", canli_gun))
         with yakin_yeri:
             ha.guvenli(lambda: _ana.yakinlar(d, _bugun_ac, canli_gun))
     from sayfalar import favori as _fav

@@ -68,15 +68,12 @@ def test_plan_ile_yorum_celismez(analizler):
     n = dict(plan=0, dar=0, gec=0, uzak=0, bos=0)
     for a in analizler + [coz(seri(t, tohum=k), guc=g) for t in ("yukselen", "oynak") for k in range(6, 14) for g in (20., 80.)]:
         k, u, pl = yorum.kisa(a), " ".join(anlatim.anlat(a)), P.planlar(a)
-        metin = " ".join(m for _, l in P.adimlar(a, None, date(2026, 12, 22)) for m in l)
         for p in pl:
             n["plan"] += 1
             assert p["en_cok_kayip"] <= .01 * a["sermaye"] + .5 and p["lot"] * p["giris_ust"] <= .2 * a["sermaye"] + .5
             assert p["giris_ust"] == p["giris"] or _oran(p["giris_ust"], p["stop"], p["h1"], p["h2"]) >= 1
             assert abs(adima_yuvarla(p["giris_ust"]) - p["giris_ust"]) < 1e-6
-            if p["ilk_dar"]:
-                n["dar"] += 1
-                assert "asıl kazanç ikinci satışa bağlı" in metin
+            assert not p["ilk_dar"] and p["h1"] - p["giris"] > .97 * (p["giris"] - p["stop"])      # 29.12.2026: ilk satışı riske değmeyen plan yazılmaz
         dn = next((q for q in (a["birincil"], a["ikincil"]) if q and q["yon"] < 0), None)
         if dn and any(p["kod"] != "yukari" and dn["tetik"] < p["stop"] - 1e-9 for p in pl):
             n["gec"] += 1
@@ -91,7 +88,7 @@ def test_plan_ile_yorum_celismez(analizler):
         elif not pl and a["karar"]["karar"] == "BEKLE":
             n["bos"] += 1
             assert "kırılım onayını" not in k
-    assert n["plan"] >= 10 and n["uzak"] >= 5 and n["dar"] and not n["gec"], n                      # 22.12.2026: uyarı fiyatı artık hiçbir planın stopunun altına düşmez
+    assert n["plan"] >= 10 and n["uzak"] >= 5 and not n["gec"], n                      # 22.12.2026: uyarı fiyatı artık hiçbir planın stopunun altına düşmez
 
 
 def test_fiyata_esit_destek_yanlis_uyari_vermez():

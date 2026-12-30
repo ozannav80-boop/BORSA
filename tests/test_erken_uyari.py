@@ -57,7 +57,7 @@ def test_kartta_erken_uyari():
                 assert bool(m) == (o["ana"] > 0 and o["kisa"] < 0 and a["karar"]["karar"] != "UZAK DUR") and not a.get("cumle_hatasi")
                 var += bool(m)
                 if m:
-                    assert a["karar"]["karar"] == "BEKLE" and "yine de" in m
+                    assert a["karar"]["karar"] == "BEKLE" and "10 uyarıdan yalnız" in m
                 else:
                     assert [k for k, _ in cumle.hatalar("**Erken uyarı:** fiyat 20 ve 50 günlük ortalamasının altında ama ana yön hâlâ yukarı.", a)] == ["erken uyarı"] or o["ana"] > 0
     assert var >= 3

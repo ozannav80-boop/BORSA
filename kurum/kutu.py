@@ -51,8 +51,8 @@ def erken(a: dict) -> str:
         return ""
     e = olasilik.erken_sinavi()
     k, d = sorted(-v["uyari"] for v in e["donem"].values()), [v["dondu"] for v in e["tarif"].values()]
-    return (f"**Erken uyarı:** fiyat 20 ve 50 günlük ortalamasının altında ama ana yön hâlâ yukarı. Geçmişte böyle hisseler 20 günde endeksin {s(100 * k[0])}–{s(100 * k[-1])} puan gerisinde kaldı; "
-            f"yine de 10 uyarıdan yalnız {round(10 * min(d))}–{round(10 * max(d))} tanesinde ana yön gerçekten döndü." + (" Günün kapanışıyla kesinleşir." if a["canli"] else ""))
+    return (f"**Erken uyarı:** fiyat 20 ve 50 günlük ortalamasının altında ama ana yön hâlâ yukarı. Geçmişte 20 günde endeksin {s(100 * k[0])}–{s(100 * k[-1])} puan gerisinde kaldı; "
+            f"ama 10 uyarıdan yalnız {round(10 * min(d))}–{round(10 * max(d))} tanesinde yön döndü." + (" Günün kapanışıyla kesinleşir." if a["canli"] else ""))
 
 
 @pazar.metin
@@ -75,35 +75,29 @@ def trade(a: dict) -> str:
     pazar.ayarla(a)
     if not a["gecerli"]:
         return ""
-    pl, t = _yazilan(a["anlam"]["planlar"]), a["anlam"]["tepki"]
-    if pl:
-        p = next((q for q in pl if q["yakin"] or q.get("calisti") or q.get("son_calisti")), pl[0])
-        if p.get("calisti") or p.get("son_calisti"):
-            return f"**Trade planı:** {p['ad'].lower()} şartı geldi; geçmişte kazandırmadığı için yalnız izlenir."
-        if not p["yakin"]:                                                       # ENERY 27.12.2026: plan %11 aşağıdaydı, kart "trade planı var" diyordu
-            return f"**Trade planı uzak:** {p['ad'].lower()} yeri {f(p['tetik'])}, bugünkü fiyattan {y(abs(p['uzaklik']), 1)} {'yukarıda' if p['uzaklik'] > 0 else 'aşağıda'}."
-        yk = [q for q in pl if q["yakin"]]
-        b = a["birincil"]
-        ciz = next((q for q in yk if b and abs(q["tetik"] - b["tetik"]) < 1e-9), None) if len(yk) > 1 else None      # AMZN 28.12.2026: kart kırılımı yazıyor, grafik geri çekilmeyi çiziyordu
-        return ("**Trade planı, şartı bekleniyor:** " + " ya da ".join(f"{q['ad'].lower()}, {f(q['tetik'])} ({y(q['uzaklik'], 1, True)})" for q in yk) + "."
-                + (f" Grafikte önce {ciz['ad'].lower()} çizili." if ciz else ""))
+    tr, t = a["anlam"]["trade"], a["anlam"]["tepki"]
+    if tr:                                                                       # kartta TEK plan: Plan bölümünün ilk satırıyla aynı fiyatlar (BRSAN 29.12.2026: kartta iki ayrı alış yeri vardı, şartı gelen planın fiyatı yazmıyordu)
+        p = tr[0]
+        en = f"en çok {f(p['giris_ust'])}"
+        al = {"geldi": f"ertesi açılışta {en}", "bolgede": f"{f(p['giris'])} civarından dönerse {en}", "sisti": f"dinlenip {f(p['giris'])} civarından dönerse {en}", "gec": f"{f(p['giris'])} civarına inip dönerse {en}",
+              "kirilim": f"{f(p['tetik'])} üstünde {'hacimli ' if pazar.hacimli() else ''}kapanırsa {en}", "alti": f"{f(p['giris'])} üstüne dönerse {en}"}[p["hal"]]
+        return f"**Trade planı:** {al} · stop {f(p['stop'])} · satış {f(p['h1'])} / {f(p['h2'])}."
     if not t:
         return ""
     e, r = f(yorum.sn_fiyat(t["esik"])), olasilik.tepki_sinavi()
     if not t["var"]:
-        return f"**Tepki yükselişi yok.** İlk işareti {e} üstünde günlük kapanış olur ({y(max(0.0, t['esik'] / a['fiyat'] - 1), 1, True)})."
-    m = f"**Tepki yükselişi var** ({t['gun']} gündür). {e} altında kapanırsa tepki biter."
+        return f"**Tepki yükselişi yok.** İlk işareti {e} üstünde günlük kapanış ({y(max(0.0, t['esik'] / a['fiyat'] - 1), 1, True)})."
+    m = f"**Tepki yükselişi var** ({t['gun']} gündür); {e} altında kapanırsa tepki biter."
     if r and (a["anlam"]["sebep"] or {}).get("hal") == "firsat":                 # hemen üstteki "Alım sebepleri" satırı aynı günlerin geçmişini zaten yazıyor
         return m
     if r:
         k, n = [round(10 * v["kazanan"]) for v in r["donem"].values()], [v["net"] for v in r["donem"].values()]
-        m += (f" Geçmişte 10 tepkiden {min(k)}{'' if min(k) == max(k) else '–' + str(max(k))} tanesi kazandırdı, ortalama sonuç {'eksiydi' if max(n) < 0 else 'artıydı' if min(n) > 0 else 'karışıktı'}: "
+        m += (f" Geçmişte 10 tepkiden {min(k)}{'' if min(k) == max(k) else '–' + str(max(k))} tanesi kazandırdı, ortalama {'eksi' if max(n) < 0 else 'artı' if min(n) > 0 else 'karışık'}: "
               + ("alım yeri değil." if not r["gecti"] else "yine de alım kararı değildir."))
     return m
 
 
-SEBEP_SOZ = {"uzak": "Fiyat çok uzaklaştı, bugünkü fiyattan kovalamak riskli.", "olaysiz": "Fiyatın kendisinden yeni bir alıcı işareti yok.",
-             "az": f"Fırsat için en az {SB.FIRSAT} sebep aranır."}
+SEBEP_SOZ = {"uzak": ", ama fiyat çok uzaklaştı: kovalamak riskli.", "olaysiz": ", ama fiyatta yeni alıcı işareti yok.", "az": f" (fırsat için en az {SB.FIRSAT})."}
 
 
 @pazar.metin
@@ -116,13 +110,13 @@ def sebep(a: dict) -> str:
         return ""
     if q["hal"] == "yok":
         return f"**Alım sebebi yok (0/{len(SB.KOD)}).**"
-    m = f"**Alım sebepleri {q['n']}/{len(SB.KOD)}{', fırsat gözlemi' if q['hal'] == 'firsat' else ''}:** {', '.join(SB.AD[k] for k in q['var'])}."
-    if q["hal"] != "firsat":                                                     # adları aşağıdaki kutuda; kartta yalnız fırsat varken yazılır
-        return f"**Alım sebepleri {q['n']}/{len(SB.KOD)}:** {SEBEP_SOZ[q['hal']][0].lower()}{SEBEP_SOZ[q['hal']][1:]}"
+    if q["hal"] != "firsat":                                                     # sebeplerin adı, günü ve fiyatı aşağıdaki bölümde
+        return f"**Alım sebepleri {q['n']}/{len(SB.KOD)}**{SEBEP_SOZ[q['hal']]}"
+    m = f"**Alım sebepleri {q['n']}/{len(SB.KOD)}: fırsat gözlemi.**"
     if a["karar"]["karar"] == "UZAK DUR":
-        ne = "geçmişte bu sebepler düşen hissede sonucu düzeltmedi" if a["okuma"]["ana"] < 0 and olasilik.sebep_sinavi().get("T26", {}).get("hukum") == "GEÇMEDİ" else a["karar"]["neden"]
+        ne = "bu sebepler düşen hissede geçmişte sonucu düzeltmedi" if a["okuma"]["ana"] < 0 and olasilik.sebep_sinavi().get("T26", {}).get("hukum") == "GEÇMEDİ" else a["karar"]["neden"]
         return f"{m} Karar yine UZAK DUR: {ne}."
-    return m + (" Gözlemdir: geçmişte endeksi geçmedi." if olasilik.sebep_sinavi().get("T25", {}).get("hukum") == "GEÇMEDİ" else " Gözlemdir.")      # sayıları aşağıdaki kutuda
+    return m + " Geçmişte endeksi geçmedi."                                     # sayıları aşağıdaki bölümde
 
 
 def sebep_gecmisi(a: dict) -> str:
@@ -134,8 +128,8 @@ def sebep_gecmisi(a: dict) -> str:
     t = r["T26" if asagi else "T25"]
     k, z = sorted(round(10 * v["kazanan"]) for v in t["donem"].values()), sorted(v["fazla"] for v in t["donem"].values())
     pay = f"{k[0]}{'' if k[0] == k[-1] else '–' + str(k[-1])}"
-    son = f"ortalama sonuç endeksin {s(-100 * z[-1])}–{s(-100 * z[0])} puan gerisinde kaldı" if z[-1] < 0 else "sonuç endeksten iyiydi" if z[0] > 0 else "sonuç endekse göre dönemden döneme değişti"
-    return f"Geçmişte {'ana yönü aşağıyken ' if asagi else ''}en az {SB.FIRSAT} sebep varken alınan 10 hissenin {pay} tanesi 10 günde kazandırdı, {son}."
+    son = f"ortalama endeksin {s(-100 * z[-1])}–{s(-100 * z[0])} puan gerisinde" if z[-1] < 0 else "sonuç endeksten iyiydi" if z[0] > 0 else "sonuç endekse göre dönemden döneme değişti"
+    return f"Geçmişte {'ana yönü aşağıyken ' if asagi else ''}en az {SB.FIRSAT} sebeple alınan 10 hissenin {pay} tanesi 10 günde kazandırdı, {son}."
 
 
 @pazar.metin
@@ -170,32 +164,15 @@ def al_sat_aralik(a: dict) -> str:
     """Kısa trade: nereden alınır, nerede satılır (27.12.2026, kullanıcı: "trade benim için CCOLA'yı 74,50'den alıp 77,50'den satmak"). İlk destek ve ilk direncin kendisidir; karar değiştirmez, adet vermez.
     Planın alım yeri zaten bu destekse yinelenmez. Destekten alımın geçmiş sonucu aynı satırda yazar."""
     pazar.ayarla(a)
-    q, gd = (a["anlam"]["aralik"], a["anlam"]["guclu"]) if a["gecerli"] else (None, None)
-    if q and gd and abs(gd["giris"] - q["alis"]["ust"]) < 1e-9:                    # aynı destek için iki ayrı çıkış yazılmaz: stoplu plan kalır
-        return ""
-    if not q or any(p["kod"] != "yukari" and q["alis"]["alt"] - 1e-9 <= p["tetik"] <= q["alis"]["ust"] + 1e-9 for p in _yazilan(a["anlam"]["planlar"])):
+    q = a["anlam"]["aralik"] if a["gecerli"] else None
+    if not q or a["anlam"]["trade"]:                                              # plan varsa ikinci bir alış yeri yazılmaz; aralığın kendisi Tarayıcı'daki "Alış tarafındakiler"de durur
         return ""
     if q["dar"]:
-        if any(p["yakin"] for p in a["anlam"]["planlar"]):                        # yakın plan zaten yazıyor; değmeyen aralık kalabalık yapar
-            return ""
-        return (f"**Kısa trade aralığı dar:** alış **{bolge(q['alis'])}**, satış **{bolge(q['satis'])}**. En iyi hâlde bile "
-                + ("masrafı çıkarmıyor" if q["kar"] <= 0 else f"masraf sonrası yalnız {y(q['kar'], 1, True)}") + ": değmez.")
-    m = (f"**Kısa trade aralığı:** alış **{bolge(q['alis'])}**, satış **{bolge(q['satis'])}**; en iyi hâlde masraf sonrası {y(q['kar'], 1, True)}. {YER_SOZ[q['yer']]}. "
+        return f"**Kısa trade aralığı riske değmez:** alış **{bolge(q['alis'])}**, satış **{bolge(q['satis'])}**."
+    m = (f"**Kısa trade aralığı:** alış **{bolge(q['alis'])}**, satış **{bolge(q['satis'])}**, en iyi hâlde {y(q['kar'], 1, True)}. {YER_SOZ[q['yer']]}; "
          f"{f(q['alis']['alt'])} altında kapanırsa aralık bozulur.")
     r = olasilik.aralik_sinavi(a["pazar"], a["sembol"])
     return m + (" Bu pazarda sınanmadı: gözlemdir." if not r else f" Geçmişte ortalama sonucu {'zarardı' if all(v['ort'] < 0 for v in r['donem'].values()) else 'rastgele günden iyi değildi' if r['hukum'] == 'GEÇMEDİ' else 'kârdı'}: gözlemdir.")
-
-
-@pazar.metin
-@cumle.dogrula
-def guclu_destek(a: dict) -> str:
-    """Karttaki tek satır: güçlü destekten dönüş planı (29.12.2026, kullanıcının tarifi). Gözlemdir; sayılarla geçmişi Bugün sayfasındaki tablonun altında."""
-    pazar.ayarla(a)
-    q = a["anlam"]["guclu"] if a["gecerli"] else None
-    if not q:
-        return ""
-    return (f"**Güçlü destek planı:** {f(q['giris'])} desteğinden " + ("döndü;" if q["hal"] == "dondu" else "dönerse") + f" ertesi açılışta en çok {f(q['en_cok'])}, stop {f(q['stop'])}, satış {f(q['h1'])} ve {f(q['h2'])}."
-            + (" Gözlemdir: geçmişte endeksi geçmedi." if olasilik.destek_donus_sinavi().get("donus", {}).get("hukum") == "GEÇMEDİ" else " Gözlemdir."))
 
 
 def aralik_gecmisi(pazar_kodu: str, sembol: str = "") -> str:
@@ -226,18 +203,18 @@ def kirilim(a: dict) -> list[str]:
     k, u, out = a["anlam"]["kirilim"], a["anlam"]["kilit"]["ust"], []
     if k:
         p, g, t = f(k["seviye"]), k["gun"], f"{k['tarih']:%d.%m}"
-        ne = {"gun_ici": f"fiyat bugün {p} üstüne çıktı; kapanış da üstünde olmazsa kırılım sayılmaz.", "gun_alti": f"{t} günü kırılan {p} direncinin şu an altında; gün de altında biterse kırılım bozulur.",
+        ne = {"gun_ici": f"fiyat bugün {p} üstüne çıktı; kapanış da üstünde olmalı.", "gun_alti": f"{t} günü kırılan {p} direncinin şu an altında; gün de altında biterse kırılım bozulur.",
               "yalanci": f"{t} günü kırılan {p} direncinin üstünde kalamadı, ilk {DENEME_GUN} günde altında kapanış geldi.", "bozuldu": f"{t} günü kırılan {p} direncinin yeniden altına indi.",
               "yeniden": f"{t} günü kırılan {p} direncinin altında bir kez kapanış geldi, fiyat şimdi yeniden üstünde.",
               "belirsiz": f"{p} direnci {t} günü kırıldı; " + (f"{DENEME_GUN} günlük denemenin {g}. günü geride." if g else f"{DENEME_GUN} günlük deneme yeni başlıyor."),
               "tuttu": f"{p} direnci {t} günü kırıldı, sonraki {g} günde altında kapanış gelmedi."}[k["hal"]]
         if k["hal"] in ("belirsiz", "yeniden", "tuttu"):
-            ne += " Altında günlük kapanışta" + (" yalancı sayılır." if k["hal"] == "belirsiz" else " geçersiz olur.")
+            ne += " Altında kapanırsa " + ("yalancı." if k["hal"] == "belirsiz" else "geçersiz.")
         out.append(f"**{KIRILIM_BAS[k['hal']]}:** {ne}")
         if k["hacim_hal"] and k["hal"] != "gun_ici":
             out.append(f"**Hacim:** kırıldığı gün ortalamanın {s(k['hacim'])} katıydı; {'kırılımı destekliyordu ama yetmedi' if k['hacim_hal'] == 'destek' and k['hal'] in ('yalanci', 'bozuldu') else HACIM_SOZ[k['hacim_hal']]}.")
     if u:
-        out.append(f"**{'Sıradaki kırılım yeri' if k else 'Beklenen kırılım yeri'} {f(u['fiyat'])}:** gün içinde geçmesi yetmez; günlük kapanış ve ortalamanın en az {s(HACIM_KAT)} katı hacim aranır.")
+        out.append(f"**{'Sıradaki kırılım yeri' if k else 'Beklenen kırılım yeri'} {f(u['fiyat'])}:** gün içinde geçmesi yetmez; kapanış{f' ve en az {s(HACIM_KAT)} kat hacim' if pazar.hacimli() else ''} aranır.")
     return out
 
 
@@ -248,8 +225,8 @@ def kirilim_notu(a: dict) -> str:
         return ""
     k = {ad: sorted({round(10 * v) for v in r[ad]}) for ad in ("hepsi", "hacimli")}
     say = {ad: f"{v[0]}{'' if len(v) == 1 else '–' + str(v[-1])}" for ad, v in k.items()}
-    return (f"Geçmişte yatay bandını kıran 10 hisseden yaklaşık {say['hepsi']} tanesi {DENEME_GUN} günde geri döndü; yüksek hacimlilerde (1,5 kat) {say['hacimli']} tanesi."
-            + ("" if r["kazandi"] else " Hacimlisini almak da endeksten fazla kazandırmadı."))
+    return (f"Geçmişte 10 kırılımdan yaklaşık {say['hepsi']} tanesi {DENEME_GUN} günde geri döndü (1,5 kat hacimlide {say['hacimli']} tanesi)."
+            + ("" if r["kazandi"] else " Hacimlisi de endeksten fazla kazandırmadı."))
 
 
 @pazar.metin
@@ -261,10 +238,13 @@ def elinde(a: dict) -> list[str]:
         return []
     n, k = a["anlam"], a["karar"]
     d = n["kilit"]["alt"]
-    ek = ("**Ekleme:** şimdi yapma." if k["karar"] == "UZAK DUR" else "**Ekleme:** ancak plandaki şart gelirse." if n["planlar"] else "**Ekleme:** kazancı riskine değen bir yer yok.")
-    out = [f"**Zararı sınırla:** {f(d['fiyat'])} altında günlük kapanışta." if d else "**Zararı sınırla:** altta kayıtlı destek yok; ne kadar kayba razı olduğunu kendin belirle."]
+    ek = ("**Ekleme:** şimdi yapma" + ("; yalnız kısa trade planı izlenir." if n["trade"] else ".") if k["karar"] == "UZAK DUR" else f"**Ekleme:** {f(n['trade'][0]['giris_ust'])} üstünden yapma." if n["trade"] and n["trade"][0]["hal"] == "geldi" else "**Ekleme:** ancak plandaki şart gelirse." if n["trade"] else "**Ekleme:** yakında uygun yer yok." if n["planlar"] else "**Ekleme:** kazancı riskine değen bir yer yok.")
+    out = [f"**Zararı sınırla:** {f(d['fiyat'])} altında günlük kapanışta." if d else "**Zararı sınırla:** altta kayıtlı destek yok; sınırını kendin belirle."]
     b = n["ilk_direnc"]                                                          # görüşün değiştiği fiyat "Düşerse" kutusunda yazar, burada yinelenmez
-    return out + [f"**Kârdaysan:** ilk direnç {bolge(b)} ({y(max(0.0, b['alt'] / a['fiyat'] - 1), 1, True)}); bir kısmını almayı düşünen buraya bakar." if b else "**Kârdaysan:** üstte kayıtlı direnç yok.", ek]
+    if n["satis_yeri"] == "plan":                                                # plan başladıysa satış yeri planınkidir: hemen üstteki direnç "sat" diye okunmasın (BRSAN 29.12.2026: 722'ye bak, plan 758'de sat diyordu)
+        p = n["trade"][0]
+        return out + [f"**Kârdaysan:** planın satış yerleri {f(p['h1'])} ve {f(p['h2'])}.", ek]
+    return out + [f"**Kârdaysan:** ilk direnç {bolge(b)} ({y(max(0.0, b['alt'] / a['fiyat'] - 1), 1, True)})." if b else "**Kârdaysan:** üstte kayıtlı direnç yok.", ek]
 
 
 def elde_hesabi(a: dict, maliyet: float | None, adet_: float | None) -> list[str]:
@@ -274,12 +254,24 @@ def elde_hesabi(a: dict, maliyet: float | None, adet_: float | None) -> list[str
     pz = pazar.ayarla(a)
     tl = lambda v: "" if not adet_ or adet_ <= 0 else f", {'+' if v > maliyet else '−' if v < maliyet else ''}{f(round(abs(v - maliyet) * adet_))} {pz['para']}"
     soz = lambda v: f"{y(v / maliyet - 1, 1, True)}{tl(v)}"
-    d, b = a["anlam"]["kilit"]["alt"], a["anlam"]["ilk_direnc"]
-    out = [f"Şu an ({f(a['fiyat'])}): **{soz(a['fiyat'])}**"]
-    if d:
-        out.append(f"{f(d['fiyat'])} fiyatından çıkarsan: {soz(d['fiyat'])}")
-    if b and b["alt"] > a["fiyat"]:
-        out.append(f"{f(b['alt'])} fiyatına giderse: {soz(b['alt'])}")
+    n = a["anlam"]
+    d, b, p = n["kilit"]["alt"], n["ilk_direnc"], next(iter(n["trade"]), None)
+    u, fy = p["alti"] if p else n["destek_alti"], a["fiyat"]
+    kes = [(d["fiyat"], "altında günlük kapanışta")] if d else []
+    kes += [(p["stop"], "plan stopu")] if p and p["kod"] != "yukari" else []
+    kes += [(u["fiyat"], "desteğin altı")] if u else []
+    sat = [(b["alt"], "ilk direnç")] if b else []
+    sat += [(p["h1"], "1. satış"), (p["h2"], "2. satış")] if p else []
+    yaz_ = lambda l, ters: "; ".join(f"{f(v)} ({ne}) {soz(v)}" for v, ne in sorted({f(v): (v, ne) for v, ne in reversed(l)}.values(), reverse=ters))
+    kes, sat = [q for q in kes if q[0] < fy], [q for q in sat if q[0] > fy]
+    out = [f"**Şu an** ({f(fy)}): {soz(fy)}"]
+    if kes:
+        out.append(f"**Nerede kesersin:** {yaz_(kes, True)}.")
+    if sat:
+        out.append(f"**Nerede satarsın:** {yaz_(sat, False)}.")
+    if p and p["kod"] != "yukari" and p["stop"] < maliyet < p["h1"]:
+        from kurum.risk import _oran
+        out.append(f"**Aldığın fiyata göre:** {f(p['stop'])} stopla 1 {pz['para']} riske {s(_oran(maliyet, p['stop'], p['h1'], p['h2']))} {pz['para']} kazanç yeri" + ("." if maliyet <= p["giris_ust"] + 1e-9 else f"; planın en çok alış fiyatının ({f(p['giris_ust'])}) üstünde almışsın."))
     return out
 
 
@@ -329,7 +321,67 @@ def plan_kartlari(a: dict) -> list[tuple[dict, list[str]]]:
     return [(p, [q[0].upper() + q[1:] if not q.startswith("**") else f"**{q[2].upper()}{q[3:]}" for q in m.split("; ")]) for p, m in zip(pl, l)]
 
 
+BASLIK = {"geldi": "Alım şartı geldi, ama bu kural geçmişte kazandırmadı", "bolgede": "Alış bölgesinde, dönüş bekleniyor", "sisti": "Alış yerinde ama çok hızlı yükseldi", "gec": "Fiyat alış yerinden uzaklaştı", "alti": "Fiyat planın stopunun altında", "uzakta": "Alım yeri uzakta"}
+PLAN_NEDENI = ("alım yeri", "yeni yer bekleniyor", "alım şartı", "kazancı riskine", "kazanç yeri")      # başlık ve Plan bunu zaten söylüyor
+
+
+def baslik(a: dict) -> str:
+    """Kartın büyük yazısı. Bekleyen plan varsa nerede olduğumuzu söyler; yoksa kararın nedeni (BIMAS 30.12.2026: başlık "yeni yer bekleniyor", plan "alış bölgesinde" diyordu)."""
+    h, p = a["anlam"]["baslik"], next(iter(a["anlam"]["trade"]), None)
+    m = f"Kırılım bekleniyor: {f(p['tetik'])} üstü" if h == "kirilim" else BASLIK.get(h) or a["karar"]["neden"]
+    return m[0].upper() + m[1:]
+
+
+def eksik(a: dict) -> str:
+    """Kararın AL olmaması için plandan başka ne eksik? Başlıkta yazan yinelenmez; başka pazarda hiç ölçülmeyen göreli güç "eksik" sayılmaz."""
+    k = a["karar"]
+    if k["karar"] != "BEKLE":
+        return ""
+    l = [q for q in dict.fromkeys([k["neden"], *k.get("eksik", [])]) if not any(z in q for z in PLAN_NEDENI) and (a["anlam"]["baslik"] != "neden" or q != k["neden"]) and ("göreli" not in q or a["pazar"] == "bist") and not ("uzaklaştı" in q and (a["anlam"]["baslik"] == "sisti" or "uzaklaştı" in yorum.oz(a)))]
+    return f"**Eksik:** {'; '.join(l)}." if l else ""
+
+
+TRADE_HAL = {"geldi": "alım şartı geldi", "bolgede": "alış bölgesinde, dönüş bekliyor", "sisti": "alış yerinde ama çok hızlı yükseldi", "gec": "fiyat kaçtı, inmesi beklenir", "kirilim": "kırılım bekleniyor", "alti": "stopun altında"}
+
+
+@pazar.metin
+@cumle.dogrula
+def trade_kartlari(a: dict) -> list[list[str]]:
+    """Plan bölümü (29.12.2026, kullanıcı: "planlama trade için uygun hale gelsin"): her plan için alış, stop ve satış yüzdeleriyle; onay; şimdi alınırsa ne olur; dikkat. Sırası a["anlam"]["trade"] ile aynı."""
+    pazar.ayarla(a)
+    if not a["gecerli"]:
+        return []
+    out, para = [], "TL" if a["pazar"] in ("bist", "gram", "kur") else pazar.etkin()["para"]
+    for p in a["anlam"]["trade"]:
+        g, yz = p["giris"], lambda v: y(v / p["giris"] - 1, 1, True)
+        al = f"en çok {f(p['giris_ust'])}" if p["hal"] == "geldi" or f(g) == f(p["giris_ust"]) else f"{f(p['tetik'])} üstü, en çok {f(p['giris_ust'])}" if p["kod"] == "yukari" else f"{f(g)}–{f(p['giris_ust'])}"
+        l = [f"**Alış** {al} · **Stop** {f(p['stop'])} ({yz(p['stop'])}) · **Satış** {f(p['h1'])} ({yz(p['h1'])}) ve {f(p['h2'])} ({yz(p['h2'])})"]
+        if p["hal"] == "geldi":
+            l.append(f"**Onay geldi:** giriş ertesi açılış, {f(p['giris_ust'])} üstünde açılırsa girilmez.")
+        elif p["kod"] == "yukari":
+            l.append(f"**Onay:** {f(p['tetik'])} üstünde günlük kapanış ve ortalamanın en az {s(HACIM_KAT)} katı hacim." if pazar.hacimli() else f"**Onay:** {f(p['tetik'])} üstünde günlük kapanış.")
+        else:
+            l.append(f"**Onay:** {f(p['tetik'])} civarına {'yeniden ' if p.get('yer_hali') == 'yeni' else ''}inip o gün yükselerek üstünde kapanış" + ("; bu yer son gün oluştu, o günkü yükseliş sayılmaz." if p.get("yer_hali") == "yeni" else ("; son gün geldi ama karttaki eksik yüzünden sayılmadı." if eksik(a) else f"; son gün geldi ama eksik var: {a['karar']['neden']}.") if p.get("yer_hali") == "eksik" else "."))
+        if p["simdi"] is not None:
+            l.append(f"**Şimdi ({f(a['fiyat'])}) alınırsa:** 1 {para} riske {s(max(p['simdi'], 0))} {para} kazanç yeri; " + ("fiyat alış bölgesinde ama onay yok." if p["hal"] == "bolgede" else "fiyat çok hızlı yükseldi, kovalamak riskli." if p["hal"] == "sisti" else f"fiyat kaçtı, {f(p['giris_ust'])} altına inmesi beklenir."))
+        b, u = ilk_engel(a, p), p["alti"]
+        dk = ([f"yolda önce {bolge(b)} direnci var"] if b else []) + ([f"stop {bolge(u['bolge'])} desteğinin içinde, desteğin altı {f(u['fiyat'])} ({yz(u['fiyat'])})"] if u and u["ic"] else [])
+        if dk:
+            m = "; ".join(dk)
+            l.append(f"**Dikkat:** {m}.")
+        out.append(l)
+    return out
+
+
+@pazar.metin
+@cumle.dogrula
 def plansiz(a: dict) -> str:
+    """Bugünün planı yokken Plan bölümü. Yalnız uzakta bir plan varsa nerede olduğunu söyler."""
+    pazar.ayarla(a)
+    pl = a["anlam"]["planlar"] if a["gecerli"] else []
+    if pl and not a["anlam"]["trade"]:
+        p = min(pl, key=lambda q: abs(q["uzaklik"]))
+        return f"Bugün için plan yok. En yakın yer uzakta: {p['ad'].lower()} {f(p['tetik'])} ({y(p['uzaklik'], 1, True)})."
     return next((m for m in satirlar(a) if m.startswith("**Alım:**")), "")
 
 
@@ -340,9 +392,9 @@ def senaryolar(a: dict) -> list[tuple[str, str]]:
     pazar.ayarla(a)
     if not a["gecerli"]:
         return []
-    k, ge = a["anlam"]["kilit"], a["gecersizlik"]
+    k, ge, al = a["anlam"]["kilit"], a["gecersizlik"], a["anlam"]["alis_altta"]
     ust, alt = kilit_satirlari(a)
-    out = [("Yükselirse", ust), ("Düşerse", alt + (f" Bu görüş {f(ge['fiyat'])} altında günlük kapanışla {ge['fiil']}." if ge and ge["yon"] < 0 and (not k["alt"] or ge["fiyat"] != k["alt"]["fiyat"]) else ""))]
+    out = [("Yükselirse", ust), ("Düşerse", (alt if al is None else f"{alt.removesuffix('.')} (planın alış yeri)." if k["alt"]["hedef"] is not None and f(k["alt"]["hedef"]) == f(al) else f"{alt.removesuffix('.')}; planın alış yeri {f(al)} bunun altında.") + (f" Görüş {f(ge['fiyat'])} altında günlük kapanışla {ge['fiil']}." if ge and ge["yon"] < 0 and (not k["alt"] or ge["fiyat"] != k["alt"]["fiyat"]) else ""))]
     if k["ust"] and k["alt"]:
-        out.append(("Arada kalırsa", f"{f(k['alt']['fiyat'])} ile {f(k['ust']['fiyat'])} arasında kapandıkça " + ("plandaki şart beklenir." if a["anlam"]["planlar"] else "yeni alım aranmaz.")))
+        out.append(("Arada kalırsa", (f"plan sürer, stop {f(a['anlam']['trade'][0]['stop'])}." if a["anlam"]["trade"] and a["anlam"]["trade"][0]["hal"] == "geldi" else "plandaki şart beklenir." if a["anlam"]["trade"] else "yeni alım aranmaz.")))
     return out

@@ -223,10 +223,10 @@ def _iz_soz(q: dict) -> str:
     if q["iz"] is None:
         return ""
     if abs(q["iz"]) < IZ:
-        return " Son iki yılda hissede belirgin izi görünmüyor."
+        return " Hissede belirgin izi görünmüyor."
     if not q["yon"]:
-        return f" Son iki yılda hisse onunla {'aynı' if q['iz'] > 0 else 'ters'} yönde oynadı."
-    return " Son iki yılda hissede izi görünüyor." if q["iz"] * q["yon"] > 0 else " Dikkat: son iki yılda hisse beklenenin tersine oynadı."
+        return f" Hisse onunla {'aynı' if q['iz'] > 0 else 'ters'} yönde oynadı."
+    return " Hissede izi görünüyor." if q["iz"] * q["yon"] > 0 else " Dikkat: hisse beklenenin tersine oynadı."
 
 
 def satirlar(l: list[dict], beta: float | None = None, endeks: str | None = None) -> list[str]:
@@ -241,7 +241,7 @@ def satirlar(l: list[dict], beta: float | None = None, endeks: str | None = None
             m += f" {d[0].upper() + d[1:]}" + {"lehine": ", şirketin **lehine**.", "aleyhine": ", şirketin **aleyhine**.", "yatay": ", fazla oynamadı."}.get(q["hal"], ".") + _iz_soz(q)
         out.append(m)
     if beta is not None and endeks and np.isfinite(beta) and beta > 0:
-        out.append(f"**Borsanın geneli ({endeks}):** endeks %1 oynadığında hisse son bir yılda ortalama %{f(round(beta, 1))} oynadı.")
+        out.append(f"**Borsanın geneli ({endeks}):** endeks %1 oynayınca hisse son bir yılda ortalama %{f(round(beta, 1))} oynadı.")
     return out
 
 
@@ -253,4 +253,4 @@ def ozet(l: list[dict]) -> str:
     return "**Fiyatını etkileyenler:** " + ", ".join(kucuk(q["ad"]) + (f" (son ay {q['hal']})" if q["hal"] in ("lehine", "aleyhine") else "") for q in l) + "."
 
 
-NOT = "Şirketin işinden gelen nedenlerdir; geçmişte hissenin yönünü önceden haber vermedi."
+NOT = "İz, son iki yıla bakar. Bu etkenler geçmişte hissenin yönünü önceden haber vermedi."
