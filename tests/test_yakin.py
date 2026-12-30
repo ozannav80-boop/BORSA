@@ -103,3 +103,37 @@ def test_plan_halinin_butun_durumlari():
     assert [h("yukari", 10, 9, 9.5, u, 9.2, s) for u, s in ((9.9, 9.8), (10.2, 10.1), (10.2, 9.9))] == ["bekliyor", "gecti", "geri"]
     assert [h("cekilme", 10, 9, 10.5, 10.6, a, s) for a, s in ((10.1, 10.3), (9.9, 10.2), (9.9, 9.95), (8.8, 8.9))] == ["bekliyor", "indi", "indi", "bozuldu"]
     assert h("yakin", 10, 9, 10.05, 10.6, 9.9, 10.2) == "ustunde"
+
+
+def test_sarti_gelen_plan_bugunku_fiyatla_biter():
+    """BRSAN 30.12.2026: fiyat 666, stop 692,50 iken ana sayfa "alım şartı geldi" diyordu."""
+    from datetime import date
+
+    from kurum import destek_donus as D
+    from kurum.anlam import geldi_hali as h
+    assert [h(692.5, 727.5, 758, ac, u, al) for ac, u, al in ((716, 720, 666), (730, 740, 725), (716, 760, 710), (716, 730, 700), (716, 760, 690), (680, 690, 670))] == ["stop", "yuksek", "satis", None, "stop", "stop"]
+    p = dict(kod="yukari", ad="Kırılım", tetik=705., ust=727.5, stop=692.5, h1=758., h2=780., uzak=0., yakin=True, orada=False, geldi=True, oran=1.8)
+    g = dict(hal="yakin", sis=False, giris=292.5, en_cok=296.75, stop=282.25, h1=305.75, h2=322.75, oran=1.8, uzak=-.016)
+    d = dict(tarih="2026-12-29", kararlar=[dict(sembol="BRSAN.IS", fiyat=716.5, etiket="GÖZLEM", neden="x", planlar=[p]), dict(sembol="TOASO.IS", fiyat=297.25, etiket="BEKLE", neden="x", planlar=[], guclu=g)])
+    c = lambda **k: lambda s: dict(dict(gun=date(2026, 12, 30), an=1, saat="18:10", Open=716., High=720., Low=666., Close=666.), **k)
+    q = yakin.bugunku(yakin.satirlar(d), d["tarih"], c())[0]
+    assert q["hal"] == "stop" and yakin.durum(q) == "stopa değdi, plan bitti" and yakin.durum(yakin.satirlar(d)[0]) == "şart geldi"
+    assert yakin.durum(yakin.bugunku(yakin.satirlar(d), d["tarih"], c(Low=700., Close=710.))[0]) == "şart geldi"
+    k = lambda **z: D.bugunku(D.satirlar(d), d["tarih"], c(**z))
+    assert k(Open=297., High=300., Low=290., Close=295.)[0]["fiyat"] == 295. and k(Open=297., High=300., Low=280., Close=295.) == [] and k(Open=297., High=304., Low=296., Close=301.75) == []
+    assert D.bugunku(D.satirlar(d), d["tarih"], lambda s: 1 / 0) == D.satirlar(d)
+
+    from streamlit.testing.v1 import AppTest
+
+    def e():
+        import streamlit as st
+
+        from sayfalar import ana
+        ana.trade_firsatlari(st.session_state["_d"], lambda k: None, "29.12", st.session_state["_oku"])
+        ana.yakinlar(st.session_state["_d"], lambda k: None, st.session_state["_oku"])
+    for z, var in (({}, False), (dict(Low=700., Close=710.), True)):
+        at = AppTest.from_function(e, default_timeout=60)
+        at.session_state["_d"], at.session_state["_oku"] = d, c(**z)
+        at.run()
+        assert not at.exception, at.exception
+        assert ("an_ac_trade_BRSAN" in [b.key for b in at.button]) == var and any(("plan bitti" in b.label) != var for b in at.button if b.key == "an_ac_yakin_BRSAN")

@@ -917,3 +917,8 @@ Yeni sözlerin denetim kuralları `cumle.py`'de, testleri `test_anlam.py` ve `te
 - **İlk sayfa:** çerçeveli kutu ikiye indi (karar kartı, Plan). Bölümlerin hepsi duruyor, çerçevesiz ve iki sütun; telefonda alt alta. Ortalama 359 kelimeden 297'ye. Karttan yalnız aşağıda zaten yazanlar çıktı: sebeplerin adları ve "Fiyatını etkileyenler" satırı.
 - **Tarayıcı (`olcum/sayfa_tarama.py`):** yukarıdaki çelişkiler için yeni kurallar, sayfa sınırı 600'den 490 kelimeye. `cumle.py`'ye yeni sözlerin kuralları eklendi.
 - **Test:** 1.499 geçti, 14 atlandı; `kurum_tarama --gecmis` 650 analiz, sorun 0; `sayfa_tarama --gecmis` 401 sayfada çelişki 0 (Yahoo bazı hisseleri vermediği için 417 değil). 30.12.2026 kullanıcı onayıyla `main`e gönderildi (akşam defterlerinin yeni satırları hariç, onlar yerelde). Yatırım tavsiyesi değildir.
+
+## 30.12.2026 · Stopu geçilen plan fırsat görünmüyor, BIST 100'ün günlük değişimi düzeldi (gönderimden sonra sitede görüldü)
+- **BRSAN:** fiyat 666, stop 692,50 iken ana sayfa "alım şartı geldi" diyordu; şartı gelen plana bugünkü fiyatla bakılmıyordu. Artık stopa değen, en çok alışın üstünde açılan ya da ilk satışa değen plan "Trade fırsatları"ndan çıkar, durumu yazar (`anlam.geldi_hali`, `yakin.BITTI`). Güçlü destek listesi de seansta bugünkü fiyatla bakılır (`destek_donus.bugunku`).
+- **BIST 100:** Yahoo'nun önceki kapanış alanı BIST endekslerinde bir gün geriden geliyordu (%+0,36 yerine %+4,29). Endekslerde önceki kapanış günlük tablodan okunur (`veri._onceki_kapanis`); hisselerde alan doğru, değişmedi.
+- **Test:** 1.501 geçti, 14 atlandı. 30.12.2026 kullanıcı onayıyla `main`e gönderildi. Yatırım tavsiyesi değildir.

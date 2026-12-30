@@ -4816,7 +4816,7 @@ def yakin_tablosu(d):
         st.caption("Yakınında alım şartı olan hisse yok.")
         return
     st.dataframe(pd.DataFrame([{"Hisse": q["kod"], "Fiyat": _f(q["fiyat"]), "Uzaklık": "geldi" if q["geldi"] else _y(q["uzak"], 1, True), **({"Bugün": _yk.HAL.get(q.get("hal"), "daha gelmedi" if q.get("hal") else "")} if any(z.get("saat") for z in l) else {}), "En çok alış": _f(q["ust"]),
-                                "Stop": _f(q["stop"]), "Satış": f"{_f(q['h1'])} / {_f(q['h2'])}", "1 TL riske": _s(q["oran"]) if q.get("oran") else "", "Durum": "şart geldi" if q["geldi"] else "alış bölgesinde" if q["bolgede"] else "bekliyor", "Beklenen şart": q["sart"], "Başka eksiği": q["eksik"] or "yok"} for q in l]), hide_index=True, width="stretch")
+                                "Stop": _f(q["stop"]), "Satış": f"{_f(q['h1'])} / {_f(q['h2'])}", "1 TL riske": _s(q["oran"]) if q.get("oran") else "", "Durum": _yk.HAL[q["hal"]] if q.get("hal") in _yk.BITTI else "şart geldi" if q["geldi"] else "alış bölgesinde" if q["bolgede"] else "bekliyor", "Beklenen şart": q["sart"], "Başka eksiği": q["eksik"] or "yok"} for q in l]), hide_index=True, width="stretch")
     st.caption(" ".join(m for m in (_yk.saat_notu(l, d["tarih"]), "Satış: yarısı ilk, kalanı ikinci fiyatta.", _yk.NOT) if m))
 
 
@@ -4826,7 +4826,11 @@ def destek_tablosu(d):
     from kurum.bicim import f as _f, s as _s, y as _y
     if not _dd.var_mi(d):                                  # eski kayıt: alan yok
         return
+    from kurum import yakin as _yk
     l, sis = _dd.satirlar(d), _dd.sismis(d)
+    if l and _yk.yeni_gun_var(d, _aksam.istanbul_simdi()):       # seansta: stopa değen ya da destekten uzaklaşan satır düşer
+        _on_yukle_bekle(_on_yukle([(canli_gun, q["kod"] + ".IS") for q in l]), 8)
+        l = _dd.bugunku(l, d["tarih"], canli_gun)
     st.markdown("**Güçlü desteğindekiler**")
     if l:
         st.dataframe(pd.DataFrame([{"Hisse": q["kod"], "Fiyat": _f(q["fiyat"]), "Durum": "destekten döndü" if q["hal"] == "dondu" else "desteğe yakın", "Destek": _f(q["giris"]), "Uzaklık": _y(q["uzak"], 1, True), "En çok alış": _f(q["en_cok"]), "Stop": _f(q["stop"]),
@@ -8015,7 +8019,7 @@ def acilis_ozeti():
             with durum_yeri.container():
                 ha.guvenli(lambda: _ana.durum_karti(g2, d, _kl.SIRA, f"{_kl.tarih(d):%d.%m.%Y}" if d else ""))
     if yeni:
-        _on_yukle_bekle(_on_yukle([(canli_gun, q["kod"] + ".IS") for q in _yakin.satirlar(d)]), 8)
+        _on_yukle_bekle(_on_yukle([(canli_gun, k + ".IS") for k in dict.fromkeys(q["kod"] for q in [*_yakin.satirlar(d), *_dd.satirlar(d)])]), 8)
         if _dd.var_mi(d):
             with trade_yeri:
                 ha.guvenli(lambda: _ana.trade_firsatlari(d, _bugun_ac, f"{_kl.tarih(d):%d.%m}", canli_gun))

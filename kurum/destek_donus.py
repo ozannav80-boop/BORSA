@@ -101,6 +101,26 @@ def satirlar(d: dict | None) -> list[dict]:
     return sorted(l, key=lambda q: (q["hal"] != "dondu", abs(q["uzak"]), q["kod"]))
 
 
+def bugunku(l: list[dict], gun: str, oku) -> list[dict]:
+    """Seansta: satırın fiyatı bugünkü olur; stopa değen ya da destekten uzaklaşan satır düşer (30.12.2026: TOASO 301,75'teyken listede 297,25 ve "desteğine yakın" yazıyordu). oku: veri.canli_gun."""
+    from datetime import date
+
+    from kurum import anlam
+    from kurum.risk import UZAK_YUZDE
+    out = []
+    for q in l:
+        try:
+            c = oku(q["kod"] + ".IS")
+        except Exception:
+            c = None
+        if c and c.get("an") is not None and c["gun"] > date.fromisoformat(gun) and c["Close"] > 0:
+            if c["Low"] <= q["stop"] or q["hal"] == "dondu" and anlam.geldi_hali(q["stop"], q["en_cok"], q["h1"], c["Open"], c["High"], c["Low"]) or q["hal"] != "dondu" and c["Close"] / q["giris"] - 1 > UZAK_YUZDE / 2:
+                continue
+            q = {**q, "fiyat": c["Close"], "uzak": q["giris"] / c["Close"] - 1}
+        out.append(q)
+    return out
+
+
 def sismis(d: dict | None) -> list[str]:
     return sorted(z["sembol"].removesuffix(".IS") for z in (d or {}).get("kararlar") or [] if (z.get("guclu") or {}).get("sis"))
 

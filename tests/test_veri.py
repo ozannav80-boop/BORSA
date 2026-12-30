@@ -214,3 +214,23 @@ def test_yarim_islenmis_sermaye_artirimi(monkeypatch):
     assert veri.kucuk_bolunmeler(h, "BUCIM.IS") == [] and veri.kaynak_duzelt(h, "BUCIM.IS") is h
     monkeypatch.setattr(veri, "_saatlik_gun", lambda s: 1 / 0)
     assert veri.kaynak_duzelt(h, "X.IS") is h                                    # saatlik gelmezse tablo aynen kalır
+
+
+def test_endeksin_onceki_kapanisi_gunluk_tablodan(monkeypatch):
+    """30.12.2026: Yahoo'nun chartPreviousClose'u BIST 100'de 28.12'de kalmıştı; ana sayfa %+0,36 yerine "%+4,29, sert yükseldi" yazdı. Hisselerde alan doğruydu, onlara dokunulmaz."""
+    h = _gunluk(["2026-12-28", "2026-12-29", "2026-12-30"], [11043.3, 11475.9, 11516.85])
+
+    class T:
+        def __init__(self, s):
+            pass
+
+        def history(self, **k):
+            return h
+    monkeypatch.setattr(veri.yf, "Ticker", T)
+    monkeypatch.setattr(veri, "_endeks_oncekisi", veri._endeks_oncekisi.__wrapped__)
+    assert veri._onceki_kapanis("XU100.IS", "2026-12-30", 11043.3) == 11475.9 and veri._onceki_kapanis("BIMAS.IS", "2026-12-30", 409.) == 409.
+    h = h.drop(h.index[1])                                                       # tabloda dünkü gün eksik: dakikalık son fiyat
+    monkeypatch.setattr(veri, "onceki_gun", lambda s, g: dict(gun=pd.Timestamp("2026-12-29").date(), Close=11461.2))
+    assert veri._onceki_kapanis("XU100.IS", "2026-12-30", 11043.3) == 11461.2
+    h = h.iloc[:0]                                                               # tablo gelmedi: Yahoo'nun yazdığı kalır
+    assert veri._onceki_kapanis("XU100.IS", "2026-12-30", 11043.3) == 11043.3 and veri._onceki_kapanis("XU100.IS", "2026-12-30", None) is None

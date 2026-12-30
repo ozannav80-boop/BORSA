@@ -41,6 +41,12 @@ def plan_hali(kod: str, tetik: float, stop: float, ac: float, ust: float, alt: f
     return "bozuldu" if son < stop - EPS else "bekliyor" if alt > tetik + EPS else "ustunde" if son > tetik + EPS and son > ac + EPS else "indi"
 
 
+def geldi_hali(stop: float, giris_ust: float, h1: float, ac: float, ust: float, alt: float) -> str | None:
+    """Şartı son kapanışta gelen planın ertesi günkü hali; giriş o günün açılışıdır. yuksek: en çok alışın üstünde açıldı, girilmez; stop: fiyat stopa değdi, plan bitti; satis: ilk satış yerine değdi. Aynı gün ikisine de değdiyse
+    stop sayılır (ölçümdeki gibi). BRSAN 30.12.2026: fiyat 666, stop 692,50 iken liste "alım şartı geldi" diyordu."""
+    return "stop" if alt <= stop + EPS else "yuksek" if ac > giris_ust + EPS else "satis" if ust >= h1 - EPS else None
+
+
 def yer_hali(a: dict, tetik: float, p: dict | None = None) -> str | None:
     """Son günün mumu geri çekilme yerine değip yükselişle üstünde bittiyse neden "şart geldi" denmiyor? yeni: yer o günün hareketiyle oluştu, dün başka yerdeydi (BIMAS 29.12.2026: 408,25 dün dirençti, fiyat aşağıdan
     gelip kırdı; bu bir geri çekilme değildir). eksik: yer dünküyle aynı, şart geldi ama kararın başka bir şartı eksik. Mum şartı sağlamıyorsa ya da plan zaten çalıştıysa None."""

@@ -123,7 +123,7 @@ def yakinlar(d: dict | None, ac: Callable[[str], None], oku: Callable | None = N
     if not l:
         st.caption("Yakınında alım şartı olan hisse yok. Beklemek de bir karardır.")
     for q in l:
-        if st.button(f"**{q['kod']}** :gray[{f(q['fiyat'])}] " + f":{'blue' if q['geldi'] or q.get('hal') in yakin.HAL else 'gray'}[{yakin.durum(q)}]", key=f"an_ac_yakin_{q['kod']}", type="tertiary", width="stretch", help=q["sart"]):
+        if st.button(f"**{q['kod']}** :gray[{f(q['fiyat'])}] " + f":{'red' if q.get('hal') in ('stop', 'bozuldu') else 'blue' if q['geldi'] or q.get('hal') in yakin.HAL else 'gray'}[{yakin.durum(q)}]", key=f"an_ac_yakin_{q['kod']}", type="tertiary", width="stretch", help=q["sart"]):
             ac(q["kod"])
     if l:
         if yakin.saat_notu(l, d["tarih"]):
@@ -157,9 +157,10 @@ def trade_firsatlari(d: dict | None, ac: Callable[[str], None], tarih: str, oku:
         return
     hep = yakin.satirlar(d)
     hep = yakin.bugunku(hep, d["tarih"], oku) if oku and hep else hep
-    pl = sorted((q for q in hep if q["geldi"] or q["bolgede"]), key=lambda q: (not q["geldi"], -(q["oran"] or 0)))
-    var = {q["kod"] for q in pl}
-    l = [(q, "alım şartı geldi" if q["geldi"] else "alış bölgesinde", q["ust"]) for q in pl] + [(q, f"{f(q['giris'])} desteğinden döndü" if q["hal"] == "dondu" else f"{f(q['giris'])} desteğine yakın", q["en_cok"]) for q in D.satirlar(d) if q["kod"] not in var]
+    pl = sorted((q for q in hep if (q["geldi"] or q["bolgede"]) and q.get("hal") not in yakin.BITTI), key=lambda q: (not q["geldi"], -(q["oran"] or 0)))
+    var = {q["kod"] for q in hep if q["geldi"] or q["bolgede"]}                  # planı bugün biten hisse öteki listeden geri girmesin
+    gl = D.bugunku(D.satirlar(d), d["tarih"], oku) if oku else D.satirlar(d)
+    l = [(q, "alım şartı geldi" if q["geldi"] else "alış bölgesinde", q["ust"]) for q in pl] + [(q, f"{f(q['giris'])} desteğinden döndü" if q["hal"] == "dondu" else f"{f(q['giris'])} desteğine yakın", q["en_cok"]) for q in gl if q["kod"] not in var]
     yaz(f"<div class='an-baslik'>Trade fırsatları <span>{tarih} kapanışı, gözlem</span></div>")
     if not l:
         st.caption("Bugün şartı gelen, alış bölgesinde olan ya da güçlü desteğine inen hisse yok.")

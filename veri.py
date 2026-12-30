@@ -173,6 +173,37 @@ def onceki_gun(sembol, gun):
         return None
 
 
+@st.cache_data(ttl=43200, max_entries=60, show_spinner=False)
+def _endeks_oncekisi(sembol, gun):
+    """BIST endeksinin gun'den önceki kapanışı, günlük tablodan. Yahoo'nun chartPreviousClose alanı BIST endekslerinde bir gün geriden gelebiliyor (30.12.2026: 29.12'nin 11.475,90'ı yerine 28.12'nin 11.043,30'u;
+    site %+0,36 yerine %+4,29 yazdı). Tabloda son işlem günü eksikse o günün dakikalık son fiyatı. Veri gelmezse hata verir ki boş sonuç saklanmasın."""
+    import numpy as np
+    g = pd.Timestamp(gun).date()
+    k = yf.Ticker(sembol).history(start=str(g - pd.Timedelta(days=20)), end=str(g + pd.Timedelta(days=1)), auto_adjust=False)["Close"].dropna()
+    k = k[[pd.Timestamp(t).date() < g for t in k.index]]
+    if not len(k):
+        raise ValueError("günlük kapanış boş")
+    son = pd.Timestamp(k.index[-1]).date()
+    if np.busday_count(son, g) > 1:                                             # arada tatil mi var, tabloda gün mü eksik?
+        d = onceki_gun(sembol, str(g))
+        if d and d["gun"] > son:
+            return float(d["Close"])
+    return float(k.iloc[-1])
+
+
+def _onceki_kapanis(sembol, gun, yahoo):
+    """Önceki kapanış: BIST endeksinde günlük tablodan, ötekilerde Yahoo'nun yazdığı. Tablo gelmezse yine Yahoo'nunki."""
+    from enstruman import BIST_ENDEKSLER
+    v = float(yahoo or 0) or None
+    if sembol not in BIST_ENDEKSLER:
+        return v
+    try:
+        return _endeks_oncekisi(sembol, str(gun)) or v
+    except Exception as ex:
+        _hata("endeksin önceki kapanışı", sembol, ex)
+        return v
+
+
 @st.cache_data(ttl=55, show_spinner=False)
 def canli_gun(sembol):
     """Son işlem gününün anlık hali: 1 dakikalık mumlar + Yahoo'nun son fiyatı. Günlük tablo o günü geç ya da boş verse de çalışır.
@@ -190,13 +221,13 @@ def canli_gun(sembol):
         z = z.tz_convert(h.index.tz) if len(h) and h.index.tz is not None else z
         son = float(m["regularMarketPrice"])
         if not len(h) and son > 0:                                              # açılıştan sonraki ilk dakikalar: saat bugüne döndü, mum henüz yok; son tamamlanmış gün verilir
-            d, kap = onceki_gun(sembol, str(z.date())), float(m.get("chartPreviousClose") or 0)
-            return d and kap and dict(gun=d["gun"], Open=d["Open"], High=max(d["High"], kap), Low=min(d["Low"], kap), Close=kap, Volume=d["Volume"], saat="kapanış", onceki=d["onceki"], sembol=sembol) or None
+            d, kap = onceki_gun(sembol, str(z.date())), _onceki_kapanis(sembol, z.date(), m.get("chartPreviousClose"))
+            return d and kap and dict(gun=d["gun"], Open=d["Open"], High=max(d["High"], kap), Low=min(d["Low"], kap), Close=kap, Volume=d["Volume"], saat="kapanış", onceki=_onceki_kapanis(sembol, d["gun"], d["onceki"]), sembol=sembol) or None
         if not len(h) or h.index[-1].date() != z.date() or not son > 0:
             return None
         return dict(gun=z.date(), Open=float(h["Open"].iloc[0]), High=max(float(h["High"].max()), float(m.get("regularMarketDayHigh") or 0), son),
                     Low=min(float(h["Low"].min()), float(m.get("regularMarketDayLow") or 1e18), son), Close=son,
-                    Volume=float((m.get("regularMarketVolume") if str(sembol).endswith(("-USD", "-USDT")) else None) or max(h["Volume"].sum(), m.get("regularMarketVolume") or 0)), an=z, saat=f"{z.tz_convert('Europe/Istanbul'):%H:%M}", sembol=sembol, onceki=float(m.get("chartPreviousClose") or m.get("previousClose") or 0) or None)      # previousClose sabah erkenden yeni güne döner; chartPreviousClose istenen günden önceki kapanıştır
+                    Volume=float((m.get("regularMarketVolume") if str(sembol).endswith(("-USD", "-USDT")) else None) or max(h["Volume"].sum(), m.get("regularMarketVolume") or 0)), an=z, saat=f"{z.tz_convert('Europe/Istanbul'):%H:%M}", sembol=sembol, onceki=_onceki_kapanis(sembol, z.date(), m.get("chartPreviousClose") or m.get("previousClose")))      # previousClose sabah erkenden yeni güne döner; chartPreviousClose istenen günden önceki kapanıştır
     except Exception as ex:
         _hata("anlık fiyat", sembol, ex)
         return None

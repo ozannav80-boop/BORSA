@@ -53,7 +53,8 @@ def satirlar(d: dict | None) -> list[dict]:
     return sorted(out, key=lambda q: (not q["geldi"], bool(q["eksik"]), abs(q["uzak"]), q["kod"]))
 
 
-HAL = {"gecti": "geçti, kapanışa bak", "geri": "geçti, altına döndü", "indi": "indi, kapanışa bak", "ustunde": "indi, kapanışa bak", "bozuldu": "stopun altında"}
+HAL = {"gecti": "geçti, kapanışa bak", "geri": "geçti, altına döndü", "indi": "indi, kapanışa bak", "ustunde": "indi, kapanışa bak", "bozuldu": "stopun altında", "stop": "stopa değdi, plan bitti", "yuksek": "yüksek açıldı, girilmez", "satis": "ilk satışa değdi"}
+BITTI = ("stop", "yuksek", "satis", "bozuldu")                                   # bugün alış fırsatı sayılmaz
 
 
 def yeni_gun_var(d: dict | None, simdi: datetime) -> bool:
@@ -70,15 +71,15 @@ def bugunku(l: list[dict], gun: str, oku: Callable[[str], dict | None]) -> list[
         except Exception:
             c = None
         if c and c.get("an") is not None and c["gun"] > date.fromisoformat(gun) and c["Close"] > 0:
-            hal = None if q["geldi"] else anlam.plan_hali(q["tur"], q["tetik"], q["stop"], c["Open"], c["High"], c["Low"], c["Close"])
+            hal = anlam.geldi_hali(q["stop"], q["ust"], q["h1"], c["Open"], c["High"], c["Low"]) if q["geldi"] else anlam.plan_hali(q["tur"], q["tetik"], q["stop"], c["Open"], c["High"], c["Low"], c["Close"])
             q = {**q, "fiyat": c["Close"], "uzak": q["tetik"] / c["Close"] - 1, "bolgede": bolgede(q["tur"], q["stop"], q["ust"], c["Close"], q["sis"]), "saat": c["saat"], "hal": hal}
         out.append(q)
     return out
 
 
 def durum(q: dict) -> str:
-    """Satırın tek sözlük hali: "şart geldi", "geçti, altına döndü" ya da "şarta %+2,1"."""
-    return "şart geldi" if q["geldi"] else HAL.get(q.get("hal"), f"şarta {y(q['uzak'], 1, True)}")
+    """Satırın tek sözlük hali: "şart geldi", "stopa değdi, plan bitti", "geçti, altına döndü" ya da "şarta %+2,1"."""
+    return HAL.get(q.get("hal"), "şart geldi" if q["geldi"] else f"şarta {y(q['uzak'], 1, True)}")
 
 
 def saat_notu(l: list[dict], gun: str) -> str:
